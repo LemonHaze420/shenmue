@@ -28,8 +28,8 @@ void ComputeDayOfWeek(DateTime &dateTime);
 std::uint8_t GetParentMenu();
 std::uint8_t UpdateSelectorMemo();
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::uint32_t IsSaveAllowed();
-bool IsAnyItemSelectActive();
+std::int32_t IsSaveAllowed();
+std::int32_t IsAnyItemSelectActive();
 std::int8_t IsWristwatchOpenable();
 std::uint32_t IsWazamakiInactive();
 std::int32_t IsNaviActive();
@@ -647,7 +647,32 @@ void ToggleTimeFrozen() {
     g_timeHudUpdateSuppressed = (g_timeHudUpdateSuppressed + 1) & 1;
 }
 
-static const char *const calendarWeekdayNames[7] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+#if SHENMUE_S2_GCC295
+extern const std::int16_t calendarFieldColumns[] = {34, 37, 31, 34, 37, 31};
+extern const std::int16_t calendarFieldRows[] = {24, 24, 24, 25, 25, 25, 27};
+static const char calendarStop[] = "STOP";
+static const char calendarMove[] = "MOVE";
+static const char calendarOver[] = "OVER";
+extern const char *const calendarClockModes[] = {calendarStop, calendarMove, calendarOver};
+static const char calendarEntry[] = "-ENTRY  -";
+static const char calendarDisplay[] = "-DISPLAY-";
+static const char calendarLongField[] = "____";
+static const char calendarShortField[] = "__";
+extern const char *const calendarModes[] = {calendarDisplay, calendarEntry};
+extern const char *const calendarFieldMarkers[] = {
+    calendarShortField, calendarShortField, calendarShortField, calendarShortField, calendarShortField, calendarShortField, calendarLongField};
+#endif
+
+static const char calendarSunday[] = "SUN";
+static const char calendarMonday[] = "MON";
+static const char calendarTuesday[] = "TUE";
+static const char calendarWednesday[] = "WED";
+static const char calendarThursday[] = "THU";
+static const char calendarFriday[] = "FRI";
+static const char calendarSaturday[] = "SAT";
+static const char *const calendarWeekdayNames[7] = {
+    calendarSunday, calendarMonday, calendarTuesday, calendarWednesday, calendarThursday, calendarFriday, calendarSaturday
+};
 
 void DrawCalendarDebugDateTime(const DateTime *dateTime, std::uint16_t column) {
     if (!g_developerDisplayEnabled)
@@ -719,9 +744,5 @@ void WaitTimerMicroseconds(float microseconds) {
 
 } // namespace s2
 } // namespace shenmue
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_UpdateTempHourMinTimeScale(std::int32_t hour, std::int32_t minute, float scale) {
-    shenmue::s2::UpdateTempHourMinTimeScale(hour, minute, scale);
-}
 
 #endif

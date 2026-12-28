@@ -24,23 +24,7 @@ Vector3 smokePositions[] = {
     {336.04730224609375f, 129.49710083007812f, 238.885498046875f},
 #endif
 };
-struct WB01CharacterValue {
-    shen_name name;
-    float value;
-};
-struct WB01CharacterValue fieldCharacterValues[] = {
-    {SHEN_NAME4('F', 'R', '0', '0'), 2.0f}, {SHEN_NAME4('F', 'R', '0', '1'), 2.0f}, {SHEN_NAME4('F', 'R', '0', '2'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '3'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '4'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '5'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '6'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '7'), 1.0f}, {SHEN_NAME4('F', 'R', '0', '8'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', '9'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'A'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'B'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', 'C'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'D'), 1.0f}, {SHEN_NAME4('F', 'R', '0', 'E'), 1.0f},
-    {SHEN_NAME4('F', 'R', '0', 'F'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '0'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '1'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '2'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '3'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '4'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '5'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '6'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '7'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', '8'), 1.0f}, {SHEN_NAME4('F', 'R', '1', '9'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'A'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', 'B'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'C'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'D'), 1.0f},
-    {SHEN_NAME4('F', 'R', '1', 'E'), 1.0f}, {SHEN_NAME4('F', 'R', '1', 'F'), 1.0f}, {SHEN_NAME4('F', 'R', '2', '0'), 1.0f},
-    {SHEN_NAME4('F', 'R', '2', '1'), 1.0f}, {SHEN_NAME4('F', 'R', '2', '2'), 1.0f}, {0, 0.0f}};
+#include "wb01_fire_values.inc"
 #endif
 #else
 #include "s2/areas/area_wb01.hpp"
@@ -378,31 +362,10 @@ void WB01ClosingExit(void *)
 void WB01Dummy(void) {}
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY)
-void InitializeSmoke(void)
+#include "s2/areas/area_smoke_dc.h"
 #else
 void InitializeSmoke()
-#endif
 {
-#if defined(SHENMUE_EVENT_OVERLAY)
-    int i;
-    for (i = 0; i < 1; i++) {
-        Vector3 position = {333.1507873535156f, 127.98090362548828f, 247.7050018310547f};
-        Vector3 volume = {0.1f, 0.0f, 0.1f};
-        Vector3 variance = {0.0f, 0.0f, 0.0f};
-        Vector3 velocity = {0.0f, 0.016f, 0.0f};
-        position.x = smokePositions[i].x;
-        position.y = smokePositions[i].y;
-        position.z = smokePositions[i].z;
-        smokeIds[i] = FTBL.CreateSmokeEffect(&position, &volume, 70, 0.08f, 0, 0);
-        FTBL.SetSmokeEffectFadeFactor(smokeIds[i], 21);
-        FTBL.SetSmokeEffectFalloff(smokeIds[i], 110);
-        FTBL.SetParticleEffectColour(0, smokeIds[i], 0, 144, 144, 144);
-        FTBL.SetParticleEffectInitialScale(0, smokeIds[i], 0.329f);
-        FTBL.SetParticleEffectSize(0, smokeIds[i], 1.56f, 1.41f);
-        FTBL.SetParticleEffectBirthRate(0, smokeIds[i], 0.0078f);
-        FTBL.SetParticleEffectVelocity(0, smokeIds[i], &velocity, &variance);
-        FTBL.ResumeParticleEffect(0, smokeIds[i]);
-#else
     const Vector3 volume{0.1f, 0.0f, 0.1f};
     smokeIds[0] = static_cast<std::uint32_t>(CreateSmokeEffect(smokePositions[0], volume, 70, 0.08f, shen_name{}, 0));
     SetSmokeEffectFalloff(smokeIds[0], 21);
@@ -427,86 +390,11 @@ void InitializeSmoke()
         FTBL.SetParticleEffectBirthRate(0, smokeIds[index], 0.0235294122248888f);
         SetParticleEffectVelocity(0, smokeIds[index], smallVelocity, smallVariance);
         SuspendParticleEffect(0, smokeIds[index]);
-#endif
     }
-#if defined(SHENMUE_EVENT_OVERLAY)
-    for (i = 1; i < 15; i++) {
-        Vector3 position;
-        Vector3 volume = {0.0f, 0.0f, 0.0f};
-        Vector3 velocity;
-        Vector3 variance;
-        position.x = smokePositions[i].x;
-        position.y = smokePositions[i].y;
-        position.z = smokePositions[i].z;
-        velocity.x = 0.0f;
-        velocity.y = 0.0117647061124444f;
-        velocity.z = 0.0f;
-        variance.x = 0.0f;
-        variance.y = 0.005098039284348488f;
-        variance.z = 0.0f;
-        smokeIds[i] = FTBL.CreateSmokeEffect(&position, &volume, 40, 0.06f, 0, 0);
-        FTBL.SetSmokeEffectFadeFactor(smokeIds[i], 13);
-        FTBL.SetSmokeEffectFalloff(smokeIds[i], 188);
-        FTBL.SetParticleEffectColour(0, smokeIds[i], 0, 191, 194, 170);
-        FTBL.SetParticleEffectInitialScale(0, smokeIds[i], 0.027450980618596077f);
-        FTBL.SetParticleEffectSize(0, smokeIds[i], 0.6666666865348816f, 0.3921568691730499f);
-        FTBL.SetParticleEffectBirthRate(0, smokeIds[i], 0.0235294122248888f);
-        FTBL.SetParticleEffectVelocity(0, smokeIds[i], &velocity, &variance);
-        FTBL.ResumeParticleEffect(0, smokeIds[i]);
-    }
-#endif
 }
+#endif
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-short GetWarehouseInput(short pad, short button);
-
-void WB01UpdateFire(void) {
-    Vector3i rotation;
-    int i;
-    float multiplier;
-    fireFrame = (fireFrame + 1) % 24;
-    rotation.x = 0;
-    rotation.z = 0;
-    for (i = 0; fieldCharacterValues[i].name; i++) {
-        float transparency = FTBL.GetRandomNumberInRange(0.5f) + 0.5f;
-        FTBL.SetScenarioCharacterTransparency(fieldCharacterValues[i].name, transparency);
-    }
-    if (GetWarehouseInput(1, 0)) {
-        multiplier = (float)GetWarehouseInput(1, 0) * 0.0078125f + 1.0f;
-        FTBL.SetDebugScreenTextPosition(1, 6);
-        FTBL.DebugLogToScreen("Scale:%4.2f", multiplier);
-        for (i = 0; fieldCharacterValues[i].name; i++) {
-            Vector3 scale;
-            scale.x = fieldCharacterValues[i].value * multiplier;
-            scale.y = scale.z = scale.x;
-            FTBL.mtwkSetMotionworkScale3(fieldCharacterValues[i].name, &scale);
-        }
-    }
-}
-
-void WB01ResetFire(void) {
-    int i;
-    Vector3 scale;
-    for (i = 0; fieldCharacterValues[i].name; i++) {
-        scale.x = fieldCharacterValues[i].value;
-        scale.z = scale.y = scale.x;
-        FTBL.mtwkSetMotionworkScale3(fieldCharacterValues[i].name, &scale);
-    }
-}
-
-void WB01ControllerDebug(void) {
-    int user;
-    if (FTBL.EVT_GetControllerInput(1, 0) == 1024) {
-        FTBL.SetDebugScreenTextPosition(0, 6);
-        for (user = 0; user < 3; user++) {
-            FTBL.DebugLogToScreen("R:%3d ", FTBL.EVT_GetControllerInput(user + 1, 3));
-            FTBL.DebugLogToScreen("L:%3d ", FTBL.EVT_GetControllerInput(user + 1, 4));
-            FTBL.DebugLogToScreen("H:%3d ", FTBL.EVT_GetControllerInput(user + 1, 5));
-            FTBL.DebugLogToScreen("V:%3d ", FTBL.EVT_GetControllerInput(user + 1, 6));
-            FTBL.DebugLogToScreen("X:%3d ", FTBL.EVT_GetControllerInput(user + 1, 8));
-            FTBL.DebugLogToScreen("Y:%3d \n", FTBL.EVT_GetControllerInput(user + 1, 9));
-        }
-    }
-}
+#include "wb01_fire.inc"
 #endif
 #if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace

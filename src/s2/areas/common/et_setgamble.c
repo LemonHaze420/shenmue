@@ -112,9 +112,14 @@ void GamblePrepareNullsub(void)
 void GambleInit(void)
 {
     Vector3 position;
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+    int i;
+    Vector3i rotation = {0, 0, 0};
+#else
     Vector3i rotation = {0, 0, 0};
     Vector3 scale;
     int i;
+#endif
     shen_name table, character;
     for (i = 0; aberdeenBS_0[i].area; i++) {
         if (g_currentMap == aberdeenBS_0[i].area) {
@@ -153,9 +158,13 @@ void GambleInit(void)
     }
     for (i = 0; wanChaiBS[i].area; i++) {
         if (g_currentMap == wanChaiBS[i].area) {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            Vector3 scale = {2.0f, 2.0f, 1.5f};
+#else
             scale.x = 2.0f;
             scale.y = 2.0f;
             scale.z = 1.5f;
+#endif
             GAMBLING_PACKAGE("UEDESET")
             GAMBLING_PACKAGE("BOARDSET")
             table = FTBL.CreateEventCharacter(3, "WSC1MISG", 0);
@@ -235,16 +244,26 @@ void PlaceGamblingBoardDigits(shen_name parent, int digits, short axis)
     int divisor = 10000;
     int sample = 4;
     int digit;
+#if !defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
     const char *model;
+#endif
     shen_name character;
     do {
         digit = digits / divisor;
         if (digit | started) {
+#if defined(SHENMUE_EVENT_SIZE_OPTIMIZED)
+            if (digit <= 9)
+                character = FTBL.CreateEventCharacter(3, gamblingDigitModels[digit], 0);
+            else
+                character = FTBL.CreateEventCharacter(3, gamblingDigitModels[0], 0);
+            FTBL.EV_EnableCharacterDisplay(character);
+#else
             model = digit <= 9 ? gamblingDigitModels[digit] : gamblingDigitModels[0];
             do {
                 character = FTBL.CreateEventCharacter(3, model, 0);
                 FTBL.EV_EnableCharacterDisplay(character);
             } while (0);
+#endif
             FTBL.mtwkSetMotionworkScale3(character, &scale);
             position.x = positions[sample] * 1.5f;
             position.y = heights[axis] * 1.5f;

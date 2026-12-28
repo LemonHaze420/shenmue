@@ -3,21 +3,31 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "s2/frame_dc.hpp"
+#include "s2/model_render_dc.hpp"
+#include "s2/event_matrix_dc.hpp"
+#include "common/matrix_stack.hpp"
 
 namespace shenmue {
 namespace s2 {
 
-// @verified - d
-std::uint32_t CountImageModelFrames(const MT7Node *node) {
-    std::uint32_t count = 0;
-    if (!node)
-        return count;
-    while (node->sibling) {
-        node = node->sibling;
-        ++count;
-    }
-    return count;
+#if SHENMUE_S2_GCC295
+void DrawImageModelFrame(MT7Node *root, std::uint32_t flags) {
+    const std::int32_t selected = flags & 0xffU;
+    std::uint32_t groupIndex = (flags >> 8U) & 15U;
+    MT7Node *first = root->child;
+    MT7Node *group = first;
+    for (; groupIndex; --groupIndex)
+        group = group->sibling;
+    MT7Node *frame = group->child;
+    for (std::int32_t index = 0; index < selected; ++index)
+        frame = frame->sibling;
+    matrix_stack::Matrix4x4_Push(0);
+    imgmDrawModelNode(first);
+    imgmDrawModelNode(group);
+    DrawCharacterModelBranch(frame);
+    PopCurrentMatrix(1);
 }
+#endif
 
 // @verified - d
 std::uint32_t AdvanceImageModelFrame(MT7Node *root, std::uint32_t flags) {
@@ -70,6 +80,18 @@ std::uint32_t AdvanceImageModelFrame(MT7Node *root, std::uint32_t flags) {
     flags |= reverse;
     flags |= selected;
     return flags;
+}
+
+// @verified - d
+std::uint32_t CountImageModelFrames(const MT7Node *node) {
+    std::uint32_t count = 0;
+    if (!node)
+        return count;
+    while (node->sibling) {
+        node = node->sibling;
+        ++count;
+    }
+    return count;
 }
 
 } // namespace s2

@@ -161,6 +161,10 @@ void AllocateClothNodeTree(ClothComponent *cloth, MT7Node *model) {
         HLib::AssignDynamicAlignmentForTaskData(object->columnLinks);
         for (index = 0; index < object->columns; ++index)
             object->columnLinks[index] = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (cloth->character != SHEN_NAME4('X', 'G', 'H', '_') || model->parent->id != 1)
+            object->flags |= 0x200U;
+#endif
     } else if (model->id == -91) {
         ClothObject *const object = static_cast<ClothObject *>(model->parent->taskData);
         std::byte *const source = cloth->source;
@@ -211,6 +215,12 @@ void AllocateClothObjects(ClothComponent *cloth) {
     if (cloth->parameters)
         cloth->mode = static_cast<std::uint16_t>(static_cast<std::uint8_t>(cloth->parameters[0x1a]) << 8U);
     AllocateClothNodeTree(cloth, model);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (cloth->clothCount == 1 && cloth->cloths[0]->rows <= 2)
+        *reinterpret_cast<float *>(cloth->parameters + 0x1c) = 100.0f;
+    else
+        *reinterpret_cast<float *>(cloth->parameters + 0x1c) = 400.0f;
+#endif
 }
 
 } // namespace s2

@@ -20,12 +20,12 @@
 #include "s2/map_control_dc.hpp"
 #include "s2/player_control_state_dc.hpp"
 #include "s2/prop_dc.hpp"
+#include "s2/model_render_dc.hpp"
 #include "s2/search_dc.hpp"
 #include "s2/field_event_dc.hpp"
+#include "s2/map_event_character_dc.hpp"
 #include "s2/weather.hpp"
 #include "platform/dc/matrix.hpp"
-#endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 #endif
 #include <cfloat>
 #include <cstring>
@@ -72,13 +72,16 @@ namespace s2 {
 
 namespace {
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t RefreshQronUpperFloorPlacements(QronFloorRuntime *runtime);
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#else
+void DrawQronFloorProps(void *parameter);
 void BindQronFloorProps(QronFloorRuntime *runtime);
 void UpdateQronFloorProps(QronFloorRuntime *runtime);
 #endif
 std::int32_t EnableQronUpperFloorPlacements(QronFloorRuntime *runtime);
 std::int32_t RestoreQronUpperFloorPlacements(QronFloorRuntime *runtime);
+std::int32_t ChangeQronStairArea(std::int32_t direction, std::int32_t connectionId, const Vector3 *anchor, std::int32_t yaw);
 bool FindMapEventEntryTransform(shen_name areaId, std::int32_t entryId, Vector3 &position, std::int32_t &yaw);
 
 } // namespace
@@ -201,23 +204,24 @@ std::int32_t ResolveQronEntryLocation(const QronMapDefinition *definition, Vecto
     if (!definition) {
         if (!GetSavedAreaJumpLocation(position, yaw) && !MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw) &&
             !FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw)) {
-            position.z = 99999.9f;
-            position.y = 99999.9f;
-            position.x = 99999.9f;
+            position.x = position.y = position.z = 99999.9f;
         }
         return -1000;
     }
     if (GetSavedAreaJumpLocation(position, yaw)) {
-        floor = g_qronEntryFloorOverride;
-        if (floor != -1000)
+        if (g_qronEntryFloorOverride != -1000) {
+            floor = g_qronEntryFloorOverride;
             goto clampFloor;
+        }
     } else {
         if (change->pending)
             goto pendingChange;
         if (!MoveObjectToPosFromThisScene(SHEN_NAME(0000), g_entryPoint, position, yaw))
             FindMapEventEntryTransform(g_currentMap, g_entryPoint, position, yaw);
     }
-    floor = QronFloorFromHeight(position.y, definition->baseHeight);
+    do {
+        floor = QronFloorFromHeight(position.y, definition->baseHeight);
+    } while (0);
     goto clampFloor;
 pendingChange:
     if (change->mode == 2) {
@@ -520,7 +524,11 @@ void SetQronEntryFloorOverride(std::int32_t floor) {
 std::int32_t SetQronRelocatedFloor(std::int32_t floor, std::int32_t) {
     QronFloorRuntime &runtime = g_qronFloorRuntime;
     Vector3 translation = {0.0f, 0.0f, 0.0f};
-    if (!runtime.areaId || (runtime.flags & 1U) == 0 || floor > runtime.maximumFloor || floor < runtime.minimumFloor)
+    if (!runtime.areaId)
+        return 0;
+    if ((runtime.flags & 1U) == 0)
+        return 0;
+    if (floor > runtime.maximumFloor || floor < runtime.minimumFloor)
         return 0;
     runtime.floor = floor;
     runtime.temporaryFloorHeight = QronFloorHeight(floor, runtime.baseHeight);
@@ -555,10 +563,13 @@ std::int32_t SetQronRelocatedFloor(std::int32_t floor, std::int32_t) {
         if (GetMagicRoomFlag(index) != 0x7fffU)
             SetMapLightingPlacementPosition(&translation, index);
     translation.y += 3.5999999f;
-    std::int32_t enabled = 1;
+    std::int32_t enabled;
+    do {
+        enabled = 1;
+    } while (0);
     for (std::int32_t index = 5; index <= 9; ++index)
         if (GetMagicRoomFlag(index) != 0x7fffU)
-            SetMapLightingPlacementEnabled(enabled, index);
+            SetMapLightingPlacementEnabled(1, index);
     for (std::int32_t index = 10; index <= 14; ++index)
         if (GetMagicRoomFlag(index) != 0x7fffU)
             SetMapLightingPlacementEnabled(enabled, index);
@@ -590,11 +601,19 @@ std::int32_t qronSetFloor(std::int32_t floor) {
     QronFloorRuntime *runtime = &g_qronFloorRuntime;
     if (!runtime->areaId)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((runtime->flags & 1U) == 0)
         return 0;
     if (!SetQronRelocatedFloor(floor, 1))
         return 0;
     return 1;
+#else
+    if (SetQronRelocatedFloor(floor, 1))
+        return 1;
+    if (SetQronStackedFloor(floor))
+        return 1;
+    return 0;
+#endif
 }
 #endif
 
@@ -602,6 +621,7 @@ std::int32_t qronSetFloor(std::int32_t floor) {
 // @verified - d
 std::int32_t qronRepositionPlayerForFloor(std::int32_t floor) {
     QronFloorRuntime *runtime = &g_qronFloorRuntime;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (!runtime->areaId)
         return 0;
     if ((runtime->flags & 1U) == 0)
@@ -622,164 +642,108 @@ std::int32_t qronRepositionPlayerForFloor(std::int32_t floor) {
     control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     SetCharacterWorldYaw(control->ryo, yaw);
     return 1;
+#else
+    if (!runtime->areaId)
+        return 0;
+    if (SetQronRelocatedFloor(floor, 1)) {
+        MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        Vector3 position;
+        GetCharacterWorldPosition(control->ryo, &position);
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        const std::int32_t yaw = GetCharacterWorldYaw(control->ryo);
+        position.y = (runtime->temporaryFloorHeight + 3.5999999f) - 0.1f;
+        position.y = FindFieldIntersectionHeight(&position);
+        if (position.y == -FLT_MAX)
+            position.y = runtime->temporaryFloorHeight;
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        SetCharacterWorldPosition(control->ryo, &position);
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        SetCharacterWorldYaw(control->ryo, yaw);
+        return 1;
+    }
+    if (SetQronStackedFloor(floor))
+        return 1;
+    return 0;
+#endif
 }
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
-std::int32_t RefreshQronUpperFloorPlacements(QronFloorRuntime *runtime) {
+void QronFloorControl_Callback(void *) {
+    QronFloorRuntime &runtime = g_qronFloorRuntime;
     Vector3 position;
+    Vector3 anchor = {0.0f, 0.0f, 0.0f};
+    std::int32_t yaw = 0, connectionId = 0;
+    std::int32_t floor;
+    const bool inactive = !runtime.areaId;
+    if (inactive)
+        return;
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     GetCharacterWorldPosition(control->ryo, &position);
     position.y += 1.0f;
-    switch (scenFindIntersection(&position)) {
+    const std::int32_t intersection = scenFindIntersection(&position);
+    const std::uint32_t steps = flddQueryStairConnection(&position, &anchor, &yaw, &connectionId);
+    position.y -= 1.0f;
+    switch (intersection) {
     case 0:
     case 2:
     case 3:
     case 4:
-        return EnableQronUpperFloorPlacements(runtime);
-    case -1:
-    case 1:
-    case 5:
-        return RestoreQronUpperFloorPlacements(runtime);
+        runtime.flags |= 0x40U;
+        break;
+    default:
+        runtime.flags &= ~0x40U;
+        break;
     }
-    return 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t EnableQronUpperFloorPlacements(QronFloorRuntime *runtime) {
-    if ((runtime->flags & 1U) == 0)
-        return 0;
-    if (runtime->flags & 4U)
-        return 0;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    Vector3 translation = {0.0f, 0.0f, 0.0f};
-#endif
-    for (std::int32_t index = 0; index < 5; ++index) {
-        runtime->savedMapSlots[index] = GetMagicRoomFlag(index + 5);
-        const std::uint32_t slot = GetMagicRoomFlag(index);
-        if (slot != 0x7fffU) {
-            AttachMapLightingPlacement(static_cast<std::int32_t>(slot), index + 5);
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            translation.y = (runtime->temporaryFloorHeight - 100.0f) + 3.5999999f;
-            SetMapLightingPlacementPosition(&translation, index + 5);
-#endif
+    if (!plymIsSearchBlocked()) {
+        do {
+            do {
+                switch (intersection) {
+                case 0:
+                    ChangeQronStairArea(1, connectionId, &anchor, yaw);
+                    break;
+                case 4:
+                    ChangeQronStairArea(0, connectionId, &anchor, yaw);
+                    break;
+                }
+            } while (0);
+        } while (0);
+        if (runtime.flags & 8U) {
+            floor = runtime.floor;
+            if (position.y > QronFloorHeight(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U), runtime.baseHeight) - 1.0f)
+                SetQronStackedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U));
+            else if (position.y < QronFloorHeight(floor, runtime.baseHeight) - 1.0f)
+                SetQronStackedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) - 1U));
+        }
+        if (runtime.previousIntersection != intersection) {
+            floor = runtime.floor;
+            switch (intersection) {
+            case -1:
+            case 1:
+                RestoreQronUpperFloorPlacements(&runtime);
+                break;
+            case 2:
+            case 3:
+            case 4:
+                EnableQronUpperFloorPlacements(&runtime);
+                break;
+            case 5:
+                SetQronRelocatedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(floor) + 1U), 0);
+                RestoreQronUpperFloorPlacements(&runtime);
+                break;
+            }
+            runtime.previousIntersection = intersection;
+        }
+        if (intersection == 0 && steps && position.y - anchor.y < 1.575f) {
+            SetQronRelocatedFloor(static_cast<std::int32_t>(static_cast<std::uint32_t>(runtime.floor) - 1U), 0);
+            EnableQronUpperFloorPlacements(&runtime);
         }
     }
-    runtime->flags |= 4U;
-    return 1;
+    if (g_worldDrawingEnabled)
+        HLib::ExecuteCallbackNow(DrawQronFloorProps, &runtime);
 }
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t RestoreQronUpperFloorPlacements(QronFloorRuntime *runtime) {
-    if ((runtime->flags & 1U) == 0)
-        return 0;
-    if ((runtime->flags & 4U) == 0)
-        return 0;
-    for (std::int32_t index = 0; index < 5; ++index) {
-        if (runtime->savedMapSlots[index] == 0x7fffU)
-            AttachMapLightingPlacement(-1, index + 5);
-        else
-            AttachMapLightingPlacement(static_cast<std::int32_t>(runtime->savedMapSlots[index]), index + 5);
-        runtime->savedMapSlots[index] = 0x7fff;
-    }
-    runtime->flags &= ~4U;
-    return 1;
-}
-#endif
-
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-void BindQronFloorProps(QronFloorRuntime *runtime) {
-    if (!runtime->props)
-        return;
-    MT7Node *root = GetPropRoot();
-    if (!root)
-        return;
-    for (QronFloorProp *prop = runtime->props; prop->name; ++prop) {
-        prop->node = FindModelCharacterRecursive(root, prop->name);
-        if (prop->node && (static_cast<std::uint32_t>(prop->name) & 0xffU) != 'R')
-            SetDisplayFlagForProp(prop->name, 0);
-    }
-}
-
-std::int32_t IsQronPropEnabledOnFloor(std::int32_t floor, const std::uint32_t *floorMasks) {
-    const std::int32_t block = (floor + 15) / 16;
-    const std::int32_t bit = (floor + 15) % 16;
-    std::int32_t result = 0;
-    if (static_cast<std::uint32_t>(floor + 15) < 64U)
-        if (floorMasks[block] & (1 << bit))
-            result = 1;
-    return result;
-}
-
-void UpdateQronFloorProps(QronFloorRuntime *runtime) {
-    if (!runtime->props)
-        return;
-    for (QronFloorProp *prop = runtime->props; prop->name; ++prop) {
-        if (prop->node) {
-            prop->aboveEnabled = IsQronPropEnabledOnFloor(runtime->floor + 1, prop->floorMasks);
-            prop->currentEnabled = IsQronPropEnabledOnFloor(runtime->floor, prop->floorMasks);
-            if ((static_cast<std::uint32_t>(prop->name) & 0xffU) == 'F')
-                ToggleFlagOnFieldEntity(prop->name, prop->currentEnabled);
-            prop->belowEnabled = IsQronPropEnabledOnFloor(runtime->floor - 1, prop->floorMasks);
-        }
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t ChangeQronStairArea(std::int32_t direction, std::int32_t connectionId, const Vector3 *anchor, std::int32_t yaw) {
-    QronFloorRuntime *runtime = &g_qronFloorRuntime;
-    if (!connectionId || !runtime->connections)
-        return 0;
-    for (const QronStairConnection *connection = runtime->connections; connection->areaId; ++connection) {
-        if (connection->connectionId != connectionId || (direction == 0 && connection->floor - 1 != runtime->floor) ||
-            (direction == 1 && connection->floor + 1 != runtime->floor))
-            continue;
-        std::int32_t rotation = yaw;
-        matrix_stack::PushUnitMatrix();
-        matrix_stack::TranslateVector(anchor);
-        Matrix4x4::RotateAroundY_Wrapper(rotation);
-        if (direction == 0)
-            Matrix4x4::preTranslate(-0.89999998f, 0.0f, -4.1999998f);
-        else if (direction == 1)
-            Matrix4x4::preTranslate(-2.7f, 0.0f, 1.0f);
-        Vector3 position;
-        matrix_stack::GetTranslation(&position);
-        PopCurrentMatrix(1);
-        shenToggleAreaFlags(2);
-        QueueQronElevatorSceneChange(connection->areaId, connection->entryId, connection->floor, &position, rotation);
-        std::uint16_t *mode = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneModeOffset);
-        *mode = 2;
-        return 1;
-    }
-    return 0;
-}
-#endif
-
-} // namespace
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void QueueQronElevatorSceneChange(shen_name area, std::int32_t entry, std::int32_t floor, const Vector3 *position, std::int32_t yaw) {
-    g_qronSceneChange[0] = area;
-    g_qronSceneChange[1] = static_cast<std::uint32_t>(entry);
-    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneModeOffset) = 3;
-    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneFloorOffset) = static_cast<std::uint16_t>(floor);
-    g_qronSceneChange[3] = static_cast<std::uint32_t>(yaw);
-    *reinterpret_cast<Vector3 *>(g_qronSceneChange + 4) = *position;
-    QueueQronSceneChange();
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void QronFloorControl_Callback(void *) {
     QronFloorRuntime &runtime = g_qronFloorRuntime;
@@ -831,6 +795,125 @@ void QronFloorControl_Callback(void *) {
 }
 #endif
 
+namespace {
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+std::int32_t RefreshQronUpperFloorPlacements(QronFloorRuntime *runtime) {
+    Vector3 position;
+    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    GetCharacterWorldPosition(control->ryo, &position);
+    position.y += 1.0f;
+    switch (scenFindIntersection(&position)) {
+    case 0:
+    case 2:
+    case 3:
+    case 4:
+        return EnableQronUpperFloorPlacements(runtime);
+    case -1:
+    case 1:
+    case 5:
+        return RestoreQronUpperFloorPlacements(runtime);
+    }
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+std::int32_t EnableQronUpperFloorPlacements(QronFloorRuntime *runtime) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 translation = {0.0f, 0.0f, 0.0f};
+#endif
+    if ((runtime->flags & 1U) == 0)
+        return 0;
+    if (runtime->flags & 4U)
+        return 0;
+    for (std::int32_t index = 0; index < 5; ++index) {
+        runtime->savedMapSlots[index] = GetMagicRoomFlag(index + 5);
+        const std::uint32_t slot = GetMagicRoomFlag(index);
+        if (slot != 0x7fffU) {
+            AttachMapLightingPlacement(static_cast<std::int32_t>(slot), index + 5);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            translation.y = (runtime->temporaryFloorHeight - 100.0f) + 3.5999999f;
+            SetMapLightingPlacementPosition(&translation, index + 5);
+#endif
+        }
+    }
+    runtime->flags |= 4U;
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+std::int32_t RestoreQronUpperFloorPlacements(QronFloorRuntime *runtime) {
+    if ((runtime->flags & 1U) == 0)
+        return 0;
+    if ((runtime->flags & 4U) == 0)
+        return 0;
+    for (std::int32_t index = 0; index < 5; ++index) {
+        if (runtime->savedMapSlots[index] == 0x7fffU)
+            AttachMapLightingPlacement(-1, index + 5);
+        else
+            AttachMapLightingPlacement(static_cast<std::int32_t>(runtime->savedMapSlots[index]), index + 5);
+        runtime->savedMapSlots[index] = 0x7fff;
+    }
+    runtime->flags &= ~4U;
+    return 1;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+std::int32_t ChangeQronStairArea(std::int32_t direction, std::int32_t connectionId, const Vector3 *anchor, std::int32_t yaw) {
+    QronFloorRuntime *runtime = &g_qronFloorRuntime;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (!connectionId || !runtime->connections)
+#else
+    if (!ryoNotBusy() || !connectionId || !runtime->connections)
+#endif
+        return 0;
+    for (const QronStairConnection *connection = runtime->connections; connection->areaId; ++connection) {
+        if (connection->connectionId != connectionId || (direction == 0 && connection->floor - 1 != runtime->floor) ||
+            (direction == 1 && connection->floor + 1 != runtime->floor))
+            continue;
+        std::int32_t rotation = yaw;
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::TranslateVector(anchor);
+        Matrix4x4::RotateAroundY_Wrapper(rotation);
+        if (direction == 0)
+            Matrix4x4::preTranslate(-0.89999998f, 0.0f, -4.1999998f);
+        else if (direction == 1)
+            Matrix4x4::preTranslate(-2.7f, 0.0f, 1.0f);
+        Vector3 position;
+        matrix_stack::GetTranslation(&position);
+        PopCurrentMatrix(1);
+        shenToggleAreaFlags(2);
+        QueueQronElevatorSceneChange(connection->areaId, connection->entryId, connection->floor, &position, rotation);
+        std::uint16_t *mode = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneModeOffset);
+        *mode = 2;
+        return 1;
+    }
+    return 0;
+}
+#endif
+
+} // namespace
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void QueueQronElevatorSceneChange(shen_name area, std::int32_t entry, std::int32_t floor, const Vector3 *position, std::int32_t yaw) {
+    g_qronSceneChange[0] = area;
+    g_qronSceneChange[1] = static_cast<std::uint32_t>(entry);
+    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneModeOffset) = 3;
+    *reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::byte *>(g_qronSceneChange) + kQronSceneFloorOffset) = static_cast<std::uint16_t>(floor);
+    g_qronSceneChange[3] = static_cast<std::uint32_t>(yaw);
+    *reinterpret_cast<Vector3 *>(g_qronSceneChange + 4) = *position;
+    QueueQronSceneChange();
+}
+#endif
+
 // @verified - d
 HLib::Task *QueueQronSceneChange() {
     SetPlayerControlEnabled(0);
@@ -873,30 +956,121 @@ bool FindMapEventEntryTransform(shen_name areaId, std::int32_t entryId, Vector3 
 }
 #endif
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void BindQronFloorProps(QronFloorRuntime *runtime) {
+    if (!runtime->props)
+        return;
+    MT7Node *root = GetPropRoot();
+    if (!root)
+        return;
+    for (QronFloorProp *prop = runtime->props; prop->name; ++prop) {
+        prop->node = FindModelCharacterRecursive(root, prop->name);
+        if (prop->node && (static_cast<std::uint32_t>(prop->name) & 0xffU) != 'R')
+            SetDisplayFlagForProp(prop->name, 0);
+    }
+}
+
+std::int32_t IsQronPropEnabledOnFloor(std::int32_t floor, const std::uint32_t *floorMasks) {
+    std::int32_t block = (floor + 15) / 16;
+    std::int32_t bit = (floor + 15) % 16;
+    if (static_cast<std::uint32_t>(floor + 15) >= 64U)
+        return 0;
+    if (floorMasks[block] & (1U << bit))
+        return 1;
+    return 0;
+}
+
+void UpdateQronFloorProps(QronFloorRuntime *runtime) {
+    if (!runtime->props)
+        return;
+    for (QronFloorProp *prop = runtime->props; prop->name; ++prop) {
+        if (prop->node) {
+            prop->aboveEnabled = IsQronPropEnabledOnFloor(runtime->floor + 1, prop->floorMasks);
+            prop->currentEnabled = IsQronPropEnabledOnFloor(runtime->floor, prop->floorMasks);
+            if ((static_cast<std::uint32_t>(prop->name) & 0xffU) == 'F')
+                ToggleFlagOnFieldEntity(prop->name, prop->currentEnabled);
+            prop->belowEnabled = IsQronPropEnabledOnFloor(runtime->floor - 1, prop->floorMasks);
+        }
+    }
+}
+
+void DrawQronPropHierarchy(MT7Node *node) {
+    matrix_stack::Matrix4x4_Push(0);
+    Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
+    if (node->rotation.z)
+        Matrix4x4::RotateAroundZ_Wrapper(node->rotation.z);
+    if (node->rotation.y)
+        Matrix4x4::RotateAroundY_Wrapper(node->rotation.y);
+    if (node->rotation.x)
+        Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
+    if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
+        Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+    if (node->mesh)
+        dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
+    if (node->child)
+        DrawQronPropHierarchy(node->child);
+    PopCurrentMatrix(1);
+    if (node->sibling)
+        DrawQronPropHierarchy(node->sibling);
+}
+
+void DrawQronFloorProps(void *parameter) {
+    QronFloorRuntime *const runtime = static_cast<QronFloorRuntime *>(parameter);
+    Vector3 position;
+    if (!runtime->props)
+        return;
+    GetPropVector4(&position);
+    matrix_stack::Matrix4x4_Push(0);
+    matrix_stack::TranslateVector(&position);
+    for (QronFloorProp *prop = runtime->props; prop->name; ++prop) {
+        MT7Node *const node = prop->node;
+        if (!node)
+            continue;
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
+        if (node->rotation.z)
+            Matrix4x4::RotateAroundZ_Wrapper(node->rotation.z);
+        if (node->rotation.y)
+            Matrix4x4::RotateAroundY_Wrapper(node->rotation.y);
+        if (node->rotation.x)
+            Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
+        if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
+            Matrix4x4::Scale(node->scale.x, node->scale.y, node->scale.z);
+        if (prop->aboveEnabled && (runtime->flags & 0x40U)) {
+            matrix_stack::Matrix4x4_Push(0);
+            Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
+            if (node->mesh)
+                dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
+            if (node->child)
+                DrawQronPropHierarchy(node->child);
+            PopCurrentMatrix(1);
+        }
+        if ((static_cast<std::uint32_t>(prop->name) & 0xffU) != 'R') {
+            if (prop->currentEnabled) {
+                if (node->mesh)
+                    dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
+                if (node->child)
+                    DrawQronPropHierarchy(node->child);
+            }
+            if (prop->belowEnabled && ((runtime->flags & 0x40U) || static_cast<std::int16_t>(prop->floorMasks[3] >> 16))) {
+                matrix_stack::Matrix4x4_Push(0);
+                Matrix4x4::preTranslate(0.0f, -3.6f, 0.0f);
+                if (node->mesh)
+                    dc::sdk::DrawSingleLightMT7Mesh(node->mesh);
+                if (node->child)
+                    DrawQronPropHierarchy(node->child);
+                PopCurrentMatrix(1);
+            }
+        }
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
+}
+#endif
+
 } // namespace
 
 } // namespace s2
 } // namespace shenmue
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" float __attribute__((renesas)) shenmue_s2_event_shenFindIntersectionWithScene(const shenmue::Vector3 *position) {
-    return shenmue::s2::FindFieldIntersectionHeight(position);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronSetFloorDescriptor(const shenmue::s2::QronFloorDescriptor *descriptor) {
-    return shenmue::s2::qronSetFloorDescriptor(descriptor);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronSetFloor(std::int32_t floor) {
-    return shenmue::s2::qronSetFloor(floor);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_qronRepositionPlayerForFloor(std::int32_t floor) {
-    return shenmue::s2::qronRepositionPlayerForFloor(floor);
-}
-extern "C" float __attribute__((renesas)) shenmue_s2_event_GetQronTemporaryFloorHeight() {
-    return shenmue::s2::GetQronTemporaryFloorHeight();
-}
-#endif
 
 #endif

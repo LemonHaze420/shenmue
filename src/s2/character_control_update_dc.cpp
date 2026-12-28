@@ -7,6 +7,7 @@
 #include "platform/dc/matrix.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "s2/field_query_dc.hpp"
+#include "s2/modifier_vertices_dc.hpp"
 #include "s2/map_event_character_dc.hpp"
 #include "s2/motion_ground_dc.hpp"
 #include "s2/motion_work_dc.hpp"
@@ -21,6 +22,12 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void mtwkTranslateRigInterpolated(MotionWork *work, float x, float y, float z);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace model_component_detail {
+float Vector3_ComputeSquaredDistance(const Vector3 &left, const Vector3 &right);
+}
+std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *destination, const Vector3 *origin);
+#endif
 #endif
 
 // @verified - d
@@ -29,10 +36,19 @@ void CCM_Callback(Character *character, void *data) {
     Vector3 world, point, contact, pending, offset;
     if (!flddIsValid())
         control->flags &= ~(CCMF_UpdateHeight | CCMF_ApplyGravity | CCMF_EvaluateMotion);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     control->flags &= ~CCMF_HeightStep;
+#else
+    control->flags &= ~(CCMF_HeightStep | CCMF_NoGround);
+#endif
     control->appliedMovement.x = 0.0f;
     control->appliedMovement.y = 0.0f;
     control->appliedMovement.z = 0.0f;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    control->residualMovement.x = 0.0f;
+    control->residualMovement.y = 0.0f;
+    control->residualMovement.z = 0.0f;
+#endif
     if (control->flags & CCMF_ResetMotion) {
         *reinterpret_cast<float *>(&control->field04) = 0.0f;
         control->verticalVelocity = 0.0f;
@@ -57,6 +73,9 @@ void CCM_Callback(Character *character, void *data) {
             control->groundHeight = world.y;
         }
     } else {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        control->flags |= CCMF_NoGround;
+#endif
         control->groundHeight = world.y;
         control->groundPitch = 0;
         control->groundYaw = 0;
@@ -69,10 +88,15 @@ void CCM_Callback(Character *character, void *data) {
         control->verticalVelocity += kCharacterControlGravity;
         point.y += control->verticalVelocity;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (HasCharacterScenarioName(character, "BCYL"))
         control->collisionRadius = kCharacterControlBicycleRadius;
+#endif
     if (control->flags & CCMF_EvaluateMotion) {
         if ((control->flags & CCMF_SnapToGround) && point.y < groundCenter + kCharacterControlSnapTolerance) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            contact.y = groundCenter;
+#endif
             if (control->flags & CharacterControlUseConfiguredCapsule)
                 point.y = InterpolateTo(groundCenter, point.y - control->verticalVelocity, 0.5f);
             else
@@ -90,13 +114,26 @@ void CCM_Callback(Character *character, void *data) {
         offset.x = point.x - world.x;
         offset.y = point.y - world.y - kCharacterControlDefaultDimension;
         offset.z = point.z - world.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        Vector3 &probe = point;
+#else
+        control->residualMovement.x = contact.x - world.x - pending.x;
+        control->residualMovement.y = contact.y - world.y - kCharacterControlDefaultDimension - pending.y;
+        control->residualMovement.z = contact.z - world.z - pending.z;
+        Vector3 probe;
+#endif
         if (control->flags & CCMF_AlternateProbe) {
-            point.x = world.x + offset.x;
-            point.y = world.y + offset.y + kCharacterControlAlternateProbeHeight;
-            point.z = world.z + offset.z;
-            if (FindFieldIntersectionHeight(&point) == -FLT_MAX) {
-                if (control->flags & CCMF_ApplyGravity)
+            probe.x = world.x + offset.x;
+            probe.y = world.y + offset.y + kCharacterControlAlternateProbeHeight;
+            probe.z = world.z + offset.z;
+            if (FindFieldIntersectionHeight(&probe) == -FLT_MAX) {
+                if (control->flags & CCMF_ApplyGravity) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     control->verticalVelocity -= control->verticalVelocity;
+#else
+                    control->verticalVelocity = 0.0f;
+#endif
+                }
                 if (control->flags & CharacterControlUseConfiguredCapsule) {
                     offset.x = 0.0f;
                     offset.y = 0.0f;
@@ -105,6 +142,34 @@ void CCM_Callback(Character *character, void *data) {
                     offset.y = 0.0f;
             }
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if ((control->flags & (CCMF_FineRaycast | CharacterControlUseConfiguredCapsule)) ==
+            (CCMF_FineRaycast | CharacterControlUseConfiguredCapsule)) {
+            Vector3 previous;
+            point.x = world.x + offset.x;
+            point.y = world.y + offset.y + kCharacterControlDefaultDimension;
+            point.z = world.z + offset.z;
+            previous.x = control->previousWorldPosition.x;
+            previous.y = control->previousWorldPosition.y + kCharacterControlDefaultDimension;
+            previous.z = control->previousWorldPosition.z;
+            if (model_component_detail::Vector3_ComputeSquaredDistance(previous, point) < 0.090000004f) {
+                flddToggleFlag(0x468);
+                Vector3 hit;
+                if (FindFieldSegmentOffsetInWorld(&hit, &point, &previous)) {
+                    Vector3 away;
+                    am2Vector3Subtract(&away, &hit, &previous);
+                    if (std::fabs(away.x) >= FLT_EPSILON || std::fabs(away.y) >= FLT_EPSILON ||
+                        std::fabs(away.z) >= FLT_EPSILON) {
+                        dc::sdk::SetVectorLength(&away, &away, -0.01f);
+                        am2Vector3AddInPlace(&hit, &away);
+                        offset.x = hit.x - world.x;
+                        offset.y = hit.y - world.y - kCharacterControlDefaultDimension;
+                        offset.z = hit.z - world.z;
+                    }
+                }
+            }
+        }
+#endif
     }
     float moveX = offset.x - pending.x;
     float moveY = offset.y - pending.y;
@@ -127,6 +192,11 @@ void CCM_Callback(Character *character, void *data) {
     control->appliedMovement.x = moveX;
     control->appliedMovement.y = moveY;
     control->appliedMovement.z = moveZ;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    control->residualMovement.x -= moveX;
+    control->residualMovement.y -= moveY;
+    control->residualMovement.z -= moveZ;
+#endif
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

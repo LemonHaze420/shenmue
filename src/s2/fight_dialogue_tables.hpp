@@ -14,7 +14,7 @@ struct FightDialogueRecord {
 };
 typedef char FightDialogueRecordSizeCheck[sizeof(FightDialogueRecord) == 0x10 ? 1 : -1];
 typedef char FightDialogueRecordVoiceCheck[offsetof(FightDialogueRecord, voice) == 8 ? 1 : -1];
-extern FightDialogueRecord dialogueRecords[253];
+extern "C" FightDialogueRecord dialogueRecords[253];
 extern FightDialogueRecord *const dialogueBanks[4];
 struct FightDialogueCamera {
     std::uint16_t camera;
@@ -23,14 +23,18 @@ struct FightDialogueCamera {
     shen_name character, target;
 };
 typedef char FightDialogueCameraSizeCheck[sizeof(FightDialogueCamera) == 0x0c ? 1 : -1];
-static FightDialogueCamera dialogueCameras[10] = {{0, 0, -1, 0, 0},
-    {620, 1, -1, SHEN_NAME(RYO_), 0},
-        {621, 1, -1, SHEN_NAME(VNC_), 0},
-            {9000, 1, -1, SHEN_NAME(SYE_), SHEN_NAME(RYO_)},
-                {9001, 1, 6, SHEN_NAME(RYO_), SHEN_NAME(SYE_)},
-                    {2311, 1, 0, SHEN_NAME(KFT_), 0},
-                        {2311, 1, 0, SHEN_NAME(AW1_), 0},
-                            {2321, 1, 0, SHEN_NAME(AW1_), 0}, {9002, 1, -1, SHEN_NAME(SYE_), SHEN_NAME(RYO_)}, {9001, 1, 1, SHEN_NAME(RYO_), SHEN_NAME(SYE_)}};
+static FightDialogueCamera dialogueCameras[10] = {
+    {0, 0, -1, 0, 0},
+    {620, 1, -1, SHEN_NAME4('R', 'Y', 'O', '_'), 0},
+    {621, 1, -1, SHEN_NAME4('V', 'N', 'C', '_'), 0},
+    {9000, 1, -1, SHEN_NAME4('S', 'Y', 'E', '_'), SHEN_NAME4('R', 'Y', 'O', '_')},
+    {9001, 1, 6, SHEN_NAME4('R', 'Y', 'O', '_'), SHEN_NAME4('S', 'Y', 'E', '_')},
+    {2311, 1, 0, SHEN_NAME4('K', 'F', 'T', '_'), 0},
+    {2311, 1, 0, SHEN_NAME4('A', 'W', '1', '_'), 0},
+    {2321, 1, 0, SHEN_NAME4('A', 'W', '1', '_'), 0},
+    {9002, 1, -1, SHEN_NAME4('S', 'Y', 'E', '_'), SHEN_NAME4('R', 'Y', 'O', '_')},
+    {9001, 1, 1, SHEN_NAME4('R', 'Y', 'O', '_'), SHEN_NAME4('S', 'Y', 'E', '_')},
+};
 void vfmaSetupDialogueReactionsEtc(FightRuntimePrefix *game);
 } // namespace s2
 } // namespace shenmue

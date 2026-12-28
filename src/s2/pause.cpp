@@ -14,11 +14,20 @@
 #include "s2/ui_state_dc.hpp"
 #include "s2/weather_particles_dc.hpp"
 #include "s2/hlib.hpp"
+#include "s2/debug_screen_dc.hpp"
 #include "s2/system_modules.hpp"
 #include "platform/dc/sdk.hpp"
 #include "s2/backup_dc.hpp"
 #include "s2/file_loader_dc.hpp"
 #include "s2/initialization_dc.hpp"
+#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+#include "s2/easy_option_state_dc.hpp"
+#include "s2/item_selection_queries_dc.hpp"
+#include "s2/moves_scroll.hpp"
+#include "s2/screen_film.hpp"
+#include "s2/speak_icon_state_dc.hpp"
+#include "s2/time_hud_dc.hpp"
+#endif
 #define SHENMUE_FRAME_NULL 0
 #define SHENMUE_FRAME_COUNT(value) (sizeof(value) / sizeof(value[0]))
 #define SHENMUE_FRAME_DATA(value) value
@@ -72,12 +81,26 @@
 namespace shenmue {
 namespace s2 {
 
+namespace HLib {
+
+struct PreservedCallback {
+    Task *task;
+    TaskCallback callback;
+    void *taskData;
+};
+
+static PreservedCallback preservedCallbacks[256] = {};
+static std::int32_t preservedCallbackCount = 0;
+
+} // namespace HLib
+
 bool IsPauseInputAllowed();
 void SetLoadingBusy();
 void ReleaseConversationBuffersIfPlaybackDisabled(std::int32_t releaseBuffers);
 
 HLib::Task *g_execPauseTask;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::int32_t g_loadTitleFadeInActive;
 std::int32_t g_execPauseValue = 5;
 #endif
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -87,7 +110,108 @@ std::int32_t g_execPausePort2StartLatch = 0;
 
 namespace {
 
+#if defined(SHENMUE_TARGET_S2_DC_EU)
 void ExecPause_Callback(void *) {
+    std::int32_t port = 0;
+    const std::uint32_t helpRequested = g_helpIconState;
+    const std::uint32_t entryFlags = g_loadingFlag;
+    g_helpIconState = 0;
+    std::int32_t pauseReady = 0;
+    do {
+        if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
+                IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
+            g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
+            (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
+            pauseReady = 1;
+    } while (0);
+    if (pauseReady)
+        --g_execPauseValue;
+    else
+        g_execPauseValue = 5;
+    if (g_execPausePort0StartLatch < 0)
+        g_execPausePort0StartLatch = 0;
+    if (g_inputBuffer[port].pressedPriority & 0x800U)
+        g_execPausePort0StartLatch = 1;
+    if (g_execPausePort0StartLatch && g_renderCallbackState < 0)
+        g_execPausePort0StartLatch = -1;
+    if (g_execPausePort0StartLatch && g_renderCallbackState == 1)
+        g_execPausePort0StartLatch = -1;
+    if (g_execPausePort2StartLatch < 0)
+        g_execPausePort2StartLatch = 0;
+    if (g_inputBuffer[2].pressedPriority & 0x800U)
+        g_execPausePort2StartLatch = 1;
+    if (g_execPausePort2StartLatch && g_renderCallbackState < 0)
+        g_execPausePort2StartLatch = -1;
+    if (g_execPausePort2StartLatch && g_renderCallbackState == 1)
+        g_execPausePort2StartLatch = -1;
+    if (g_loadingFlag & 0x20eU) {
+        const std::uint32_t entry = g_loadingFlag;
+        if ((entry & 0x10U) == 0) {
+            if (g_inputBuffer[0].held == 6)
+                g_loadingFlag = entry | 0x10U;
+        } else if (g_inputBuffer[0].pressedPriority & 0xf6c6U) {
+            g_loadingFlag &= ~0x10U;
+        }
+        const std::uint32_t flags = g_loadingFlag;
+        if ((flags & 0x400U) == 0 && ((flags & 0x820U) || g_execPausePort0StartLatch < 0 || helpRequested)) {
+            const std::uint32_t resumedFlags = g_loadingFlag & ~0xe1eU;
+            g_loadingFlag = resumedFlags;
+            if (resumedFlags & 0x100U)
+                goto replayCallbacks;
+            goto resumeOwners;
+        }
+        goto replayCallbacks;
+    }
+    if ((g_execPauseValue < 0 && (g_loadingFlag & 0x20U) == 0 && g_execPausePort0StartLatch < 0) || helpRequested || (g_loadingFlag & 0x400U)) {
+        const std::uint32_t pausedFlags = g_loadingFlag | 2U;
+        g_loadingFlag = pausedFlags;
+        if ((pausedFlags & 0x100U) == 0) {
+            HLib::PauseTaskRangeExecution(3, 13);
+            PauseScenarioLineClock(1);
+            CacheCurrentParticleEffects(1);
+            SetSoundPaused(1);
+            ReleaseConversationBuffersIfPlaybackDisabled(1);
+            SetRainAndRippleFlagsTo(1);
+        }
+    }
+    if (g_loadingFlag & 2U)
+        goto replayCallbacks;
+    if (g_loadingFlag & 0x100U) {
+        if (IsSaveAllowed())
+            goto replayCallbacks;
+        g_loadingFlag &= ~0x100U;
+    resumeOwners:
+        HLib::UnpauseTaskEnqueue();
+        PauseScenarioLineClock(0);
+        CacheCurrentParticleEffects(0);
+        SetSoundPaused(0);
+        ReleaseConversationBuffersIfPlaybackDisabled(0);
+        SetRainAndRippleFlagsTo(0);
+    } else if (IsSaveAllowed()) {
+        g_loadingFlag |= 0x100U;
+        HLib::PauseTaskRangeExecution(3, 13);
+        PauseScenarioLineClock(1);
+        CacheCurrentParticleEffects(1);
+        SetSoundPaused(1);
+        ReleaseConversationBuffersIfPlaybackDisabled(1);
+        SetRainAndRippleFlagsTo(1);
+    }
+replayCallbacks:
+    if (g_renderCallbackState && (entryFlags & 0x102U)) {
+        HLib::Task *const savedCurrentTask = HLib::CurrentTask;
+        for (std::int32_t index = 0; index < HLib::preservedCallbackCount; ++index) {
+            HLib::CurrentTask = HLib::preservedCallbacks[index].task;
+            if (HLib::preservedCallbacks[index].callback)
+                (*HLib::preservedCallbacks[index].callback)(HLib::preservedCallbacks[index].taskData);
+        }
+        HLib::CurrentTask = savedCurrentTask;
+    }
+    if ((g_loadingFlag & 0x102U) == 0)
+        HLib::preservedCallbackCount = 0;
+}
+#elif defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void ExecPause_Callback(void *) {
+    std::int32_t port = 0;
     const std::uint32_t helpRequested = g_helpIconState;
     const std::uint32_t entryFlags = g_loadingFlag;
     g_helpIconState = 0;
@@ -100,16 +224,17 @@ void ExecPause_Callback(void *) {
         }
         const std::uint32_t flags = g_loadingFlag;
         if ((flags & 0x400U) == 0 &&
-            (((flags & 0x200U) == 0 && (flags & 0x820U)) || (g_inputBuffer[0].pressedPriority & 0x800U) || helpRequested ||
+            (((flags & 0x200U) == 0 && (flags & 0x820U)) || (g_inputBuffer[port].pressedPriority & 0x800U) || helpRequested ||
                 (g_inputBuffer[2].pressedPriority & 0x800U))) {
             const std::uint32_t resumedFlags = g_loadingFlag & ~0xe1eU;
             g_loadingFlag = resumedFlags;
-            if ((resumedFlags & 0x100U) == 0)
-                goto resumeOwners;
+            if (resumedFlags & 0x100U)
+                goto replayCallbacks;
+            goto resumeOwners;
         }
         goto replayCallbacks;
     }
-    if ((IsPauseInputAllowed() && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[0].pressedPriority & 0x800U)) || helpRequested ||
+    if ((IsPauseInputAllowed() && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[port].pressedPriority & 0x800U)) || helpRequested ||
         (g_inputBuffer[2].pressedPriority & 0x800U) || (g_loadingFlag & 0x400U)) {
         const std::uint32_t pausedFlags = g_loadingFlag | 2U;
         g_loadingFlag = pausedFlags;
@@ -147,14 +272,122 @@ void ExecPause_Callback(void *) {
         SetRainAndRippleFlagsTo(1);
     }
 replayCallbacks:
-    if (entryFlags & 0x102U)
-        HLib::ReplayPreservedCallbacks();
+    if (entryFlags & 0x102U) {
+        HLib::Task *const savedCurrentTask = HLib::CurrentTask;
+        for (std::int32_t index = 0; index < HLib::preservedCallbackCount; ++index) {
+            HLib::CurrentTask = HLib::preservedCallbacks[index].task;
+            if (HLib::preservedCallbacks[index].callback)
+                (*HLib::preservedCallbacks[index].callback)(HLib::preservedCallbacks[index].taskData);
+        }
+        HLib::CurrentTask = savedCurrentTask;
+    }
     if ((g_loadingFlag & 0x102U) == 0)
-        HLib::ResetPreservedCallbacks();
+        HLib::preservedCallbackCount = 0;
 }
+#else
+void ExecPause_Callback(void *) {
+    std::int32_t port = 0;
+    const std::uint32_t helpRequested = g_helpIconState;
+    const std::uint32_t entryFlags = g_loadingFlag;
+    g_helpIconState = 0;
+    std::int32_t pauseReady = 0;
+    do {
+        if ((!g_loadTitleFadeInActive && !authGetLoaded() &&
+                IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask)) ||
+            g_loadTitleFadeInActive < 0 || !GetParentMenu() || UpdateSelectorMemo() || IsAnyItemSelectActive() || !IsCtrlSpeakIconInactive() ||
+            (GetSleepActionIconFlags() & 1) || IsSaveAllowed() || IsEasyOptionActive() || IsWristwatchOpenable() || IsWazamakiInactive())
+            pauseReady = 1;
+    } while (0);
+    if (pauseReady)
+        --g_execPauseValue;
+    else
+        g_execPauseValue = 5;
+    if (g_loadingFlag & 0x20eU) {
+        const std::uint32_t entry = g_loadingFlag;
+        if ((entry & 0x10U) == 0) {
+            if (g_inputBuffer[0].held == 6)
+                g_loadingFlag = entry | 0x10U;
+        } else if (g_inputBuffer[0].pressedPriority & 0xf6c6U) {
+            g_loadingFlag &= ~0x10U;
+        }
+        const std::uint32_t flags = g_loadingFlag;
+#if SHENMUE_TARGET_S2_DC_US
+        if ((flags & 0x400U) == 0 && (((flags & 0x200U) == 0 && (flags & 0x820U)) || (g_inputBuffer[port].pressedPriority & 0x800U) || helpRequested ||
+                (g_inputBuffer[2].pressedPriority & 0x800U))) {
+#else
+        if ((flags & 0x400U) == 0 && ((flags & 0x820U) || (g_inputBuffer[port].pressedPriority & 0x800U) || helpRequested)) {
+#endif
+            const std::uint32_t resumedFlags = g_loadingFlag & ~0xe1eU;
+            g_loadingFlag = resumedFlags;
+            if (resumedFlags & 0x100U)
+                goto replayCallbacks;
+            goto resumeOwners;
+        }
+        goto replayCallbacks;
+    }
+#if SHENMUE_TARGET_S2_DC_US
+    if ((g_execPauseValue < 0 && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[port].pressedPriority & 0x800U)) || helpRequested ||
+        (g_inputBuffer[2].pressedPriority & 0x800U) || (g_loadingFlag & 0x400U)) {
+        const std::uint32_t pausedFlags = g_loadingFlag | 2U;
+        g_loadingFlag = pausedFlags;
+        if (g_inputBuffer[2].pressedPriority & 0x800U)
+            g_loadingFlag = pausedFlags | 0x200U;
+        if ((g_loadingFlag & 0x100U) == 0) {
+#else
+    if ((g_execPauseValue < 0 && (g_loadingFlag & 0x20U) == 0 && (g_inputBuffer[port].pressedPriority & 0x800U)) || helpRequested ||
+        (g_loadingFlag & 0x400U)) {
+        const std::uint32_t pausedFlags = g_loadingFlag | 2U;
+        g_loadingFlag = pausedFlags;
+        if ((pausedFlags & 0x100U) == 0) {
+#endif
+            HLib::PauseTaskRangeExecution(3, 13);
+            PauseScenarioLineClock(1);
+            CacheCurrentParticleEffects(1);
+            SetSoundPaused(1);
+            ReleaseConversationBuffersIfPlaybackDisabled(1);
+            SetRainAndRippleFlagsTo(1);
+        }
+    }
+    if (g_loadingFlag & 2U)
+        goto replayCallbacks;
+    if (g_loadingFlag & 0x100U) {
+        if (IsSaveAllowed())
+            goto replayCallbacks;
+        g_loadingFlag &= ~0x100U;
+    resumeOwners:
+        HLib::UnpauseTaskEnqueue();
+        PauseScenarioLineClock(0);
+        CacheCurrentParticleEffects(0);
+        SetSoundPaused(0);
+        ReleaseConversationBuffersIfPlaybackDisabled(0);
+        SetRainAndRippleFlagsTo(0);
+    } else if (IsSaveAllowed()) {
+        g_loadingFlag |= 0x100U;
+        HLib::PauseTaskRangeExecution(3, 13);
+        PauseScenarioLineClock(1);
+        CacheCurrentParticleEffects(1);
+        SetSoundPaused(1);
+        ReleaseConversationBuffersIfPlaybackDisabled(1);
+        SetRainAndRippleFlagsTo(1);
+    }
+replayCallbacks:
+    if (entryFlags & 0x102U) {
+        HLib::Task *const savedCurrentTask = HLib::CurrentTask;
+        for (std::int32_t index = 0; index < HLib::preservedCallbackCount; ++index) {
+            HLib::CurrentTask = HLib::preservedCallbacks[index].task;
+            if (HLib::preservedCallbacks[index].callback)
+                (*HLib::preservedCallbacks[index].callback)(HLib::preservedCallbacks[index].taskData);
+        }
+        HLib::CurrentTask = savedCurrentTask;
+    }
+    if ((g_loadingFlag & 0x102U) == 0)
+        HLib::preservedCallbackCount = 0;
+}
+#endif
 
 } // namespace
 
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 bool IsPauseInputAllowed() {
     if (!authGetLoaded())
@@ -166,6 +399,7 @@ bool IsPauseInputAllowed() {
         return true;
     return false;
 }
+#endif
 
 // @verified - d
 void ExecPause() {
@@ -194,16 +428,16 @@ void SetLoadingBusy() {
     g_loadingFlag |= 0x20U;
 }
 
+// @verified - d
+void FinishLoading() {
+    g_loadingFlag &= ~0x20U;
+}
+
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::uint32_t GetLoadingBusyFlag() {
     return g_loadingFlag & 0x20U;
 }
 #endif
-
-// @verified - d
-void FinishLoading() {
-    g_loadingFlag &= ~0x20U;
-}
 
 // @verified - d
 std::uint32_t shenIsGamePaused() {
@@ -233,6 +467,118 @@ bool IsLoadingFlag10Set() {
         return true;
     return false;
 }
+
+namespace HLib {
+
+std::intptr_t ExecuteCallbackNow(TaskCallback callback, void *taskData) {
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState)
+#endif
+    callback(taskData);
+
+    if ((g_loadingFlag & 0x102U) == 0 && static_cast<std::uint8_t>(GetCurrentTaskIndex() - 3U) <= 10U) {
+        if (preservedCallbackCount >= static_cast<std::int32_t>(sizeof(preservedCallbacks) / sizeof(preservedCallbacks[0])))
+            return 0;
+        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].task = GetCurrentTask();
+        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].callback = callback;
+        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].taskData = taskData;
+        ++preservedCallbackCount;
+    }
+    return 1;
+}
+
+void CancelPreservedCallbacks(void *taskData) {
+    for (std::int32_t index = 0; index < preservedCallbackCount; ++index) {
+        if (preservedCallbacks[index].taskData == taskData)
+            preservedCallbacks[index].callback = 0;
+    }
+}
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t debugPauseStartLatch = 0;
+#endif
+std::int32_t debugPauseBlinkFrame = 0;
+
+namespace {
+
+void ExecDebugPause_Callback(void *) {
+    const std::uint32_t entryFlags = g_loadingFlag;
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (debugPauseStartLatch < 0)
+        debugPauseStartLatch = 0;
+    if (g_inputBuffer[0].pressedPriority & 0x800U)
+        debugPauseStartLatch = 1;
+    if (debugPauseStartLatch && g_renderCallbackState < 0)
+        debugPauseStartLatch = -1;
+    if (debugPauseStartLatch && g_renderCallbackState == 1)
+        debugPauseStartLatch = -1;
+    if (g_loadingFlag & 0xeU) {
+        if (!(g_loadingFlag & 0x10U)) {
+#else
+    if (entryFlags & 0xeU) {
+        if (!(entryFlags & 0x10U)) {
+#endif
+            debugPauseBlinkFrame = (debugPauseBlinkFrame + 1) & 31;
+            if (debugPauseBlinkFrame <= 16) {
+                SetDebugScreenTextPosition(17, 15);
+                shenmue_s2_event_DebugLogToScreen("PAUSE");
+            }
+            if (g_inputBuffer[0].held == 6)
+                g_loadingFlag |= 0x10U;
+        }
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+        if ((g_loadingFlag & 0x20U) || debugPauseStartLatch < 0) {
+#else
+        if ((g_loadingFlag & 0x20U) || (g_inputBuffer[0].pressedPriority & 0x800U)) {
+#endif
+            g_loadingFlag &= ~0x1eU;
+            if (!(g_loadingFlag & 0x100U))
+                UnpauseTaskEnqueue();
+        }
+    } else {
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!(g_loadingFlag & 0x20U) && debugPauseStartLatch < 0) {
+#else
+        if (!(g_loadingFlag & 0x20U) && (g_inputBuffer[0].pressedPriority & 0x800U)) {
+#endif
+            g_loadingFlag |= 2U;
+            if (!(g_loadingFlag & 0x100U)) {
+                PauseTaskRangeExecution(3, 13);
+                debugPauseBlinkFrame = 0;
+            }
+        }
+        if (!(g_loadingFlag & 2U)) {
+            g_loadingFlag &= ~0x100U;
+            UnpauseTaskEnqueue();
+        }
+    }
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    if (g_renderCallbackState && (entryFlags & 0x102U)) {
+#else
+    if (entryFlags & 0x102U) {
+#endif
+        Task *const savedCurrentTask = CurrentTask;
+        for (std::int32_t index = 0; index < preservedCallbackCount; ++index) {
+            CurrentTask = preservedCallbacks[index].task;
+            (*preservedCallbacks[index].callback)(preservedCallbacks[index].taskData);
+        }
+        CurrentTask = savedCurrentTask;
+    }
+    if (!(g_loadingFlag & 2U))
+        preservedCallbackCount = 0;
+}
+
+} // namespace
+
+void ExecDebugPause() {
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    debugPauseStartLatch = 0;
+#endif
+    g_execPauseTask = EnqueueTaskWithParameter(ExecDebugPause_Callback, 15, 2, sizeof(std::uint32_t), SHEN_NAME4('P', 'A', 'U', 'S'));
+    g_loadingFlag = 1;
+}
+
+} // namespace HLib
 
 } // namespace s2
 } // namespace shenmue

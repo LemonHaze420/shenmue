@@ -69,7 +69,7 @@ void SetLegacySpriteSlotRotation(std::int32_t angle);
 void SetLegacySpriteSlotColour(std::uint32_t colour);
 void SetLegacySpriteSlotSecondaryColour(std::uint32_t colour);
 void ResetLegacySpriteSlotDrawState();
-const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture);
+TempTextureWork *GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture);
 const TempTextureWork &GetTempSpriteTexture(std::int32_t index, std::int32_t texture);
 void ResetTempTextureReferences();
 void AdjustScreenAspectRatio(LegacyScreenQuad &quad, ScreenAlignment alignment, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height);

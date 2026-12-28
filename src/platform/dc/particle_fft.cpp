@@ -154,36 +154,48 @@ void FftReverse16(Vector2 *values) {
 // @verified - d
 void FftInverseHalves(Vector2 *values, std::int32_t logSize) {
 #if SHENMUE_S2_GCC295 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
-    const std::int32_t size = static_cast<std::int16_t>(1 << logSize);
-    const std::int16_t quarter = static_cast<std::int16_t>(size >> 2);
-    Vector2 *upper = values + quarter;
+    std::int16_t quarter = static_cast<std::int16_t>(1 << logSize);
+    quarter >>= 2;
+    float *lower = &values->x;
+    float *upper = &values[quarter].x;
+    float *lowerStore;
+    float *upperStore;
+    float lowerX, lowerY, upperX, upperY, differenceX, differenceY;
     std::int16_t remaining = quarter;
     do {
-        const float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceX = lowerX - upperX;
-        const float differenceY = lowerY - upperY;
-        values->y = lowerY + upperY;
-        values->x = lowerX + upperX;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        ++values;
-        ++upper;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        differenceX = lowerX - upperX;
+        differenceY = lowerY - upperY;
+        lowerX = lowerX + upperX;
+        lowerY = lowerY + upperY;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
     } while (--remaining);
-    values = upper;
-    upper += quarter;
+    lower = upper;
+    upper += quarter * 2;
     remaining = quarter;
     do {
-        const float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceY = lowerX - upperX;
-        const float differenceX = upperY - lowerY;
-        values->y = lowerY + upperY;
-        values->x = lowerX + upperX;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        ++values;
-        ++upper;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        differenceY = lowerX - upperX;
+        differenceX = upperY - lowerY;
+        lowerX = lowerX + upperX;
+        lowerY = lowerY + upperY;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
     } while (--remaining);
 #else
     const std::int16_t quarter = static_cast<std::int16_t>(static_cast<std::int16_t>(1 << logSize) >> 2);
@@ -212,66 +224,92 @@ void FftInverseHalves(Vector2 *values, std::int32_t logSize) {
 
 #if SHENMUE_IS_S2
 void FftForwardHalves(Vector2 *values, std::int32_t logSize) {
-    const std::int32_t size = static_cast<std::int16_t>(1 << logSize);
-    const std::int16_t quarter = static_cast<std::int16_t>(size >> 2);
-    Vector2 *upper = values + quarter;
+    std::int16_t quarter = static_cast<std::int16_t>(1 << logSize);
+    quarter >>= 2;
+    float *lower = &values->x;
+    float *upper = &values[quarter].x;
+    float *lowerStore;
+    float *upperStore;
+    float lowerX, lowerY, upperX, upperY, differenceX, differenceY;
     std::int16_t remaining = quarter;
     do {
-        const float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceX = lowerX - upperX;
-        const float differenceY = lowerY - upperY;
-        values->y = lowerY + upperY;
-        values->x = lowerX + upperX;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        ++values;
-        ++upper;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        differenceX = lowerX - upperX;
+        differenceY = lowerY - upperY;
+        lowerX = lowerX + upperX;
+        lowerY = lowerY + upperY;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
     } while (--remaining);
-    values = upper;
-    upper += quarter;
+    lower = upper;
+    upper += quarter * 2;
     remaining = quarter;
     do {
-        const float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceY = upperX - lowerX;
-        const float differenceX = lowerY - upperY;
-        values->y = lowerY + upperY;
-        values->x = lowerX + upperX;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        ++values;
-        ++upper;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        differenceY = upperX - lowerX;
+        differenceX = lowerY - upperY;
+        lowerX = lowerX + upperX;
+        lowerY = lowerY + upperY;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
     } while (--remaining);
 }
 
 void FftForwardFinal(Vector2 *values, std::int32_t logSize) {
     const std::uint32_t size = 1U << logSize;
-    Vector2 *upper = values + (size >> 1);
-    std::uint32_t groups = size >> 2;
+    float *lower = &values->x;
+    std::uint32_t groups = size >> 1;
+    float *upper = &values[groups].x;
+    groups = size >> 2;
+    float lowerX = *lower++;
+    float lowerY = *lower++;
+    float *lowerStore = lower;
+    float upperX = *upper++;
+    float upperY = *upper++;
+    float *upperStore = upper;
     do {
-        float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceX = lowerX - upperX;
-        const float differenceY = lowerY - upperY;
+        float differenceX = lowerX - upperX;
+        float differenceY = lowerY - upperY;
         lowerX = lowerX + upperX;
         lowerY = lowerY + upperY;
-        float nextLowerX = values[1].x, nextLowerY = values[1].y;
-        const float nextUpperX = upper[1].x, nextUpperY = upper[1].y;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        values->y = lowerY;
-        values->x = lowerX;
+        float nextLowerX = *lower++;
+        float nextLowerY = *lower++;
+        float *nextLowerStore = lower;
+        float nextUpperX = *upper++;
+        float nextUpperY = *upper++;
+        float *nextUpperStore = upper;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
         const float nextDifferenceX = nextLowerX - nextUpperX;
         const float nextDifferenceY = nextLowerY - nextUpperY;
         nextLowerX = nextLowerX + nextUpperX;
         nextLowerY = nextLowerY + nextUpperY;
-        upper[1].y = nextDifferenceY;
-        upper[1].x = nextDifferenceX;
-        values[1].y = nextLowerY;
-        values[1].x = nextLowerX;
-        values += 2;
-        upper += 2;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        *--nextUpperStore = nextDifferenceY;
+        *--nextUpperStore = nextDifferenceX;
+        *--nextLowerStore = nextLowerY;
+        *--nextLowerStore = nextLowerX;
     } while (--groups);
 }
 #endif
@@ -281,31 +319,53 @@ void FftInverseScale(Vector2 *values, std::int32_t logSize, const float *scale) 
 #if SHENMUE_S2_GCC295 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
     const float factor = *scale;
     const std::uint32_t size = 1U << logSize;
-    Vector2 *upper = values + (size >> 1);
-    std::uint32_t groups = size >> 2;
+    std::uint32_t groups = size >> 1;
+    float *lower = &values->x;
+    float *upper = &values[groups].x;
+    float lowerX = *lower++;
+    float lowerY = *lower++;
+    float *lowerStore = lower;
+    float upperX = *upper++;
+    float upperY = *upper++;
+    float *upperStore = upper;
+    groups = size >> 2;
     do {
-        float lowerX = values->x, lowerY = values->y;
-        const float upperX = upper->x, upperY = upper->y;
-        const float differenceX = (lowerX - upperX) * factor;
-        const float differenceY = (lowerY - upperY) * factor;
-        lowerX = (lowerX + upperX) * factor;
-        lowerY = (lowerY + upperY) * factor;
-        float nextLowerX = values[1].x, nextLowerY = values[1].y;
-        const float nextUpperX = upper[1].x, nextUpperY = upper[1].y;
-        upper->y = differenceY;
-        upper->x = differenceX;
-        values->y = lowerY;
-        values->x = lowerX;
-        const float nextDifferenceX = (nextLowerX - nextUpperX) * factor;
-        const float nextDifferenceY = (nextLowerY - nextUpperY) * factor;
-        nextLowerX = (nextLowerX + nextUpperX) * factor;
-        nextLowerY = (nextLowerY + nextUpperY) * factor;
-        upper[1].y = nextDifferenceY;
-        upper[1].x = nextDifferenceX;
-        values[1].y = nextLowerY;
-        values[1].x = nextLowerX;
-        values += 2;
-        upper += 2;
+        float differenceX = lowerX - upperX;
+        float differenceY = lowerY - upperY;
+        lowerX = lowerX + upperX;
+        lowerY = lowerY + upperY;
+        differenceX = differenceX * factor;
+        differenceY = differenceY * factor;
+        lowerX = lowerX * factor;
+        lowerY = lowerY * factor;
+        float nextLowerX = *lower++;
+        float nextLowerY = *lower++;
+        float *nextLowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        float *nextUpperStore = upper;
+        *--upperStore = differenceY;
+        *--upperStore = differenceX;
+        *--lowerStore = lowerY;
+        *--lowerStore = lowerX;
+        float nextDifferenceX = nextLowerX - upperX;
+        float nextDifferenceY = nextLowerY - upperY;
+        nextLowerX = nextLowerX + upperX;
+        nextLowerY = nextLowerY + upperY;
+        nextDifferenceX = nextDifferenceX * factor;
+        nextDifferenceY = nextDifferenceY * factor;
+        nextLowerX = nextLowerX * factor;
+        nextLowerY = nextLowerY * factor;
+        lowerX = *lower++;
+        lowerY = *lower++;
+        lowerStore = lower;
+        upperX = *upper++;
+        upperY = *upper++;
+        upperStore = upper;
+        *--nextUpperStore = nextDifferenceY;
+        *--nextUpperStore = nextDifferenceX;
+        *--nextLowerStore = nextLowerY;
+        *--nextLowerStore = nextLowerX;
     } while (--groups);
 #else
     const std::uint32_t half = (1U << logSize) >> 1;
@@ -353,101 +413,57 @@ void FftForward16(Vector2 *values) {
     FftForwardFinal(values, 4);
 }
 
+// @verified - d
 void FftReverseBits(Vector2 *values, std::int32_t size) {
-    const std::int32_t half = size >> 1;
-    const std::uint32_t high = half, odd = half + 1, quarter = half >> 1;
-    std::uint32_t reversed = 0;
-    for (std::uint32_t index = 0; index < static_cast<std::uint32_t>(half - 1); index += 2) {
-        float x = values[index + 1].x, y = values[index + 1].y;
-        float otherX = values[reversed | high].x, otherY = values[reversed | high].y;
-        values[reversed | high].x = x;
-        values[reversed | high].y = y;
-        values[index + 1].x = otherX;
-        values[index + 1].y = otherY;
-        if (index < reversed) {
-            x = values[index].x;
-            y = values[index].y;
-            otherX = values[reversed].x;
-            otherY = values[reversed].y;
-            values[reversed].x = x;
-            values[reversed].y = y;
-            values[index].x = otherX;
-            values[index].y = otherY;
-            x = values[index | odd].x;
-            y = values[index | odd].y;
-            otherX = values[reversed | odd].x;
-            otherY = values[reversed | odd].y;
-            values[reversed | odd].x = x;
-            values[reversed | odd].y = y;
-            values[index | odd].x = otherX;
-            values[index | odd].y = otherY;
-        }
-        std::uint32_t bit = quarter;
-        while (bit <= reversed) {
-            reversed -= bit;
-            bit >>= 1;
-        }
-        reversed += bit;
-    }
+    std::int32_t half;
+    std::uint32_t high, odd, quarter, reversed;
+    do {
+        do {
+            half = size >> 1;
+            high = half;
+        } while (0);
+        odd = half + 1;
+        quarter = half >> 1;
+        do {
+            reversed = 0;
+            for (std::uint32_t index = 0; index < static_cast<std::uint32_t>(half - 1); index += 2) {
+                float x = values[index + 1].x, y = values[index + 1].y;
+                float otherX = values[reversed | high].x, otherY = values[reversed | high].y;
+                values[reversed | high].x = x;
+                values[reversed | high].y = y;
+                values[index + 1].x = otherX;
+                values[index + 1].y = otherY;
+                if (index < reversed) {
+                    x = values[index].x;
+                    y = values[index].y;
+                    otherX = values[reversed].x;
+                    otherY = values[reversed].y;
+                    values[reversed].x = x;
+                    values[reversed].y = y;
+                    values[index].x = otherX;
+                    values[index].y = otherY;
+                    x = values[index | odd].x;
+                    y = values[index | odd].y;
+                    otherX = values[reversed | odd].x;
+                    otherY = values[reversed | odd].y;
+                    values[reversed | odd].x = x;
+                    values[reversed | odd].y = y;
+                    values[index | odd].x = otherX;
+                    values[index | odd].y = otherY;
+                }
+                std::uint32_t bit = quarter;
+                while (bit <= reversed) {
+                    reversed -= bit;
+                    bit >>= 1;
+                }
+                reversed += bit;
+            }
+        } while (0);
+    } while (0);
 }
 #endif
 
-#if SHENMUE_S2_GCC295 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
-void FftRadix4(Vector2 *values, std::int32_t logSize, const Vector2 *twiddles) {
-    const std::int32_t size = static_cast<std::int32_t>(1U << logSize);
-    std::int32_t remaining = size >> 2;
-    const Vector2 *pairTwiddle = twiddles;
-    do {
-        Vector2 *const first = values++;
-        float firstX = first->x, firstY = first->y;
-        Vector2 *const second = values++;
-        const float secondX = second->x, secondY = second->y;
-        const float firstReal = pairTwiddle->x, firstImaginary = pairTwiddle->y;
-        ++pairTwiddle;
-        const float firstDifferenceX = firstX - secondX;
-        firstX += secondX;
-        const float firstDifferenceY = firstY - secondY;
-        firstY += secondY;
-        float firstProductY = -firstImaginary * firstDifferenceX + firstDifferenceY * firstReal;
-        float firstProductX = firstDifferenceX * firstReal + firstDifferenceY * firstImaginary;
-        Vector2 *const third = values++;
-        float thirdX = third->x, thirdY = third->y;
-        Vector2 *const fourth = values++;
-        const float fourthX = fourth->x, fourthY = fourth->y;
-        const float secondReal = pairTwiddle->x, secondImaginary = pairTwiddle->y;
-        ++pairTwiddle;
-        const float secondDifferenceX = thirdX - fourthX;
-        thirdX += fourthX;
-        const float secondDifferenceY = thirdY - fourthY;
-        thirdY += fourthY;
-        const float secondProductY = -secondImaginary * secondDifferenceX + secondDifferenceY * secondReal;
-        const float secondProductX = secondDifferenceX * secondReal + secondDifferenceY * secondImaginary;
-        const float groupReal = twiddles->x, groupImaginary = twiddles->y;
-        ++twiddles;
-        const float sumDifferenceX = firstX - thirdX;
-        firstX += thirdX;
-        const float sumDifferenceY = firstY - thirdY;
-        firstY += thirdY;
-        const float sumProductY = -groupImaginary * sumDifferenceX + sumDifferenceY * groupReal;
-        const float sumProductX = sumDifferenceX * groupReal + sumDifferenceY * groupImaginary;
-        first->y = firstY;
-        first->x = firstX;
-        third->y = sumProductY;
-        third->x = sumProductX;
-        const float productDifferenceX = firstProductX - secondProductX;
-        firstProductX += secondProductX;
-        const float productDifferenceY = firstProductY - secondProductY;
-        firstProductY += secondProductY;
-        const float productY = -groupImaginary * productDifferenceX + productDifferenceY * groupReal;
-        const float productX = productDifferenceX * groupReal + productDifferenceY * groupImaginary;
-        second->y = firstProductY;
-        second->x = firstProductX;
-        fourth->y = productY;
-        fourth->x = productX;
-        remaining = static_cast<std::int32_t>(static_cast<std::uint32_t>(remaining) - 1U);
-    } while (remaining);
-}
-#else
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 void FftRadix4(Vector2 *values, std::int32_t logSize, const Vector2 *twiddles) {
     const std::uint32_t size = logSize < 0 ? 0U : 1U << (static_cast<std::uint32_t>(logSize) & 31U);
     std::int32_t remaining = static_cast<std::int32_t>(size) >> 2;
@@ -614,30 +630,54 @@ void FftReverse32(Vector2 *values) {
 
 void FftInverseStages(Vector2 *values, std::int32_t logSize, const Vector2 *twiddles) {
 #if SHENMUE_S2_GCC295 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
-    std::int32_t groups = (1 << logSize) >> 3, span = 4;
-    for (std::int32_t stage = logSize - 4; stage; --stage) {
-        Vector2 *first = values;
-        const Vector2 *twiddle = twiddles;
-        for (std::int32_t group = groups; group; --group, ++twiddle) {
-            Vector2 *second = first + span;
-            const float real = twiddle->x, imaginary = twiddle->y;
-            const float negativeImaginary = 0.0f - imaginary;
-            for (std::int32_t index = span; index; --index, ++first, ++second) {
-                float firstX = first->x, firstY = first->y;
-                const float secondX = second->x, secondY = second->y;
-                const float differenceX = firstX - secondX, differenceY = firstY - secondY;
-                firstY += secondY;
-                firstX += secondX;
-                first->y = firstY;
-                first->x = firstX;
-                second->y = negativeImaginary * differenceX + differenceY * real;
-                second->x = real * differenceX + differenceY * imaginary;
-            }
-            first += span;
-        }
+    const std::int32_t size = 1 << logSize;
+    std::int32_t groups = size >> 3;
+    std::int32_t span = 4;
+    logSize -= 4;
+    do {
+        float negativeImaginary = 0.0f;
+        const float *twiddle = &twiddles->x;
+        float *lower = &values->x;
+        float *upper = &values[span].x;
+        std::int32_t group = groups;
+        const std::int32_t skip = (span - 1) * 2;
+        do {
+            const float real = *twiddle++;
+            const float imaginary = *twiddle++;
+            float lowerX = *lower++;
+            float lowerY = *lower++;
+            float *lowerStore = lower;
+            float upperX = *upper++;
+            float upperY = *upper++;
+            // The native FFT clears the accumulator before taking the conjugate.
+            negativeImaginary -= negativeImaginary;
+            negativeImaginary -= imaginary;
+            std::int32_t remaining = span;
+            do {
+                float *upperStore = upper;
+                float differenceX = lowerX - upperX;
+                float differenceY = lowerY - upperY;
+                lowerX += upperX;
+                lowerY += upperY;
+                *--lowerStore = lowerY;
+                *--lowerStore = lowerX;
+                // Load the next pair before storing the rotated difference.
+                lowerX = *lower++;
+                lowerY = *lower++;
+                lowerStore = lower;
+                upperX = *upper++;
+                upperY = *upper++;
+                const float resultY = negativeImaginary * differenceX + differenceY * real;
+                differenceX = real * differenceX + differenceY * imaginary;
+                *--upperStore = resultY;
+                *--upperStore = differenceX;
+            } while (--remaining);
+            lower += skip;
+            upper += skip;
+        } while (--group);
         groups >>= 1;
         span += span;
-    }
+    } while (--logSize);
 #else
     std::int32_t groups = (1 << logSize) >> 3, span = 4;
     for (std::int32_t stage = logSize - 4; stage; --stage) {

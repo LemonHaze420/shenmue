@@ -11,6 +11,12 @@
 namespace shenmue {
 namespace s2 {
 
+static const char kSystemSaveFilename[] = "SHENMUE2_SYS";
+static const char kGameSaveFilename3[] = "SHENMUE2_003";
+static const char kGameSaveFilename2[] = "SHENMUE2_002";
+static const char kGameSaveFilename1[] = "SHENMUE2_001";
+const char *kGameSaveFilenames[4] = {kGameSaveFilename1, kGameSaveFilename2, kGameSaveFilename3, kSystemSaveFilename};
+const char kImportedSaveFilename[] = "SHENMUE1_000";
 GameSaveMetadataBuffer g_gameSaveMetadataBuffer = {};
 ImportedSaveMetadataBuffer g_importedSaveMetadataBuffer = {};
 SystemSaveMetadataBuffer g_systemSaveMetadataBuffer = {};
@@ -81,7 +87,7 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     std::uint32_t flags = 0;
     std::int32_t result = WaitForBackupOperation(index);
     if (result == 0)
-        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, "SHENMUE1_000");
+        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, kImportedSaveFilename);
     if (result == 0)
         result = WaitForBackupOperation(index);
     if (result == 0 && !ValidateImportedSaveHeader(header))
@@ -89,7 +95,8 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     if (result == 0) {
         flags |= 4U;
         for (std::int32_t entry = 1; entry < 4; ++entry) {
-            if ((reinterpret_cast<const std::uint8_t *>(header) + entry * 0x40)[0xa4] == 6)
+            const std::int32_t offset = entry * 0x40;
+            if (*(reinterpret_cast<const std::uint8_t *>(header) + offset + 0xa4) == 6)
                 flags |= 8U;
         }
         std::memcpy(metadata, reinterpret_cast<std::byte *>(header) + 0xc0, 3 * sizeof(BackupSlotMetadata));
@@ -103,7 +110,7 @@ std::uint32_t ReadImportedSaveMetadata(std::int32_t index, BackupSlotMetadata *m
     std::uint32_t flags = 0;
     std::int32_t result = WaitForBackupOperation(index);
     if (result == 0)
-        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, "SHENMUE1_000");
+        result = ReadBackupBlocks(index, reinterpret_cast<std::byte *>(header) - 0x80, 3, 1, kImportedSaveFilename);
     if (result == 0)
         result = WaitForBackupOperation(index);
     if (result == 0 && !ValidateImportedSaveHeader(header))
@@ -187,6 +194,10 @@ std::uint32_t ProbeLocalSaveFiles(BackupSlotMetadata *metadata) {
 }
 #endif
 
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t buGetDiskFree(std::int32_t port, std::int32_t mode);
+#endif
+
 // @verified - d
 void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
     switch (GetBackupConnectionStatus(index)) {
@@ -200,6 +211,29 @@ void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
         data->flags[index] = 1U;
         break;
     }
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (index == 0) {
+        std::memset(data->saves, 0, 3 * sizeof(BackupSlotMetadata));
+        std::memset(data->imported, 0, sizeof(data->imported));
+        if ((data->flags[index] & 3U) == 1U) {
+            // Retail reserves four blocks for the system file and eighteen for a game save.
+            std::int32_t required = 22;
+            data->flags[index] |= ReadImportedSaveMetadata(index, data->imported);
+            data->flags[index] |= ProbeLocalSaveFiles(data->saves);
+            for (std::int32_t slot = 0; slot < 4; ++slot) {
+                BackupSlotMetadata *cached = &g_cachedBackupSlots[slot];
+                const std::byte *entry = reinterpret_cast<const std::byte *>(data) + slot * sizeof(BackupSlotMetadata);
+                *cached = *reinterpret_cast<const BackupSlotMetadata *>(entry + offsetof(BackupHotplugData, saves));
+            }
+            if (data->flags[index] & 0x100U)
+                required -= 4;
+            if (data->flags[index] & 0xe00U)
+                required -= 18;
+            if (buGetDiskFree(index, 0) >= required)
+                data->flags[index] |= 0x80U;
+        }
+    }
+#else
     if (index == 0)
         std::memset(data->imported, 0, sizeof(data->imported));
     data->flags[index] |= ReadImportedSaveMetadata(index, data->imported);
@@ -222,6 +256,7 @@ void RefreshBackupHotplugData(BackupHotplugData *data, std::int32_t index) {
                 data->flags[index] |= 0x80U;
         }
     }
+#endif
     if (index == 0)
         HPLG_NotifyCallbacks(data);
 }

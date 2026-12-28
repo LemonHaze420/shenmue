@@ -92,7 +92,11 @@ static const float weatherRippleDrawCost[2] = {3.3333332538604736f, 3.8888888359
 static const float weatherRainDrawRate[2] = {0.574999988079071f, 0.47826087474823f};
 static const float weatherRippleDrawRate[2] = {0.30000001192092896f, 0.2571428716182709f};
 void EnsureWeatherRainOwnerMode0(WeatherRainOwner *owner, float scale);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale);
+#else
+void EnsureWeatherRainOwnerMode1(WeatherRainOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 void EnsureWeatherRainGroup(WeatherParticleGroup *group, float scale);
 void EnsureWeatherRippleOwnerMode0(WeatherRainOwner *owner, float scale);
 void EnsureWeatherRippleOwnerMode1(WeatherRainOwner *owner, float scale);
@@ -288,7 +292,11 @@ void SetWeatherFixcRippleCountImmediate(WeatherFixcOwner *owner, float pressure)
 void SetRippleGroupTimeStep(WeatherParticleGroup *group, float step);
 void SetRainOwnerRippleTimeStep(WeatherRainOwner *owner, float step);
 void SetWeatherFixcRippleTimeStep(WeatherFixcOwner *owner, float step);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale);
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 void EnsureWeatherRippleForFixc(WeatherFixcOwner *owner, float scale);
 std::uint32_t GetWeatherFixcType(const WeatherFixcOwner *owner);
 bool IsWeatherFixcRegistered(WeatherFixcOwner *owner);
@@ -303,7 +311,11 @@ void UnregisterActiveWeatherFixc();
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void FreeWeatherFixc(WeatherFixcOwner *owner);
 void Weather_FreeActiveFIXC();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float unused, float rippleScale);
+#else
+void EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float unused, float rippleScale, float nearDistance, float farDistance);
+#endif
 void EV_wthrApplyRainGroups(const Vector2 *clip);
 #endif
 

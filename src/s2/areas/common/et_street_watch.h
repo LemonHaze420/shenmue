@@ -12,6 +12,9 @@
 #define STREET_WATCH_QKBT 7
 #define STREET_WATCH_QJBT 8
 #define STREET_WATCH_QLBT 9
+#define STREET_WATCH_QSFF 10
+#define STREET_WATCH_Q100 11
+#define STREET_WATCH_AB00 12
 
 #if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFA
 #define WATCH_FIGHTER SHEN_NAME4('K', 'Z', 'N', '_')
@@ -216,12 +219,54 @@
 #define WATCH_ROOFTOP_CENTRE                                                                                                                                   \
     { 229.55f, 83.91f, 129.0f }
 #define WATCH_AREA "QLBT"
+#elif SHENMUE_STREET_WATCH_AREA == STREET_WATCH_AB00
+#define WATCH_FIGHTER SHEN_NAME4('S', 'F', 'X', '_')
+#define WATCH_PARTNER SHEN_NAME4('S', 'F', 'B', '_')
+#define WATCH_ANNOUNCER SHEN_NAME4('C', 'H', 'N', '_')
+#define WATCH_PACKAGE "ABSF"
+#define WATCH_RADIUS_SQUARED 56.25f
+#define WATCH_CENTRE_X 266.22f
+#define WATCH_CENTRE_Y 96.85f
+#define WATCH_CENTRE_Z 526.8f
+#define WATCH_FIGHTER_STYLE 14
+#define WATCH_PARTNER_STYLE 17
+#define WATCH_FORMATION_ASSIGNMENTS 2
+#define WATCH_CENTRE {266.22f, 96.85f, 526.8f}
+#define WATCH_APPROACH_CENTRE {240.5f, 96.85f, 92.5f}
+#define WATCH_ROOFTOP_CENTRE {229.55f, 83.91f, 129.0f}
+#define WATCH_AREA "ABSF"
+void QueueInitialSleep(int flags);
+
+#elif SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+#if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_Q100
+#define WATCH_SECOND_FIGHTER SHEN_NAME4('K', 'Z', 'N', '_')
+#define WATCH_SECOND_PARTNER SHEN_NAME4('S', 'F', 'B', '_')
+#endif
+#define WATCH_FIGHTER SHEN_NAME4('O', 'X', 'O', '_')
+#define WATCH_PARTNER SHEN_NAME4('S', 'F', 'A', '_')
+#define WATCH_ANNOUNCER SHEN_NAME4('C', 'H', 'N', '_')
+#define WATCH_PACKAGE "QSFF"
+#define WATCH_RADIUS_SQUARED 49.0f
+#define WATCH_CENTRE_X 197.0f
+#define WATCH_CENTRE_Y 100.0f
+#define WATCH_CENTRE_Z 129.0f
+#define WATCH_FIGHTER_STYLE 28
+#define WATCH_PARTNER_STYLE 47
+#define WATCH_FORMATION_ASSIGNMENTS 2
+
+#define WATCH_CENTRE                                                                                                                                           \
+    { 197.0f, 100.0f, 129.0f }
+#define WATCH_APPROACH_CENTRE                                                                                                                                  \
+    { 240.5f, 100.0f, 92.5f }
+#define WATCH_ROOFTOP_CENTRE                                                                                                                                   \
+    { 229.55f, 83.91f, 129.0f }
+#define WATCH_AREA "QSFF"
 #else
 #error Unknown street-watch area
 #endif
 
 #if SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QGBT || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QKBT || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QJBT ||      \
-    SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QLBT
+    SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QLBT || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_QSFF || SHENMUE_STREET_WATCH_AREA == STREET_WATCH_AB00
 #define WATCH_FREE_ANNOUNCER 0
 #else
 #define WATCH_FREE_ANNOUNCER 1

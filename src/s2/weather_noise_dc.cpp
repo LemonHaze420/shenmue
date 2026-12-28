@@ -11,8 +11,6 @@ namespace s2 {
 
 float EvaluateWeibullDensity(float shape, float scale, float value);
 
-float SampleWindImpulse();
-
 float *windProfileSamples = 0;
 
 float *windMappingTable = 0;
@@ -76,7 +74,6 @@ float EvaluateWeibullDensity(float shape, float scale, float value) {
     return term * scaled;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateTMP0_TMP1(float *output, std::uint32_t count, std::uint32_t taps) {
     float *const coefficients = static_cast<float *>(HLib::AllocateTaskData(4U * taps, WEATHER_NOISE_COEFFICIENT_STORAGE));
     float *const history = static_cast<float *>(HLib::AllocateTaskData(4U * taps, WEATHER_NOISE_HISTORY_STORAGE));
@@ -102,67 +99,6 @@ void AllocateTMP0_TMP1(float *output, std::uint32_t count, std::uint32_t taps) {
     }
     HLib::FreeTaskData(history);
     HLib::FreeTaskData(coefficients);
-}
-#else
-// @verified - d
-void AllocateTMP0_TMP1(float *output, std::uint32_t count, std::uint32_t taps) {
-    float *const coefficients = static_cast<float *>(HLib::AllocateTaskData(4U * taps, WEATHER_NOISE_COEFFICIENT_STORAGE));
-    float *const history = static_cast<float *>(HLib::AllocateTaskData(4U * taps, WEATHER_NOISE_HISTORY_STORAGE));
-    coefficients[0] = 1.0f;
-    float sum = 1.0f;
-    float position = 1.0f;
-    for (std::uint32_t index = 1; index < taps; ++index) {
-        const float twice = position + position;
-        coefficients[index] = ((twice - 1.0f) * coefficients[index - 1]) / twice;
-        sum += coefficients[index];
-        position += 1.0f;
-    }
-    for (std::uint32_t index = 0; index < taps; ++index)
-        history[index] = dc::sdk::RandomFloat();
-    for (std::uint32_t sample = 0; sample < count; ++sample) {
-        float value = 0.0f;
-        for (std::uint32_t index = 0; index < taps; ++index)
-            asm volatile("fmov %2,fr0\n\tfmac fr0,%1,%0" : "+&f"(value) : "f"(history[index]), "f"(coefficients[index]) : "fr0");
-        *output++ = value / sum;
-        std::uint32_t index = 0;
-        while (index < taps - 1U) {
-            history[index] = history[index + 1];
-            ++index;
-        }
-        history[index] = dc::sdk::RandomFloat();
-    }
-    HLib::FreeTaskData(history);
-    HLib::FreeTaskData(coefficients);
-}
-#endif
-
-// @verified - d
-float SampleWindFromProfile(float baseSpeed, const float *profile) {
-    if (!(baseSpeed > 0.0f))
-        return 0.0f;
-    float impulse = SampleWindImpulse() - 0.35f;
-    if (impulse < 0.0f)
-        impulse = 0.0f;
-    impulse += impulse;
-    if (impulse > 1.0f)
-        impulse = 1.0f;
-    const float threshold = impulse * (totalWindProfileWeight + 1.0f);
-    std::int32_t band = 0;
-    float cumulative = 0.0f;
-    for (band = 0; band < 48; ++band) {
-        cumulative += profile[band];
-        if (cumulative > threshold)
-            break;
-    }
-    if (band >= 48) {
-        const float overflow =
-            (((threshold - totalWindProfileWeight) / ((totalWindProfileWeight + 1.0f) - totalWindProfileWeight)) * 80.0f) * baseSpeed * 0.1f;
-        float limit = 0.6666667f;
-        if (limit > overflow)
-            return overflow;
-        return limit;
-    }
-    return static_cast<float>(band - 1) * baseSpeed * 0.1f;
 }
 
 } // namespace s2

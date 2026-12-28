@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/air_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 
@@ -242,13 +245,17 @@ void SwapAirCloudLayers() {
     g_airCloudLayers[1] = temporary;
 }
 
+// @verified - d
 void SetAirTexturePacketMode(std::uint32_t *packet, std::int32_t mode, std::uint32_t value) {
+    std::uint32_t word;
     switch (mode) {
     case 0:
-        packet[3] = (packet[3] & 0xc7ffffffU) | value;
+        word = packet[3] & 0xc7ffffffU;
+        packet[3] = word | value;
         break;
     case 1:
-        packet[2] = (packet[2] & 0xffffU) | (value != 0 ? 0x94000000U : 0x20800000U);
+        word = packet[2] & 0xffffU;
+        packet[2] = word | (value != 0 ? 0x94000000U : 0x20800000U);
         break;
     }
 }
@@ -411,9 +418,12 @@ void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, vo
         FindAirMeshPackets(GetAirDomeModelRoot(index), dome);
 }
 
+// @verified - d
 void InitializeAirPlanetModel(void *source, std::int32_t) {
-    g_airDrawState.planet = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(source)));
-    g_airDrawState.planetState = 0;
+    MT7Model *planet = InitializeMT7Model(CopyAirModelChunk(static_cast<MapInfoChunk *>(source)));
+    g_airDrawState.planet = planet;
+    planet = 0;
+    g_airDrawState.planetState = reinterpret_cast<std::int32_t>(planet);
 }
 #else
 // @verified - d
@@ -432,8 +442,10 @@ void InitializeAirModels(void *firstDome, void *secondDome, void *firstCloud, vo
 
 // @verified - d
 void InitializeAirPlanetModel(void *source, std::int32_t) {
-    g_airDrawState.planet = InitializeMT7Model(source);
-    g_airDrawState.planetState = 0;
+    MT7Model *planet = InitializeMT7Model(source);
+    g_airDrawState.planet = planet;
+    planet = 0;
+    g_airDrawState.planetState = reinterpret_cast<std::int32_t>(planet);
 }
 #endif
 
@@ -453,7 +465,7 @@ MT7Node *GetAirPlanetModelRoot(std::int32_t index) {
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void LoadAirModels() {
-    MapInfoChunk *const source = static_cast<MapInfoChunk *>(shenLoadFile("misc", "DOOM.BIN", SHEN_NAME4('D', 'O', 'O', 'E')));
+    MapInfoChunk *const source = static_cast<MapInfoChunk *>(ReadFile("misc", "DOOM.BIN", SHEN_NAME4('D', 'O', 'O', 'E')));
     MapInfoChunk *const firstDome = FindNativeChunk("DOM0", source);
     MapInfoChunk *const secondDome = FindNativeChunk("DOM1", source);
     MapInfoChunk *const firstCloud = FindNativeChunk("AIR0", source);
@@ -567,8 +579,16 @@ void UpdateAirCloudColours(std::int32_t index) {
         std::uint32_t channels[4];
         for (std::int32_t channel = 0; channel < 4; ++channel) {
             float value = first[channel];
+#if SHENMUE_DC_HOST
+            value = shenmue::host_math::Fmac(airCloudColourLevels[level], differences[channel], value);
+#else
             asm("fmac fr0,%1,%0" : "+f"(value) : "f"(differences[channel]), "w"(airCloudColourLevels[level]));
+#endif
+#if SHENMUE_DC_HOST
+            channels[channel] = static_cast<std::int32_t>(value);
+#else
             asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(channels[channel]) : "f"(value) : "fpul");
+#endif
         }
         layer.colours[level][0] = static_cast<std::uint16_t>(channels[0] << 8U | static_cast<std::uint16_t>(channels[1]));
         layer.colours[level][1] = static_cast<std::uint16_t>(channels[2] << 8U | static_cast<std::uint16_t>(channels[3]));
@@ -619,8 +639,16 @@ void UpdateAirDomeColours() {
         std::uint32_t channels[4];
         for (std::int32_t channel = 0; channel < 4; ++channel) {
             float value = first[channel];
+#if SHENMUE_DC_HOST
+            value = shenmue::host_math::Fmac(airDomeColourLevels[level], differences[channel], value);
+#else
             asm("fmac fr0,%1,%0" : "+f"(value) : "f"(differences[channel]), "w"(airDomeColourLevels[level]));
+#endif
+#if SHENMUE_DC_HOST
+            channels[channel] = static_cast<std::int32_t>(value);
+#else
             asm("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(channels[channel]) : "f"(value) : "fpul");
+#endif
         }
         layer.colours[level][0] = static_cast<std::uint16_t>(channels[0] << 8U | static_cast<std::uint16_t>(channels[1]));
         layer.colours[level][1] = static_cast<std::uint16_t>(channels[2] << 8U | static_cast<std::uint16_t>(channels[3]));
@@ -629,13 +657,9 @@ void UpdateAirDomeColours() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-const char *airTextureChunkNames[2] = {"PVRT", "GBIX"};
-#else
 const char airTexturePvrtTag[8] = "PVRT";
 const char airTextureGbixTag[8] = "GBIX";
 const char *airTextureChunkNames[2] = {airTexturePvrtTag, airTextureGbixTag};
-#endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadAirTextures(std::int32_t texture, float scale, std::int32_t layer) {
@@ -1075,14 +1099,22 @@ void UpdateCelestialRotation(const Vector3i &angles, const Vector3 &input, Vecto
     const float secondCosine = dc::sdk::CosFixed(secondAngle);
     transformed.x = initial.x * secondCosine - initial.z * secondSine;
     float z = initial.z * secondCosine;
+#if SHENMUE_DC_HOST
+    z = shenmue::host_math::Fmac(secondSine, initial.x, z);
+#else
     asm("fmac fr0,%1,%0" : "+f"(z) : "f"(initial.x), "w"(secondSine));
+#endif
     transformed.z = z;
     const float firstSine = dc::sdk::SinFixed(firstAngle);
     const float firstCosine = dc::sdk::CosFixed(firstAngle);
     const float rotatedZ = transformed.z;
     transformed.z = rotatedZ * firstCosine - initial.y * firstSine;
     float y = initial.y * firstCosine;
+#if SHENMUE_DC_HOST
+    y = shenmue::host_math::Fmac(firstSine, rotatedZ, y);
+#else
     asm("fmac fr0,%1,%0" : "+f"(y) : "f"(rotatedZ), "w"(firstSine));
+#endif
     transformed.y = y;
     output.x = transformed.x;
     output.y = transformed.y;

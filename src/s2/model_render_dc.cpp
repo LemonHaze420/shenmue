@@ -23,18 +23,34 @@ void SetMirroredModelDrawMode(std::int32_t enabled) {
 
 // @verified - d
 void SetMT7PolygonFogMode(std::uint32_t mode) {
-    g_mt7DrawControls.tsp = (g_mt7DrawControls.tsp & 0xff3fffffU) | (mode << 22U);
+    g_mt7DrawControls.tsp &= 0xff3fffffU;
+    g_mt7DrawControls.tsp |= mode << 22U;
 }
 
 // @verified - d
 void SetMT7PolygonColourClamp(std::uint32_t enabled) {
-    g_mt7DrawControls.tsp = (g_mt7DrawControls.tsp & 0xffdfffffU) | (enabled << 21U);
+    const std::uint32_t tsp = g_mt7DrawControls.tsp & 0xffdfffffU;
+    g_mt7DrawControls.tsp = (enabled << 21U) | tsp;
+}
+
+// @verified - d
+void SetMT7MipmapAdjust(std::uint32_t adjust) {
+    const std::uint32_t tsp = g_mt7DrawControls.tsp & 0xfffff0ffU;
+    g_mt7DrawControls.tsp = (adjust << 8U) | tsp;
 }
 
 // @verified - d
 void SetMT7UserClipMode(std::uint32_t mode) {
-    g_mt7DrawControls.flags = (g_mt7DrawControls.flags & 0xfffcffffU) | (mode << 16U);
+    const std::uint32_t flags = g_mt7DrawControls.flags & 0xfffcffffU;
+    g_mt7DrawControls.flags = (mode << 16U) | flags;
 }
+
+#if SHENMUE_S2_GCC295
+void SetMT7ModifierMode(std::uint32_t mode) {
+    const std::uint32_t flags = g_mt7DrawControls.flags & 0xffffff3fU;
+    g_mt7DrawControls.flags = (mode << 6U) | flags;
+}
+#endif
 
 } // namespace sdk
 } // namespace dc
@@ -58,6 +74,18 @@ void DrawPreparedVertexColours(const MT7Node *node, float alpha) {
     charaPrepareNodesForDraw(node, alpha);
     dc::sdk::SetMT7VertexColourType(previous);
 }
+
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
+void DrawTimedNodeModel(const MT7Node *node, float alpha) {
+    charaApplyScale(node);
+}
+
+// @verified - d
+void PrepareTimedNodeModel(const MT7Node *node, float alpha) {
+    charaPrepareNodesForDraw(node, alpha);
+}
+#endif
 
 // @verified - d
 void DrawAlphaCharacterModelBranch(MT7Node *node, float alpha) {

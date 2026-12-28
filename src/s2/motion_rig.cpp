@@ -5,6 +5,8 @@
 #include "s2/motion_rig.hpp"
 #include "s2/motion_work_dc.hpp"
 #include "s2/motion_stream_dc.hpp"
+#include "s2/motion_rig_data_dc.hpp"
+#include "s2/motion_frame_dc.hpp"
 #include "s2/hand_dc.hpp"
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/am2_vector.hpp"
@@ -50,58 +52,598 @@ std::int16_t MotionSignedAngle(std::uint16_t bits) {
 namespace shenmue::s2 {
 #endif
 
+static float motionRigVersion = 1.1f;
+
+namespace {
+
+struct MotionStreamKey {
+    std::uint16_t value, tangentIn, tangentOut;
+    float timeSeconds;
+};
+
+} // namespace
+
+float g_motionCurrentAnimTime = 0.0f, g_motionMaximumAnimTime = 0.0f, g_motionPreviousAnimTime = 0.0f;
+
+std::uint32_t g_motionInterpolationType = 0, g_motionInitFlags = 0;
+
+std::uint16_t g_motionAnimFlags = 0;
+
+const std::uint8_t *g_motionKeyCounts = SHENMUE_RIG_NULL;
+
+const std::uint16_t *g_motionWideKeyCounts = SHENMUE_RIG_NULL;
+
 MotionOverride *g_customMotionOverride = SHENMUE_RIG_NULL;
 
-// @verified - d
-void SetCustomMotionOverride(MotionOverride *override) {
-    g_customMotionOverride = override;
-}
-
 SHENMUE_RIG_LAYOUT(offsetof(MotionBaseRig, pelvisRotation) == 0x168);
+
 SHENMUE_RIG_LAYOUT(offsetof(MotionBaseRig, pelvisPositionCallback) == 0x298);
+
 SHENMUE_RIG_LAYOUT(offsetof(MotionBaseRig, pelvisTransform) == 0x40);
 
-// @verified - d
-void BuildChannelTransformAtTime(MotionBaseRig &base, Matrix4x4 *output, float time, std::uint32_t interpolationMode) {
-    g_motionInterpolationType = interpolationMode;
-    g_motionCurrentAnimTime = time * 0.033333335f;
-    g_motionMaximumAnimTime = base.clock.authored.maxTime * 0.033333335f;
-    if (base.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = base.clock.current.maxTime * 0.033333335f;
+std::uint32_t g_motionRigBoneId = 0;
+
+float g_motionGaitSplitFraction = 0.5f;
+
+float g_motionGaitLeadLimitFraction = 0.42f;
+
+namespace {
+
+void EvaluateJointRotation(MotionRigAxis *axes, MotionRotationBasis &basis, MotionCallback &callback, std::uint32_t poseMode) {
+    if (callback.evaluate) {
+        callback.evaluate(callback.parameters);
+    } else if (poseMode == MP_FromChannels) {
+        float radians = SampleMotionRigChannelAdvance(axes[0].channel);
+        Matrix4x4::RotateAroundZ_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
+        radians = SampleMotionRigChannelAdvance(axes[1].channel);
+        Matrix4x4::RotateAroundY_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
+        radians = SampleMotionRigChannelAdvance(axes[2].channel);
+        Matrix4x4::RotateAroundX_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
+    } else if (poseMode == MP_FromAxisAngle) {
+        AxisAngleToBasisSlerp(basis);
+    }
+}
+
+void EvaluateTargetCallback(MotionCallback &callback, Vector3 &output) {
+    *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(callback.parameters) = &output;
+    callback.evaluate(callback.parameters);
+}
+
+void SampleTargetChannels(MotionRigTarget &target, Vector3 &point) {
+    point.x = SampleMotionRigChannelAdvance(target.axes[0].channel);
+    point.y = SampleMotionRigChannelAdvance(target.axes[1].channel);
+    point.z = SampleMotionRigChannelAdvance(target.axes[2].channel);
+}
+
+void StoreTargetOutput(MotionRigTarget &target, const Vector3 &point) {
+    target.axes[2].dimensions[0] = point.x;
+    target.outputY = point.y;
+    target.outputZ = point.z;
+}
+
+} // namespace
+#define SHENMUE_RIG_EVALUATE_JOINT(axes, basis, callback, poseMode)                                                                                            \
+    {                                                                                                                                                          \
+        void (*const evaluate)(void *) = (callback).evaluate;                                                                                                  \
+        if (evaluate) {                                                                                                                                        \
+            evaluate((callback).parameters);                                                                                                                   \
+        } else {                                                                                                                                               \
+            switch (poseMode) {                                                                                                                                \
+            case MP_FromChannels:                                                                                                                              \
+                Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[0].channel) * 57.29578f) * 182.04443f));      \
+                Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[1].channel) * 57.29578f) * 182.04443f));      \
+                Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[2].channel) * 57.29578f) * 182.04443f));      \
+                break;                                                                                                                                         \
+            case MP_FromAxisAngle:                                                                                                                             \
+                AxisAngleToBasisSlerp(basis);                                                                                                                  \
+                break;                                                                                                                                         \
+            }                                                                                                                                                  \
+        }                                                                                                                                                      \
+    }
+
+#define SHENMUE_RIG_EVALUATE_TOE(node, poseMode)                                                                                                               \
+    {                                                                                                                                                          \
+        void (*const evaluate)(void *) = (node).callback.evaluate;                                                                                             \
+        if (evaluate) {                                                                                                                                        \
+            evaluate((node).callback.parameters);                                                                                                              \
+        } else {                                                                                                                                               \
+            switch (poseMode) {                                                                                                                                \
+            case MP_FromChannels:                                                                                                                              \
+                Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((node).axes[0].channel) * 57.29578f) * 182.04443f)); \
+                Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((node).axes[1].channel) * 57.29578f) * 182.04443f)); \
+                break;                                                                                                                                         \
+            case MP_FromAxisAngle:                                                                                                                             \
+                AxisAngleToBasisSlerp((node).basis);                                                                                                           \
+                break;                                                                                                                                         \
+            }                                                                                                                                                  \
+        }                                                                                                                                                      \
+    }
+
+#define SHENMUE_RIG_CLAMP_REACH(point, joint, reach)                                                                                                           \
+    {                                                                                                                                                          \
+        const float distance = am2Vector3Distance(&(point), reinterpret_cast<const Vector3 *>(&(joint).rows[3]));                                              \
+        if (distance > (reach)) {                                                                                                                              \
+            const float excess = distance - (reach);                                                                                                           \
+            (point).x = (((joint).rows[3].x - (point).x) * excess) / distance + (point).x;                                                                     \
+            (point).y = (((joint).rows[3].y - (point).y) * excess) / distance + (point).y;                                                                     \
+            (point).z = (excess * ((joint).rows[3].z - (point).z)) / distance + (point).z;                                                                     \
+        }                                                                                                                                                      \
+    }
+
+namespace {
+
+std::uint16_t RigAngle(float radians) {
+    return static_cast<std::uint16_t>(TruncateToInt32((radians * 57.29578f) * 182.04443f));
+}
+
+void ApplyChannelRotationZYX(MotionRigAxis *axes) {
+    Matrix4x4::RotateAroundZ_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[0].channel)));
+    Matrix4x4::RotateAroundY_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[1].channel)));
+    Matrix4x4::RotateAroundX_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[2].channel)));
+}
+
+} // namespace
+
+std::int8_t g_motionGraphFrames = 0;
+
+float g_motionRigVersion = 1.2f;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+std::int32_t motionOverrideIndex = -1;
+#endif
+
+float g_motionOverrideBlendTime = -1.0f;
+
+Matrix4x4 g_motionOverrideRootTransform = {}, g_motionOverrideBakeTransform = {};
+
+namespace {
+
+void CaptureSourceColumns(MotionRotationBasis &basis) {
+    Matrix4x4 work;
+    matrix_stack::GetMatrix(&work);
+    const Vector3 sourceAxis = {work.rows[0].x, work.rows[1].x, work.rows[2].x};
+    basis.sourceAxis = sourceAxis;
+    const Vector3 sourceTangent = {work.rows[0].y, work.rows[1].y, work.rows[2].y};
+    basis.sourceTangent = sourceTangent;
+}
+
+void CaptureTargetColumns(MotionRotationBasis &basis) {
+    Matrix4x4 work;
+    matrix_stack::GetMatrix(&work);
+    const Vector3 targetAxis = {work.rows[0].x, work.rows[1].x, work.rows[2].x};
+    basis.targetAxis = targetAxis;
+    const Vector3 targetTangent = {work.rows[0].y, work.rows[1].y, work.rows[2].y};
+    basis.targetTangent = targetTangent;
+}
+
+Vector3 TransformWorkPoint(const Vector3 &point) {
+    Vector3 output;
+    Matrix4x4::TransformPoint(point, output);
+    return output;
+}
+
+inline void BakeRightLeg(MotionBaseRig &base) {
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
+        PopCurrentMatrix(1);
+    }
     matrix_stack::PushUnitMatrix();
-    const float x = SampleMotionRigChannelAdvance(base.pelvisPosition[0].channel);
-    const float y = SampleMotionRigChannelAdvance(base.pelvisPosition[1].channel);
-    const float z = SampleMotionRigChannelAdvance(base.pelvisPosition[2].channel);
-    Matrix4x4::preTranslate(x, y, z);
-    float radians = SampleMotionRigChannelAdvance(base.pelvisRotation[0].channel);
-    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
-    radians = SampleMotionRigChannelAdvance(base.pelvisRotation[1].channel);
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
-    radians = SampleMotionRigChannelAdvance(base.pelvisRotation[2].channel);
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
-    matrix_stack::GetMatrix(output);
+    ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
+    PopCurrentMatrix(1);
+    ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
+    matrix_stack::Matrix4x4_Push(0);
+    ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
     PopCurrentMatrix(1);
 }
 
-// @verified - d
-void TranslatePelvisFromChannels(MotionBaseRig &base, std::uint32_t interpolationMode) {
-    g_motionInterpolationType = interpolationMode;
-    g_motionCurrentAnimTime = base.clock.current.ticksTime * 0.033333335f;
-    g_motionMaximumAnimTime = base.clock.authored.maxTime * 0.033333335f;
-    if (base.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = base.clock.current.maxTime * 0.033333335f;
-    matrix_stack::PushUnitMatrix();
-    Vector3 offset;
-    if (base.pelvisPositionCallback.evaluate) {
-        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.pelvisPositionCallback.parameters) = &offset;
-        base.pelvisPositionCallback.evaluate(base.pelvisPositionCallback.parameters);
+void FinishBake(std::uint32_t &poseMode, MotionRigClock &clock) {
+    std::int8_t frames = g_motionGraphFrames;
+    if (frames < 0)
+        frames = 20;
+    poseMode = MP_FromAxisAngle;
+    clock.current.splitTimeFrames = 0.0f;
+    clock.current.ticksTime = 0.0f;
+    g_motionGraphFrames = frames;
+    clock.current.maxTime = static_cast<float>(frames - 1);
+    g_motionInitFlags &= ~motionInitBaking;
+}
+
+void BeginBake(float time, float frameCount, std::uint32_t poseMode) {
+    g_motionInitFlags |= motionInitBaking;
+    g_motionCurrentAnimTime = time * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPreviousAnimTime = time * motionFrameSeconds;
+    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
+    g_motionPoseMode = poseMode;
+    if (g_motionUseOverride) {
+        matrix_stack::Matrix4x4_Push(0);
+        matrix_stack::LoadMatrix(&g_motionOverrideBakeTransform);
+        matrix_stack::PushUnitMatrix();
     } else {
-        offset.x = SampleMotionRigChannelAdvance(base.pelvisPosition[0].channel);
-        offset.z = SampleMotionRigChannelAdvance(base.pelvisPosition[2].channel);
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::Matrix4x4_Push(0);
     }
-    Matrix4x4::preTranslate(-offset.x, 0.0f, -offset.z);
-    hmtStoreXmtrx(&base.pelvisTransform);
-    PopCurrentMatrix(1);
+}
+
+void SetRegionStreams(const MotionStreamContext *context, std::size_t region) {
+    if (g_motionAnimFlags & motionWideKeyCounts)
+        g_motionWideKeyCounts = static_cast<const std::uint16_t *>(context->regions[region].keyCounts);
+    else
+        g_motionKeyCounts = static_cast<const std::uint8_t *>(context->regions[region].keyCounts);
+    g_motionKeyData = context->regions[region].keyData;
+}
+
+float RegionScale(const IKRig &rig, std::size_t column) {
+    const std::uint8_t sourceRig = static_cast<std::uint8_t>(g_motionAnimFlags);
+    const std::int32_t boneId = static_cast<std::int32_t>(rig.boneId);
+    if (boneId == sourceRig)
+        return 1.0f;
+    const std::size_t index = g_motionUseOverride ? 0 : column;
+    return g_motionConstData.dimensions[boneId][index] / g_motionConstData.dimensions[sourceRig][index];
+}
+
+} // namespace
+
+void InitializeMotionRig(IKRig *rig, MotionOverrideRig *overrides, std::uint32_t rigType) {
+    std::memset(rig, 0, sizeof(*rig));
+    const float *const defaults = reinterpret_cast<const float *>(g_motionConstData.defaults[rigType]);
+    if (std::fabs(motionRigVersion - defaults[0]) > 0.01f)
+        MotionRigVersionError(0);
+    rig->boneId = rigType;
+    if (rigType == 16U) {
+        rig->useOverride = 1U;
+        g_motionUseOverride = 1;
+    } else {
+        rig->useOverride = 0U;
+        g_motionUseOverride = 0;
+    }
+    if (g_motionUseOverride) {
+        rig->lowerBody.overrideHips = &overrides->hips;
+        rig->lowerBody.overridePelvisTarget = &overrides->pelvisTarget;
+        rig->lowerBody.leftHipNode = &overrides->leftHip;
+        rig->lowerBody.leftHipWorld = &overrides->leftHipWorld;
+        rig->lowerBody.rightHipNode = &overrides->rightHip;
+        rig->lowerBody.rightHipWorld = &overrides->rightHipWorld;
+        rig->lowerBody.rightToe1Node = &overrides->rightToe1;
+        rig->lowerBody.rightToe1World = &overrides->rightToe1World;
+        rig->lowerBody.rightToe2Node = &overrides->rightToe2;
+        rig->lowerBody.rightToe2World = &overrides->rightToe2World;
+        rig->lowerBody.rightToe3Node = &overrides->rightToe3;
+        rig->lowerBody.rightToe3World = &overrides->rightToe3World;
+        rig->head.aimSourceNode = &overrides->headAimSource;
+        rig->head.aimTargetNode = &overrides->headAimTarget;
+        rig->head.aimSourceWorld = &overrides->headAimSourceWorld;
+        rig->head.nodeA = &overrides->headA;
+        rig->head.nodeAWorld = &overrides->headAWorld;
+        rig->head.nodeB = &overrides->headB;
+        rig->head.nodeBWorld = &overrides->headBWorld;
+        rig->head.nodeC = &overrides->headC;
+        rig->head.nodeCWorld = &overrides->headCWorld;
+    }
+    if (!g_motionUseOverride)
+        rig->chest.rotation.axes[1].dimensions[0] = defaults[1];
+    else
+        rig->chest.rotation.axes[2].dimensions[0] = defaults[2];
+    rig->chest.target.axes[0].dimensions[0] = defaults[3];
+    rig->chest.upperRotation.axes[0].dimensions[0] = defaults[4];
+    if (!g_motionUseOverride) {
+        rig->head.baseRotation.axes[0].dimensions[0] = defaults[5];
+        rig->head.midRotation.axes[0].dimensions[0] = defaults[10];
+        rig->head.eyeOffset.x = defaults[12];
+        rig->head.eyeOffset.z = defaults[13];
+    } else {
+        rig->head.baseRotation.axes[1].dimensions[0] = defaults[6];
+        rig->head.aimSourceNode->axes[0].dimensions[0] = defaults[7];
+        rig->head.aimSourceNode->axes[1].dimensions[0] = defaults[8];
+        rig->head.aimTargetNode->axes[0].dimensions[0] = defaults[9];
+        rig->head.midRotation.axes[0].dimensions[0] = defaults[10];
+        rig->head.midRotation.axes[1].dimensions[0] = defaults[11];
+        rig->head.nodeA->axes[1].dimensions[0] = defaults[14];
+        rig->head.nodeA->axes[2].dimensions[0] = defaults[15];
+        rig->head.nodeB->axes[1].dimensions[0] = defaults[16];
+        rig->head.nodeB->axes[2].dimensions[0] = defaults[17];
+        rig->head.nodeC->axes[0].dimensions[0] = defaults[18];
+        rig->head.nodeC->axes[2].dimensions[0] = defaults[19];
+    }
+    if (!g_motionUseOverride) {
+        rig->rightArm.shoulder.axes[0].dimensions[0] = defaults[20];
+        rig->rightArm.shoulder.axes[2].dimensions[0] = defaults[22];
+        rig->rightArm.elbow.axes[2].dimensions[0] = defaults[25];
+        rig->rightArm.target.axes[1].dimensions[0] = defaults[26];
+        rig->rightArm.wristRotation[0].dimensions[0] = defaults[29];
+        rig->rightArm.wristRotation[1].dimensions[0] = defaults[28];
+    } else {
+        rig->rightArm.shoulder.axes[0].dimensions[0] = defaults[20];
+        rig->rightArm.shoulder.axes[1].dimensions[0] = defaults[21];
+        rig->rightArm.shoulder.axes[2].dimensions[0] = defaults[22];
+        rig->rightArm.elbow.axes[0].dimensions[0] = defaults[23];
+        rig->rightArm.elbow.axes[1].dimensions[0] = defaults[24];
+        rig->rightArm.elbow.axes[2].dimensions[0] = defaults[25];
+        rig->rightArm.target.axes[1].dimensions[0] = defaults[26];
+    }
+    rig->rightArm.target.axes[0].dimensions[0] = defaults[27];
+    if (!g_motionUseOverride) {
+        rig->leftArm.shoulder.axes[0].dimensions[0] = defaults[30];
+        rig->leftArm.shoulder.axes[2].dimensions[0] = defaults[32];
+        rig->leftArm.elbow.axes[2].dimensions[0] = defaults[35];
+        rig->leftArm.target.axes[1].dimensions[0] = defaults[36];
+        rig->leftArm.wristRotation[0].dimensions[0] = defaults[39];
+        rig->leftArm.wristRotation[1].dimensions[0] = defaults[38];
+    } else {
+        rig->leftArm.shoulder.axes[0].dimensions[0] = defaults[30];
+        rig->leftArm.shoulder.axes[1].dimensions[0] = defaults[31];
+        rig->leftArm.shoulder.axes[2].dimensions[0] = defaults[32];
+        rig->leftArm.elbow.axes[0].dimensions[0] = defaults[33];
+        rig->leftArm.elbow.axes[1].dimensions[0] = defaults[34];
+        rig->leftArm.elbow.axes[2].dimensions[0] = defaults[35];
+        rig->leftArm.target.axes[1].dimensions[0] = defaults[36];
+    }
+    rig->leftArm.target.axes[0].dimensions[0] = defaults[37];
+    if (!g_motionUseOverride) {
+        rig->lowerBody.hips.axes[1].dimensions[0] = defaults[40];
+        rig->lowerBody.leftThigh.axes[1].dimensions[0] = defaults[47];
+        rig->lowerBody.leftThigh.axes[2].dimensions[0] = defaults[48];
+        rig->lowerBody.leftFootRotation[1].dimensions[0] = defaults[51];
+        rig->lowerBody.leftFootRotation[2].dimensions[0] = defaults[52];
+        rig->lowerBody.rightThigh.axes[1].dimensions[0] = defaults[57];
+        rig->lowerBody.rightThigh.axes[2].dimensions[0] = defaults[58];
+        rig->lowerBody.rightFootRotation[1].dimensions[0] = defaults[61];
+        rig->lowerBody.rightFootRotation[2].dimensions[0] = defaults[62];
+    } else {
+        rig->lowerBody.overrideHips->axes[2].dimensions[0] = defaults[41];
+        rig->lowerBody.overridePelvisTarget->axes[0].dimensions[0] = defaults[42];
+        rig->lowerBody.leftHipNode->axes[0].dimensions[0] = defaults[43];
+        rig->lowerBody.leftHipNode->axes[1].dimensions[0] = defaults[44];
+        rig->lowerBody.leftHipNode->axes[2].dimensions[0] = defaults[45];
+        rig->lowerBody.leftThigh.axes[0].dimensions[0] = defaults[46];
+        rig->lowerBody.leftThigh.axes[1].dimensions[0] = defaults[47];
+        rig->lowerBody.rightHipNode->axes[0].dimensions[0] = defaults[53];
+        rig->lowerBody.rightHipNode->axes[1].dimensions[0] = defaults[54];
+        rig->lowerBody.rightHipNode->axes[2].dimensions[0] = defaults[55];
+        rig->lowerBody.rightThigh.axes[0].dimensions[0] = defaults[56];
+        rig->lowerBody.rightThigh.axes[1].dimensions[0] = defaults[57];
+        rig->lowerBody.rightToe1Node->axes[0].dimensions[0] = defaults[63];
+        rig->lowerBody.rightToe1Node->axes[1].dimensions[0] = defaults[64];
+        rig->lowerBody.rightToe2Node->axes[0].dimensions[0] = defaults[65];
+        rig->lowerBody.rightToe2Node->axes[1].dimensions[0] = defaults[66];
+        rig->lowerBody.rightToe3Node->axes[0].dimensions[0] = defaults[67];
+        rig->lowerBody.rightToe3Node->axes[1].dimensions[0] = defaults[68];
+    }
+    rig->lowerBody.leftFoot.axes[0].dimensions[0] = defaults[50];
+    rig->lowerBody.leftFoot.axes[1].dimensions[0] = defaults[49];
+    rig->lowerBody.rightFoot.axes[0].dimensions[0] = defaults[60];
+    rig->lowerBody.rightFoot.axes[1].dimensions[0] = defaults[59];
+}
+
+// @verified - d
+float mtwkGetScaleFactorFor(std::uint32_t targetRig, std::uint32_t sourceRig, std::uint32_t region) {
+    if (targetRig == sourceRig)
+        return 1.0f;
+    return g_motionConstData.dimensions[static_cast<std::int32_t>(targetRig)][static_cast<std::int32_t>(region)] /
+        g_motionConstData.dimensions[static_cast<std::int32_t>(sourceRig)][static_cast<std::int32_t>(region)];
+}
+
+// @verified - d
+std::int32_t mtwkRigEvaluateControllers(
+    MotionWork *work, const MotionStreamContext *context, float sourceTime, float time, std::uint32_t flags, MotionRegion region) {
+    std::int32_t result = 0;
+    g_motionUseOverride = static_cast<std::int32_t>(reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride);
+    if (region == LowerBody) {
+        if (reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::InvertMatrix(0);
+            dc::sdk::MultiplyMT7ProjectionRows(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rootPrepassTransform);
+            dc::sdk::MultiplyMT7ProjectionRows(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisTransform);
+            hmtStoreXmtrx(&g_motionOverrideRootTransform);
+            PopCurrentMatrix(1);
+        }
+        result = ReadMotionBase(
+            reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody, context, sourceTime, time, flags);
+    } else if (region == Chest) {
+        result =
+            ReadMotionChest(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.chest, context, time, flags);
+    } else if (region == Head) {
+        result =
+            ReadMotionHead(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.head, context, time, flags);
+    } else if (region == RightArm) {
+        result =
+            ReadMotionArm(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm, context, time, flags);
+    } else if (region == LeftArm) {
+        result = ReadMotionArm(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm, context, time,
+            flags | motionInitLeftArm);
+    }
+    g_motionOverrideBlendTime = -1.0f;
+    return result;
+}
+
+// @verified - d
+void UpdateAnimRate(MotionRigChannel &channel, float scale, float bias) {
+    channel.scale = scale;
+    channel.bias = bias;
+}
+
+// @verified - d
+void ReadMotionKeyBlock(MotionRigChannel &channel) {
+    std::uint32_t count;
+    if (g_motionInitFlags & motionInitStream) {
+        if (g_motionAnimFlags & motionWideKeyCounts)
+            channel.keyCount = count = *g_motionWideKeyCounts++ + 2;
+        else
+            channel.keyCount = count = *g_motionKeyCounts++ + 2;
+        channel.keyBlock = g_motionKeyData;
+    } else {
+        count = channel.keyCount;
+        g_motionKeyData = channel.keyBlock;
+    }
+    MotionStreamKey first, second;
+    first.value = *g_motionKeyData++;
+    first.tangentIn = *g_motionKeyData++;
+    if (first.value & 1U)
+        first.tangentOut = *g_motionKeyData++;
+    else
+        first.tangentOut = first.tangentIn;
+    first.timeSeconds = 0.0f;
+    --count;
+    second.value = *g_motionKeyData++;
+    second.tangentIn = *g_motionKeyData++;
+    if (second.value & 1U)
+        second.tangentOut = *g_motionKeyData++;
+    else
+        second.tangentOut = second.tangentIn;
+    if (--count)
+        second.timeSeconds = static_cast<float>(static_cast<std::int16_t>(*g_motionKeyData++)) * kMotionStreamFrameSeconds;
+    else
+        second.timeSeconds = g_motionMaximumAnimTime;
+    while (count && second.timeSeconds < g_motionPreviousAnimTime) {
+        first = second;
+        second.value = *g_motionKeyData++;
+        second.tangentIn = *g_motionKeyData++;
+        if (second.value & 1U)
+            second.tangentOut = *g_motionKeyData++;
+        else
+            second.tangentOut = second.tangentIn;
+        if (--count)
+            second.timeSeconds = static_cast<float>(static_cast<std::int16_t>(*g_motionKeyData++)) * kMotionStreamFrameSeconds;
+        else
+            second.timeSeconds = g_motionMaximumAnimTime;
+    }
+    channel.current.value = DecodeMotnFloat(first.value) * channel.scale + channel.bias;
+    channel.current.tangentIn = DecodeMotnFloat(first.tangentIn) * channel.scale;
+    if (first.value & 1U)
+        channel.current.tangentOut = DecodeMotnFloat(first.tangentOut) * channel.scale;
+    else
+        channel.current.tangentOut = channel.current.tangentIn;
+    channel.current.timeSeconds = first.timeSeconds;
+    channel.next.value = DecodeMotnFloat(second.value) * channel.scale + channel.bias;
+    channel.next.tangentIn = DecodeMotnFloat(second.tangentIn) * channel.scale;
+    if (second.value & 1U)
+        channel.next.tangentOut = DecodeMotnFloat(second.tangentOut) * channel.scale;
+    else
+        channel.next.tangentOut = channel.next.tangentIn;
+    channel.next.timeSeconds = second.timeSeconds;
+    channel.inverseDuration = 1.0f / (channel.next.timeSeconds - channel.current.timeSeconds);
+    channel.keysRemaining = count;
+    channel.frameCursor = g_motionKeyData;
+    if (g_motionInitFlags & motionInitStream) {
+        while (count-- > 0U) {
+            const std::uint16_t flags = *g_motionKeyData++;
+            ++g_motionKeyData;
+            if (flags & 1U)
+                ++g_motionKeyData;
+            if (count)
+                ++g_motionKeyData;
+        }
+    }
+}
+
+// @verified - d
+void SkipMotionKeyBlock() {
+    if (g_motionInitFlags & motionInitStream) {
+        std::uint32_t count = (g_motionAnimFlags & motionWideKeyCounts ? *g_motionWideKeyCounts++ : *g_motionKeyCounts++) + 2;
+        std::uint16_t flags = *g_motionKeyData++;
+        ++g_motionKeyData;
+        if (flags & 1U)
+            ++g_motionKeyData;
+        --count;
+        flags = *g_motionKeyData++;
+        ++g_motionKeyData;
+        if (flags & 1U)
+            ++g_motionKeyData;
+        --count;
+        if (count)
+            ++g_motionKeyData;
+        while (count-- > 0U) {
+            flags = *g_motionKeyData++;
+            ++g_motionKeyData;
+            if (flags & 1U)
+                ++g_motionKeyData;
+            if (count)
+                ++g_motionKeyData;
+        }
+    }
+}
+
+// @verified - d
+void SetMotionStreamFlags(std::int32_t channels, std::uint32_t initFlags, std::int32_t animFlags) {
+    g_motionInitFlags = initFlags;
+    g_motionAnimFlags = animFlags;
+    while (static_cast<std::uint32_t>(channels--) > 0U)
+        SkipMotionKeyBlock();
+}
+
+// @verified - d
+float SampleMotionRigChannelAdvance(MotionRigChannel &channel) {
+    if (!(g_motionCurrentAnimTime > channel.current.timeSeconds))
+        return channel.current.value;
+    for (;;) {
+        if (g_motionCurrentAnimTime < channel.next.timeSeconds) {
+            if (g_motionInterpolationType & MI_Linear) {
+                const float inverse = channel.inverseDuration;
+                const float time = g_motionCurrentAnimTime - channel.current.timeSeconds;
+                const float currentValue = channel.current.value;
+                float value = currentValue;
+                value = (channel.next.value - currentValue) * inverse * time + value;
+                return value;
+            }
+            const float inverse = channel.inverseDuration;
+            const float time = g_motionCurrentAnimTime - channel.current.timeSeconds;
+            const float currentValue = channel.current.value;
+            const float inverseSquared = inverse * inverse;
+            const float currentTangent = channel.current.tangentOut;
+            const float timeSquared = time * time;
+            const float scaledSquared = timeSquared * inverse;
+            const float nextValue = channel.next.value;
+            const float cubic = (timeSquared * time) * inverseSquared;
+            const float nextTangent = channel.next.tangentIn;
+            const float twiceCubic = (cubic + cubic) * inverse, tripleSquared = (timeSquared * 3.0f) * inverseSquared;
+            const float firstWeight = (twiceCubic - tripleSquared) + 1.0f, secondWeight = -twiceCubic + tripleSquared;
+            float value = currentValue * firstWeight + nextValue * secondWeight;
+            const float lastTangentWeight = cubic - scaledSquared, firstTangentWeight = (lastTangentWeight - scaledSquared) + time;
+            value = currentTangent * firstTangentWeight + value;
+            value = nextTangent * lastTangentWeight + value;
+            return value;
+        }
+        if (__builtin_fabsf(channel.next.timeSeconds - g_motionCurrentAnimTime) < FLT_MIN)
+            return channel.next.value;
+        if (channel.keysRemaining) {
+            channel.current = channel.next;
+            const std::int16_t flags = *channel.frameCursor;
+            channel.next.value = DecodeMotnFloat(*channel.frameCursor++) * channel.scale + channel.bias;
+            channel.next.tangentIn = DecodeMotnFloat(*channel.frameCursor++) * channel.scale;
+            if (flags & 1)
+                channel.next.tangentOut = DecodeMotnFloat(*channel.frameCursor++) * channel.scale;
+            else
+                channel.next.tangentOut = channel.next.tangentIn;
+            if (--channel.keysRemaining)
+                channel.next.timeSeconds = static_cast<float>(static_cast<std::int16_t>(*channel.frameCursor++)) * kMotionStreamFrameSeconds;
+            else
+                channel.next.timeSeconds = g_motionMaximumAnimTime;
+            channel.inverseDuration = 1.0f / (channel.next.timeSeconds - channel.current.timeSeconds);
+        } else
+            return channel.next.value;
+    }
+}
+
+// @verified - d
+float DecodeMotnFloat(std::uint16_t value) {
+#if SHENMUE_S2_GCC295
+    union {
+        float decoded;
+        std::uint32_t bits;
+    } word = {0.0f};
+    float &decoded = word.decoded;
+    std::uint32_t &bits = word.bits;
+    if (value) {
+        bits = (static_cast<std::uint32_t>(value & 0x8000U) << 16U) | ((static_cast<std::uint32_t>(value & 0x7fffU) << 13U) + 0x38000000U);
+        return decoded;
+    }
+    return decoded;
+#else
+    if (!value)
+        return 0.0f;
+    const std::uint32_t bits = (static_cast<std::uint32_t>(value & 0x8000U) << 16U) | ((static_cast<std::uint32_t>(value & 0x7fffU) << 13U) + 0x38000000U);
+    return std::bit_cast<float>(bits);
+#endif
 }
 
 // @verified - d
@@ -157,166 +699,574 @@ void SolveJointAngle(float adjacent, float other, float opposite, std::int32_t p
         sine = -sine;
 }
 
-void AxisAngleToBasisSlerp(MotionRotationBasis &basis) {
-    Vector3 solvedAxis, tangent, binormal;
-    Matrix4x4 rotation;
-    Vector3 axis;
-    const float time = g_motionCurrentAnimTime / g_motionMaximumAnimTime;
-    float dot = basis.sourceAxis.x * basis.targetAxis.x + basis.sourceAxis.y * basis.targetAxis.y;
-    dot += basis.sourceAxis.z * basis.targetAxis.z;
-    axis.x = basis.sourceAxis.y * basis.targetAxis.z - basis.sourceAxis.z * basis.targetAxis.y;
-    axis.y = basis.sourceAxis.z * basis.targetAxis.x - basis.sourceAxis.x * basis.targetAxis.z;
-    axis.z = basis.sourceAxis.x * basis.targetAxis.y - basis.sourceAxis.y * basis.targetAxis.x;
-    float length = NativeSqrt(SHENMUE_RIG_FMA(axis.z, axis.z, SHENMUE_RIG_FMA(axis.x, axis.x, axis.y * axis.y)));
-#if SHENMUE_S2_GCC295
-    const float minimum = FLT_MIN;
-#else
-    constexpr float minimum = std::numeric_limits<float>::min();
-#endif
-    std::int16_t angle;
-    if (minimum > __builtin_fabsf(axis.x) && minimum > __builtin_fabsf(axis.y) && minimum > __builtin_fabsf(axis.z)) {
-        axis.x = (basis.targetTangent.x + basis.sourceTangent.x) * 0.5f;
-        axis.y = (basis.targetTangent.y + basis.sourceTangent.y) * 0.5f;
-        axis.z = (basis.targetTangent.z + basis.sourceTangent.z) * 0.5f;
-        if (dot > 0.0f)
-            angle = 0;
-        else
-            angle = static_cast<std::int16_t>(static_cast<std::int32_t>(32768.0f * time));
-    } else
-        angle = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(length, dot))) * time));
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4_ApplyAngleRotationToVector(axis, angle);
-    axis.x = basis.sourceAxis.x;
-    axis.y = basis.sourceAxis.y;
-    axis.z = basis.sourceAxis.z;
-    Matrix4x4::Transform(axis, solvedAxis);
+// @verified - d
+void IK_BuildAndSolve(IKRig &rig, std::uint32_t interpolationMode) {
+    g_motionRigBoneId = rig.boneId;
+    g_motionUseOverride = static_cast<std::int32_t>(rig.useOverride);
+    matrix_stack::Matrix4x4_Push();
+    if (interpolationMode & MI_Hermite)
+        hmtStoreXmtrx(&rig.lowerBody.rootPrepassTransform);
+    else
+        hmtLoadXmtrxPairs(&rig.lowerBody.rootPrepassTransform);
+    dc::sdk::MultiplyMT7ProjectionRows(&rig.lowerBody.pelvisTransform);
+    if (g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push();
+    SolveBase(rig.lowerBody, interpolationMode);
+    SolveChestLookAt(rig.chest, interpolationMode);
+
+    matrix_stack::Matrix4x4_Push();
+    SolveHeadLookAt(rig.head, interpolationMode);
     PopCurrentMatrix(1);
-    am2Vector3NormalizeInPlace(&solvedAxis);
-    rotation.rows[0].x = solvedAxis.x;
-    rotation.rows[1].x = solvedAxis.y;
-    rotation.rows[2].x = solvedAxis.z;
-    tangent.x = SHENMUE_RIG_FMA(time, basis.targetTangent.x, (1.0f - time) * basis.sourceTangent.x);
-    tangent.y = SHENMUE_RIG_FMA(time, basis.targetTangent.y, basis.sourceTangent.y * (1.0f - time));
-    tangent.z = SHENMUE_RIG_FMA(time, basis.targetTangent.z, (1.0f - time) * basis.sourceTangent.z);
-    am2Vector3Cross(&solvedAxis, &tangent, &binormal);
-    am2Vector3Cross(&binormal, &solvedAxis, &tangent);
-    am2Vector3NormalizeInPlace(&tangent);
-    rotation.rows[0].y = tangent.x;
-    rotation.rows[1].y = tangent.y;
-    rotation.rows[2].y = tangent.z;
-    am2Vector3NormalizeInPlace(&binormal);
-    rotation.rows[0].z = binormal.x;
-    rotation.rows[1].z = binormal.y;
-    rotation.rows[2].z = binormal.z;
-    rotation.rows[0].w = rotation.rows[1].w = rotation.rows[2].w = 0.0f;
-    rotation.rows[3].x = rotation.rows[3].y = rotation.rows[3].z = 0.0f;
-    rotation.rows[3].w = 1.0f;
-    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+
+    matrix_stack::Matrix4x4_Push();
+    if (g_customMotionOverride && (g_customMotionOverride->flags & 1U))
+        g_customMotionOverride->evaluate(1, static_cast<std::int32_t>(interpolationMode));
+    else
+        SolveArmIK2Bone_FKBlend(rig.rightArm, interpolationMode);
+    PopCurrentMatrix(1);
+    if (!g_motionUseOverride) {
+        if (g_customMotionOverride && (g_customMotionOverride->flags & 2U))
+            g_customMotionOverride->evaluate(2, static_cast<std::int32_t>(interpolationMode));
+        else
+            SolveArmIK2Bone_FKBlend(rig.leftArm, interpolationMode);
+    } else {
+        matrix_stack::Matrix4x4_Push();
+        SolveArmIK2Bone_FKBlend(rig.leftArm, interpolationMode);
+        PopCurrentMatrix(2);
+    }
+    PopCurrentMatrix(1);
+    g_customMotionOverride = SHENMUE_RIG_NULL;
 }
 
-std::uint32_t g_motionRigBoneId = 0;
-float g_motionGaitSplitFraction = 0.5f;
-float g_motionGaitLeadLimitFraction = 0.42f;
+void mtwkCopyRigFlags(
+    MotionWork *work, MotionRigClock **lowerBody, MotionRigClock **chest, MotionRigClock **head, MotionRigClock **rightArm, MotionRigClock **leftArm) {
+    if (lowerBody)
+        *lowerBody = &FrameRig(work).lowerBody.clock;
+    if (chest)
+        *chest = &FrameRig(work).chest.clock;
+    if (head)
+        *head = &FrameRig(work).head.clock;
+    if (rightArm)
+        *rightArm = &FrameRig(work).rightArm.clock;
+    if (leftArm)
+        *leftArm = &FrameRig(work).leftArm.clock;
+}
 
 // @verified - d
-void SwizzledBasis3x4IntoActiveFrom(const Vector4 *rows) {
-    if (!rows)
-        return;
-    Matrix4x4 current;
-    matrix_stack::GetMatrix(&current);
-#if SHENMUE_S2_GCC295
-    for (std::uint32_t row = 0; row < 3; ++row) {
-        const Vector4 basis = {rows[row].x, rows[row].y, rows[row].z, 0.0f};
-        current.rows[row] = basis;
-    }
-#else
-    for (std::uint32_t row = 0; row < 3; ++row)
-        current.rows[row] = {rows[row].x, rows[row].y, rows[row].z, 0.0f};
-#endif
-    matrix_stack::LoadMatrix(&current);
+void SetOverrideBlendTime(float time) {
+    if (time < 0.1f)
+        g_motionOverrideBlendTime = 0.1f;
+    else
+        g_motionOverrideBlendTime = time;
+}
+
+// @verified - d
+void SetCustomMotionOverride(MotionOverride *override) {
+    g_customMotionOverride = override;
 }
 
 namespace {
 
-void EvaluateJointRotation(MotionRigAxis *axes, MotionRotationBasis &basis, MotionCallback &callback, std::uint32_t poseMode) {
-    if (callback.evaluate) {
-        callback.evaluate(callback.parameters);
-    } else if (poseMode == MP_FromChannels) {
-        float radians = SampleMotionRigChannelAdvance(axes[0].channel);
-        Matrix4x4::RotateAroundZ_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
-        radians = SampleMotionRigChannelAdvance(axes[1].channel);
-        Matrix4x4::RotateAroundY_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
-        radians = SampleMotionRigChannelAdvance(axes[2].channel);
-        Matrix4x4::RotateAroundX_Wrapper(TruncateToInt32((radians * 57.29578f) * 182.04443f));
-    } else if (poseMode == MP_FromAxisAngle) {
-        AxisAngleToBasisSlerp(basis);
+void Arm_ChannelsToBasis_Prepass(MotionArmRig &arm) {
+    g_motionCurrentAnimTime = arm.clock.current.ticksTime * motionFrameSeconds;
+    g_motionMaximumAnimTime = arm.clock.authored.maxTime * motionFrameSeconds;
+    if (arm.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = arm.clock.current.maxTime * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = arm.poseMode;
+    if (!g_motionUseOverride)
+        matrix_stack::PushUnitMatrix();
+    else {
+        matrix_stack::Matrix4x4_Push(0);
+        hmtLoadXmtrxPairs(&g_motionOverrideRootTransform);
     }
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    CaptureChannelsToSourcePose(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, 20);
+    PopCurrentMatrix(1);
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    CaptureChannelsToSourcePose(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, 21);
+    PopCurrentMatrix(1);
+    EvaluateObjectMotionAndTransform(arm.target.axes, arm.target.pva, arm.target.callback);
+    matrix_stack::Matrix4x4_Push(0);
+    if (!g_motionUseOverride) {
+        CaptureChannelsToSourcePose(arm.wristRotation, arm.forearmBasis, arm.forearmCallback, 22);
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        CaptureChannelsToSourcePose(arm.wristRotation, arm.wristBasis, arm.wristCallback, 23);
+    } else
+        CaptureChannelsToSourcePose(arm.wristRotation, arm.wristBasis, arm.wristCallback, 24);
+    PopCurrentMatrix(2);
 }
 
-void EvaluateTargetCallback(MotionCallback &callback, Vector3 &output) {
-    *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(callback.parameters) = &output;
-    callback.evaluate(callback.parameters);
-}
-
-void SampleTargetChannels(MotionRigTarget &target, Vector3 &point) {
-    point.x = SampleMotionRigChannelAdvance(target.axes[0].channel);
-    point.y = SampleMotionRigChannelAdvance(target.axes[1].channel);
-    point.z = SampleMotionRigChannelAdvance(target.axes[2].channel);
-}
-
-void StoreTargetOutput(MotionRigTarget &target, const Vector3 &point) {
-    target.axes[2].dimensions[0] = point.x;
-    target.outputY = point.y;
-    target.outputZ = point.z;
+// @verified - d
+void Arm_ChannelsToTransforms(MotionArmRig &arm, float time, float frameCount, std::uint32_t poseMode) {
+    float frames[5];
+    g_motionPreviousAnimTime = g_motionCurrentAnimTime = time * motionFrameSeconds;
+    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = poseMode;
+    g_motionInitFlags |= motionInitBaking;
+    if (!g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+    } else {
+        matrix_stack::Matrix4x4_Push(0);
+        hmtLoadXmtrxPairs(&g_motionOverrideBakeTransform);
+    }
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    frames[0] = ChannelsToPoseColumns(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, 20);
+    PopCurrentMatrix(1);
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    frames[1] = ChannelsToPoseColumns(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, 21);
+    PopCurrentMatrix(1);
+    frames[2] = ChannelsToWorld_PVA(arm.target.axes, arm.target.pva, arm.target.callback, 8);
+    matrix_stack::Matrix4x4_Push(0);
+    if (!g_motionUseOverride) {
+        frames[3] = ChannelsToPoseColumns(arm.wristRotation, arm.forearmBasis, arm.forearmCallback, 22);
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        frames[4] = ChannelsToPoseColumns(arm.wristRotation, arm.wristBasis, arm.wristCallback, 23);
+    } else
+        frames[4] = ChannelsToPoseColumns(arm.wristRotation, arm.wristBasis, arm.wristCallback, 24);
+    PopCurrentMatrix(2);
+    if (g_motionGraphFrames < 0)
+        g_motionGraphFrames = 20;
+    arm.poseMode = MP_FromAxisAngle;
+    arm.clock.current.splitTimeFrames = arm.clock.current.ticksTime = 0.0f;
+    arm.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
+    g_motionInitFlags &= ~motionInitBaking;
 }
 
 } // namespace
 
-#define SHENMUE_RIG_EVALUATE_JOINT(axes, basis, callback, poseMode)                                                                                            \
-    {                                                                                                                                                          \
-        void (*const evaluate)(void *) = (callback).evaluate;                                                                                                  \
-        if (evaluate) {                                                                                                                                        \
-            evaluate((callback).parameters);                                                                                                                   \
-        } else {                                                                                                                                               \
-            switch (poseMode) {                                                                                                                                \
-            case MP_FromChannels:                                                                                                                              \
-                Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[0].channel) * 57.29578f) * 182.04443f));      \
-                Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[1].channel) * 57.29578f) * 182.04443f));      \
-                Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((axes)[2].channel) * 57.29578f) * 182.04443f));      \
-                break;                                                                                                                                         \
-            case MP_FromAxisAngle:                                                                                                                             \
-                AxisAngleToBasisSlerp(basis);                                                                                                                  \
-                break;                                                                                                                                         \
-            }                                                                                                                                                  \
-        }                                                                                                                                                      \
+// @verified - d
+void SolveArmIK2Bone_FKBlend(MotionArmRig &arm, std::uint32_t interpolationMode) {
+    g_motionInterpolationType = interpolationMode;
+    g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
+    g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
+    if (arm.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = arm.clock.current.maxTime * 0.033333335f;
+    Vector3 local;
+    Vector3 target;
+    Matrix4x4 root;
+    Matrix4x4 saved;
+    float sine, cosine;
+    if (g_motionUseOverride) {
+        matrix_stack::GetMatrix(&saved);
+        PopCurrentMatrix(2);
+        if (arm.target.callback.evaluate) {
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &target;
+            arm.target.callback.evaluate(arm.target.callback.parameters);
+        } else {
+            target.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
+            target.y = SampleMotionRigChannelAdvance(arm.target.axes[1].channel);
+            target.z = SampleMotionRigChannelAdvance(arm.target.axes[2].channel);
+        }
+        Matrix4x4::TransformPoint(target, target);
+        matrix_stack::GetMatrix(&root);
+        matrix_stack::Matrix4x4_Push();
+        matrix_stack::LoadMatrix(&saved);
+        matrix_stack::Matrix4x4_Push();
     }
-#define SHENMUE_RIG_EVALUATE_TOE(node, poseMode)                                                                                                               \
-    {                                                                                                                                                          \
-        void (*const evaluate)(void *) = (node).callback.evaluate;                                                                                             \
-        if (evaluate) {                                                                                                                                        \
-            evaluate((node).callback.parameters);                                                                                                              \
-        } else {                                                                                                                                               \
-            switch (poseMode) {                                                                                                                                \
-            case MP_FromChannels:                                                                                                                              \
-                Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((node).axes[0].channel) * 57.29578f) * 182.04443f)); \
-                Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((SampleMotionRigChannelAdvance((node).axes[1].channel) * 57.29578f) * 182.04443f)); \
-                break;                                                                                                                                         \
-            case MP_FromAxisAngle:                                                                                                                             \
-                AxisAngleToBasisSlerp((node).basis);                                                                                                           \
-                break;                                                                                                                                         \
-            }                                                                                                                                                  \
-        }                                                                                                                                                      \
+    if (!g_motionUseOverride)
+        Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], 0.0f, arm.shoulder.axes[2].dimensions[0]);
+    else
+        Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], arm.shoulder.axes[1].dimensions[0], arm.shoulder.axes[2].dimensions[0]);
+    SHENMUE_RIG_EVALUATE_JOINT(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, arm.poseMode)
+    hmtStoreXmtrx(&arm.shoulderWorld);
+    if (!g_motionUseOverride)
+        Matrix4x4::preTranslate(0.0f, 0.0f, arm.elbow.axes[2].dimensions[0]);
+    else
+        Matrix4x4::preTranslate(arm.elbow.axes[0].dimensions[0], arm.elbow.axes[1].dimensions[0], arm.elbow.axes[2].dimensions[0]);
+    SHENMUE_RIG_EVALUATE_JOINT(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, arm.poseMode)
+    float distance;
+    if (!g_motionUseOverride) {
+        if (arm.target.callback.evaluate) {
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &local;
+            arm.target.callback.evaluate(arm.target.callback.parameters);
+        } else {
+            local.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
+            local.y = SampleMotionRigChannelAdvance(arm.target.axes[1].channel);
+            local.z = SampleMotionRigChannelAdvance(arm.target.axes[2].channel);
+        }
+        Matrix4x4::TransformPoint(local, *reinterpret_cast<Vector3 *>(arm.target.axes[2].dimensions));
+        distance = AlignFrameToTarget_Vector(local);
+    } else {
+        *reinterpret_cast<Vector3 *>(arm.target.axes[2].dimensions) = target;
+        distance = AimBasisAtTarget(target);
     }
-#define SHENMUE_RIG_CLAMP_REACH(point, joint, reach)                                                                                                           \
-    {                                                                                                                                                          \
-        const float distance = am2Vector3Distance(&(point), reinterpret_cast<const Vector3 *>(&(joint).rows[3]));                                              \
-        if (distance > (reach)) {                                                                                                                              \
-            const float excess = distance - (reach);                                                                                                           \
-            (point).x = (((joint).rows[3].x - (point).x) * excess) / distance + (point).x;                                                                     \
-            (point).y = (((joint).rows[3].y - (point).y) * excess) / distance + (point).y;                                                                     \
-            (point).z = (excess * ((joint).rows[3].z - (point).z)) / distance + (point).z;                                                                     \
-        }                                                                                                                                                      \
+    SolveJointAngle(arm.target.axes[1].dimensions[0], distance, arm.target.axes[0].dimensions[0], 0, sine, cosine);
+    if (g_motionUseOverride)
+        sine = -sine;
+    matrix_stack::RotateZSinCos(sine, cosine);
+    hmtStoreXmtrx(&arm.upperArmWorld);
+    Matrix4x4::preTranslate(arm.target.axes[1].dimensions[0], 0.0f, 0.0f);
+    SolveJointAngle(arm.target.axes[1].dimensions[0], arm.target.axes[0].dimensions[0], distance, 1, sine, cosine);
+    if (g_motionUseOverride)
+        sine = -sine;
+    matrix_stack::RotateZSinCos(sine, -cosine);
+    hmtStoreXmtrx(&arm.forearmWorld);
+    if (!g_motionUseOverride) {
+        Matrix4x4::preTranslate(arm.wristRotation[1].dimensions[0], 0.0f, 0.0f);
+        {
+            void (*const evaluate)(void *) = arm.forearmCallback.evaluate;
+            if (evaluate) {
+                evaluate(arm.forearmCallback.parameters);
+            } else {
+                switch (arm.poseMode) {
+                case MP_FromChannels:
+                    Matrix4x4::RotateAroundX_Wrapper(
+                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[0].channel) * 57.29578f) * 182.04443f));
+                    break;
+                case MP_FromAxisAngle:
+                    AxisAngleToBasisSlerp(arm.forearmBasis);
+                    break;
+                }
+            }
+        }
+        hmtStoreXmtrx(&arm.wristWorld);
+        Matrix4x4::preTranslate(arm.wristRotation[0].dimensions[0], 0.0f, 0.0f);
+        {
+            void (*const evaluate)(void *) = arm.wristCallback.evaluate;
+            if (evaluate) {
+                evaluate(arm.wristCallback.parameters);
+            } else {
+                switch (arm.poseMode) {
+                case MP_FromChannels:
+                    Matrix4x4::RotateAroundZ_Wrapper(
+                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[1].channel) * 57.29578f) * 182.04443f));
+                    Matrix4x4::RotateAroundY_Wrapper(
+                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[2].channel) * 57.29578f) * 182.04443f));
+                    break;
+                case MP_FromAxisAngle:
+                    AxisAngleToBasisSlerp(arm.wristBasis);
+                    break;
+                }
+            }
+        }
+    } else {
+        Matrix4x4::preTranslate(arm.target.axes[0].dimensions[0], 0.0f, 0.0f);
+        SwizzledBasis3x4IntoActiveFrom(root.rows);
+        SHENMUE_RIG_EVALUATE_JOINT(arm.wristRotation, arm.wristBasis, arm.wristCallback, arm.poseMode)
     }
+    hmtStoreXmtrx(&arm.handWorld);
+}
+
+namespace {
+
+float InterpolateAnimationFrame(MotionBaseRig &base, float sourceTime);
+
+// @verified - d
+void InitBaseRig(MotionBaseRig &base) {
+    g_motionMaximumAnimTime = base.clock.authored.maxTime * motionFrameSeconds;
+    if (base.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = base.clock.current.maxTime * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = base.poseMode;
+    matrix_stack::Matrix4x4_Push(0);
+    matrix_stack::InvertMatrix(0);
+    dc::sdk::MultiplyMT7ProjectionRows(&base.rootPrepassTransform);
+    dc::sdk::MultiplyMT7ProjectionRows(&base.pelvisTransform);
+    const float time = base.clock.current.ticksTime * motionFrameSeconds;
+    float left, right;
+    switch (base.poseMode) {
+    case MP_FromChannels:
+    default:
+        left = time;
+        right = time;
+        break;
+    case MP_FromAxisAngle:
+        if (base.motionFlags & motionInitSplitWindow) {
+            const float inverse = 1.0f / g_motionGaitSplitFraction;
+            left = time * inverse < g_motionMaximumAnimTime ? time * inverse : g_motionMaximumAnimTime;
+            const float start = g_motionMaximumAnimTime * (1.0f - g_motionGaitSplitFraction);
+            right = start > time ? 0.0f : (time - g_motionMaximumAnimTime * (1.0f - g_motionGaitSplitFraction)) * (1.0f / g_motionGaitSplitFraction);
+            right = g_motionMaximumAnimTime > right ? right : g_motionMaximumAnimTime;
+            left =
+                left - time > g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction ? time + g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction : left;
+            right =
+                time - right > g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction ? time - g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction : right;
+            if (base.motionFlags & motionInitSwapLeadFoot) {
+                const float swap = left;
+                left = right;
+                right = swap;
+            }
+        } else {
+            left = time;
+            right = time;
+        }
+        break;
+    }
+    g_motionCurrentAnimTime = left;
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.leftHipNode->axes, base.leftHipNode->basis, base.leftHipNode->callback, 3);
+        PopCurrentMatrix(1);
+    }
+    matrix_stack::PushUnitMatrix();
+    CaptureChannelsToSourcePose(base.leftThigh.axes, base.leftThigh.basis, base.leftThigh.callback, 4);
+    PopCurrentMatrix(1);
+    EvaluateObjectMotionAndTransform(base.leftFoot.axes, base.leftFoot.pva, base.leftFoot.callback);
+    matrix_stack::Matrix4x4_Push(0);
+    CaptureChannelsToSourcePose(base.leftAnkleRotation, base.leftAnkleBasis, base.leftAnkleCallback, 5);
+    PopCurrentMatrix(1);
+    g_motionCurrentAnimTime = right;
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
+        PopCurrentMatrix(1);
+    }
+    matrix_stack::PushUnitMatrix();
+    CaptureChannelsToSourcePose(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
+    PopCurrentMatrix(1);
+    EvaluateObjectMotionAndTransform(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback);
+    matrix_stack::Matrix4x4_Push(0);
+    CaptureChannelsToSourcePose(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
+    PopCurrentMatrix(1);
+    g_motionCurrentAnimTime = time;
+    EvaluateObjectMotionAndTransform(base.pelvisPosition, base.pelvisPva, base.pelvisPositionCallback);
+    matrix_stack::Matrix4x4_Push(0);
+    CaptureChannelsToSourcePose(base.pelvisRotation, base.pelvisBasis, base.pelvisRotationCallback, 0);
+    PopCurrentMatrix(1);
+    if (!g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.hips.axes, base.hips.basis, base.hips.callback, 1);
+        PopCurrentMatrix(1);
+    } else {
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.overrideHips->axes, base.overrideHips->basis, base.overrideHips->callback, 2);
+        PopCurrentMatrix(1);
+        MotionRigTarget &target = *base.overridePelvisTarget;
+        EvaluateObjectMotionAndTransform(target.axes, target.pva, target.callback);
+    }
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.rightToe1Node->axes, base.rightToe1Node->basis, base.rightToe1Node->callback, 9);
+        PopCurrentMatrix(1);
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.rightToe2Node->axes, base.rightToe2Node->basis, base.rightToe2Node->callback, 10);
+        PopCurrentMatrix(1);
+        matrix_stack::PushUnitMatrix();
+        CaptureChannelsToSourcePose(base.rightToe3Node->axes, base.rightToe3Node->basis, base.rightToe3Node->callback, 11);
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
+}
+
+// @verified - d
+void BakeBaseChannelsToPose(MotionBaseRig &base, float sourceTime, float time, float frameCount, std::uint32_t poseMode) {
+    float frames[8];
+    g_motionPreviousAnimTime = base.clock.authored.splitTimeFrames * motionFrameSeconds;
+    g_motionCurrentAnimTime = time * motionFrameSeconds;
+    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = poseMode;
+    g_motionInitFlags |= motionInitBaking;
+    matrix_stack::PushUnitMatrix();
+    frames[0] = InterpolateAnimationFrame(base, sourceTime);
+    if (!g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        frames[1] = ChannelsToPoseColumns(base.hips.axes, base.hips.basis, base.hips.callback, 1);
+        PopCurrentMatrix(1);
+    } else {
+        matrix_stack::PushUnitMatrix();
+        frames[1] = ChannelsToPoseColumns(base.overrideHips->axes, base.overrideHips->basis, base.overrideHips->callback, 2);
+        PopCurrentMatrix(1);
+        MotionRigTarget &target = *base.overridePelvisTarget;
+        ChannelsToWorld_PVA(target.axes, target.pva, target.callback, 1);
+    }
+    if (g_motionInitFlags & motionInitMirror) {
+        if (g_motionUseOverride) {
+            matrix_stack::PushUnitMatrix();
+            ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
+            PopCurrentMatrix(1);
+        }
+        matrix_stack::PushUnitMatrix();
+        frames[5] = ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
+        PopCurrentMatrix(1);
+        frames[6] = ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
+        matrix_stack::Matrix4x4_Push(0);
+        frames[7] = ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
+        PopCurrentMatrix(1);
+    }
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        ChannelsToPoseColumns(base.leftHipNode->axes, base.leftHipNode->basis, base.leftHipNode->callback, 3);
+        PopCurrentMatrix(1);
+    }
+    matrix_stack::PushUnitMatrix();
+    frames[2] = ChannelsToPoseColumns(base.leftThigh.axes, base.leftThigh.basis, base.leftThigh.callback, 4);
+    PopCurrentMatrix(1);
+    frames[3] = ChannelsToWorld_PVA(base.leftFoot.axes, base.leftFoot.pva, base.leftFoot.callback, 2);
+    matrix_stack::Matrix4x4_Push(0);
+    frames[4] = ChannelsToPoseColumns(base.leftAnkleRotation, base.leftAnkleBasis, base.leftAnkleCallback, 5);
+    PopCurrentMatrix(1);
+    if (!(g_motionInitFlags & motionInitMirror)) {
+        if (g_motionUseOverride) {
+            matrix_stack::PushUnitMatrix();
+            ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
+            PopCurrentMatrix(1);
+        }
+        matrix_stack::PushUnitMatrix();
+        frames[5] = ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
+        PopCurrentMatrix(1);
+        frames[6] = ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
+        matrix_stack::Matrix4x4_Push(0);
+        frames[7] = ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
+        PopCurrentMatrix(1);
+    }
+    if (g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+        ChannelsToPoseColumns(base.rightToe1Node->axes, base.rightToe1Node->basis, base.rightToe1Node->callback, 9);
+        PopCurrentMatrix(1);
+        matrix_stack::PushUnitMatrix();
+        ChannelsToPoseColumns(base.rightToe2Node->axes, base.rightToe2Node->basis, base.rightToe2Node->callback, 10);
+        PopCurrentMatrix(1);
+        matrix_stack::PushUnitMatrix();
+        ChannelsToPoseColumns(base.rightToe3Node->axes, base.rightToe3Node->basis, base.rightToe3Node->callback, 11);
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
+    if (g_motionGraphFrames < 0)
+        g_motionGraphFrames = 20;
+    base.poseMode = MP_FromAxisAngle;
+    base.clock.current.splitTimeFrames = base.clock.current.ticksTime = 0.0f;
+    base.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
+    g_motionInitFlags &= ~motionInitBaking;
+}
+
+float InterpolateAnimationFrame(MotionBaseRig &base, float sourceTime) {
+    const float savedTime = g_motionCurrentAnimTime;
+    MotionRigAxis *axes;
+    int axis;
+    float anchor[3];
+    for (axis = 0, axes = base.pelvisPosition; axis < 3; ++axis) {
+        ReadMotionKeyBlock(axes[axis].channel);
+        anchor[axis] = 0.0f;
+    }
+    if (sourceTime >= 0.0f) {
+        g_motionCurrentAnimTime = motionFrameSeconds * sourceTime;
+        for (axis = 0; axis < 3; ++axis)
+            anchor[axis] = SampleMotionRigChannelAdvance(axes[axis].channel);
+    }
+    g_motionCurrentAnimTime = savedTime;
+    float position[3], tangentIn[3], tangentOut[3];
+    for (axis = 0; axis < 3; ++axis)
+        SampleMotionRigChannelPVA(axes[axis].channel, &position[axis], &tangentIn[axis], &tangentOut[axis]);
+    g_motionPreviousAnimTime = g_motionCurrentAnimTime;
+    float rotation[3];
+    for (axis = 0, axes = base.pelvisRotation; axis < 3; ++axis) {
+        ReadMotionKeyBlock(axes[axis].channel);
+        rotation[axis] = SampleMotionRigChannelAdvance(axes[axis].channel);
+    }
+    Matrix4x4::preTranslate(-anchor[0], 0.0f, -anchor[2]);
+    if (g_motionInitFlags & motionInitTranslation)
+        Matrix4x4::preTranslate(anchor[0] - position[0], 0.0f, anchor[2] - position[2]);
+    MotionRotationBasis &basis = base.pelvisBasis;
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(rotation[0] * 57.29578f * 182.04443f);
+    Matrix4x4::RotateAroundY_Wrapper(rotation[1] * 57.29578f * 182.04443f);
+    Matrix4x4::RotateAroundX_Wrapper(rotation[2] * 57.29578f * 182.04443f);
+    Matrix4x4 work;
+    matrix_stack::GetMatrix(&work);
+    basis.targetAxis.x = work.rows[0].x;
+    basis.targetAxis.y = work.rows[1].x;
+    basis.targetAxis.z = work.rows[2].x;
+    basis.targetTangent.x = work.rows[0].y;
+    basis.targetTangent.y = work.rows[1].y;
+    basis.targetTangent.z = work.rows[2].y;
+    PopCurrentMatrix(1);
+    if (g_motionUseOverride)
+        hmtStoreXmtrx(&g_motionOverrideBakeTransform);
+    Matrix4x4::TransformPoint(*reinterpret_cast<Vector3 *>(position), *reinterpret_cast<Vector3 *>(position));
+    Matrix4x4::Transform(*reinterpret_cast<Vector3 *>(tangentIn), *reinterpret_cast<Vector3 *>(tangentIn));
+    Matrix4x4::Transform(*reinterpret_cast<Vector3 *>(tangentOut), *reinterpret_cast<Vector3 *>(tangentOut));
+    axes = base.pelvisPosition;
+    Vector4 *pva = base.pelvisPva;
+    for (axis = 0; axis < 3; ++axis) {
+        axes[axis].channel.current.value = pva[axis].w;
+        axes[axis].channel.current.tangentIn = pva[axis].y;
+        axes[axis].channel.current.tangentOut = pva[axis].z;
+        axes[axis].channel.next.value = position[axis];
+        axes[axis].channel.next.tangentIn = tangentIn[axis];
+        axes[axis].channel.next.tangentOut = tangentOut[axis];
+    }
+    float frames;
+    if (g_motionGraphFrames < 0) {
+        Vector3 travel;
+        travel.x = axes[0].channel.next.value - axes[0].channel.current.value;
+        travel.y = axes[1].channel.next.value - axes[1].channel.current.value;
+        travel.z = axes[2].channel.next.value - axes[2].channel.current.value;
+        am2Vector3Length(&travel);
+        frames = 20.0f;
+    } else {
+        frames = g_motionGraphFrames;
+    }
+    for (axis = 0, axes = base.pelvisPosition; axis < 3; ++axis) {
+        axes[axis].channel.current.timeSeconds = 0.0f;
+        axes[axis].channel.next.timeSeconds = (frames - 1.0f) * motionFrameSeconds;
+        axes[axis].channel.inverseDuration = 1.0f / axes[axis].channel.next.timeSeconds;
+        axes[axis].channel.keysRemaining = 0;
+        axes[axis].channel.frameCursor = 0;
+    }
+    return frames;
+}
+
+} // namespace
+
+// @verified - d
+void BuildChannelTransformAtTime(MotionBaseRig &base, Matrix4x4 *output, float time, std::uint32_t interpolationMode) {
+    g_motionInterpolationType = interpolationMode;
+    g_motionCurrentAnimTime = time * 0.033333335f;
+    g_motionMaximumAnimTime = base.clock.authored.maxTime * 0.033333335f;
+    if (base.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = base.clock.current.maxTime * 0.033333335f;
+    matrix_stack::PushUnitMatrix();
+    const float x = SampleMotionRigChannelAdvance(base.pelvisPosition[0].channel);
+    const float y = SampleMotionRigChannelAdvance(base.pelvisPosition[1].channel);
+    const float z = SampleMotionRigChannelAdvance(base.pelvisPosition[2].channel);
+    Matrix4x4::preTranslate(x, y, z);
+    float radians = SampleMotionRigChannelAdvance(base.pelvisRotation[0].channel);
+    Matrix4x4::RotateAroundZ_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
+    radians = SampleMotionRigChannelAdvance(base.pelvisRotation[1].channel);
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
+    radians = SampleMotionRigChannelAdvance(base.pelvisRotation[2].channel);
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::int32_t>((radians * 57.29578f) * 182.04443f));
+    matrix_stack::GetMatrix(output);
+    PopCurrentMatrix(1);
+}
+
+// @verified - d
+void TranslatePelvisFromChannels(MotionBaseRig &base, std::uint32_t interpolationMode) {
+    g_motionInterpolationType = interpolationMode;
+    g_motionCurrentAnimTime = base.clock.current.ticksTime * 0.033333335f;
+    g_motionMaximumAnimTime = base.clock.authored.maxTime * 0.033333335f;
+    if (base.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = base.clock.current.maxTime * 0.033333335f;
+    matrix_stack::PushUnitMatrix();
+    Vector3 offset;
+    if (base.pelvisPositionCallback.evaluate) {
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(base.pelvisPositionCallback.parameters) = &offset;
+        base.pelvisPositionCallback.evaluate(base.pelvisPositionCallback.parameters);
+    } else {
+        offset.x = SampleMotionRigChannelAdvance(base.pelvisPosition[0].channel);
+        offset.z = SampleMotionRigChannelAdvance(base.pelvisPosition[2].channel);
+    }
+    Matrix4x4::preTranslate(-offset.x, 0.0f, -offset.z);
+    hmtStoreXmtrx(&base.pelvisTransform);
+    PopCurrentMatrix(1);
+}
 
 // @verified - d
 void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
@@ -506,19 +1456,88 @@ void SolveBase(MotionBaseRig &base, std::uint32_t interpolationMode) {
     PopCurrentMatrix(1);
 }
 
-#undef SHENMUE_RIG_CLAMP_REACH
-#undef SHENMUE_RIG_EVALUATE_TOE
+// @verified - d
+void SetGaitSplitFraction(float fraction) {
+    if (fraction < 0.1f)
+        g_motionGaitSplitFraction = 0.1f;
+    else if (fraction > 1.0f)
+        g_motionGaitSplitFraction = 1.0f;
+    else
+        g_motionGaitSplitFraction = fraction;
+}
+
+void SetGaitLeadLimitFraction(float fraction) {
+    if (fraction < 0.1f)
+        g_motionGaitLeadLimitFraction = 0.1f;
+    else if (fraction > 1.0f)
+        g_motionGaitLeadLimitFraction = 1.0f;
+    else
+        g_motionGaitLeadLimitFraction = fraction;
+}
 
 namespace {
 
-std::uint16_t RigAngle(float radians) {
-    return static_cast<std::uint16_t>(TruncateToInt32((radians * 57.29578f) * 182.04443f));
+void EvaluateChest(MotionChestRig &chest) {
+    g_motionCurrentAnimTime = chest.clock.current.ticksTime * motionFrameSeconds;
+    g_motionMaximumAnimTime = chest.clock.authored.maxTime * motionFrameSeconds;
+    if (chest.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = chest.clock.current.maxTime * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = chest.poseMode;
+    if (!g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+    } else {
+        matrix_stack::Matrix4x4_Push(0);
+        hmtLoadXmtrxPairs(&g_motionOverrideRootTransform);
+    }
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    CaptureChannelsToSourcePose(chest.rotation.axes, chest.rotation.basis, chest.rotation.callback, 12);
+    PopCurrentMatrix(1);
+    EvaluateObjectMotionAndTransform(chest.target.axes, chest.target.pva, chest.target.callback);
+    if (!g_motionUseOverride) {
+        matrix_stack::Matrix4x4_Push(0);
+        CaptureChannelsToSourcePose(chest.upperRotation.axes, chest.upperRotation.basis, chest.upperRotation.callback, 13);
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
 }
 
-void ApplyChannelRotationZYX(MotionRigAxis *axes) {
-    Matrix4x4::RotateAroundZ_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[0].channel)));
-    Matrix4x4::RotateAroundY_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[1].channel)));
-    Matrix4x4::RotateAroundX_Wrapper(RigAngle(SampleMotionRigChannelAdvance(axes[2].channel)));
+// @verified - d
+void BakeChestChannelsToPose(MotionChestRig &chest, float time, float frameCount, std::uint32_t poseMode) {
+    float frames[3];
+    g_motionPreviousAnimTime = g_motionCurrentAnimTime = time * motionFrameSeconds;
+    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
+    g_motionInterpolationType = MI_HermiteAuto;
+    g_motionPoseMode = poseMode;
+    g_motionInitFlags |= motionInitBaking;
+    if (!g_motionUseOverride) {
+        matrix_stack::PushUnitMatrix();
+    } else {
+        matrix_stack::Matrix4x4_Push(0);
+        hmtLoadXmtrxPairs(&g_motionOverrideBakeTransform);
+    }
+    if (!g_motionUseOverride)
+        matrix_stack::Matrix4x4_Push(0);
+    else
+        matrix_stack::PushUnitMatrix();
+    frames[0] = ChannelsToPoseColumns(chest.rotation.axes, chest.rotation.basis, chest.rotation.callback, 12);
+    PopCurrentMatrix(1);
+    frames[1] = ChannelsToWorld_PVA(chest.target.axes, chest.target.pva, chest.target.callback, 5);
+    if (!g_motionUseOverride) {
+        matrix_stack::Matrix4x4_Push(0);
+        frames[2] = ChannelsToPoseColumns(chest.upperRotation.axes, chest.upperRotation.basis, chest.upperRotation.callback, 13);
+        PopCurrentMatrix(1);
+    }
+    PopCurrentMatrix(1);
+    if (g_motionGraphFrames < 0)
+        g_motionGraphFrames = 20;
+    chest.poseMode = MP_FromAxisAngle;
+    chest.clock.current.splitTimeFrames = chest.clock.current.ticksTime = 0.0f;
+    chest.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
+    g_motionInitFlags &= ~motionInitBaking;
 }
 
 } // namespace
@@ -576,656 +1595,7 @@ void SolveChestLookAt(MotionChestRig &chest, std::uint32_t interpolationMode) {
     }
 }
 
-// @verified - d
-void SolveHeadLookAt(MotionHeadRig &head, std::uint32_t interpolationMode) {
-    g_motionInterpolationType = interpolationMode;
-    g_motionCurrentAnimTime = head.clock.current.ticksTime * 0.033333335f;
-    g_motionMaximumAnimTime = head.clock.authored.maxTime * 0.033333335f;
-    if (head.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = head.clock.current.maxTime * 0.033333335f;
-    Vector3 local;
-    Vector3 aimTarget;
-    Matrix4x4 saved;
-    if (g_motionUseOverride) {
-        matrix_stack::GetMatrix(&saved);
-        PopCurrentMatrix(2);
-        if (head.aimTargetNode->callback.evaluate) {
-            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.aimTargetNode->callback.parameters) = &aimTarget;
-            head.aimTargetNode->callback.evaluate(head.aimTargetNode->callback.parameters);
-        } else {
-            aimTarget.x = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[0].channel);
-            aimTarget.y = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[1].channel);
-            aimTarget.z = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[2].channel);
-        }
-        Matrix4x4::TransformPoint(aimTarget, aimTarget);
-        matrix_stack::Matrix4x4_Push();
-        matrix_stack::LoadMatrix(&saved);
-        matrix_stack::Matrix4x4_Push();
-    }
-    if (!g_motionUseOverride)
-        Matrix4x4::preTranslate(head.baseRotation.axes[0].dimensions[0], 0.0f, 0.0f);
-    else
-        Matrix4x4::preTranslate(0.0f, head.baseRotation.axes[1].dimensions[0], 0.0f);
-    SHENMUE_RIG_EVALUATE_JOINT(head.baseRotation.axes, head.baseRotation.basis, head.baseRotation.callback, head.poseMode)
-    hmtStoreXmtrx(&head.neckWorld);
-    if (g_motionUseOverride) {
-        Matrix4x4::preTranslate(head.aimSourceNode->axes[0].dimensions[0], head.aimSourceNode->axes[1].dimensions[0], 0.0f);
-        SHENMUE_RIG_EVALUATE_JOINT(head.aimSourceNode->axes, head.aimSourceNode->basis, head.aimSourceNode->callback, head.poseMode)
-        *reinterpret_cast<Vector3 *>(head.aimTargetNode->axes[2].dimensions) = aimTarget;
-        AimBasisAtTarget(aimTarget);
-        hmtStoreXmtrx(head.aimSourceWorld);
-        Matrix4x4::preTranslate(head.aimTargetNode->axes[0].dimensions[0], 0.0f, 0.0f);
-    }
-    if (!g_motionUseOverride)
-        Matrix4x4::preTranslate(head.midRotation.axes[0].dimensions[0], 0.0f, 0.0f);
-    else
-        Matrix4x4::preTranslate(head.midRotation.axes[0].dimensions[0], head.midRotation.axes[1].dimensions[0], 0.0f);
-    SHENMUE_RIG_EVALUATE_JOINT(head.midRotation.axes, head.midRotation.basis, head.midRotation.callback, head.poseMode)
-    if (head.target.callback.evaluate) {
-        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.target.callback.parameters) = &local;
-        head.target.callback.evaluate(head.target.callback.parameters);
-    } else {
-        local.x = SampleMotionRigChannelAdvance(head.target.axes[0].channel);
-        local.y = SampleMotionRigChannelAdvance(head.target.axes[1].channel);
-        local.z = SampleMotionRigChannelAdvance(head.target.axes[2].channel);
-    }
-    head.lookTarget = local;
-    Matrix4x4::TransformPoint(local, *reinterpret_cast<Vector3 *>(head.target.axes[2].dimensions));
-    AlignFrameToTarget_Vector(local);
-    hmtStoreXmtrx(&head.headWorld);
-    if (!g_motionUseOverride)
-        return;
-    Matrix4x4::preTranslate(head.target.axes[0].dimensions[0], 0.0f, 0.0f);
-    matrix_stack::Matrix4x4_Push();
-    Matrix4x4::preTranslate(0.0f, head.nodeA->axes[1].dimensions[0], head.nodeA->axes[2].dimensions[0]);
-    SHENMUE_RIG_EVALUATE_JOINT(head.nodeA->axes, head.nodeA->basis, head.nodeA->callback, head.poseMode)
-    hmtStoreXmtrx(head.nodeAWorld);
-    PopCurrentMatrix(1);
-    matrix_stack::Matrix4x4_Push();
-    Matrix4x4::preTranslate(0.0f, head.nodeB->axes[1].dimensions[0], head.nodeB->axes[2].dimensions[0]);
-    SHENMUE_RIG_EVALUATE_JOINT(head.nodeB->axes, head.nodeB->basis, head.nodeB->callback, head.poseMode)
-    hmtStoreXmtrx(head.nodeBWorld);
-    PopCurrentMatrix(1);
-    Matrix4x4::preTranslate(head.nodeC->axes[0].dimensions[0], 0.0f, head.nodeC->axes[2].dimensions[0]);
-    SHENMUE_RIG_EVALUATE_JOINT(head.nodeC->axes, head.nodeC->basis, head.nodeC->callback, head.poseMode)
-    hmtStoreXmtrx(head.nodeCWorld);
-}
-
-// @verified - d
-void SolveArmIK2Bone_FKBlend(MotionArmRig &arm, std::uint32_t interpolationMode) {
-    g_motionInterpolationType = interpolationMode;
-    g_motionCurrentAnimTime = arm.clock.current.ticksTime * 0.033333335f;
-    g_motionMaximumAnimTime = arm.clock.authored.maxTime * 0.033333335f;
-    if (arm.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = arm.clock.current.maxTime * 0.033333335f;
-    Vector3 local;
-    Vector3 target;
-    Matrix4x4 root;
-    Matrix4x4 saved;
-    float sine, cosine;
-    if (g_motionUseOverride) {
-        matrix_stack::GetMatrix(&saved);
-        PopCurrentMatrix(2);
-        if (arm.target.callback.evaluate) {
-            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &target;
-            arm.target.callback.evaluate(arm.target.callback.parameters);
-        } else {
-            target.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
-            target.y = SampleMotionRigChannelAdvance(arm.target.axes[1].channel);
-            target.z = SampleMotionRigChannelAdvance(arm.target.axes[2].channel);
-        }
-        Matrix4x4::TransformPoint(target, target);
-        matrix_stack::GetMatrix(&root);
-        matrix_stack::Matrix4x4_Push();
-        matrix_stack::LoadMatrix(&saved);
-        matrix_stack::Matrix4x4_Push();
-    }
-    if (!g_motionUseOverride)
-        Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], 0.0f, arm.shoulder.axes[2].dimensions[0]);
-    else
-        Matrix4x4::preTranslate(arm.shoulder.axes[0].dimensions[0], arm.shoulder.axes[1].dimensions[0], arm.shoulder.axes[2].dimensions[0]);
-    SHENMUE_RIG_EVALUATE_JOINT(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, arm.poseMode)
-    hmtStoreXmtrx(&arm.shoulderWorld);
-    if (!g_motionUseOverride)
-        Matrix4x4::preTranslate(0.0f, 0.0f, arm.elbow.axes[2].dimensions[0]);
-    else
-        Matrix4x4::preTranslate(arm.elbow.axes[0].dimensions[0], arm.elbow.axes[1].dimensions[0], arm.elbow.axes[2].dimensions[0]);
-    SHENMUE_RIG_EVALUATE_JOINT(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, arm.poseMode)
-    float distance;
-    if (!g_motionUseOverride) {
-        if (arm.target.callback.evaluate) {
-            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(arm.target.callback.parameters) = &local;
-            arm.target.callback.evaluate(arm.target.callback.parameters);
-        } else {
-            local.x = SampleMotionRigChannelAdvance(arm.target.axes[0].channel);
-            local.y = SampleMotionRigChannelAdvance(arm.target.axes[1].channel);
-            local.z = SampleMotionRigChannelAdvance(arm.target.axes[2].channel);
-        }
-        Matrix4x4::TransformPoint(local, *reinterpret_cast<Vector3 *>(arm.target.axes[2].dimensions));
-        distance = AlignFrameToTarget_Vector(local);
-    } else {
-        *reinterpret_cast<Vector3 *>(arm.target.axes[2].dimensions) = target;
-        distance = AimBasisAtTarget(target);
-    }
-    SolveJointAngle(arm.target.axes[1].dimensions[0], distance, arm.target.axes[0].dimensions[0], 0, sine, cosine);
-    if (g_motionUseOverride)
-        sine = -sine;
-    matrix_stack::RotateZSinCos(sine, cosine);
-    hmtStoreXmtrx(&arm.upperArmWorld);
-    Matrix4x4::preTranslate(arm.target.axes[1].dimensions[0], 0.0f, 0.0f);
-    SolveJointAngle(arm.target.axes[1].dimensions[0], arm.target.axes[0].dimensions[0], distance, 1, sine, cosine);
-    if (g_motionUseOverride)
-        sine = -sine;
-    matrix_stack::RotateZSinCos(sine, -cosine);
-    hmtStoreXmtrx(&arm.forearmWorld);
-    if (!g_motionUseOverride) {
-        Matrix4x4::preTranslate(arm.wristRotation[1].dimensions[0], 0.0f, 0.0f);
-        {
-            void (*const evaluate)(void *) = arm.forearmCallback.evaluate;
-            if (evaluate) {
-                evaluate(arm.forearmCallback.parameters);
-            } else {
-                switch (arm.poseMode) {
-                case MP_FromChannels:
-                    Matrix4x4::RotateAroundX_Wrapper(
-                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[0].channel) * 57.29578f) * 182.04443f));
-                    break;
-                case MP_FromAxisAngle:
-                    AxisAngleToBasisSlerp(arm.forearmBasis);
-                    break;
-                }
-            }
-        }
-        hmtStoreXmtrx(&arm.wristWorld);
-        Matrix4x4::preTranslate(arm.wristRotation[0].dimensions[0], 0.0f, 0.0f);
-        {
-            void (*const evaluate)(void *) = arm.wristCallback.evaluate;
-            if (evaluate) {
-                evaluate(arm.wristCallback.parameters);
-            } else {
-                switch (arm.poseMode) {
-                case MP_FromChannels:
-                    Matrix4x4::RotateAroundZ_Wrapper(
-                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[1].channel) * 57.29578f) * 182.04443f));
-                    Matrix4x4::RotateAroundY_Wrapper(
-                        static_cast<std::int32_t>((SampleMotionRigChannelAdvance(arm.wristRotation[2].channel) * 57.29578f) * 182.04443f));
-                    break;
-                case MP_FromAxisAngle:
-                    AxisAngleToBasisSlerp(arm.wristBasis);
-                    break;
-                }
-            }
-        }
-    } else {
-        Matrix4x4::preTranslate(arm.target.axes[0].dimensions[0], 0.0f, 0.0f);
-        SwizzledBasis3x4IntoActiveFrom(root.rows);
-        SHENMUE_RIG_EVALUATE_JOINT(arm.wristRotation, arm.wristBasis, arm.wristCallback, arm.poseMode)
-    }
-    hmtStoreXmtrx(&arm.handWorld);
-}
-
-#undef SHENMUE_RIG_EVALUATE_JOINT
-
-// @verified - d
-void IK_BuildAndSolve(IKRig &rig, std::uint32_t interpolationMode) {
-    g_motionRigBoneId = rig.boneId;
-    g_motionUseOverride = static_cast<std::int32_t>(rig.useOverride);
-    matrix_stack::Matrix4x4_Push();
-    if (interpolationMode & MI_Hermite)
-        hmtStoreXmtrx(&rig.lowerBody.rootPrepassTransform);
-    else
-        hmtLoadXmtrxPairs(&rig.lowerBody.rootPrepassTransform);
-    dc::sdk::MultiplyMT7ProjectionRows(&rig.lowerBody.pelvisTransform);
-    if (g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push();
-    SolveBase(rig.lowerBody, interpolationMode);
-    SolveChestLookAt(rig.chest, interpolationMode);
-
-    matrix_stack::Matrix4x4_Push();
-    SolveHeadLookAt(rig.head, interpolationMode);
-    PopCurrentMatrix(1);
-
-    matrix_stack::Matrix4x4_Push();
-    if (g_customMotionOverride && (g_customMotionOverride->flags & 1U))
-        g_customMotionOverride->evaluate(1, static_cast<std::int32_t>(interpolationMode));
-    else
-        SolveArmIK2Bone_FKBlend(rig.rightArm, interpolationMode);
-    PopCurrentMatrix(1);
-    if (!g_motionUseOverride) {
-        if (g_customMotionOverride && (g_customMotionOverride->flags & 2U))
-            g_customMotionOverride->evaluate(2, static_cast<std::int32_t>(interpolationMode));
-        else
-            SolveArmIK2Bone_FKBlend(rig.leftArm, interpolationMode);
-    } else {
-        matrix_stack::Matrix4x4_Push();
-        SolveArmIK2Bone_FKBlend(rig.leftArm, interpolationMode);
-        PopCurrentMatrix(2);
-    }
-    PopCurrentMatrix(1);
-    g_customMotionOverride = SHENMUE_RIG_NULL;
-}
-
-// @verified - d
-void SetOverrideBlendTime(float time) {
-    if (time < 0.1f)
-        g_motionOverrideBlendTime = 0.1f;
-    else
-        g_motionOverrideBlendTime = time;
-}
-
-// @verified - d
-void SetGaitSplitFraction(float fraction) {
-    if (fraction < 0.1f)
-        g_motionGaitSplitFraction = 0.1f;
-    else if (fraction > 1.0f)
-        g_motionGaitSplitFraction = 1.0f;
-    else
-        g_motionGaitSplitFraction = fraction;
-}
-
-void SetGaitLeadLimitFraction(float fraction) {
-    if (fraction < 0.1f)
-        g_motionGaitLeadLimitFraction = 0.1f;
-    else if (fraction > 1.0f)
-        g_motionGaitLeadLimitFraction = 1.0f;
-    else
-        g_motionGaitLeadLimitFraction = fraction;
-}
-
-std::int8_t g_motionGraphFrames = 0;
-float g_motionRigVersion = 1.2f;
-float g_motionOverrideBlendTime = -1.0f;
-Matrix4x4 g_motionOverrideRootTransform = {}, g_motionOverrideBakeTransform = {};
-
 namespace {
-static const float motionFrameSeconds = 0.033333335f;
-
-void CaptureSourceColumns(MotionRotationBasis &basis) {
-    Matrix4x4 work;
-    matrix_stack::GetMatrix(&work);
-    const Vector3 sourceAxis = {work.rows[0].x, work.rows[1].x, work.rows[2].x};
-    basis.sourceAxis = sourceAxis;
-    const Vector3 sourceTangent = {work.rows[0].y, work.rows[1].y, work.rows[2].y};
-    basis.sourceTangent = sourceTangent;
-}
-
-void CaptureTargetColumns(MotionRotationBasis &basis) {
-    Matrix4x4 work;
-    matrix_stack::GetMatrix(&work);
-    const Vector3 targetAxis = {work.rows[0].x, work.rows[1].x, work.rows[2].x};
-    basis.targetAxis = targetAxis;
-    const Vector3 targetTangent = {work.rows[0].y, work.rows[1].y, work.rows[2].y};
-    basis.targetTangent = targetTangent;
-}
-
-Vector3 TransformWorkPoint(const Vector3 &point) {
-    Vector3 output;
-    Matrix4x4::TransformPoint(point, output);
-    return output;
-}
-
-// @verified - d
-void InitBaseRig(MotionBaseRig &base) {
-    g_motionMaximumAnimTime = base.clock.authored.maxTime * motionFrameSeconds;
-    if (base.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = base.clock.current.maxTime * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = base.poseMode;
-    matrix_stack::Matrix4x4_Push(0);
-    matrix_stack::InvertMatrix(0);
-    dc::sdk::MultiplyMT7ProjectionRows(&base.rootPrepassTransform);
-    dc::sdk::MultiplyMT7ProjectionRows(&base.pelvisTransform);
-    const float time = base.clock.current.ticksTime * motionFrameSeconds;
-    float left, right;
-    switch (base.poseMode) {
-    case MP_FromChannels:
-    default:
-        left = time;
-        right = time;
-        break;
-    case MP_FromAxisAngle:
-        if (base.motionFlags & motionInitSplitWindow) {
-            const float inverse = 1.0f / g_motionGaitSplitFraction;
-            left = time * inverse < g_motionMaximumAnimTime ? time * inverse : g_motionMaximumAnimTime;
-            const float start = g_motionMaximumAnimTime * (1.0f - g_motionGaitSplitFraction);
-            right = start > time ? 0.0f : (time - g_motionMaximumAnimTime * (1.0f - g_motionGaitSplitFraction)) * (1.0f / g_motionGaitSplitFraction);
-            right = g_motionMaximumAnimTime > right ? right : g_motionMaximumAnimTime;
-            left =
-                left - time > g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction ? time + g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction : left;
-            right =
-                time - right > g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction ? time - g_motionMaximumAnimTime * g_motionGaitLeadLimitFraction : right;
-            if (base.motionFlags & motionInitSwapLeadFoot) {
-                const float swap = left;
-                left = right;
-                right = swap;
-            }
-        } else {
-            left = time;
-            right = time;
-        }
-        break;
-    }
-    g_motionCurrentAnimTime = left;
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.leftHipNode->axes, base.leftHipNode->basis, base.leftHipNode->callback, 3);
-        PopCurrentMatrix(1);
-    }
-    matrix_stack::PushUnitMatrix();
-    CaptureChannelsToSourcePose(base.leftThigh.axes, base.leftThigh.basis, base.leftThigh.callback, 4);
-    PopCurrentMatrix(1);
-    EvaluateObjectMotionAndTransform(base.leftFoot.axes, base.leftFoot.pva, base.leftFoot.callback);
-    matrix_stack::Matrix4x4_Push(0);
-    CaptureChannelsToSourcePose(base.leftAnkleRotation, base.leftAnkleBasis, base.leftAnkleCallback, 5);
-    PopCurrentMatrix(1);
-    g_motionCurrentAnimTime = right;
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
-        PopCurrentMatrix(1);
-    }
-    matrix_stack::PushUnitMatrix();
-    CaptureChannelsToSourcePose(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
-    PopCurrentMatrix(1);
-    EvaluateObjectMotionAndTransform(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback);
-    matrix_stack::Matrix4x4_Push(0);
-    CaptureChannelsToSourcePose(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
-    PopCurrentMatrix(1);
-    g_motionCurrentAnimTime = time;
-    EvaluateObjectMotionAndTransform(base.pelvisPosition, base.pelvisPva, base.pelvisPositionCallback);
-    matrix_stack::Matrix4x4_Push(0);
-    CaptureChannelsToSourcePose(base.pelvisRotation, base.pelvisBasis, base.pelvisRotationCallback, 0);
-    PopCurrentMatrix(1);
-    if (!g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.hips.axes, base.hips.basis, base.hips.callback, 1);
-        PopCurrentMatrix(1);
-    } else {
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.overrideHips->axes, base.overrideHips->basis, base.overrideHips->callback, 2);
-        PopCurrentMatrix(1);
-        MotionRigTarget &target = *base.overridePelvisTarget;
-        EvaluateObjectMotionAndTransform(target.axes, target.pva, target.callback);
-    }
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.rightToe1Node->axes, base.rightToe1Node->basis, base.rightToe1Node->callback, 9);
-        PopCurrentMatrix(1);
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.rightToe2Node->axes, base.rightToe2Node->basis, base.rightToe2Node->callback, 10);
-        PopCurrentMatrix(1);
-        matrix_stack::PushUnitMatrix();
-        CaptureChannelsToSourcePose(base.rightToe3Node->axes, base.rightToe3Node->basis, base.rightToe3Node->callback, 11);
-        PopCurrentMatrix(1);
-    }
-    PopCurrentMatrix(1);
-}
-
-float InterpolateAnimationFrame(MotionBaseRig &base, float sourceTime) {
-    const float savedTime = g_motionCurrentAnimTime;
-    MotionRigAxis *axes;
-    int axis;
-    float anchor[3];
-    for (axis = 0, axes = base.pelvisPosition; axis < 3; ++axis) {
-        ReadMotionKeyBlock(axes[axis].channel);
-        anchor[axis] = 0.0f;
-    }
-    if (sourceTime >= 0.0f) {
-        g_motionCurrentAnimTime = motionFrameSeconds * sourceTime;
-        for (axis = 0; axis < 3; ++axis)
-            anchor[axis] = SampleMotionRigChannelAdvance(axes[axis].channel);
-    }
-    g_motionCurrentAnimTime = savedTime;
-    float position[3], tangentIn[3], tangentOut[3];
-    for (axis = 0; axis < 3; ++axis)
-        SampleMotionRigChannelPVA(axes[axis].channel, &position[axis], &tangentIn[axis], &tangentOut[axis]);
-    g_motionPreviousAnimTime = g_motionCurrentAnimTime;
-    float rotation[3];
-    for (axis = 0, axes = base.pelvisRotation; axis < 3; ++axis) {
-        ReadMotionKeyBlock(axes[axis].channel);
-        rotation[axis] = SampleMotionRigChannelAdvance(axes[axis].channel);
-    }
-    Matrix4x4::preTranslate(-anchor[0], 0.0f, -anchor[2]);
-    if (g_motionInitFlags & motionInitTranslation)
-        Matrix4x4::preTranslate(anchor[0] - position[0], 0.0f, anchor[2] - position[2]);
-    MotionRotationBasis &basis = base.pelvisBasis;
-    matrix_stack::PushUnitMatrix();
-    Matrix4x4::RotateAroundZ_Wrapper(rotation[0] * 57.29578f * 182.04443f);
-    Matrix4x4::RotateAroundY_Wrapper(rotation[1] * 57.29578f * 182.04443f);
-    Matrix4x4::RotateAroundX_Wrapper(rotation[2] * 57.29578f * 182.04443f);
-    Matrix4x4 work;
-    matrix_stack::GetMatrix(&work);
-    basis.targetAxis.x = work.rows[0].x;
-    basis.targetAxis.y = work.rows[1].x;
-    basis.targetAxis.z = work.rows[2].x;
-    basis.targetTangent.x = work.rows[0].y;
-    basis.targetTangent.y = work.rows[1].y;
-    basis.targetTangent.z = work.rows[2].y;
-    PopCurrentMatrix(1);
-    if (g_motionUseOverride)
-        hmtStoreXmtrx(&g_motionOverrideBakeTransform);
-    Matrix4x4::TransformPoint(*reinterpret_cast<Vector3 *>(position), *reinterpret_cast<Vector3 *>(position));
-    Matrix4x4::Transform(*reinterpret_cast<Vector3 *>(tangentIn), *reinterpret_cast<Vector3 *>(tangentIn));
-    Matrix4x4::Transform(*reinterpret_cast<Vector3 *>(tangentOut), *reinterpret_cast<Vector3 *>(tangentOut));
-    axes = base.pelvisPosition;
-    Vector4 *pva = base.pelvisPva;
-    for (axis = 0; axis < 3; ++axis) {
-        axes[axis].channel.current.value = pva[axis].w;
-        axes[axis].channel.current.tangentIn = pva[axis].y;
-        axes[axis].channel.current.tangentOut = pva[axis].z;
-        axes[axis].channel.next.value = position[axis];
-        axes[axis].channel.next.tangentIn = tangentIn[axis];
-        axes[axis].channel.next.tangentOut = tangentOut[axis];
-    }
-    float frames;
-    if (g_motionGraphFrames < 0) {
-        Vector3 travel;
-        travel.x = axes[0].channel.next.value - axes[0].channel.current.value;
-        travel.y = axes[1].channel.next.value - axes[1].channel.current.value;
-        travel.z = axes[2].channel.next.value - axes[2].channel.current.value;
-        am2Vector3Length(&travel);
-        frames = 20.0f;
-    } else {
-        frames = g_motionGraphFrames;
-    }
-    for (axis = 0, axes = base.pelvisPosition; axis < 3; ++axis) {
-        axes[axis].channel.current.timeSeconds = 0.0f;
-        axes[axis].channel.next.timeSeconds = (frames - 1.0f) * motionFrameSeconds;
-        axes[axis].channel.inverseDuration = 1.0f / axes[axis].channel.next.timeSeconds;
-        axes[axis].channel.keysRemaining = 0;
-        axes[axis].channel.frameCursor = 0;
-    }
-    return frames;
-}
-
-inline void BakeRightLeg(MotionBaseRig &base) {
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
-        PopCurrentMatrix(1);
-    }
-    matrix_stack::PushUnitMatrix();
-    ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
-    PopCurrentMatrix(1);
-    ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
-    matrix_stack::Matrix4x4_Push(0);
-    ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
-    PopCurrentMatrix(1);
-}
-
-// @verified - d
-void BakeBaseChannelsToPose(MotionBaseRig &base, float sourceTime, float time, float frameCount, std::uint32_t poseMode) {
-    float frames[8];
-    g_motionPreviousAnimTime = base.clock.authored.splitTimeFrames * motionFrameSeconds;
-    g_motionCurrentAnimTime = time * motionFrameSeconds;
-    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = poseMode;
-    g_motionInitFlags |= motionInitBaking;
-    matrix_stack::PushUnitMatrix();
-    frames[0] = InterpolateAnimationFrame(base, sourceTime);
-    if (!g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        frames[1] = ChannelsToPoseColumns(base.hips.axes, base.hips.basis, base.hips.callback, 1);
-        PopCurrentMatrix(1);
-    } else {
-        matrix_stack::PushUnitMatrix();
-        frames[1] = ChannelsToPoseColumns(base.overrideHips->axes, base.overrideHips->basis, base.overrideHips->callback, 2);
-        PopCurrentMatrix(1);
-        MotionRigTarget &target = *base.overridePelvisTarget;
-        ChannelsToWorld_PVA(target.axes, target.pva, target.callback, 1);
-    }
-    if (g_motionInitFlags & motionInitMirror) {
-        if (g_motionUseOverride) {
-            matrix_stack::PushUnitMatrix();
-            ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
-            PopCurrentMatrix(1);
-        }
-        matrix_stack::PushUnitMatrix();
-        frames[5] = ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
-        PopCurrentMatrix(1);
-        frames[6] = ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
-        matrix_stack::Matrix4x4_Push(0);
-        frames[7] = ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
-        PopCurrentMatrix(1);
-    }
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        ChannelsToPoseColumns(base.leftHipNode->axes, base.leftHipNode->basis, base.leftHipNode->callback, 3);
-        PopCurrentMatrix(1);
-    }
-    matrix_stack::PushUnitMatrix();
-    frames[2] = ChannelsToPoseColumns(base.leftThigh.axes, base.leftThigh.basis, base.leftThigh.callback, 4);
-    PopCurrentMatrix(1);
-    frames[3] = ChannelsToWorld_PVA(base.leftFoot.axes, base.leftFoot.pva, base.leftFoot.callback, 2);
-    matrix_stack::Matrix4x4_Push(0);
-    frames[4] = ChannelsToPoseColumns(base.leftAnkleRotation, base.leftAnkleBasis, base.leftAnkleCallback, 5);
-    PopCurrentMatrix(1);
-    if (!(g_motionInitFlags & motionInitMirror)) {
-        if (g_motionUseOverride) {
-            matrix_stack::PushUnitMatrix();
-            ChannelsToPoseColumns(base.rightHipNode->axes, base.rightHipNode->basis, base.rightHipNode->callback, 6);
-            PopCurrentMatrix(1);
-        }
-        matrix_stack::PushUnitMatrix();
-        frames[5] = ChannelsToPoseColumns(base.rightThigh.axes, base.rightThigh.basis, base.rightThigh.callback, 7);
-        PopCurrentMatrix(1);
-        frames[6] = ChannelsToWorld_PVA(base.rightFoot.axes, base.rightFoot.pva, base.rightFoot.callback, 3);
-        matrix_stack::Matrix4x4_Push(0);
-        frames[7] = ChannelsToPoseColumns(base.rightAnkleRotation, base.rightAnkleBasis, base.rightAnkleCallback, 8);
-        PopCurrentMatrix(1);
-    }
-    if (g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-        ChannelsToPoseColumns(base.rightToe1Node->axes, base.rightToe1Node->basis, base.rightToe1Node->callback, 9);
-        PopCurrentMatrix(1);
-        matrix_stack::PushUnitMatrix();
-        ChannelsToPoseColumns(base.rightToe2Node->axes, base.rightToe2Node->basis, base.rightToe2Node->callback, 10);
-        PopCurrentMatrix(1);
-        matrix_stack::PushUnitMatrix();
-        ChannelsToPoseColumns(base.rightToe3Node->axes, base.rightToe3Node->basis, base.rightToe3Node->callback, 11);
-        PopCurrentMatrix(1);
-    }
-    PopCurrentMatrix(1);
-    if (g_motionGraphFrames < 0)
-        g_motionGraphFrames = 20;
-    base.poseMode = MP_FromAxisAngle;
-    base.clock.current.splitTimeFrames = base.clock.current.ticksTime = 0.0f;
-    base.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
-    g_motionInitFlags &= ~motionInitBaking;
-}
-
-void EvaluateChest(MotionChestRig &chest) {
-    g_motionCurrentAnimTime = chest.clock.current.ticksTime * motionFrameSeconds;
-    g_motionMaximumAnimTime = chest.clock.authored.maxTime * motionFrameSeconds;
-    if (chest.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = chest.clock.current.maxTime * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = chest.poseMode;
-    if (!g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-    } else {
-        matrix_stack::Matrix4x4_Push(0);
-        hmtLoadXmtrxPairs(&g_motionOverrideRootTransform);
-    }
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    CaptureChannelsToSourcePose(chest.rotation.axes, chest.rotation.basis, chest.rotation.callback, 12);
-    PopCurrentMatrix(1);
-    EvaluateObjectMotionAndTransform(chest.target.axes, chest.target.pva, chest.target.callback);
-    if (!g_motionUseOverride) {
-        matrix_stack::Matrix4x4_Push(0);
-        CaptureChannelsToSourcePose(chest.upperRotation.axes, chest.upperRotation.basis, chest.upperRotation.callback, 13);
-        PopCurrentMatrix(1);
-    }
-    PopCurrentMatrix(1);
-}
-
-void FinishBake(std::uint32_t &poseMode, MotionRigClock &clock) {
-    std::int8_t frames = g_motionGraphFrames;
-    if (frames < 0)
-        frames = 20;
-    poseMode = MP_FromAxisAngle;
-    clock.current.splitTimeFrames = 0.0f;
-    clock.current.ticksTime = 0.0f;
-    g_motionGraphFrames = frames;
-    clock.current.maxTime = static_cast<float>(frames - 1);
-    g_motionInitFlags &= ~motionInitBaking;
-}
-
-void BeginBake(float time, float frameCount, std::uint32_t poseMode) {
-    g_motionInitFlags |= motionInitBaking;
-    g_motionCurrentAnimTime = time * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPreviousAnimTime = time * motionFrameSeconds;
-    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
-    g_motionPoseMode = poseMode;
-    if (g_motionUseOverride) {
-        matrix_stack::Matrix4x4_Push(0);
-        matrix_stack::LoadMatrix(&g_motionOverrideBakeTransform);
-        matrix_stack::PushUnitMatrix();
-    } else {
-        matrix_stack::PushUnitMatrix();
-        matrix_stack::Matrix4x4_Push(0);
-    }
-}
-
-// @verified - d
-void BakeChestChannelsToPose(MotionChestRig &chest, float time, float frameCount, std::uint32_t poseMode) {
-    float frames[3];
-    g_motionPreviousAnimTime = g_motionCurrentAnimTime = time * motionFrameSeconds;
-    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = poseMode;
-    g_motionInitFlags |= motionInitBaking;
-    if (!g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-    } else {
-        matrix_stack::Matrix4x4_Push(0);
-        hmtLoadXmtrxPairs(&g_motionOverrideBakeTransform);
-    }
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    frames[0] = ChannelsToPoseColumns(chest.rotation.axes, chest.rotation.basis, chest.rotation.callback, 12);
-    PopCurrentMatrix(1);
-    frames[1] = ChannelsToWorld_PVA(chest.target.axes, chest.target.pva, chest.target.callback, 5);
-    if (!g_motionUseOverride) {
-        matrix_stack::Matrix4x4_Push(0);
-        frames[2] = ChannelsToPoseColumns(chest.upperRotation.axes, chest.upperRotation.basis, chest.upperRotation.callback, 13);
-        PopCurrentMatrix(1);
-    }
-    PopCurrentMatrix(1);
-    if (g_motionGraphFrames < 0)
-        g_motionGraphFrames = 20;
-    chest.poseMode = MP_FromAxisAngle;
-    chest.clock.current.splitTimeFrames = chest.clock.current.ticksTime = 0.0f;
-    chest.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
-    g_motionInitFlags &= ~motionInitBaking;
-}
 
 // @verified - d
 void SolveHead(MotionHeadRig &head) {
@@ -1328,138 +1698,159 @@ void BakeHeadChannelsToPose(MotionHeadRig &head, float time, float frameCount, s
     g_motionInitFlags &= ~motionInitBaking;
 }
 
-void Arm_ChannelsToBasis_Prepass(MotionArmRig &arm) {
-    g_motionCurrentAnimTime = arm.clock.current.ticksTime * motionFrameSeconds;
-    g_motionMaximumAnimTime = arm.clock.authored.maxTime * motionFrameSeconds;
-    if (arm.poseMode == MP_FromAxisAngle)
-        g_motionMaximumAnimTime = arm.clock.current.maxTime * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = arm.poseMode;
-    if (!g_motionUseOverride)
-        matrix_stack::PushUnitMatrix();
-    else {
-        matrix_stack::Matrix4x4_Push(0);
-        hmtLoadXmtrxPairs(&g_motionOverrideRootTransform);
-    }
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    CaptureChannelsToSourcePose(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, 20);
-    PopCurrentMatrix(1);
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    CaptureChannelsToSourcePose(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, 21);
-    PopCurrentMatrix(1);
-    EvaluateObjectMotionAndTransform(arm.target.axes, arm.target.pva, arm.target.callback);
-    matrix_stack::Matrix4x4_Push(0);
-    if (!g_motionUseOverride) {
-        CaptureChannelsToSourcePose(arm.wristRotation, arm.forearmBasis, arm.forearmCallback, 22);
-        PopCurrentMatrix(1);
-        matrix_stack::Matrix4x4_Push(0);
-        CaptureChannelsToSourcePose(arm.wristRotation, arm.wristBasis, arm.wristCallback, 23);
-    } else
-        CaptureChannelsToSourcePose(arm.wristRotation, arm.wristBasis, arm.wristCallback, 24);
-    PopCurrentMatrix(2);
-}
-
-// @verified - d
-void Arm_ChannelsToTransforms(MotionArmRig &arm, float time, float frameCount, std::uint32_t poseMode) {
-    float frames[5];
-    g_motionPreviousAnimTime = g_motionCurrentAnimTime = time * motionFrameSeconds;
-    g_motionMaximumAnimTime = (frameCount - 1.0f) * motionFrameSeconds;
-    g_motionInterpolationType = MI_HermiteAuto;
-    g_motionPoseMode = poseMode;
-    g_motionInitFlags |= motionInitBaking;
-    if (!g_motionUseOverride) {
-        matrix_stack::PushUnitMatrix();
-    } else {
-        matrix_stack::Matrix4x4_Push(0);
-        hmtLoadXmtrxPairs(&g_motionOverrideBakeTransform);
-    }
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    frames[0] = ChannelsToPoseColumns(arm.shoulder.axes, arm.shoulder.basis, arm.shoulder.callback, 20);
-    PopCurrentMatrix(1);
-    if (!g_motionUseOverride)
-        matrix_stack::Matrix4x4_Push(0);
-    else
-        matrix_stack::PushUnitMatrix();
-    frames[1] = ChannelsToPoseColumns(arm.elbow.axes, arm.elbow.basis, arm.elbow.callback, 21);
-    PopCurrentMatrix(1);
-    frames[2] = ChannelsToWorld_PVA(arm.target.axes, arm.target.pva, arm.target.callback, 8);
-    matrix_stack::Matrix4x4_Push(0);
-    if (!g_motionUseOverride) {
-        frames[3] = ChannelsToPoseColumns(arm.wristRotation, arm.forearmBasis, arm.forearmCallback, 22);
-        PopCurrentMatrix(1);
-        matrix_stack::Matrix4x4_Push(0);
-        frames[4] = ChannelsToPoseColumns(arm.wristRotation, arm.wristBasis, arm.wristCallback, 23);
-    } else
-        frames[4] = ChannelsToPoseColumns(arm.wristRotation, arm.wristBasis, arm.wristCallback, 24);
-    PopCurrentMatrix(2);
-    if (g_motionGraphFrames < 0)
-        g_motionGraphFrames = 20;
-    arm.poseMode = MP_FromAxisAngle;
-    arm.clock.current.splitTimeFrames = arm.clock.current.ticksTime = 0.0f;
-    arm.clock.current.maxTime = static_cast<float>(g_motionGraphFrames - 1);
-    g_motionInitFlags &= ~motionInitBaking;
-}
-
-void SetRegionStreams(const MotionStreamContext *context, std::size_t region) {
-    if (g_motionAnimFlags & motionWideKeyCounts)
-        g_motionWideKeyCounts = static_cast<const std::uint16_t *>(context->regions[region].keyCounts);
-    else
-        g_motionKeyCounts = static_cast<const std::uint8_t *>(context->regions[region].keyCounts);
-    g_motionKeyData = context->regions[region].keyData;
-}
-
-float RegionScale(const IKRig &rig, std::size_t column) {
-    const std::uint8_t sourceRig = static_cast<std::uint8_t>(g_motionAnimFlags);
-    const std::int32_t boneId = static_cast<std::int32_t>(rig.boneId);
-    if (boneId == sourceRig)
-        return 1.0f;
-    const std::size_t index = g_motionUseOverride ? 0 : column;
-    return g_motionConstData.dimensions[boneId][index] / g_motionConstData.dimensions[sourceRig][index];
-}
-
 } // namespace
 
 // @verified - d
-std::int32_t mtwkRigEvaluateControllers(
-    MotionWork *work, const MotionStreamContext *context, float sourceTime, float time, std::uint32_t flags, MotionRegion region) {
-    std::int32_t result = 0;
-    g_motionUseOverride = static_cast<std::int32_t>(reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride);
-    if (region == LowerBody) {
-        if (reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
-            matrix_stack::Matrix4x4_Push(0);
-            matrix_stack::InvertMatrix(0);
-            dc::sdk::MultiplyMT7ProjectionRows(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rootPrepassTransform);
-            dc::sdk::MultiplyMT7ProjectionRows(&reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisTransform);
-            hmtStoreXmtrx(&g_motionOverrideRootTransform);
-            PopCurrentMatrix(1);
+void SolveHeadLookAt(MotionHeadRig &head, std::uint32_t interpolationMode) {
+    g_motionInterpolationType = interpolationMode;
+    g_motionCurrentAnimTime = head.clock.current.ticksTime * 0.033333335f;
+    g_motionMaximumAnimTime = head.clock.authored.maxTime * 0.033333335f;
+    if (head.poseMode == MP_FromAxisAngle)
+        g_motionMaximumAnimTime = head.clock.current.maxTime * 0.033333335f;
+    Vector3 local;
+    Vector3 aimTarget;
+    Matrix4x4 saved;
+    if (g_motionUseOverride) {
+        matrix_stack::GetMatrix(&saved);
+        PopCurrentMatrix(2);
+        if (head.aimTargetNode->callback.evaluate) {
+            *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.aimTargetNode->callback.parameters) = &aimTarget;
+            head.aimTargetNode->callback.evaluate(head.aimTargetNode->callback.parameters);
+        } else {
+            aimTarget.x = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[0].channel);
+            aimTarget.y = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[1].channel);
+            aimTarget.z = SampleMotionRigChannelAdvance(head.aimTargetNode->axes[2].channel);
         }
-        result = ReadMotionBase(
-            reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody, context, sourceTime, time, flags);
-    } else if (region == Chest) {
-        result =
-            ReadMotionChest(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.chest, context, time, flags);
-    } else if (region == Head) {
-        result =
-            ReadMotionHead(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.head, context, time, flags);
-    } else if (region == RightArm) {
-        result =
-            ReadMotionArm(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm, context, time, flags);
-    } else if (region == LeftArm) {
-        result = ReadMotionArm(reinterpret_cast<MotionWorkBindings *>(work)->rig, reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm, context, time,
-            flags | motionInitLeftArm);
+        Matrix4x4::TransformPoint(aimTarget, aimTarget);
+        matrix_stack::Matrix4x4_Push();
+        matrix_stack::LoadMatrix(&saved);
+        matrix_stack::Matrix4x4_Push();
     }
-    g_motionOverrideBlendTime = -1.0f;
-    return result;
+    if (!g_motionUseOverride)
+        Matrix4x4::preTranslate(head.baseRotation.axes[0].dimensions[0], 0.0f, 0.0f);
+    else
+        Matrix4x4::preTranslate(0.0f, head.baseRotation.axes[1].dimensions[0], 0.0f);
+    SHENMUE_RIG_EVALUATE_JOINT(head.baseRotation.axes, head.baseRotation.basis, head.baseRotation.callback, head.poseMode)
+    hmtStoreXmtrx(&head.neckWorld);
+    if (g_motionUseOverride) {
+        Matrix4x4::preTranslate(head.aimSourceNode->axes[0].dimensions[0], head.aimSourceNode->axes[1].dimensions[0], 0.0f);
+        SHENMUE_RIG_EVALUATE_JOINT(head.aimSourceNode->axes, head.aimSourceNode->basis, head.aimSourceNode->callback, head.poseMode)
+        *reinterpret_cast<Vector3 *>(head.aimTargetNode->axes[2].dimensions) = aimTarget;
+        AimBasisAtTarget(aimTarget);
+        hmtStoreXmtrx(head.aimSourceWorld);
+        Matrix4x4::preTranslate(head.aimTargetNode->axes[0].dimensions[0], 0.0f, 0.0f);
+    }
+    if (!g_motionUseOverride)
+        Matrix4x4::preTranslate(head.midRotation.axes[0].dimensions[0], 0.0f, 0.0f);
+    else
+        Matrix4x4::preTranslate(head.midRotation.axes[0].dimensions[0], head.midRotation.axes[1].dimensions[0], 0.0f);
+    SHENMUE_RIG_EVALUATE_JOINT(head.midRotation.axes, head.midRotation.basis, head.midRotation.callback, head.poseMode)
+    if (head.target.callback.evaluate) {
+        *static_cast<Vector3 * SHENMUE_DC_PTR32 *>(head.target.callback.parameters) = &local;
+        head.target.callback.evaluate(head.target.callback.parameters);
+    } else {
+        local.x = SampleMotionRigChannelAdvance(head.target.axes[0].channel);
+        local.y = SampleMotionRigChannelAdvance(head.target.axes[1].channel);
+        local.z = SampleMotionRigChannelAdvance(head.target.axes[2].channel);
+    }
+    head.lookTarget = local;
+    Matrix4x4::TransformPoint(local, *reinterpret_cast<Vector3 *>(head.target.axes[2].dimensions));
+    AlignFrameToTarget_Vector(local);
+    hmtStoreXmtrx(&head.headWorld);
+    if (!g_motionUseOverride)
+        return;
+    Matrix4x4::preTranslate(head.target.axes[0].dimensions[0], 0.0f, 0.0f);
+    matrix_stack::Matrix4x4_Push();
+    Matrix4x4::preTranslate(0.0f, head.nodeA->axes[1].dimensions[0], head.nodeA->axes[2].dimensions[0]);
+    SHENMUE_RIG_EVALUATE_JOINT(head.nodeA->axes, head.nodeA->basis, head.nodeA->callback, head.poseMode)
+    hmtStoreXmtrx(head.nodeAWorld);
+    PopCurrentMatrix(1);
+    matrix_stack::Matrix4x4_Push();
+    Matrix4x4::preTranslate(0.0f, head.nodeB->axes[1].dimensions[0], head.nodeB->axes[2].dimensions[0]);
+    SHENMUE_RIG_EVALUATE_JOINT(head.nodeB->axes, head.nodeB->basis, head.nodeB->callback, head.poseMode)
+    hmtStoreXmtrx(head.nodeBWorld);
+    PopCurrentMatrix(1);
+    Matrix4x4::preTranslate(head.nodeC->axes[0].dimensions[0], 0.0f, head.nodeC->axes[2].dimensions[0]);
+    SHENMUE_RIG_EVALUATE_JOINT(head.nodeC->axes, head.nodeC->basis, head.nodeC->callback, head.poseMode)
+    hmtStoreXmtrx(head.nodeCWorld);
 }
+
+// @verified - d
+void Matrix4x4_PushMatrixAndTranslate(const MotionHeadRig &head, Matrix4x4 *output) {
+    const std::byte *const storage = reinterpret_cast<const std::byte *>(&head);
+    matrix_stack::Matrix4x4_Push(reinterpret_cast<const Matrix4x4 *>(storage + kMotionHeadWorldMatrixOffset));
+    Matrix4x4::preTranslate(
+        *reinterpret_cast<const float *>(storage + kMotionHeadEyeOffset), 0.0f, *reinterpret_cast<const float *>(storage + kMotionHeadEyeOffset + 8));
+    matrix_stack::GetMatrix(output);
+    PopCurrentMatrix(1);
+}
+
+void AxisAngleToBasisSlerp(MotionRotationBasis &basis) {
+    Vector3 solvedAxis, tangent, binormal;
+    Matrix4x4 rotation;
+    Vector3 axis;
+    const float time = g_motionCurrentAnimTime / g_motionMaximumAnimTime;
+    float dot = basis.sourceAxis.x * basis.targetAxis.x + basis.sourceAxis.y * basis.targetAxis.y;
+    dot += basis.sourceAxis.z * basis.targetAxis.z;
+    axis.x = basis.sourceAxis.y * basis.targetAxis.z - basis.sourceAxis.z * basis.targetAxis.y;
+    axis.y = basis.sourceAxis.z * basis.targetAxis.x - basis.sourceAxis.x * basis.targetAxis.z;
+    axis.z = basis.sourceAxis.x * basis.targetAxis.y - basis.sourceAxis.y * basis.targetAxis.x;
+    float length = NativeSqrt(SHENMUE_RIG_FMA(axis.z, axis.z, SHENMUE_RIG_FMA(axis.x, axis.x, axis.y * axis.y)));
+#if SHENMUE_S2_GCC295
+    const float minimum = FLT_MIN;
+#else
+    constexpr float minimum = std::numeric_limits<float>::min();
+#endif
+    std::int16_t angle;
+    if (minimum > __builtin_fabsf(axis.x) && minimum > __builtin_fabsf(axis.y) && minimum > __builtin_fabsf(axis.z)) {
+        axis.x = (basis.targetTangent.x + basis.sourceTangent.x) * 0.5f;
+        axis.y = (basis.targetTangent.y + basis.sourceTangent.y) * 0.5f;
+        axis.z = (basis.targetTangent.z + basis.sourceTangent.z) * 0.5f;
+        if (dot > 0.0f)
+            angle = 0;
+        else
+            angle = static_cast<std::int16_t>(static_cast<std::int32_t>(32768.0f * time));
+    } else
+        angle = static_cast<std::int16_t>(static_cast<std::int32_t>(static_cast<float>(static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(length, dot))) * time));
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4_ApplyAngleRotationToVector(axis, angle);
+    axis.x = basis.sourceAxis.x;
+    axis.y = basis.sourceAxis.y;
+    axis.z = basis.sourceAxis.z;
+    Matrix4x4::Transform(axis, solvedAxis);
+    PopCurrentMatrix(1);
+    am2Vector3NormalizeInPlace(&solvedAxis);
+    rotation.rows[0].x = solvedAxis.x;
+    rotation.rows[1].x = solvedAxis.y;
+    rotation.rows[2].x = solvedAxis.z;
+    tangent.x = SHENMUE_RIG_FMA(time, basis.targetTangent.x, (1.0f - time) * basis.sourceTangent.x);
+    tangent.y = SHENMUE_RIG_FMA(time, basis.targetTangent.y, basis.sourceTangent.y * (1.0f - time));
+    tangent.z = SHENMUE_RIG_FMA(time, basis.targetTangent.z, (1.0f - time) * basis.sourceTangent.z);
+    am2Vector3Cross(&solvedAxis, &tangent, &binormal);
+    am2Vector3Cross(&binormal, &solvedAxis, &tangent);
+    am2Vector3NormalizeInPlace(&tangent);
+    rotation.rows[0].y = tangent.x;
+    rotation.rows[1].y = tangent.y;
+    rotation.rows[2].y = tangent.z;
+    am2Vector3NormalizeInPlace(&binormal);
+    rotation.rows[0].z = binormal.x;
+    rotation.rows[1].z = binormal.y;
+    rotation.rows[2].z = binormal.z;
+    rotation.rows[0].w = rotation.rows[1].w = rotation.rows[2].w = 0.0f;
+    rotation.rows[3].x = rotation.rows[3].y = rotation.rows[3].z = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+}
+
+// @verified - d
+void SwizzledBasis3x4IntoActiveFrom(const Vector4 *rows) {
+    if (rows)
+        matrix_stack::LoadXmtrxBasis(rows);
+}
+
+#undef SHENMUE_RIG_CLAMP_REACH
+#undef SHENMUE_RIG_EVALUATE_TOE
+#undef SHENMUE_RIG_EVALUATE_JOINT
 
 #if SHENMUE_S2_GCC295
 }
@@ -2909,24 +3300,21 @@ void Matrix4x4_PushMatrixAndTranslate(const MotionHeadRig &head, Matrix4x4 *outp
 
 #endif
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 namespace shenmue {
 namespace s2 {
 
-// @verified - pd
+// @verified - p
 float mtwkGetScaleFactorFor(std::uint32_t targetRig, std::uint32_t sourceRig, std::uint32_t region) {
     if (targetRig == sourceRig)
         return 1.0f;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    return g_motionConstData.dimensions[static_cast<std::int32_t>(targetRig)][static_cast<std::int32_t>(region)] /
-        g_motionConstData.dimensions[static_cast<std::int32_t>(sourceRig)][static_cast<std::int32_t>(region)];
-#else
     return g_motionRigDimensions[static_cast<std::int32_t>(targetRig)][static_cast<std::int32_t>(region)] /
         g_motionRigDimensions[static_cast<std::int32_t>(sourceRig)][static_cast<std::int32_t>(region)];
-#endif
 }
 
 } // namespace s2
 } // namespace shenmue
+#endif
 
 namespace shenmue {
 namespace s2 {
@@ -2947,75 +3335,7 @@ void ReadRightLegChannels(MotionBaseRig &base, std::int32_t useOverride) {
 } // namespace
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-namespace motion_detail {
-float F16ToF32(std::int16_t raw);
-} // namespace motion_detail
-
-// @verified - d
-void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void * SHENMUE_DC_PTR32 *armTrack, void * SHENMUE_DC_PTR32 *regionTrack) {
-    context->version = motion_detail::F16ToF32(static_cast<std::int16_t>(header[0]));
-    context->flags = header[1];
-    context->frameCount = header[2];
-    const std::int16_t keyData = static_cast<std::int16_t>(header[3]);
-    const bool overrideRig = (context->flags & 0xffU) == 16U;
-    if (context->flags & motionWideKeyCounts)
-        g_motionWideKeyCounts = header + 4;
-    else
-        g_motionKeyCounts = reinterpret_cast<const std::uint8_t *>(header + 4);
-    g_motionKeyData = reinterpret_cast<const std::uint16_t *>(reinterpret_cast<const std::byte *>(header) + keyData);
-    context->regions[0].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[0].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(27, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(42, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[1].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[1].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(9, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(6, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[2].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[2].keyData = g_motionKeyData;
-    if (!overrideRig)
-        SetMotionStreamFlags(9, motionInitStream, static_cast<std::int16_t>(context->flags));
-    else
-        SetMotionStreamFlags(24, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[3].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[3].keyData = g_motionKeyData;
-    SetMotionStreamFlags(12, motionInitStream, static_cast<std::int16_t>(context->flags));
-    context->regions[4].keyCounts =
-        !(context->flags & motionWideKeyCounts) ? static_cast<const void *>(g_motionKeyCounts) : static_cast<const void *>(g_motionWideKeyCounts);
-    context->regions[4].keyData = g_motionKeyData;
-    if (static_cast<std::int16_t>(context->flags) & 0xc000) {
-        SetMotionStreamFlags(12, motionInitStream, static_cast<std::int16_t>(context->flags));
-        if (context->flags & 0x4000U) {
-            std::uint16_t *const arm = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
-            if (armTrack)
-                *armTrack = arm;
-            if (static_cast<std::int16_t>(context->flags) & 0x8000)
-                *regionTrack = arm + (arm[0] + arm[1 + arm[0] * 2]) * 2 + 2;
-            else
-                *regionTrack = 0;
-        } else {
-            if (!(static_cast<std::int16_t>(context->flags) & 0x8000))
-                return;
-            if (armTrack)
-                *armTrack = 0;
-            *regionTrack = const_cast<std::uint16_t * SHENMUE_DC_PTR32 >(g_motionKeyData);
-        }
-    } else {
-        if (armTrack)
-            *armTrack = 0;
-        *regionTrack = 0;
-    }
-}
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 // @verified - p
 void UpdatePointersForCurrentFrame(MotionStreamContext *context, const std::uint16_t *header, void * SHENMUE_DC_PTR32 *armTrack, void * SHENMUE_DC_PTR32 *regionTrack) {
     context->version = DecodeMotnFloat(header[0]);

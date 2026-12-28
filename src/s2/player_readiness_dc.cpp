@@ -150,21 +150,6 @@ bool GetShouldRenderIcons(RenderIconSlot slot);
 std::int32_t IsItemSelectable();
 std::int32_t PlayerBusyCheckNullsub();
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-bool shenGetIsPlayerInMenu() {
-    if (plymIsSearchBlocked() || GetParentMenu() == 0 || UpdateSelectorMemo() || !IsCtrlSpeakIconInactive() || IsSaveAllowed())
-        return false;
-    const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
-    if (filmClear) {
-        if (IsScenarioBusy() == 0)
-            return true;
-        return false;
-    }
-    return filmClear;
-}
-#endif
-
 bool shenCheckIsBusy() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (plymIsSearchBlocked() || srchCheckFlags(3) >= 0 || srchCheckFlags(6) != 0 || PlayerBusyCheckNullsub() > 0 || GetParentMenu() == 0 ||
@@ -176,50 +161,63 @@ bool shenCheckIsBusy() {
         return false;
 #endif
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
-    if (filmClear) {
-        if (!IsAnyItemSelectActive()) {
-            if (IsScenarioBusy() == 0)
-                return true;
-        }
-        return false;
-    }
-    return false;
-#elif SHENMUE_IS_DC && SHENMUE_IS_S2
-    const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
-    if (filmClear) {
-        if (IsScenarioBusy() == 0)
-            return true;
-        return false;
-    }
-    return filmClear;
+    bool ready;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsScreenFilmNotShowing(control->filmTask) && IsScenarioBusy() == 0)
 #else
-    if (IsScreenFilmNotShowing(control->filmTask) && !IsScenarioBusy())
-        return true;
-    return false;
+    if (!IsScreenFilmNotShowing(control->filmTask))
+        return false;
+    if (!IsAnyItemSelectActive() && IsScenarioBusy() == 0)
 #endif
+        ready = true;
+    else
+        ready = false;
+    return ready;
 }
 
 bool ryoNotBusy() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (plymIsSearchBlocked() || srchCheckFlags(3) >= 0 || PlayerBusyCheckNullsub() > 0 || GetParentMenu() == 0 || UpdateSelectorMemo() ||
         !IsCtrlSpeakIconInactive() || IsSaveAllowed() != 0)
+#else
+    if (plymIsSearchBlocked() || srchCheckFlags(3) >= 0 || GetParentMenu() == 0 || UpdateSelectorMemo() || !IsCtrlSpeakIconInactive() ||
+        IsSaveAllowed() != 0)
+#endif
         return false;
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    const bool filmClear = IsScreenFilmNotShowing(control->filmTask);
-    if (filmClear) {
-        if (HasScenarioCharacterControl() == 0)
-            return true;
-        return false;
-    }
-    return filmClear;
+    bool ready;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsScreenFilmNotShowing(control->filmTask) && HasScenarioCharacterControl() == 0)
 #else
-    if (IsScreenFilmNotShowing(control->filmTask) && !HasScenarioCharacterControl())
-        return true;
-    return false;
+    if (!IsScreenFilmNotShowing(control->filmTask))
+        return false;
+    if (!IsAnyItemSelectActive() && HasScenarioCharacterControl() == 0)
 #endif
+        ready = true;
+    else
+        ready = false;
+    return ready;
 }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+bool shenGetIsPlayerInMenu() {
+    if (plymIsSearchBlocked() || GetParentMenu() == 0 || UpdateSelectorMemo() || !IsCtrlSpeakIconInactive() || IsSaveAllowed())
+        return false;
+    const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+    bool ready;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsScreenFilmNotShowing(control->filmTask) && IsScenarioBusy() == 0)
+#else
+    if (!IsScreenFilmNotShowing(control->filmTask))
+        return false;
+    if (!IsAnyItemSelectActive() && IsScenarioBusy() == 0)
+#endif
+        ready = true;
+    else
+        ready = false;
+    return ready;
+}
+#endif
 
 // @verified - d
 void ProcessDebugInputNullsub() {

@@ -159,7 +159,6 @@ std::int32_t ReleaseDoor(shen_name subject, shen_name claimant);
 std::int32_t doorPlayRigidMotionRange(shen_name subject, std::int32_t motionId, float startFrame, float speed, float endFrame);
 std::int32_t doorPlayRigidMotion(shen_name subject, std::int32_t motionId, float startFrame, float speed);
 std::int32_t doorLoopRigidMotion(shen_name subject, std::int32_t motionId, float startFrame, float speed);
-void EmitDoorMotionSound(DoorTaskEntry *entry);
 std::int32_t IsDoorTransitionActive();
 std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry);
 #endif

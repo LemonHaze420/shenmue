@@ -5,6 +5,11 @@
 #if SHENMUE_IS_DC
 #include "platform/dc/matrix.hpp"
 #include "platform/dc/sdk.hpp"
+#include "platform/dc/am2_vector.hpp"
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "platform/dc/mt7.hpp"
+#include "s2/event_matrix_dc.hpp"
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_S2_GCC295
@@ -33,6 +38,9 @@ namespace matrix_stack {
 
 #if SHENMUE_IS_DC && SHENMUE_S2_GCC295
 Matrix4x4 g_worldToScreenMatrix = {};
+#if SHENMUE_IS_S2
+Matrix4x4 g_worldToViewMatrix = {};
+#endif
 Matrix4x4 g_savedWorkMatrix = {};
 #endif
 
@@ -64,7 +72,7 @@ float InnerProduct4(const Vector4 &first, const Vector4 &second) {
 #endif
 }
 
-
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void RotateXSinCos(float sine, float cosine) {
 #if SHENMUE_DC_HOST
@@ -111,21 +119,55 @@ void RotateZSinCos(float sine, float cosine) {
         : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7");
 #endif
 }
-
+#endif
 
 #if SHENMUE_IS_S2
+// @verified - d
 void RotateXRadians(float angle) {
     const float sine = dc::sdk::SinRadians(angle);
     const float cosine = dc::sdk::CosRadians(angle);
     RotateXSinCos(sine, cosine);
 }
 
+
+// @verified - d
+void RotateXInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateXInverseSinCos(sine, cosine);
+}
+
+
+// @verified - d
 void RotateYRadians(float angle) {
     const float sine = dc::sdk::SinRadians(angle);
     const float cosine = dc::sdk::CosRadians(angle);
     RotateYSinCos(sine, cosine);
 }
 
+
+// @verified - d
+void RotateYInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateYInverseSinCos(sine, cosine);
+}
+
+
+// @verified - d
+void RotateZRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateZSinCos(sine, cosine);
+}
+
+
+// @verified - d
+void RotateZInverseRadians(float angle) {
+    const float sine = dc::sdk::SinRadians(angle);
+    const float cosine = dc::sdk::CosRadians(angle);
+    RotateZInverseSinCos(sine, cosine);
+}
 #endif
 
 // @verified - d
@@ -151,7 +193,91 @@ void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t
     dc::sdk::njTranslate(SHENMUE_MATRIX_NULL, -eye.x, -eye.y, -eye.z);
 }
 
+#if SHENMUE_IS_S2
+// @verified - d
+void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_t zAngle) {
+    if (zAngle)
+        Matrix4x4::RotateAroundZ_Wrapper(zAngle);
+    Vector3 direction;
+    direction.x = target->x - eye->x;
+    direction.y = target->y - eye->y;
+    direction.z = target->z - eye->z;
+    float scale = direction.x * direction.x;
+    scale = SHENMUE_MATRIX_FMA(direction.z, direction.z, scale);
+    const float inverseHorizontal = dc::sdk::InverseSqrt(scale);
+    scale = dc::sdk::InverseSqrt(SHENMUE_MATRIX_FMA(direction.y, direction.y, scale));
+    RotateXSinCos(-direction.y * scale, scale / inverseHorizontal);
+    RotateYSinCos(inverseHorizontal * direction.x, -direction.z * inverseHorizontal);
+    TranslateInverseVector(eye);
+}
 
+
+// @verified - d
+void CalcCameraTransformWithUp(const Vector3 *eye, const Vector3 *target, const Vector3 *up) {
+    Matrix4x4 rotation;
+    Vector3 side, cameraUp, forward;
+    am2Vector3Subtract(&forward, target, eye);
+    am2Vector3Cross(up, &forward, &side);
+    am2Vector3Cross(&forward, &side, &cameraUp);
+    Vector3::NormalizeInPlace(side);
+    Vector3::NormalizeInPlace(cameraUp);
+    Vector3::NormalizeInPlace(forward);
+    rotation.rows[0].x = side.x;
+    rotation.rows[1].x = side.y;
+    rotation.rows[2].x = side.z;
+    rotation.rows[3].x = 0.0f;
+    rotation.rows[0].y = cameraUp.x;
+    rotation.rows[1].y = cameraUp.y;
+    rotation.rows[2].y = cameraUp.z;
+    rotation.rows[3].y = 0.0f;
+    rotation.rows[0].z = forward.x;
+    rotation.rows[1].z = forward.y;
+    rotation.rows[2].z = forward.z;
+    rotation.rows[3].z = 0.0f;
+    rotation.rows[0].w = 0.0f;
+    rotation.rows[1].w = 0.0f;
+    rotation.rows[2].w = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+    TranslateInverseVector(eye);
+}
+
+
+// @verified - d
+void CalcCameraTransformWithUpReversed(const Vector3 *eye, const Vector3 *target, const Vector3 *up) {
+    Matrix4x4 rotation;
+    Vector3 side, cameraUp, forward;
+    forward.x = eye->x - target->x;
+    forward.y = eye->y - target->y;
+    forward.z = eye->z - target->z;
+    am2Vector3Cross(up, &forward, &side);
+    am2Vector3Cross(&forward, &side, &cameraUp);
+    Vector3::NormalizeInPlace(side);
+    Vector3::NormalizeInPlace(cameraUp);
+    Vector3::NormalizeInPlace(forward);
+    rotation.rows[0].x = side.x;
+    rotation.rows[1].x = side.y;
+    rotation.rows[2].x = side.z;
+    rotation.rows[3].x = 0.0f;
+    rotation.rows[0].y = cameraUp.x;
+    rotation.rows[1].y = cameraUp.y;
+    rotation.rows[2].y = cameraUp.z;
+    rotation.rows[3].y = 0.0f;
+    rotation.rows[0].z = forward.x;
+    rotation.rows[1].z = forward.y;
+    rotation.rows[2].z = forward.z;
+    rotation.rows[3].z = 0.0f;
+    rotation.rows[0].w = 0.0f;
+    rotation.rows[1].w = 0.0f;
+    rotation.rows[2].w = 0.0f;
+    rotation.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&rotation);
+    TranslateInverseVector(eye);
+}
+#endif
+
+
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void TransformPosition(const Vector3 *input, Vector4 *output) {
 #if SHENMUE_DC_HOST
@@ -167,6 +293,7 @@ void TransformPosition(const Vector3 *input, Vector4 *output) {
         : "fr4", "fr5", "fr6", "fr7", "memory");
 #endif
 }
+#endif
 #endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
@@ -213,12 +340,25 @@ void CopyMatrix(Matrix4x4 *destination, const Matrix4x4 *source) {
             *output++ = *input++;
     }
 }
+
+// @verified - d
+float GetMatrixDeterminant(const Matrix4x4 *matrix) {
+    std::int8_t permutation[4];
+    Matrix4x4 copy;
+    CopyMatrix(&copy, matrix);
+    return FactorizeMatrix(&copy, permutation);
+}
 #endif
 
 #if SHENMUE_IS_DC
 #if SHENMUE_IS_S2
 MatrixStackTable g_matrixStack = {};
+#if SHENMUE_S2_GCC295
+Matrix4x4 g_temporaryMatrixStack1[3] = {};
+Matrix4x4 g_temporaryMatrixStack2[3] = {};
+#else
 TemporaryMatrixStacks g_temporaryMatrixStacks = {};
+#endif
 std::uint8_t g_CurrentMatrixStackIdx = 0;
 #endif
 
@@ -227,17 +367,81 @@ Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
 #if SHENMUE_IS_S2
-    return dc::sdk::njGetMatrix(memory);
+    return StoreXmtrx(memory);
 #else
     dc::sdk::njGetMatrix(memory);
     return memory;
 #endif
 }
 
+#if SHENMUE_IS_S2
+// @verified - d
+float *GetMatrix3x3(float *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrx3x3(memory);
+}
+
+
+// @verified - d
+Matrix4x4 *GetMatrixBasis(Matrix4x4 *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrxBasis(memory);
+}
+
+
+// @verified - d
+float *GetMatrix4x3(float *memory) {
+    if (!memory)
+        return 0;
+    return StoreXmtrx4x3(memory);
+}
+
+
+// @verified - d
+Matrix4x4 *GetMatrixPairs(Matrix4x4 *memory) {
+    if (!memory)
+        memory = g_matrixStack.top.stack;
+    return StoreXmtrxPairs(memory);
+}
+
+
+// @verified - d
+void OrthogonalizeMatrix(Matrix4x4 *matrix) {
+    Matrix4x4 result;
+    Matrix4x4 *source = matrix;
+    if (!source) {
+        source = GetMatrix(0);
+        GetMatrix(&result);
+    } else {
+        CopyMatrix(&result, source);
+    }
+    const Vector3 *axisX = reinterpret_cast<const Vector3 *>(&source->rows[0]);
+    const Vector3 *axisY = reinterpret_cast<const Vector3 *>(&source->rows[1]);
+    const Vector3 *axisZ = reinterpret_cast<const Vector3 *>(&source->rows[2]);
+    am2Vector3Cross(axisY, axisZ, reinterpret_cast<Vector3 *>(&result.rows[0]));
+    am2Vector3Cross(axisZ, axisX, reinterpret_cast<Vector3 *>(&result.rows[1]));
+    am2Vector3Cross(axisX, axisY, reinterpret_cast<Vector3 *>(&result.rows[2]));
+    if (!matrix)
+        LoadMatrix(&result);
+    else
+        CopyMatrix(source, &result);
+}
+#endif
+
 
 // @verified - d
 void GetPreviousMatrix(Matrix4x4 *memory) {
+#if SHENMUE_IS_S2
+    Matrix4x4 *previous = g_matrixStack.top.stack - 1;
+    if (!memory)
+        LoadMatrixPairs(previous);
+    else
+        CopyMatrix(memory, previous);
+#else
     dc::sdk::njSetMatrix(memory, g_matrixStack.top.stack - 1);
+#endif
 }
 
 
@@ -253,27 +457,60 @@ void RestoreWorkMatrix() {
 }
 
 
+#if !SHENMUE_IS_S2
 // @verified - d
 void GetTranslation(Vector3 *position) {
     dc::sdk::njGetTranslation(SHENMUE_MATRIX_NULL, position);
 }
+#endif
 
 
 // @verified - d
 void LoadMatrix(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
+#if SHENMUE_IS_S2
+    LoadXmtrx(memory);
+#else
     dc::sdk::njSetMatrix(SHENMUE_MATRIX_NULL, memory);
+#endif
+}
+
+#if SHENMUE_IS_S2
+// @verified - d
+bool DiscardMatrices(std::int32_t count) {
+    return PopMatrixStackEntry(count, &g_matrixStack.top);
 }
 
 
+// @verified - d
+void LoadMatrix3x3(const float *memory) {
+    if (memory)
+        LoadXmtrx3x3(memory);
+}
+
+
+// @verified - d
+void LoadMatrix4x3(const float *memory) {
+    if (memory)
+        LoadXmtrx4x3(memory);
+}
+#endif
+
+
+// @verified - d
 void LoadMatrixPairs(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
+#if SHENMUE_IS_S2
+    LoadXmtrxPairs(memory);
+#else
     dc::sdk::njSetMatrix(SHENMUE_MATRIX_NULL, memory);
+#endif
 }
 
 
+#if !SHENMUE_IS_S2
 // @verified - d
 bool Matrix4x4_Push(const Matrix4x4 *transform) {
     GetMatrix(SHENMUE_MATRIX_NULL);
@@ -284,6 +521,7 @@ bool Matrix4x4_Push(const Matrix4x4 *transform) {
         LoadMatrix(transform);
     return available;
 }
+#endif
 #endif
 
 #if !SHENMUE_IS_DC
@@ -352,7 +590,11 @@ void MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memor
 #endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
+#if SHENMUE_S2_GCC295
+    UnitCurrentMatrix();
+#else
     dc::sdk::InitializeMatrixConstantsNullsub();
+#endif
 #endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S1) || (SHENMUE_IS_DEMO) || (!SHENMUE_IS_S2 && !SHENMUE_IS_S1 && !SHENMUE_IS_DEMO))
@@ -371,6 +613,14 @@ void MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memor
 #endif
 }
 
+#if SHENMUE_S2_GCC295
+static inline void LoadStackEntry(std::int32_t type) {
+    std::uintptr_t table = reinterpret_cast<std::uintptr_t>(&g_matrixStack);
+    std::uint32_t size = sizeof(MatrixStackEntry);
+    g_matrixStack.top = *reinterpret_cast<const MatrixStackEntry *>(table + type * size);
+}
+#endif
+
 #if SHENMUE_IS_DC
 // @verified - d
 Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
@@ -382,8 +632,13 @@ void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
 {
 
 #if SHENMUE_IS_DC
+#if SHENMUE_S2_GCC295
+    MatrixStack_InitStackTableEntries(&g_matrixStack.entries[1], g_temporaryMatrixStack1, 3);
+    MatrixStack_InitStackTableEntries(&g_matrixStack.entries[2], g_temporaryMatrixStack2, 3);
+#else
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[1], g_temporaryMatrixStacks.temporary1, 3);
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[2], g_temporaryMatrixStacks.temporary2, 3);
+#endif
     Matrix4x4 *const base =
         MatrixStack_InitStackTableEntries(&g_matrixStack.entries[0], memory, static_cast<std::int32_t>(static_cast<std::uint32_t>(size) + 1U));
     g_CurrentMatrixStackIdx = 1;
@@ -398,7 +653,11 @@ void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[0], memory, size + 1);
     MatrixStack_InitStackTableEntries(&g_matrixStack.entries[3], g_temporaryMatrixStacks.transparent, 3);
 #endif
+#if SHENMUE_S2_GCC295
+    LoadStackEntry(1);
+#else
     g_matrixStack.top = g_matrixStack.entries[0];
+#endif
 
 #if SHENMUE_IS_DC
     return base;
@@ -410,18 +669,34 @@ void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size)
 }
 
 
+#if SHENMUE_S2_GCC295
+// @verified - d
+void SetActiveStack(std::int32_t type) {
+    GetMatrix(SHENMUE_MATRIX_NULL);
+    MatrixStackEntry &current = g_matrixStack.top;
+    std::uintptr_t table = reinterpret_cast<std::uintptr_t>(&g_matrixStack);
+    std::int32_t previous = static_cast<std::int8_t>(g_CurrentMatrixStackIdx);
+    std::uint32_t offset = previous * sizeof(MatrixStackEntry);
+    *reinterpret_cast<MatrixStackEntry *>(table + offset) = current;
+    g_CurrentMatrixStackIdx = type;
+    const std::int32_t selected = static_cast<std::int8_t>(g_CurrentMatrixStackIdx);
+    LoadStackEntry(selected);
+    LoadMatrix(current.stack);
+}
+#else
 // @verified - d
 void SetActiveStack(MatrixStackType type) {
 
 #if SHENMUE_IS_DC
     GetMatrix(SHENMUE_MATRIX_NULL);
+    MatrixStackEntry &current = g_matrixStack.top;
     const std::uintptr_t table = reinterpret_cast<std::uintptr_t>(&g_matrixStack);
-    const std::int32_t previous = static_cast<std::int8_t>(g_CurrentMatrixStackIdx * sizeof(MatrixStackEntry));
-    *reinterpret_cast<MatrixStackEntry *>(table + previous) = g_matrixStack.top;
+    const std::int32_t previous = static_cast<std::int8_t>(g_CurrentMatrixStackIdx);
+    *reinterpret_cast<MatrixStackEntry *>(table + previous * sizeof(MatrixStackEntry)) = current;
     g_CurrentMatrixStackIdx = static_cast<std::uint8_t>(type);
-    const std::int32_t selected = static_cast<std::int8_t>(g_CurrentMatrixStackIdx * sizeof(MatrixStackEntry));
-    g_matrixStack.top = *reinterpret_cast<const MatrixStackEntry *>(table + selected);
-    LoadMatrix(g_matrixStack.top.stack);
+    const std::int32_t selected = static_cast<std::int8_t>(type);
+    current = *reinterpret_cast<const MatrixStackEntry *>(table + selected * sizeof(MatrixStackEntry));
+    LoadMatrix(current.stack);
 #endif
 
 #if !SHENMUE_IS_DC
@@ -433,6 +708,7 @@ void SetActiveStack(MatrixStackType type) {
     workTransformMatrix = *g_matrixStack.top.stack;
 #endif
 }
+#endif
 
 
 // @verified - d
@@ -466,14 +742,20 @@ void TranslateVector(const Vector3 *translation) {
 
 // @verified - d
 void TranslateInverseVector(const Vector3 *translation) {
+#if SHENMUE_S2_GCC295
+    Matrix4x4::preTranslate(-translation->x, -translation->y, -translation->z);
+#else
     dc::sdk::njTranslate(SHENMUE_MATRIX_NULL, -translation->x, -translation->y, -translation->z);
+#endif
 }
 
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void UnitCurrentMatrix() {
     dc::sdk::njUnitMatrix(SHENMUE_MATRIX_NULL);
 }
+#endif
 
 
 // @verified - d
@@ -486,8 +768,25 @@ bool PushUnitMatrix() {
 
 // @verified - d
 void MultiplyPreviousMatrix() {
+#if SHENMUE_IS_S2
+    dc::sdk::MultiplyMT7ProjectionRows(g_matrixStack.top.stack - 1);
+#else
     Matrix4x4::Multiply(g_matrixStack.top.stack - 1);
+#endif
 }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void MultiplyPrimaryMatrix() {
+    s2::MultiplyCurrentMatrixFromRight(g_matrixStack.entries[1].stack);
+}
+
+// @verified - d
+void PushMultipliedPrimaryMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+}
+#endif
 
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d
@@ -501,11 +800,56 @@ void UpdateWorldToScreenMatrix()
 {
     Matrix4x4_Push(g_matrixStack.entries[2].stack);
     MultiplyPreviousMatrix();
+#if SHENMUE_IS_S2
+    GetMatrixPairs(&g_worldToScreenMatrix);
+#else
     GetMatrix(&g_worldToScreenMatrix);
+#endif
+    Matrix4x4::Pop(1);
+}
+
+#if SHENMUE_IS_S2
+// @verified - d
+void PushPrimaryMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+}
+
+
+// @verified - d
+void UpdatePrePassWorldToScreenMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[2].stack);
+    Matrix4x4::MultiplyWithPrePassMatrix(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+    GetMatrixPairs(&g_worldToScreenMatrix);
     Matrix4x4::Pop(1);
 }
 
 
+// @verified - d
+void UpdateWorldToViewMatrix() {
+    Matrix4x4_Push(g_matrixStack.entries[1].stack);
+    MultiplyPreviousMatrix();
+    GetMatrix(&g_worldToViewMatrix);
+    Matrix4x4::Pop(1);
+}
+#endif
+
+
+#if SHENMUE_IS_S2
+// @verified - d
+void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
+    Matrix4x4_Push(&g_worldToScreenMatrix);
+    Vector4 projected;
+    TransformPosition(input, &projected);
+    const float inverse = 1.0f / projected.w;
+    projected.x *= inverse;
+    projected.y *= inverse;
+    float *screen = &output->x;
+    *screen++ = g_projectionViewportOriginY + 0.5f * ((projected.x + 1.0f) * g_projectionViewportWidth);
+    *screen = g_projectionViewportOriginX + 0.5f * ((1.0f - projected.y) * g_projectionViewportHeight);
+    Matrix4x4::Pop(1);
+}
+#else
 // @verified - d
 void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
     Matrix4x4_Push(&g_worldToScreenMatrix);
@@ -525,6 +869,16 @@ void ProjectWorldPointToScreen(const Vector3 *input, Vector2 *output) {
     output->y = value;
     Matrix4x4::Pop(1);
 }
+#endif
+
+#if SHENMUE_IS_S2
+// @verified - d
+void TransformPointToView(const Vector3 *input, Vector3 *output) {
+    Matrix4x4_Push(&g_worldToViewMatrix);
+    Matrix4x4::TransformPoint(*input, *output);
+    Matrix4x4::Pop(1);
+}
+#endif
 #endif
 
 namespace {
@@ -963,7 +1317,7 @@ Matrix4x4 *Matrix4x4::GetTransformMatrix(Matrix4x4 *output) {
 }
 #endif
 
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)))
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void Matrix4x4::AffineProjectionSwap() {
     Matrix4x4 matrix;
@@ -981,22 +1335,15 @@ void Matrix4x4::AffineProjectionSwap() {
 }
 #endif
 
-#if !SHENMUE_IS_DC || (SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2))))
-// @verified - d
-void Matrix4x4::SetActiveTransform(const Matrix4x4 *transform) {
-
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)))
-    matrix_stack::LoadMatrix(transform);
-#endif
-
 #if !SHENMUE_IS_DC
+void Matrix4x4::SetActiveTransform(const Matrix4x4 *transform) {
     if (!transform)
         transform = g_matrixStack.top.stack;
     workTransformMatrix = *transform;
-#endif
 }
+#endif
 
-
+#if !SHENMUE_IS_DC || (SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2))))
 // @verified - d
 void Matrix4x4::SetPrePassToTempTransform() {
 
@@ -1057,17 +1404,20 @@ void Matrix4x4::RotateAroundZ_Wrapper(std::uint16_t angle)
 #endif
 
 
-// @verified - d
 void Matrix4x4::Multiply(const Matrix4x4 *matrix) {
+#if SHENMUE_IS_S2
+    MultiplyWithPrePassMatrix(matrix);
+#else
     dc::sdk::njMultiMatrix(SHENMUE_MATRIX_NULL, matrix);
+#endif
 }
 
-
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void Matrix4x4::preTranslate(float x, float y, float z) {
     dc::sdk::njTranslate(SHENMUE_MATRIX_NULL, x, y, z);
 }
-
+#endif
 
 #if !SHENMUE_IS_S2 || (SHENMUE_IS_DC && !MATCHING)
 // @verified - d
@@ -1076,6 +1426,7 @@ void Matrix4x4::Scale(float x, float y, float z) {
 }
 #endif
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 #if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
 // @verified - d
 void Matrix4x4::SetViewMatrixFromEuler(std::int32_t rotationX, std::int32_t rotationY, std::int32_t rotationZ)
@@ -1107,20 +1458,14 @@ void Matrix4x4::SetViewMatrixFromEuler(std::int32_t rotationY, std::int32_t rota
     const float cxsz = cx * sz;
     const float cxcz = cx * cz;
 
-#if SHENMUE_IS_DC && SHENMUE_S2_GCC295
-    const Matrix4x4 rotation = {{{cy * cz, cy * sz, -sy, 0.0f}, {sxcz * sy - cxsz, sxsz * sy + cxcz, sx * cy, 0.0f},
-        {cxcz * sy + sxsz, cxsz * sy - sxcz, cx * cy, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
-#endif
-
-#if SHENMUE_IS_DC && !SHENMUE_S2_GCC295
     const Matrix4x4 rotation{{Vector4{cy * cz, cy * sz, -sy, 0.0f}, Vector4{sxcz * sy - cxsz, sxsz * sy + cxcz, sx * cy, 0.0f},
         Vector4{cxcz * sy + sxsz, cxsz * sy - sxcz, cx * cy, 0.0f}, Vector4{0.0f, 0.0f, 0.0f, 1.0f}}};
-#endif
     Matrix4x4::Multiply(&rotation);
 }
 #endif
+#endif
 
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2))
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void Matrix4x4::NormalizeAndSetTransformMatrix() {
     Matrix4x4 matrix;
@@ -1157,16 +1502,6 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
         inverseLengths[index] = inverse;
     }
 
-#if SHENMUE_IS_DC && SHENMUE_S2_GCC295
-    const Matrix4x4 normalized = {{
-        {matrix.rows[0].x * inverseLengths[0], matrix.rows[1].x * inverseLengths[1], matrix.rows[2].x * inverseLengths[2], 0.0f},
-        {matrix.rows[0].y * inverseLengths[0], matrix.rows[1].y * inverseLengths[1], matrix.rows[2].y * inverseLengths[2], 0.0f},
-        {matrix.rows[0].z * inverseLengths[0], matrix.rows[1].z * inverseLengths[1], matrix.rows[2].z * inverseLengths[2], 0.0f},
-        {projectedTranslation[0] * inverseLengths[0], projectedTranslation[1] * inverseLengths[1], projectedTranslation[2] * inverseLengths[2],
-            matrix.rows[3].w},
-#endif
-
-#if SHENMUE_IS_DC && ((SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295)))
     const Matrix4x4 normalized{{
         {.x = matrix.rows[0].x * inverseLengths[0], .y = matrix.rows[1].x * inverseLengths[1], .z = matrix.rows[2].x * inverseLengths[2], .w = 0.0f},
         {.x = matrix.rows[0].y * inverseLengths[0], .y = matrix.rows[1].y * inverseLengths[1], .z = matrix.rows[2].y * inverseLengths[2], .w = 0.0f},
@@ -1175,7 +1510,6 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
             .y = projectedTranslation[1] * inverseLengths[1],
             .z = projectedTranslation[2] * inverseLengths[2],
             .w = matrix.rows[3].w},
-#endif
     }};
     matrix_stack::LoadMatrix(&normalized);
 }
@@ -1199,6 +1533,7 @@ void Matrix4x4::Pop(std::int32_t count) {
 #endif
 
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void Matrix4x4::TransformPoint(const Vector3 &input, Vector3 &output) {
 
@@ -1215,7 +1550,6 @@ void Matrix4x4::TransformPoint(const Vector3 &input, Vector3 &output) {
 #endif
 }
 
-
 // @verified - d
 void Matrix4x4::Transform(const Vector3 &input, Vector3 &output) {
 
@@ -1231,7 +1565,6 @@ void Matrix4x4::Transform(const Vector3 &input, Vector3 &output) {
     output.y = (m.rows[1].y * value.y + m.rows[0].y * value.x) + m.rows[2].y * value.z;
 #endif
 }
-
 
 // @verified - d
 void Matrix4x4::InvertRigidTransform() {
@@ -1266,8 +1599,9 @@ void Matrix4x4::InvertRigidTransform() {
 #endif
 #endif
 }
+#endif
 
-#if SHENMUE_IS_DC
+#if SHENMUE_IS_DC && !SHENMUE_IS_S2
 // @verified - d
 void Matrix4x4::Pop(std::int32_t count) {
     if (count <= 0)

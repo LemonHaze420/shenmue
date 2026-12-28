@@ -251,6 +251,9 @@ std::int32_t AllocateParticleEffectSlot(std::int32_t type, std::int32_t textureS
 void ResetHikiTaskData();
 void ResetShipSprayParameters();
 void ResetDropParticleAdmission();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ResetDakuSpray();
+#endif
 
 SmokeEffect *g_smokeEffects[16] = {}, *g_splashEffects[16] = {}, *g_reservedParticleEffects[8] = {}, *g_fallingEffects[16] = {};
 FireEffect *g_fireEffects[8];
@@ -298,6 +301,73 @@ ShipSprayEmitter shipSprayDefault[6] = {
         SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.002f, SHEN_FIELD(y) 0.01f, SHEN_FIELD(z) 0.002f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 1.1f,
         SHEN_FIELD(height) 0.86f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 50, SHEN_FIELD(particles) 0},
 };
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+ShipSprayEmitter shipSprayK[6] = {
+    {SHEN_FIELD(position){SHEN_FIELD(x) 0.08f, SHEN_FIELD(y) 0.01f, SHEN_FIELD(z) 0.16f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.1f, SHEN_FIELD(y) 0.03f, SHEN_FIELD(z) - 0.075f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.69f,
+        SHEN_FIELD(height) 0.66f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 60, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 0.2f, SHEN_FIELD(y) 0.01f, SHEN_FIELD(z) 0.16f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.1f, SHEN_FIELD(y) 0.03f, SHEN_FIELD(z) - 0.075f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.69f,
+        SHEN_FIELD(height) 0.66f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 60, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) 1.16f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 0.72f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.075f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.09f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.6f,
+        SHEN_FIELD(height) 0.41f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 45, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 1.36f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 0.72f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.075f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.09f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.6f,
+        SHEN_FIELD(height) 0.41f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 45, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) 1.92f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 1.8f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.045f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.11f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.44f,
+        SHEN_FIELD(height) 0.34f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 30, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 2.2f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 1.8f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.4f, SHEN_FIELD(y) 0.3f, SHEN_FIELD(z) 0.4f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.045f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.11f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) 0.44f,
+        SHEN_FIELD(height) 0.34f, SHEN_FIELD(widthOffset) 0, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 30, SHEN_FIELD(particles) 0},
+};
+ShipSprayEmitter shipSprayFive[6] = {
+    {SHEN_FIELD(position){SHEN_FIELD(x) 0.08f, SHEN_FIELD(y) 0.01f, SHEN_FIELD(z) 0.16f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.1f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.3f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.02f, SHEN_FIELD(y) 0.03f, SHEN_FIELD(z) - 0.02f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) - 2.36f,
+        SHEN_FIELD(height) 0.225f, SHEN_FIELD(widthOffset) 0.36f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 40, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 0.2f, SHEN_FIELD(y) 0.01f, SHEN_FIELD(z) 0.16f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.1f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.3f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.02f, SHEN_FIELD(y) 0.03f, SHEN_FIELD(z) - 0.02f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0.6f, SHEN_FIELD(width) - 2.36f,
+        SHEN_FIELD(height) 0.225f, SHEN_FIELD(widthOffset) 0.36f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 40, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) 1.06f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 0.72f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.2f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.2f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.04f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.05f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0, SHEN_FIELD(width) 0.2f,
+        SHEN_FIELD(height) 0.2f, SHEN_FIELD(widthOffset) - 0.05f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 30, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 1.26f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 0.72f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.2f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.2f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.04f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.05f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0, SHEN_FIELD(width) 0.2f,
+        SHEN_FIELD(height) 0.2f, SHEN_FIELD(widthOffset) - 0.05f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 30, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) 1.52f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 1.8f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.1f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.2f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) 0.01f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.6f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0, SHEN_FIELD(width) 0.17f,
+        SHEN_FIELD(height) 0.17f, SHEN_FIELD(widthOffset) - 0.05f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 15, SHEN_FIELD(particles) 0},
+    {SHEN_FIELD(position){SHEN_FIELD(x) - 1.8f, SHEN_FIELD(y) 0, SHEN_FIELD(z) - 1.8f},
+        SHEN_FIELD(spawnVariance){SHEN_FIELD(x) 0.1f, SHEN_FIELD(y) 0, SHEN_FIELD(z) 0.2f},
+        SHEN_FIELD(velocity){SHEN_FIELD(x) - 0.01f, SHEN_FIELD(y) 0.015f, SHEN_FIELD(z) - 0.6f},
+        SHEN_FIELD(velocityVariance){SHEN_FIELD(x) 0.001f, SHEN_FIELD(y) 0.005f, SHEN_FIELD(z) 0.001f}, SHEN_FIELD(birthRate) 0, SHEN_FIELD(width) 0.17f,
+        SHEN_FIELD(height) 0.17f, SHEN_FIELD(widthOffset) - 0.05f, SHEN_FIELD(slot) - 1, SHEN_FIELD(count) 15, SHEN_FIELD(particles) 0},
+};
+ShipSprayEmitter *g_shipSprayParameters;
+#endif
 
 float g_smokeInitialScale0 = 0.0f, g_smokeInitialScale2 = 0.0f, g_smokeInitialScale3 = 0.0f, g_smokeInitialScale4 = 0.0f;
 float g_smokeRadialVelocity3, g_smokeRadialDecay3 = 0.0f, g_smokeRadialVelocity4 = 0.0f, g_smokeRadialDecay4 = 0.0f;
@@ -309,7 +379,7 @@ const shen_name TASK_DROP = 0x504f5244U;
 Vector3 dropParticlePosition, dropParticleLocalPosition = {};
 dc::sdk::Particle dropParticles0[30], dropParticles1[30] = {};
 dc::sdk::CompactParticle dropParticles2[30], dropParticles3[40] = {}, dropParticles4[25] = {};
-std::int32_t dropLightIndices[5] = {}, dropLightEnabled[4] = {};
+std::int32_t dropLightIndices[4] = {}, dropLightEnabled[4] = {};
 std::uint32_t dropLightKinds[4] = {};
 Vector3 dropLightPositions[4] = {}, dropLightDirections[4] = {};
 float dropLightRanges[4] = {}, dropLightConeCosines[4] = {};
@@ -569,10 +639,22 @@ Vector3 fallingParticleOrigins[3];
 std::uint32_t g_shipSprayColour;
 Vector3 g_shipSprayPosition;
 std::int32_t g_shipSprayYaw;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float g_shipSprayLocalX, g_shipSprayLocalY, g_shipSprayLocalZ;
+#else
+Vector3 g_shipSprayLocalPosition;
+#endif
 std::int32_t g_hikiTextureIndex;
-void *g_hikiAllocation0, *g_hikiAllocation1, *g_hikiRetainedView;
-std::int32_t g_hikiYaw, g_hikiYawReserved, g_hikiScrollU, g_hikiScrollV;
+std::uint8_t *g_hikiAllocation0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t g_hikiYaw, g_hikiYawReserved;
+#endif
+std::int32_t g_hikiScrollU, g_hikiScrollV;
+HikiModelNode *g_hikiRetainedView;
+std::uint32_t *g_hikiAllocation1;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+HLib::Task *g_hikiTask;
+#endif
 #endif
 
 namespace {
@@ -602,8 +684,14 @@ void InitEffectControlTaskData() {
     ResetFireFftChannels();
     ResetReflectorBoardState();
     ResetDropParticleAdmission();
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ResetHikiTextures();
+#endif
     ResetShipSprayParameters();
     ResetHikiTaskData();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ResetDakuSpray();
+#endif
     std::int32_t index;
     g_particleControllerTask = 0;
     for (index = 0; index < 16; ++index) {
@@ -707,6 +795,11 @@ void FreeParticleEffect(std::int32_t type, std::uint32_t index) {
             HLib::FreeTaskData(fire->trail);
         if (fire->instances)
             HLib::FreeTaskData(fire->instances);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (g_fireFftOwners[index])
+            HLib::FreeTaskData(g_fireFftOwners[index]);
+        InitializeFireFft(index, g_fireFftOwners[index] = 0);
+#endif
         ClearEffectRegistry(2, fire->slot);
         HLib::FreeTaskData(fire);
         g_fireEffects[index] = 0;
@@ -1256,6 +1349,107 @@ void SetSmokeEffectSpread(std::uint32_t index, float falloff, float opacity) {
 }
 #endif
 
+namespace {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SpreadingSmokeControlCallback(void *data) {
+    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
+    if (effect->flags & 1) {
+        float table[64];
+        const float falloff = g_inputBuffer[3].triggers[0];
+        const float fade = g_inputBuffer[3].triggers[1];
+        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
+            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
+        effect->expansion = g_smokeExpansion3 = falloff / 255.0f * 0.02f - 0.0039999997f;
+        effect->fadeFactor = g_smokeFadeFactor3 = fade / 255.0f + 0.7f;
+        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
+            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
+        const std::int8_t red = g_inputBuffer[2].triggers[0];
+        const std::uint8_t green = g_inputBuffer[2].triggers[1];
+        const std::int8_t blue = g_inputBuffer[2].leftStickX;
+        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
+        for (std::int32_t index = 0; index < effect->count; ++index) {
+            effect->particles[index].colour &= 0xff000000U;
+            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
+        }
+        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
+        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
+        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
+        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
+        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
+        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
+        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
+            effect->velocityVariance.y, effect->velocityVariance.z);
+        effect->initialScale = g_smokeInitialScale3 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
+        if (!(g_inputBuffer[1].held & 0x200)) {
+            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
+            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
+        }
+        if (g_inputBuffer[1].held & 0x8000) {
+            g_smokeAlphaStep3 = g_inputBuffer[1].rightStickX / 3;
+            g_smokeOpacityScale3 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
+        }
+        if (g_inputBuffer[1].held & 0x2000) {
+            g_smokeRadialVelocity3 = float(g_inputBuffer[1].rightStickX) / 255.0f;
+            g_smokeRadialDecay3 = float(g_inputBuffer[1].rightStickY) / 255.0f;
+        }
+    }
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void WideSmokeControlCallback(void *data) {
+    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
+    if (effect->flags & 1) {
+        float table[64];
+        const float falloff = g_inputBuffer[3].triggers[0];
+        const float fade = g_inputBuffer[3].triggers[1];
+        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
+            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
+        effect->expansion = g_smokeExpansion4 = falloff / 255.0f * 0.02f - 0.0039999997f;
+        effect->fadeFactor = g_smokeFadeFactor4 = fade / 255.0f + 0.7f;
+        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
+            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
+        const std::int8_t red = g_inputBuffer[2].triggers[0];
+        const std::uint8_t green = g_inputBuffer[2].triggers[1];
+        const std::int8_t blue = g_inputBuffer[2].leftStickX;
+        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
+        for (std::int32_t index = 0; index < effect->count; ++index) {
+            effect->particles[index].colour &= 0xff000000U;
+            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
+        }
+        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
+        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
+        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
+        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
+        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
+        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
+        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
+        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
+        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
+            effect->velocityVariance.y, effect->velocityVariance.z);
+        effect->initialScale = g_smokeInitialScale4 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
+        if (!(g_inputBuffer[1].held & 0x200)) {
+            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
+            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
+        }
+        if (g_inputBuffer[1].held & 0x8000) {
+            g_smokeAlphaStep4 = g_inputBuffer[1].rightStickX / 3;
+            g_smokeOpacityScale4 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
+        }
+        if (g_inputBuffer[1].held & 0x2000) {
+            g_smokeRadialVelocity4 = float(g_inputBuffer[1].rightStickX) / 255.0f;
+            g_smokeRadialDecay4 = float(g_inputBuffer[1].rightStickY) / 255.0f;
+        }
+    }
+}
+#endif
+
+} // namespace
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t CreateSmokeEffect(
     const Vector3 *position, const Vector3 *spawnVolume, std::int32_t count, float birthRate, std::uint32_t flags, std::int32_t profile) {
@@ -1593,6 +1787,7 @@ void SuspendShipSprayNodes() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void SetShipSprayNodeColour(std::int32_t, std::uint32_t alpha, std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
     float table[64];
     for (ShipSprayParameters *node = reinterpret_cast<ShipSprayParameters *>(shipSprayNodes); node;) {
@@ -1601,11 +1796,12 @@ void SetShipSprayNodeColour(std::int32_t, std::uint32_t alpha, std::uint32_t red
         case 1:
             break;
         case 2: {
-            node->colour = (alpha << 24) | ((red << 16) & 0xff0000U) | ((green & 0xffU) << 8) | (blue & 0xffU);
+            node->colour = ((alpha << 24) & 0xff000000U) | ((red << 16) & 0xff0000U) | ((green << 8) & 0xff00U) | (blue & 0xffU);
             dc::sdk::g_particleChannels[node->slot].colour = node->colour;
             shipSprayPixels = static_cast<std::uint16_t *>(HLib::AllocateTaskData(0x200, SHIP_SPRAY_EFFECT_TASK));
             const std::int32_t slot = AllocateParticleEffectSlot(1, -1, 0, 0, SHIP_SPRAY_EFFECT_TASK);
-            dc::sdk::SetFftEffectColour(g_smokeFftData[slot], std::int16_t((((red & 0xffU) >> 4) << 8) | ((green & 0xf0U) | 0xf000U) | ((blue >> 4) & 15U)));
+            dc::sdk::SetFftEffectColour(g_smokeFftData[slot],
+                std::int16_t(((red & 0xffU) >> 4) << 8) | std::int16_t((green & 0xf0U) | 0xf000U) | std::int16_t((blue >> 4) & 15U));
             dc::sdk::SetFftEffectPixels(g_smokeFftData[slot], shipSprayPixels);
             dc::sdk::SetFftEffectActive(g_smokeFftData[slot], 1);
             dc::sdk::SetParticleChannelTexture(node->slot, 16, 16, 0x102, reinterpret_cast<std::uint32_t *>(shipSprayPixels));
@@ -1951,19 +2147,14 @@ void AttachFireEffect(std::uint32_t index, shen_name name, std::int32_t bone, fl
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-FireInstance *SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position) {
-    FireEffect *const effect = g_fireEffects[index];
-    FireInstance * SHENMUE_DC_PTR32 const *instancesPointer = &effect->instances;
-    const std::uintptr_t offset = static_cast<std::uintptr_t>(instance) * sizeof(FireInstance);
-    FireInstance *const instances = *instancesPointer;
-    FireInstance *const target = reinterpret_cast<FireInstance *>(offset + reinterpret_cast<std::uintptr_t>(instances));
+void SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position) {
+    FireInstance *const target = &g_fireEffects[index]->instances[instance];
     if (position) {
         target->localPosition = *position;
         target->enabled = 1;
     } else {
         target->enabled = 0;
     }
-    return instances;
 }
 #endif
 
@@ -2317,6 +2508,9 @@ void ResetHikiTaskData() {
     g_hikiAllocation0 = 0;
     g_hikiAllocation1 = 0;
     g_hikiRetainedView = 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_hikiTask = 0;
+#endif
 }
 #endif
 
@@ -2344,8 +2538,13 @@ void AssignHikiTextureScroll(std::int32_t u, std::int32_t v) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AssignHikiYaw(std::int32_t yaw, std::int32_t reserved) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_hikiYaw = yaw;
     g_hikiYawReserved = reserved;
+#else
+    g_hikiScrollU = yaw;
+    g_hikiScrollV = reserved;
+#endif
 }
 #endif
 
@@ -2816,6 +3015,7 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
         ++index;
     if (index > 7)
         return -1;
+    std::uint32_t format = 0x100;
     SmokeEffect *const effect = static_cast<SmokeEffect *>(HLib::AllocateTaskData(sizeof(SmokeEffect), PARTICLE_EFFECT_TASK));
     g_reservedParticleEffects[index] = effect;
     effect->count = count;
@@ -2841,11 +3041,12 @@ std::int32_t CreateSakuraEffect(const Vector3 *position, const Vector3 *spawnVol
     dc::sdk::SetParticleChannelSize(slot, effect->width, effect->height);
     dc::sdk::SetParticleChannelPositionRange(
         slot, effect->position.x, effect->position.y, effect->position.z, effect->spawnVariance.x, effect->spawnVariance.y, effect->spawnVariance.z);
+    const float variance = effect->velocityVariance.x;
     dc::sdk::SetParticleChannelVelocityRange(
-        slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x, effect->velocityVariance.y, effect->velocityVariance.z);
+        slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, variance, effect->velocityVariance.y, effect->velocityVariance.z);
     dc::sdk::SetParticleChannelSpawnProbability(slot, effect->birthRate);
     dc::sdk::SetParticleChannelBlendMode(slot, 1);
-    dc::sdk::SetParticleChannelTexture(slot, 32, 32, 0x100, sakuraState.texture);
+    dc::sdk::SetParticleChannelTexture(slot, 32, 32, format, sakuraState.texture);
     dc::sdk::SetParticleChannelActive(slot, 1);
     EF_Callback_EffectCtrl_Enqueue();
     dc::sdk::g_particleChannels[slot].flags |= 0x8000000U;
@@ -3254,104 +3455,6 @@ void RadialSmokeControlCallback(void *data) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void SpreadingSmokeControlCallback(void *data) {
-    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
-    if (effect->flags & 1) {
-        float table[64];
-        const float falloff = g_inputBuffer[3].triggers[0];
-        const float fade = g_inputBuffer[3].triggers[1];
-        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
-            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
-        effect->expansion = g_smokeExpansion3 = falloff / 255.0f * 0.02f - 0.0039999997f;
-        effect->fadeFactor = g_smokeFadeFactor3 = fade / 255.0f + 0.7f;
-        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
-            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
-        const std::int8_t red = g_inputBuffer[2].triggers[0];
-        const std::uint8_t green = g_inputBuffer[2].triggers[1];
-        const std::int8_t blue = g_inputBuffer[2].leftStickX;
-        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
-        for (std::int32_t index = 0; index < effect->count; ++index) {
-            effect->particles[index].colour &= 0xff000000U;
-            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
-        }
-        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
-        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
-        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
-        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
-        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
-        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
-        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
-            effect->velocityVariance.y, effect->velocityVariance.z);
-        effect->initialScale = g_smokeInitialScale3 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
-        if (!(g_inputBuffer[1].held & 0x200)) {
-            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
-            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
-        }
-        if (g_inputBuffer[1].held & 0x8000) {
-            g_smokeAlphaStep3 = g_inputBuffer[1].rightStickX / 3;
-            g_smokeOpacityScale3 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
-        }
-        if (g_inputBuffer[1].held & 0x2000) {
-            g_smokeRadialVelocity3 = float(g_inputBuffer[1].rightStickX) / 255.0f;
-            g_smokeRadialDecay3 = float(g_inputBuffer[1].rightStickY) / 255.0f;
-        }
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void WideSmokeControlCallback(void *data) {
-    SmokeEffect *const effect = static_cast<SmokeEffect *>(data);
-    if (effect->flags & 1) {
-        float table[64];
-        const float falloff = g_inputBuffer[3].triggers[0];
-        const float fade = g_inputBuffer[3].triggers[1];
-        dc::sdk::SetFftEffectFalloff(g_smokeFftData[effect->texture->slot],
-            dc::sdk::ScaleFftFalloff(fade * 100.0f / 255.0f, dc::sdk::BuildFftFalloff(falloff * 10.0f / 255.0f - 2.0f, table)));
-        effect->expansion = g_smokeExpansion4 = falloff / 255.0f * 0.02f - 0.0039999997f;
-        effect->fadeFactor = g_smokeFadeFactor4 = fade / 255.0f + 0.7f;
-        if ((g_inputBuffer[2].held & 0x8000) && (g_inputBuffer[2].held & 1))
-            dc::sdk::SetFftEffectPhaseScale(g_smokeFftData[effect->texture->slot], (float(g_inputBuffer[2].rightStickY) - 128.0f) / 255.0f * 2.0f);
-        const std::int8_t red = g_inputBuffer[2].triggers[0];
-        const std::uint8_t green = g_inputBuffer[2].triggers[1];
-        const std::int8_t blue = g_inputBuffer[2].leftStickX;
-        dc::sdk::g_particleChannels[effect->slot].colour = (static_cast<std::uint8_t>(red) << 16) | (green << 8) | static_cast<std::uint8_t>(blue);
-        for (std::int32_t index = 0; index < effect->count; ++index) {
-            effect->particles[index].colour &= 0xff000000U;
-            effect->particles[index].colour |= dc::sdk::g_particleChannels[effect->slot].colour;
-        }
-        effect->height = float(g_inputBuffer[2].leftStickY) / 255.0f * 10.0f;
-        effect->width = float(g_inputBuffer[2].rightStickX) / 255.0f * 10.0f;
-        dc::sdk::SetParticleChannelSize(effect->slot, effect->width, effect->height);
-        effect->velocity.x = (float(g_inputBuffer[3].leftStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.y = (float(g_inputBuffer[3].leftStickY) - 127.0f) / 255.0f * 0.1f;
-        effect->velocity.z = (float(g_inputBuffer[3].rightStickX) - 127.0f) / 255.0f * 0.1f;
-        effect->velocityVariance.x = float(g_inputBuffer[1].triggers[0]) / 255.0f * 0.1f;
-        effect->velocityVariance.y = float(g_inputBuffer[1].triggers[1]) / 255.0f * 0.1f;
-        effect->velocityVariance.z = float(g_inputBuffer[1].leftStickX) / 255.0f * 0.1f;
-        dc::sdk::SetParticleChannelVelocityRange(effect->slot, effect->velocity.x, effect->velocity.y, effect->velocity.z, effect->velocityVariance.x,
-            effect->velocityVariance.y, effect->velocityVariance.z);
-        effect->initialScale = g_smokeInitialScale4 = float(g_inputBuffer[3].rightStickY) / 255.0f * 0.5f;
-        if (!(g_inputBuffer[1].held & 0x200)) {
-            effect->birthRate = float(g_inputBuffer[1].leftStickY) / 255.0f * 0.1f;
-            dc::sdk::SetParticleChannelSpawnProbability(effect->slot, effect->birthRate);
-        }
-        if (g_inputBuffer[1].held & 0x8000) {
-            g_smokeAlphaStep4 = g_inputBuffer[1].rightStickX / 3;
-            g_smokeOpacityScale4 = float(g_inputBuffer[1].rightStickY) / 255.0f * 10.0f;
-        }
-        if (g_inputBuffer[1].held & 0x2000) {
-            g_smokeRadialVelocity4 = float(g_inputBuffer[1].rightStickX) / 255.0f;
-            g_smokeRadialDecay4 = float(g_inputBuffer[1].rightStickY) / 255.0f;
-        }
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SampleFallingParticleCurve(Vector4 *output, const Vector4 *a, const Vector4 *b, const Vector4 *c, const Vector4 *d, float time) {
     const float cube = time * time * time;
@@ -3636,15 +3739,128 @@ void MoveShipSprayEmitterParticle(dc::sdk::Particle *particle, dc::sdk::Particle
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void InitializeShipSprayEmitterParticle(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_hikiOpacity < 0.0001f) {
+        particle->flags &= 0x7fffffffU;
+        particle->update = dc::sdk::SpawnInactiveParticle;
+        particle->colour = 0;
+        return;
+    }
+#endif
     particle->flags |= 0x80000000U;
     particle->update = MoveShipSprayEmitterParticle;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     particle->colour = g_shipSprayColour;
+#else
+    particle->colour = (static_cast<std::int32_t>(static_cast<float>(static_cast<std::int32_t>(g_shipSprayColour >> 24)) * g_hikiOpacity) << 24) |
+        (g_shipSprayColour & 0xffffffU);
+#endif
     particle->scale = 1.0f;
 }
 #endif
 
 } // namespace
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern float g_shipSprayFadeRate;
+
+void ShipSprayControlCallback(void *) {
+    Vector3 positions[6];
+    std::int32_t index;
+    if (g_hikiOpacity < 0.0001f)
+        return;
+    if (g_shipSprayFadeRate > 0.0001f) {
+        g_hikiOpacity -= g_shipSprayFadeRate;
+        if (g_hikiOpacity < 0.0f) {
+            g_hikiOpacity = 0.0f;
+            for (index = 0; index <= 5; ++index)
+                SuspendEffectRegistry(0, g_shipSprayParameters[index].slot);
+            return;
+        }
+    }
+    for (index = 0; index <= 5; ++index) {
+        positions[index].x = g_shipSprayParameters[index].position.x;
+        positions[index].z = g_shipSprayParameters[index].position.z;
+        positions[index].y = 0.0f;
+    }
+    for (index = 0; index <= 1; ++index) {
+        if (g_shipSprayParameters[index].position.y >= 0.0f)
+            g_shipSprayParameters[index].widthOffset += 0.05f;
+        else if (g_shipSprayParameters[index].position.y < 0.0f)
+            g_shipSprayParameters[index].widthOffset -= 0.05f;
+        if (g_shipSprayParameters[index].widthOffset > 1.3f)
+            g_shipSprayParameters[index].widthOffset = 1.3f;
+        else if (g_shipSprayParameters[index].widthOffset < -0.6f)
+            g_shipSprayParameters[index].widthOffset = -0.6f;
+    }
+    for (index = 0; index <= 5; ++index) {
+        dc::sdk::SetParticleChannelSize(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].width + g_shipSprayParameters[index].widthOffset,
+            g_shipSprayParameters[index].height);
+        dc::sdk::SetParticleChannelPositionRange(g_shipSprayParameters[index].slot, positions[index].x, positions[index].y, positions[index].z,
+            g_shipSprayParameters[index].spawnVariance.x, g_shipSprayParameters[index].spawnVariance.y, g_shipSprayParameters[index].spawnVariance.z);
+        AssignParticleEmitterReferences(g_shipSprayParameters[index].slot, g_shipSprayPosition, g_shipSprayLocalPosition, g_shipSprayYaw);
+    }
+}
+
+// @verified - d
+void ResetShipSprayParameters() {
+    g_shipSprayParameters = (g_currentMap & 0xffU) != 'K' ? ((g_currentMap >> 8) & 0xffU) == '5' ? shipSprayFive : shipSprayDefault : shipSprayK;
+    g_shipSprayParameters->slot = -1;
+}
+
+void InitializeShipSpray() {
+    if (g_shipSprayParameters[0].slot >= 0)
+        return;
+    g_shipSprayPosition.x = g_shipSprayPosition.y = g_shipSprayPosition.z = 0.0f;
+    g_shipSprayLocalPosition.x = g_shipSprayLocalPosition.y = 0.0f;
+    g_shipSprayLocalPosition.z = 24.0f;
+    g_shipSprayYaw = 0;
+    g_hikiOpacity = 1.0f;
+    g_shipSprayFadeRate = 0.0f;
+    const shen_name map = g_currentMap;
+    std::uint32_t colour;
+    if ((map & 0xffU) != 'K')
+        colour = ((map >> 8) & 0xffU) == '5' ? kShipSprayColourFive : kShipSprayColourDefault;
+    else
+        colour = kShipSprayColourK;
+    g_shipSprayColour = colour;
+    void *const image = shenLoadFile("MISC", "SHIBU.PVR", TASK_SHIP);
+    if (!image)
+        return;
+    const std::int16_t *const header = reinterpret_cast<const std::int16_t *>(static_cast<std::byte *>(image) + 12);
+    for (std::int32_t index = 0; index <= 5; ++index) {
+        g_shipSprayParameters[index].widthOffset = 0.0f;
+        g_shipSprayParameters[index].slot = AllocateParticleEffectSlot(0, -1, index ? 0 : ShipSprayControlCallback, 0, TASK_SHIP);
+        if (g_shipSprayParameters[index].slot < 0)
+            continue;
+        g_shipSprayParameters[index].particles = HLib::AllocateTaskData(g_shipSprayParameters[index].count * sizeof(dc::sdk::Particle), TASK_SHIP);
+        if (!g_shipSprayParameters[index].particles)
+            continue;
+        do {
+            dc::sdk::InitializeParticleChannelSpawnParticles(
+                g_shipSprayParameters[index].slot, g_shipSprayParameters[index].count, 0, g_shipSprayParameters[index].particles, 0);
+            dc::sdk::SetParticleChannelPositionRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].position.x,
+                g_shipSprayParameters[index].position.y, g_shipSprayParameters[index].position.z, g_shipSprayParameters[index].spawnVariance.x,
+                g_shipSprayParameters[index].spawnVariance.y, g_shipSprayParameters[index].spawnVariance.z);
+            dc::sdk::SetParticleChannelCallback(g_shipSprayParameters[index].slot, InitializeShipSprayEmitterParticle);
+            dc::sdk::SetParticleChannelVelocityRange(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].velocity.x,
+                g_shipSprayParameters[index].velocity.y, g_shipSprayParameters[index].velocity.z, g_shipSprayParameters[index].velocityVariance.x,
+                g_shipSprayParameters[index].velocityVariance.y, g_shipSprayParameters[index].velocityVariance.z);
+            dc::sdk::SetParticleChannelSpawnProbability(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].birthRate);
+            dc::sdk::SetParticleChannelSize(g_shipSprayParameters[index].slot, g_shipSprayParameters[index].width, g_shipSprayParameters[index].height);
+            dc::sdk::SetParticleChannelTexture(g_shipSprayParameters[index].slot, header[6], header[7], *reinterpret_cast<const std::uint32_t *>(header + 4),
+                static_cast<std::uint32_t *>(image) + 7);
+            dc::sdk::SetParticleChannelBlendMode(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::SetParticleChannelDepthMode(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::SetParticleChannelActive(g_shipSprayParameters[index].slot, 1);
+            dc::sdk::g_particleChannels[g_shipSprayParameters[index].slot].colour = g_shipSprayColour;
+            StartEffectRegistry(0, g_shipSprayParameters[index].slot);
+        } while (0);
+    }
+    HLib::FreeTaskData(image);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ShipSprayControlCallback(void *) {
     Vector3 localPosition;
     Vector3 positions[6];
@@ -3675,20 +3891,10 @@ void ShipSprayControlCallback(void *) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-extern float g_shipSprayFadeRate;
-#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void InitializeShipSpray() {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (shipSprayDefault[0].slot < 0)
         return;
-#else
-    if (shipSprayDefault[0].slot >= 0)
-        return;
-    g_hikiOpacity = 1.0f;
-    g_shipSprayFadeRate = 0.0f;
-#endif
     g_shipSprayPosition.x = g_shipSprayPosition.y = g_shipSprayPosition.z = 0.0f;
     g_shipSprayYaw = 0;
     g_shipSprayLocalX = g_shipSprayLocalY = g_shipSprayLocalZ = 1.0f;
@@ -3730,14 +3936,14 @@ void InitializeShipSpray() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void ResetShipSprayParameters() {
     shipSprayDefault[0].slot = -1;
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ReleaseShipSpray() {
     if (shipSprayDefault[0].slot < 0)
         return;
@@ -3751,7 +3957,7 @@ void ReleaseShipSpray() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SetShipSprayColour(std::int32_t alpha, std::int32_t red, std::int32_t green, std::int32_t blue) {
     g_shipSprayColour = (alpha << 24) | (std::uint8_t(red) << 16) | (std::uint8_t(green) << 8) | std::uint8_t(blue);
     for (std::int32_t index = 0; index < 6; ++index)
@@ -7171,7 +7377,7 @@ void AssignShipSprayYaw(std::int32_t yaw) {
     g_shipSprayYaw = yaw;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void AssignShipSprayLocalPosition(float x, float y, float z) {
     g_shipSprayLocalX = x;
     g_shipSprayLocalY = y;
@@ -7243,9 +7449,14 @@ const shen_name CHUNK_GBIX = 0x58494247U;
 
 } // namespace
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *chunk) {
-    std::byte *const base = reinterpret_cast<std::byte *>(chunk);
+void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *pack) {
+    std::byte *const base = reinterpret_cast<std::byte *>(pack);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::byte *texture;
+#else
+    std::byte *texture = 0;
+#endif
+    PakChunkHeader *chunk = pack;
     for (;;) {
         switch (chunk->name) {
         case CHUNK_TEXL:
@@ -7270,6 +7481,10 @@ void SetParticleChannelTextureFromPack(std::int32_t channel, PakChunkHeader *chu
             break;
         chunk = reinterpret_cast<PakChunkHeader *>(reinterpret_cast<std::byte *>(chunk) + chunk->size);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!texture)
+        return;
+#endif
     if (*reinterpret_cast<const std::uint32_t *>(texture) == CHUNK_GBIX)
         texture += 12;
     dc::sdk::SetParticleChannelTexture(channel, *reinterpret_cast<const std::int16_t *>(texture + 12), *reinterpret_cast<const std::int16_t *>(texture + 14),
@@ -7304,31 +7519,29 @@ void DropParticleControlCallback(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void MoveDropParticle(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) {
+    std::int32_t index;
+    float dot;
+    Vector3 direction;
     particle->position.x += particle->velocity.x;
     particle->position.y += particle->velocity.y;
     particle->position.z += particle->velocity.z;
     particle->velocity.y -= 0.010888889f;
     particle->colour = 0x70d0c0ffU;
-    for (std::int32_t index = 0; index < 4; ++index) {
+    for (index = 0; index < 4; ++index) {
         if (dropLightEnabled[index] != 1 || dropLightKinds[index] - 3U > 1U)
             continue;
-        Vector3 direction;
         direction.x = particle->position.x - dropLightPositions[index].x;
         direction.y = particle->position.y - dropLightPositions[index].y;
         direction.z = particle->position.z - dropLightPositions[index].z;
-        const float distance = am2Vector3NormalizeInPlace(&direction);
-        if (!(dropLightRanges[index] > distance))
+        if (!(dropLightRanges[index] > am2Vector3NormalizeInPlace(&direction)))
             continue;
-        if (dropLightKinds[index] == 3U) {
-            particle->colour = 0x8090ffa0U;
-            break;
+        if (dropLightKinds[index] != 3U) {
+            dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
+            if (!(dropLightConeCosines[index] < -(dropLightDirections[index].z * direction.z + dot)))
+                continue;
         }
-        float dot = dropLightDirections[index].x * direction.x + dropLightDirections[index].y * direction.y;
-        dot = -(dropLightDirections[index].z * direction.z + dot);
-        if (dot > dropLightConeCosines[index]) {
-            particle->colour = 0x8090ffa0U;
-            break;
-        }
+        particle->colour = 0x8090ffa0U;
+        break;
     }
     if (particle->position.y < 7.0f) {
         particle->flags &= 0x7fffffffU;
@@ -7395,7 +7608,9 @@ void InitializeDropParticles() {
     g_dropEmitterSlots[4] = AllocateParticleEffectSlot(0, -1, 0, 0, TASK_DROP);
     if (g_dropEmitterSlots[4] < 0)
         return;
-    void *const image = shenLoadFile("MISC", "DROP.PVR", TASK_DROP);
+    static const char dropDirectory[] = "MISC";
+    static const char dropTexture[] = "DROP.PVR";
+    void *const image = shenLoadFile(&dropDirectory[0], &dropTexture[0], TASK_DROP);
     if (!image)
         return;
     std::int32_t slot = g_dropEmitterSlots[0];
@@ -8679,9 +8894,7 @@ void FreeParticleEffect(std::int32_t type, std::uint32_t index) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void AssignShipSprayLocalPosition(const Vector3 *position) {
-    g_shipSprayLocalX = position->x;
-    g_shipSprayLocalY = position->y;
-    g_shipSprayLocalZ = position->z;
+    g_shipSprayLocalPosition = *position;
 }
 
 void AssignHikiPosition(const Vector3 *position) {
@@ -8709,7 +8922,7 @@ void SetShipSprayFadeRate(float rate) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t g_dakuSpraySlots[3] = {-1, -1, -1};
+std::int32_t g_dakuSpraySlots[3];
 Vector3 g_dakuSprayPositions[3];
 std::uint32_t g_dakuSprayColours[3];
 Vector2 g_dakuSpraySizes[3];
@@ -8725,19 +8938,19 @@ static void MoveDakuSprayParticle(dc::sdk::Particle *particle, dc::sdk::Particle
         particle->flags &= ~0x80000000U;
         particle->update = dc::sdk::SpawnInactiveParticle;
     }
-    particle->colour = (particle->colour & 0x00ffffffU) | (static_cast<std::uint32_t>(alpha * 255.0f) << 24);
+    particle->colour = (static_cast<std::uint32_t>(static_cast<std::int32_t>(alpha * 255.0f)) << 24) | (particle->colour & 0xffffffU);
 }
 
-static void InitializeDakuParticle(dc::sdk::Particle *particle, std::int32_t index) {
+static void InitializeDakuParticle(std::int32_t index, dc::sdk::Particle *particle) {
     particle->flags |= 0x80000000U;
     particle->update = MoveDakuSprayParticle;
     particle->colour = g_dakuSprayColours[index];
     particle->scale = 1.0f;
 }
 
-static void InitializeDakuSprayParticle0(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 0); }
-static void InitializeDakuSprayParticle1(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 1); }
-static void InitializeDakuSprayParticle2(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(particle, 2); }
+static void InitializeDakuSprayParticle0(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(0, particle); }
+static void InitializeDakuSprayParticle1(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(1, particle); }
+static void InitializeDakuSprayParticle2(dc::sdk::Particle *particle, dc::sdk::ParticleChannel *) { InitializeDakuParticle(2, particle); }
 
 static void DakuSprayControlCallback(void *) {
     const Vector3 local = {};
@@ -8745,14 +8958,22 @@ static void DakuSprayControlCallback(void *) {
         AssignParticleEmitterReferences(g_dakuSpraySlots[index], g_dakuSprayPositions[index], local, 0);
 }
 
+void ResetDakuSpray() {
+    g_dakuSpraySlots[0] = -1;
+}
+
 void SetDakuSprayColour(std::uint32_t index, std::uint32_t colour) {
     if (index <= 2)
         g_dakuSprayColours[index] = colour;
 }
 
+// @verified - d
 void SetDakuSprayPosition(std::uint32_t index, const Vector3 &position) {
-    if (index <= 2)
-        g_dakuSprayPositions[index] = position;
+    if (index <= 2) {
+        Vector3 *positions = g_dakuSprayPositions;
+        const std::uint32_t offset = index * sizeof(Vector3);
+        *reinterpret_cast<Vector3 *>(reinterpret_cast<std::byte *>(positions) + offset) = position;
+    }
 }
 
 void SetDakuSpraySize(std::uint32_t index, float width, float height) {
@@ -8764,36 +8985,45 @@ void SetDakuSpraySize(std::uint32_t index, float width, float height) {
     }
 }
 
+// @verified - d
 void InitializeDakuSpray() {
     if (g_dakuSpraySlots[0] >= 0)
         return;
-    const shen_name token = SHEN_NAME4('D', 'A', 'K', 'U');
-    void *const image = shenLoadFile("MISC", "SHIBU.PVR", token);
+    void *const image = shenLoadFile("MISC", "SHIBU.PVR", SHEN_NAME4('D', 'A', 'K', 'U'));
     if (!image)
         return;
-    const std::uint32_t *const pvr = reinterpret_cast<const std::uint32_t *>(image);
-    for (std::int32_t index = 0; index < 3; ++index) {
+    const std::int16_t *const header = reinterpret_cast<const std::int16_t *>(static_cast<std::byte *>(image) + 12);
+    for (std::int32_t index = 0; index <= 2; ++index) {
         g_dakuSprayPositions[index].x = g_dakuSprayPositions[index].y = g_dakuSprayPositions[index].z = 0.0f;
-        const std::int32_t slot = AllocateParticleEffectSlot(0, -1, index == 0 ? DakuSprayControlCallback : 0, 0, token);
-        g_dakuSpraySlots[index] = slot;
-        if (slot < 0)
+        g_dakuSpraySlots[index] = AllocateParticleEffectSlot(0, -1, index ? 0 : DakuSprayControlCallback, 0, SHEN_NAME4('D', 'A', 'K', 'U'));
+        if (g_dakuSpraySlots[index] < 0)
             continue;
-        void *const particles = HLib::AllocateTaskData(0x280, token);
+        void *const particles = HLib::AllocateTaskData(0x280, SHEN_NAME4('D', 'A', 'K', 'U'));
         if (!particles)
             continue;
-        dc::sdk::InitializeParticleChannelSpawnParticles(slot, 10, 0, particles, 0);
-        dc::sdk::SetParticleChannelPositionRange(slot, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        dc::sdk::SetParticleChannelCallback(slot, index == 0 ? InitializeDakuSprayParticle0 : index == 1 ? InitializeDakuSprayParticle1 : InitializeDakuSprayParticle2);
-        dc::sdk::SetParticleChannelVelocityRange(slot, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        dc::sdk::SetParticleChannelSpawnProbability(slot, 0.6f);
-        SetDakuSpraySize(index, 1.1f, 0.86f);
-        dc::sdk::SetParticleChannelTexture(slot, static_cast<std::int16_t>(pvr[6]), static_cast<std::int16_t>(pvr[6] >> 16), pvr[5], const_cast<std::uint32_t *>(pvr + 7));
-        dc::sdk::SetParticleChannelBlendMode(slot, 1);
-        dc::sdk::SetParticleChannelDepthMode(slot, 1);
-        dc::sdk::SetParticleChannelActive(slot, 1);
-        g_dakuSprayColours[index] = 0x3effffffU;
-        dc::sdk::g_particleChannels[slot].colour = 0x3effffffU;
-        StartEffectRegistry(0, slot);
+        dc::sdk::InitializeParticleChannelSpawnParticles(g_dakuSpraySlots[index], 10, 0, particles, 0);
+        dc::sdk::SetParticleChannelPositionRange(g_dakuSpraySlots[index], 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        switch (index) {
+        case 1:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle1);
+            break;
+        case 2:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle2);
+            break;
+        default:
+            dc::sdk::SetParticleChannelCallback(g_dakuSpraySlots[index], InitializeDakuSprayParticle0);
+            break;
+        }
+        dc::sdk::SetParticleChannelVelocityRange(g_dakuSpraySlots[index], 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        dc::sdk::SetParticleChannelSpawnProbability(g_dakuSpraySlots[index], 0.6f);
+        dc::sdk::SetParticleChannelSize(g_dakuSpraySlots[index], g_dakuSpraySizes[index].x = 1.1f, g_dakuSpraySizes[index].y = 0.86f);
+        dc::sdk::SetParticleChannelTexture(g_dakuSpraySlots[index], header[6], header[7], *reinterpret_cast<const std::uint32_t *>(header + 4),
+            static_cast<std::uint32_t *>(image) + 7);
+        dc::sdk::SetParticleChannelBlendMode(g_dakuSpraySlots[index], 1);
+        dc::sdk::SetParticleChannelDepthMode(g_dakuSpraySlots[index], 1);
+        dc::sdk::SetParticleChannelActive(g_dakuSpraySlots[index], 1);
+        dc::sdk::g_particleChannels[g_dakuSpraySlots[index]].colour = (g_dakuSprayColours[index] = 0x3effffffU, 0x3effffffU);
+        StartEffectRegistry(0, g_dakuSpraySlots[index]);
     }
     HLib::FreeTaskData(image);
 }
@@ -8802,29 +9032,32 @@ void InitializeDakuSpray() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 
-static HLib::Task *hikiTask;
-
 static void Hiki_Callback(void *) {
-    if (g_hikiOpacity < 0.0001)
+    if (g_hikiOpacity < 0.0001f)
         return;
-    HikiModelNode *const model = static_cast<HikiModelNode *>(g_hikiRetainedView);
-    HikiModelEntity *const entity = static_cast<HikiModelEntity *>(HLib::GetPointerFromDynamicHeapOffsetBase(model->entityOffset));
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
     matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::preTranslate(hikiSegmentOrigin.x, hikiSegmentOrigin.y + 0.01f, hikiSegmentOrigin.z);
     Matrix4x4::RotateAroundY_Wrapper(hikiSegmentYaw);
     Matrix4x4::preTranslate(hikiSegmentOffset.x, hikiSegmentOffset.y, hikiSegmentOffset.z);
-    for (std::int32_t index = 0; index <= hikiSegmentCount; ++index) {
-        if (index) {
-            ParseHikiData(reinterpret_cast<const std::uint8_t *>(g_hikiAllocation0) + HIKI_ALPHA_GRID_SIZE * index);
-            ApplyHikiTexture(g_hikiTextureIndex, *entity);
+    for (std::int32_t index = 0; index < hikiSegmentCount + 1; ++index) {
+        if (!index) {
+            InitializeHikiWaveHeights(0xffffffffU);
+            SetHikiDiffuseMask(HIKI_DIFFUSE_MASK);
+            ParseHikiData(g_hikiAllocation0);
+            ScrollHikiTexture(g_hikiTextureIndex, g_hikiScrollU, g_hikiScrollV, *reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            DrawLegacyEffectEntity(*reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
         } else {
-            InitializeHikiWaveHeights(GetWaveHeights(), 0xffffffffU);
-            ParseHikiData(reinterpret_cast<const std::uint8_t *>(g_hikiAllocation0));
-            ScrollHikiTexture(g_hikiTextureIndex, g_hikiScrollU, g_hikiScrollV, *entity);
+            ParseHikiData(g_hikiAllocation0 + HIKI_ALPHA_GRID_SIZE * index);
+            ApplyHikiTexture(g_hikiTextureIndex, *reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            SetHikiDiffuseMask(HIKI_DIFFUSE_MASK);
+            DrawLegacyEffectEntity(*reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset));
+            Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
         }
-        g_effectDiffuseMask = HIKI_DIFFUSE_MASK;
-        DrawLegacyEffectEntity(*entity);
-        Matrix4x4::preTranslate(0.0f, 0.0f, -hikiSegmentSpacing);
     }
     PopCurrentMatrix(1);
 }
@@ -8837,30 +9070,30 @@ void HIKI_Enqueue() {
     void *const image = shenLoadFile("MISC", "SIRANAMI.PVR", token);
     if (!image)
         return;
-    std::uint32_t *const pvr = static_cast<std::uint32_t *>(image);
-    dc::sdk::SetTerrainChannelTexture(g_hikiTextureIndex, pvr[5], static_cast<std::int16_t>(pvr[6]), static_cast<std::int16_t>(pvr[6] >> 16), pvr + 7, 6);
+    const std::int16_t *const header = reinterpret_cast<const std::int16_t *>(static_cast<std::byte *>(image) + 12);
+    dc::sdk::SetTerrainChannelTexture(g_hikiTextureIndex, *reinterpret_cast<const std::uint32_t *>(header + 4), header[6], header[7],
+        static_cast<std::uint32_t *>(image) + 7, 6);
     HLib::FreeTaskData(image);
-    g_hikiAllocation1 = shenLoadFile("MISC", "TRSEA4.MT6", token);
+    g_hikiAllocation1 = static_cast<std::uint32_t *>(shenLoadFile("MISC", "TRSEA4.MT6", token));
     if (!g_hikiAllocation1)
         return;
-    HikiModelNode *const model = reinterpret_cast<HikiModelNode *>(static_cast<std::byte *>(g_hikiAllocation1) + static_cast<std::uint32_t *>(g_hikiAllocation1)[2]);
-    g_hikiRetainedView = model;
-    if (!model)
+    g_hikiRetainedView = reinterpret_cast<HikiModelNode *>(reinterpret_cast<std::byte *>(g_hikiAllocation1) + g_hikiAllocation1[2]);
+    if (!g_hikiRetainedView)
         return;
-    RelocateHikiModel(*model, g_hikiAllocation1);
+    RelocateHikiModel(*g_hikiRetainedView, g_hikiAllocation1);
     g_hikiScrollU = 0;
     g_hikiScrollV = -6;
-    HikiModelEntity *const entity = static_cast<HikiModelEntity *>(HLib::GetPointerFromDynamicHeapOffsetBase(model->entityOffset));
+    HikiModelEntity *const entity = reinterpret_cast<HikiModelEntity *>(g_hikiRetainedView->entityOffset);
     InitializeHikiTextureCoordinates(4, 4, *entity);
     hikiSegmentOrigin.x = hikiSegmentOrigin.y = hikiSegmentOrigin.z = 0.0f;
     hikiSegmentYaw = 0;
     hikiSegmentOffset.x = hikiSegmentOffset.y = 0.0f;
     hikiSegmentOffset.z = 12.0f;
     hikiSegmentSpacing = 64.0f;
-    hikiSegmentCount = 2;
-    g_hikiAllocation0 = shenLoadFile("MISC", "ALPHTBL2.BIN", token);
+    hikiSegmentCount = (g_currentMap & 0xffU) == 'K' ? 1 : 2;
+    g_hikiAllocation0 = static_cast<std::uint8_t *>(shenLoadFile("MISC", hikiSegmentCount == 1 ? "ALPHTBL1.BIN" : "ALPHTBL2.BIN", token));
     if (g_hikiAllocation0)
-        hikiTask = HLib::EnqueueTaskWithoutParameter(Hiki_Callback, 13, 8, token);
+        g_hikiTask = HLib::EnqueueTaskWithoutParameter(Hiki_Callback, 13, 8, token);
 }
 
 #endif
@@ -8869,51 +9102,5 @@ void HIKI_Enqueue() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SmokeTextureParticles() {
-    shenmue::s2::InitializeDropParticles();
-}
 
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokePosition(const shenmue::Vector3 *position) {
-    shenmue::s2::SetSmokePosition(position);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeParameter(std::uint32_t parameter, std::uint32_t value) {
-    shenmue::s2::SetSmokeParameter(parameter, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFalloff(std::uint32_t index, std::int32_t value) {
-    shenmue::s2::SetSmokeEffectFalloff(index, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFadeFactor(std::uint32_t index, std::int32_t value) {
-    shenmue::s2::SetSmokeEffectFadeFactor(index, value);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectPhaseRate(std::uint32_t index, float rate) {
-    shenmue::s2::SetSmokeEffectPhaseRate(index, rate);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectFalloffCurve(std::uint32_t index, float exponent, float scale) {
-    shenmue::s2::SetSmokeEffectFalloffCurve(index, exponent, scale);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetSmokeEffectSpread(std::uint32_t index, float falloff, float opacity) {
-    shenmue::s2::SetSmokeEffectSpread(index, falloff, opacity);
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetFireFalloff(std::uint32_t index, float radiusX, float radiusY, float gain) {
-    shenmue::s2::SetFireFalloff(index, radiusX, radiusY, gain);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetFireFalloffScalar(std::uint32_t index, float scalar) {
-    shenmue::s2::SetFireFalloffScalar(index, scalar);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AttachFireEffect(std::uint32_t index, std::uint32_t name, std::int16_t bone, float offset) {
-    shenmue::s2::AttachFireEffect(index, shenmue::shen_name(name), bone, offset);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AttachFireInstance(
-    std::uint32_t index, std::int32_t instance, std::uint32_t name, std::int16_t bone, float offset) {
-    shenmue::s2::AttachFireInstance(index, instance, shenmue::shen_name(name), bone, offset);
-}
 #endif

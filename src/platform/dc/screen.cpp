@@ -22,8 +22,44 @@ std::int32_t g_screenTextureTransformEnabled = 0;
 #if SHENMUE_IS_S2 && (SHENMUE_IS_DC && SHENMUE_IS_S2)
 void ScreenNullsub() {
 }
+
+extern "C" {
+std::int32_t kmStartVertexStrip(KMVERTEXBUFFDESC *buffer);
+std::int32_t kmSetVertex(KMVERTEXBUFFDESC *buffer, const void *vertex, std::int32_t type, std::int32_t bytes);
+}
+
+void DrawScreenTextureStrip(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::int32_t surface) {
+    g_ninjaCurrentContext->pTextureSurfaceDesc = &s2::g_textureCacheSurfaces[surface].surface;
+    SetPolygonContextMode(26);
+    kmSetVertexRenderState(g_ninjaCurrentContext);
+    kmStartVertexStrip(&_nj_vertex_buffer_);
+    KMVERTEX3 vertex;
+    vertex.uOffsetRGB.dwPacked = 0;
+    for (std::int32_t i = count - 1; i != 0; --i, ++vertices) {
+        vertex.ParamControlWord = KM_VERTEXPARAM_NORMAL;
+        vertex.fX = vertices->x;
+        vertex.fY = vertices->y;
+        vertex.fZ = vertices->z;
+        vertex.fU = vertices->u;
+        vertex.fV = vertices->v;
+        vertex.uBaseRGB.dwPacked = vertices->bcol;
+        vertex.uOffsetRGB.dwPacked = vertices->ocol;
+        kmSetVertex(&_nj_vertex_buffer_, &vertex, KM_VERTEXTYPE_03, sizeof(vertex));
+    }
+    vertex.ParamControlWord = KM_VERTEXPARAM_ENDOFSTRIP;
+    vertex.fX = vertices->x;
+    vertex.fY = vertices->y;
+    vertex.fZ = vertices->z;
+    vertex.fU = vertices->u;
+    vertex.fV = vertices->v;
+    vertex.uBaseRGB.dwPacked = vertices->bcol;
+    vertex.uOffsetRGB.dwPacked = vertices->ocol;
+    kmSetVertex(&_nj_vertex_buffer_, &vertex, KM_VERTEXTYPE_03, sizeof(vertex));
+}
 #endif
+#if !SHENMUE_IS_S2
 namespace {
+#endif
 #if SHENMUE_IS_S2
 void GetSpriteBlend(KMBLENDINGMODE *source, KMBLENDINGMODE *destination) {
     *source = g_ninjaCurrentContext->SRCBlendingMode;
@@ -42,6 +78,7 @@ void SetSpriteBlend(KMBLENDINGMODE source, KMBLENDINGMODE destination) {
 }
 
 #if SHENMUE_IS_S2
+namespace {
 extern "C" void syCachePREF_s(void *address, std::uint32_t size);
 
 // @verified - d
@@ -63,8 +100,8 @@ bool SetScreenTexture(std::int32_t texture, bool transparent) {
         context->RenderState |= 0x80000U;
         if (s2::g_paletteDisabled) {
             context->PaletteBank = s2::g_selectedPalette;
-        } else if (s2::g_selectedPalette < s2::g_paletteSlotCount && s2::g_paletteSlots[s2::g_selectedPalette].references) {
-            context->PaletteBank = s2::g_paletteSlots[s2::g_selectedPalette].firstBlock;
+        } else if (s2::g_selectedPalette < g_graphicsState.paletteSlotCount && g_graphicsState.paletteSlots[s2::g_selectedPalette].references) {
+            context->PaletteBank = g_graphicsState.paletteSlots[s2::g_selectedPalette].firstBlock;
         }
     }
     kmProcessVertexRenderState(context);
@@ -121,6 +158,7 @@ void SubmitScreenTextureVertices(const float *vertices) {
 #endif
 } // namespace
 
+#if !SHENMUE_IS_S2
 void SubmitScreenTextureStrip(const float *vertices, std::int32_t texture, std::uint32_t flags, std::int32_t blendMode) {
 #if SHENMUE_IS_S2
     SetMT7PolygonFogMode(2);
@@ -150,12 +188,51 @@ void SubmitScreenTextureStrip(const float *vertices, std::int32_t texture, std::
     SetMT7PolygonFogMode(0);
 #endif
 }
+#endif
 
 #if SHENMUE_IS_S2
 // @verified - d
 void ResetScreenTextureState() {
     g_screenTextureError = 0;
     g_screenTextureTransformEnabled = 0;
+}
+
+void SetScreenTextureTransformEnabled(std::int32_t enabled) {
+    g_screenTextureTransformEnabled = enabled;
+}
+
+std::int32_t LoadScreenTextureReference(std::int32_t index, const s2::TextureImage *image) {
+    if (!s2::g_textureIndexMap[index].references)
+        s2::g_textureIndexMap[index].surface = s2::AllocateTextureCacheSurface();
+    ++s2::g_textureIndexMap[index].references;
+    index = s2::g_textureIndexMap[index].surface;
+    s2::TextureCacheSurface &surface = s2::g_textureCacheSurfaces[index];
+    if (!surface.references) {
+        if (s2::CreateTextureCacheSurface(image, index, image->pixels)) {
+            g_screenTextureError = 1;
+            return 1;
+        }
+        s2::UpdateTextureSurfacePacketState(index);
+        surface.index = index;
+    }
+    ++surface.references;
+    return 0;
+}
+
+void ReleaseScreenTextureReference(std::int32_t index) {
+    if (s2::g_textureIndexMap[index].references && !--s2::g_textureIndexMap[index].references) {
+        const std::int32_t slot = s2::g_textureIndexMap[index].surface;
+        s2::TextureCacheSurface &surface = s2::g_textureCacheSurfaces[slot];
+        if (!surface.creationStatus && kmFreeTexture(&surface.surface)) {
+            g_screenTextureError = 2;
+            for (;;) {
+            }
+        }
+        surface.references = 0;
+        surface.index = -1;
+        s2::FreeTextureCacheSurface(slot);
+        s2::g_textureIndexMap[index].surface = -1;
+    }
 }
 #endif
 
@@ -179,9 +256,12 @@ void SetVertexListClipMode(std::uint32_t, std::uint32_t mode) {
 // @verified - d
 void SetVertexListClipping(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom, std::uint32_t lists) {
     KMVERTEXBUFFDESC *const descriptor = &_nj_vertex_buffer_;
-    for (std::uint32_t list = 0; list < 5; ++list, lists >>= 1)
-        if (lists & 1U)
+    std::int32_t mask = static_cast<std::int32_t>(lists);
+    for (std::int32_t list = 0; list < 5; ++list) {
+        if (mask & 1)
             kmSetUserClipping(descriptor, list, left, top, right, bottom);
+        mask >>= 1;
+    }
 }
 #endif
 

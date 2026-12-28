@@ -212,10 +212,11 @@ std::int32_t SetConversationCameraFixedPosition(const Vector3 *position);
 std::int32_t IsConversationCameraShotEstablished();
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-static const std::uint32_t conversationFixedShotParameters[3][2] = {
+static const std::uint32_t conversationFixedShotParameters[4][2] = {
     {0x00000000U, 0x40400000U},
     {0x2aaa0000U, 0x40400000U},
     {0xd5560000U, 0x40400000U},
+    {0x00000aaaU, 0x40400000U},
 };
 #else
 static const std::uint32_t conversationFixedShotParameters[6][4] = {

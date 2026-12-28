@@ -42,7 +42,7 @@ void ReleaseCachedFacialModel(const char *name, std::uint8_t index);
 void ResetCachedFacialModels();
 
 extern const std::int8_t clipMouthExpressions[16];
-static const std::int16_t defaultFacialClip[6] = {-1, -1, 0, 0, 0, 0};
+extern const std::int16_t defaultFacialClip[2];
 
 struct FacialMorphVertex {
     Vector3 neutral, start, target;
@@ -136,7 +136,9 @@ void SetLowerFacialExpression(Character *character, std::int32_t expression, std
 void SetHighModelAndFaceFlagsForChara(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 void SetFacialMouthExpression(Character *character, std::int32_t expression, std::int32_t transitionFrames, float scale);
 typedef void (* SHENMUE_DC_PTR32 FacialShapeModifier)(const FacialModelData &, FacialMorphVertex &);
-extern FacialShapeModifier mouthModifiers[3];
+extern FacialShapeModifier mouthModifierUpper;
+extern FacialShapeModifier mouthModifierLower;
+extern FacialShapeModifier mouthModifierInner;
 void SelectMouthModifiers(const FacialModelData &face);
 typedef std::int32_t FacialMouthExpression;
 enum {
@@ -152,7 +154,22 @@ static const float facialEyelidWeights[21][4] = {{0, 0, 0, 0}, {0.25f, 0.25f, 0,
     {-0.5f, -0.5f, -0.2f, -0.2f}, {0.2f, 0.2f, 0.1f, 0.1f}, {0.8f, 0.25f, 0.6f, 0.2f}, {0.2f, 0.2f, 0.1f, 0.1f}, {1, 1, 0, 0}, {0.5f, 0.5f, 0.2f, 0.2f},
     {0.1f, 0.1f, 0.5f, 0.5f}, {1.1f, 1.1f, 1.1f, 1.1f}, {-0.2f, -0.2f, 0, 0}, {-0.1f, -0.1f, 0.1f, 0.1f}, {0.25f, 0.25f, 0.8f, 0.8f},
     {0.056f, 0.056f, 0.56f, 0.56f}, {-0.2f, -1, 1, 0.2f}, {-1, -0.2f, 0.2f, 1}, {-1, -1, 0.8f, 0.8f}, {0.1f, 0.1f, 0.5f, 0.5f}, {1.1f, 1.1f, 1.1f, 1.1f}};
-static const std::uint32_t facialMouthInnerDirty = 0x80U;
+struct FacialModelFlagBits {
+    std::uint32_t flag0 : 1;
+    std::uint32_t flag1 : 1;
+    std::uint32_t flag2 : 1;
+    std::uint32_t cheekDirty : 1;
+    std::uint32_t flag4 : 1;
+    std::uint32_t flag5 : 1;
+    std::uint32_t flag6 : 1;
+    std::uint32_t mouthInnerDirty : 1;
+    std::uint32_t flag8 : 1;
+    std::uint32_t flag9 : 1;
+    std::uint32_t retained10 : 1;
+    std::uint32_t mouthOuterDirty : 1;
+    std::uint32_t retained12 : 20;
+};
+typedef char Layout_face_controller_dc_flags[(sizeof(FacialModelFlagBits) == 4) ? 1 : -1];
 std::int32_t BeginNeutralFacialGroup(FacialMorphVertex *vertices, std::int32_t count, float duration);
 void PrepareFacialMouth(FacialModelData &face, std::int32_t expression, std::int32_t duration, float scale);
 void PrepareMouthClosed(FacialModelData &face, std::int32_t duration);

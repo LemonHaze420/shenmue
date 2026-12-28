@@ -40,6 +40,23 @@ void ResetAreaJumpWarp();
 void ResetNpcScheduleState();
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void ResetItemInventoryState();
+void InitializeNpcFlags();
+void SetMagicRoomActiveFlag(std::int32_t enabled);
+void ResetTemporaryAreaJumpAuthor();
+void ResetMemoLatestPage();
+void RestoreSystemSaveProgress();
+std::uint32_t GetMagicRoomActiveFlag();
+std::int16_t GetMemoPageState(std::uint32_t selector);
+std::int32_t GetQronNextStream();
+void SetQronEntryFloorOverride(std::int32_t floor);
+void CaptureElevatorPersistentState(std::int8_t *output);
+void RestoreElevatorPersistentState(const std::int8_t *input);
+std::uint32_t SaveNaviMarkers(std::uint32_t *destination);
+std::uint32_t LoadNaviMarkers(const std::uint32_t *source);
+std::int32_t SaveNaviTrail(std::byte *destination);
+std::int32_t LoadNaviTrail(const std::byte *source);
+void CaptureAreaJumpPersistentState(std::byte *output);
+void RestoreAreaJumpPersistentState(const std::byte *input);
 #endif
 
 void RestoreMagicRoomModelVariant();
@@ -50,7 +67,9 @@ void RestoreNpcScheduleSeedPayload(const void *payload);
 
 NativeMoveSkillBank g_moveSkillBank1, g_moveSkillBank2, g_moveSkillBank3;
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::uint16_t g_saveRetainedSceneWords[2];
+#endif
 
 namespace {
 
@@ -85,6 +104,7 @@ void RestoreSavedPlayerStats(const std::byte *payload, bool imported) {
 
 } // namespace
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void ResetGameForSaveLoad(std::int32_t loading) {
     ResetScenarioPersistentFlags();
@@ -104,6 +124,27 @@ void ResetGameForSaveLoad(std::int32_t loading) {
     ResetNaviSavedData();
     SetRetainedSaveSelection(-1);
 }
+#else
+void ResetGameForSaveLoad(std::int32_t) {
+    ResetScenarioPersistentFlags();
+    ResetScenarioGlobals();
+    InitializePlayerRuntime();
+    ResetNewGameConfiguration();
+    ResetNativePlayerStats();
+    InitItems();
+    InitCalendar();
+    ResetArcadeRankings();
+    InitializeNpcFlags();
+    SetDoorQueuedAuthor(shen_name());
+    SetMagicRoomActiveFlag(0);
+    ResetAreaJumpWarp();
+    SetScenarioFollowCharacter(shen_name());
+    ResetTemporaryAreaJumpAuthor();
+    ResetNaviSavedData();
+    ResetMemoLatestPage();
+    SetRetainedSaveSelection(-1);
+}
+#endif
 
 // @verified - d
 void ImportSelectedTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
@@ -185,6 +226,7 @@ struct SavedArcadeRankings {
     ArcadeRankingRecord records[20];
 };
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 struct SavedGamePayload {
     std::byte stats[0x32];
     NativeMoveSkillBank moves[3];
@@ -220,6 +262,36 @@ typedef char SavedGamePayloadMotnCheck[offsetof(SavedGamePayload, motnNibbles) =
 typedef char SavedGamePayloadRankingCheck[offsetof(SavedGamePayload, outRunRankings) == 0xa10 ? 1 : -1];
 typedef char SavedGamePayloadArcadeCheck[offsetof(SavedGamePayload, arcadeHighScores) == 0xe80 ? 1 : -1];
 typedef char SavedGamePayloadTransientCheck[offsetof(SavedGamePayload, transientStates) == 0xc2c ? 1 : -1];
+#else
+struct SavedGamePayload {
+    std::byte stats[0x2e];
+    NativeMoveSkillBank moves[3];
+    std::byte retained214[0x2e8];
+    std::uint8_t keyItems[0x180];
+    std::uint8_t maps[0x80];
+    std::uint8_t capsules[0x200];
+    std::uint8_t pawns[0x10];
+    std::byte retained90c[0x30];
+    std::uint8_t moveItems[0x1c];
+    std::byte retained958[0x24];
+    std::uint32_t minigameScores[0x1a];
+    std::byte retained9e4[0x18];
+    SavedArcadeRankings harrierRankings, hangOnRankings, afterBurnerRankings, outRunRankings;
+    std::byte location[0x30];
+    std::int32_t transientStates[5];
+    std::int16_t memoPages[2];
+    std::byte retainede04[0x4c];
+    std::uint8_t photos[0x40];
+    std::uint8_t motnNibbles[16];
+};
+typedef char SavedGamePayloadMovesCheck[offsetof(SavedGamePayload, moves) == 0x2e ? 1 : -1];
+typedef char SavedGamePayloadKeyItemCheck[offsetof(SavedGamePayload, keyItems) == 0x4fc ? 1 : -1];
+typedef char SavedGamePayloadMoveItemCheck[offsetof(SavedGamePayload, moveItems) == 0x93c ? 1 : -1];
+typedef char SavedGamePayloadMinigameCheck[offsetof(SavedGamePayload, minigameScores) == 0x97c ? 1 : -1];
+typedef char SavedGamePayloadRankingCheck[offsetof(SavedGamePayload, outRunRankings) == 0xccc ? 1 : -1];
+typedef char SavedGamePayloadTransientCheck[offsetof(SavedGamePayload, transientStates) == 0xdec ? 1 : -1];
+typedef char SavedGamePayloadMotnCheck[offsetof(SavedGamePayload, motnNibbles) == 0xe90 ? 1 : -1];
+#endif
 
 } // namespace
 
@@ -244,9 +316,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     reinterpret_cast<NativePlayerStats *>(save)->assistScale = g_nativePlayerStats.assistScale;
     reinterpret_cast<NativePlayerStats *>(save)->gameConfigurationFlags = g_nativePlayerStats.gameConfigurationFlags;
     reinterpret_cast<NativePlayerStats *>(save)->contextActionMode = g_nativePlayerStats.contextActionMode;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     reinterpret_cast<NativePlayerStats *>(save)->optionA = g_nativePlayerStats.optionA;
     reinterpret_cast<NativePlayerStats *>(save)->optionB = g_nativePlayerStats.optionB;
     reinterpret_cast<NativePlayerStats *>(save)->actionState = g_nativePlayerStats.actionState;
+#endif
     NativeMoveSkillBank *banks[3] = {&g_moveSkillBank1, &g_moveSkillBank2, &g_moveSkillBank3};
     NativeMoveSkillBank **bank = banks;
     std::int32_t trainedMoves = 0;
@@ -260,7 +334,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
         reinterpret_cast<SavedGamePayload *>(save)->moves[i].count = (*bank)->count;
         reinterpret_cast<SavedGamePayload *>(save)->moves[i].selected = (*bank)->selected;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     CaptureSaveBufferBlocks(save + 0x4c0, save + 0x218, save + 0x2a0);
+#else
+    CaptureSaveBufferBlocks(save + 0x4bc, save + 0x214, save + 0x29c);
+#endif
     for (i = 0; i < 0x180; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->keyItems[i] = g_keyItemStock[i];
     for (i = 0; i < 0x200; ++i)
@@ -273,6 +351,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
         reinterpret_cast<SavedGamePayload *>(save)->pawns[i] = g_pawnStock[i];
     for (i = 0; i < 0x1c; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->moveItems[i] = g_moveStock[i];
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     for (i = 0; i < 0x10; ++i)
         reinterpret_cast<SavedGamePayload *>(save)->resetWords[i] = g_playerRetainedResetWords[i];
     for (i = 0; i < 0x1a; ++i)
@@ -329,6 +408,47 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     *reinterpret_cast<std::uint32_t *>(payload + 0xea4) = g_minigameScores[0];
     *reinterpret_cast<std::uint32_t *>(payload + 0xea8) = g_minigameScores[5];
     SaveScenarioGameplayFlags(reinterpret_cast<ScenarioGameplayFlagState *>(payload + 0x1cf4));
+#else
+    for (i = 0; i < 0x1a; ++i)
+        reinterpret_cast<SavedGamePayload *>(save)->minigameScores[i] = g_minigameScores[i];
+    reinterpret_cast<SavedGamePayload *>(save)->outRunRankings = *reinterpret_cast<const SavedArcadeRankings *>(g_outRunRankings);
+    reinterpret_cast<SavedGamePayload *>(save)->hangOnRankings = *reinterpret_cast<const SavedArcadeRankings *>(g_hangOnRankings);
+    reinterpret_cast<SavedGamePayload *>(save)->afterBurnerRankings = *reinterpret_cast<const SavedArcadeRankings *>(g_afterBurnerRankings);
+    reinterpret_cast<SavedGamePayload *>(save)->harrierRankings = *reinterpret_cast<const SavedArcadeRankings *>(g_harrierRankings);
+    for (i = 0; i < 5; ++i)
+        reinterpret_cast<SavedGamePayload *>(save)->transientStates[i] = GetScenarioTransientState(i);
+    *reinterpret_cast<shen_name *>(save + 0xe4c) = drGetCurrentAuthorId();
+    reinterpret_cast<SavedGamePayload *>(save)->memoPages[1] = GetMemoPageState(2);
+    reinterpret_cast<SavedGamePayload *>(save)->memoPages[0] = GetMemoPageState(1);
+    *reinterpret_cast<std::uint32_t *>(save + 0x1c64) = GetMagicRoomActiveFlag();
+    if (!initializationMode)
+        CaptureCurrentPlayerState(reinterpret_cast<SavedAreaJumpLocation *>(save + 0xdbc), save + 0x49c);
+    plymExportPersistentState(reinterpret_cast<PlayerPersistentState *>(save + 0xf70));
+    save[0xe44] = static_cast<std::byte>(streetFightProgress);
+    *reinterpret_cast<std::int32_t *>(save + 0xe48) = g_transferredYen;
+    *reinterpret_cast<std::int32_t *>(save + 0xfe0) = GetQronNextStream();
+    CaptureElevatorPersistentState(reinterpret_cast<std::int8_t *>(save + 0xfe4));
+    for (i = 0; i < 16; ++i)
+        reinterpret_cast<SavedGamePayload *>(save)->motnNibbles[i] = vfMotnNibbleGet(static_cast<std::uint8_t>(i));
+    CaptureNpcScheduleSeedPayload(save + 0xea0);
+    if (!initializationMode) {
+        ExportPartyCompanionTransition(reinterpret_cast<std::uint8_t *>(save + 0xfb0));
+    } else {
+        std::uint32_t *transition = reinterpret_cast<std::uint32_t *>(save + 0xfb0);
+        transition[0] = 0;
+        transition[1] = 0;
+        transition[2] = 0;
+        transition[3] = 0;
+        transition[4] = 0;
+        transition[5] = 0;
+        transition[6] = 0;
+        transition[7] = 0;
+    }
+    SaveScenarioGameplayFlags(reinterpret_cast<ScenarioGameplayFlagState *>(save + 0xe04));
+    SaveNaviMarkers(reinterpret_cast<std::uint32_t *>(save + 0xff8));
+    SaveNaviTrail(save + 0x11f8);
+    CaptureAreaJumpPersistentState(save + 0x1bf8);
+#endif
     CaptureSaveSystemTime(metadata);
     CaptureSaveGameTime(metadata + 8);
     std::int32_t scene, entry;
@@ -344,7 +464,11 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
     *reinterpret_cast<std::int16_t *>(metadata + 0x16) = scene;
     *reinterpret_cast<shen_name *>(metadata + 0x18) = map;
     *reinterpret_cast<std::int32_t *>(metadata + 0x1c) = entry;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     *reinterpret_cast<std::uint32_t *>(metadata + 0x20) = CalculateSavePayloadChecksum(payload, 0x1e00);
+#else
+    *reinterpret_cast<std::uint32_t *>(metadata + 0x20) = CalculateSavePayloadChecksum(payload, 0x1d20);
+#endif
     metadata[0x24] = static_cast<std::byte>(IsSaveAllowed());
     std::int16_t *version = reinterpret_cast<std::int16_t *>(metadata + 0x12);
     std::int32_t act = static_cast<std::int16_t>(g_loadedActNumber);
@@ -355,6 +479,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
 
 void SetBattleQteParameters(float average, std::uint8_t successes, std::uint8_t failures);
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void RestoreSavedGamePayload(const std::byte *metadata, const std::byte *payload) {
     const std::byte *save = payload;
     std::int32_t i, j;
@@ -437,6 +562,81 @@ void RestoreSavedGamePayload(const std::byte *metadata, const std::byte *payload
     RestoreSaveGameTime(metadata + 8);
     SetSTEP(*reinterpret_cast<const std::int16_t *>(metadata + 0x14) * 100 + *reinterpret_cast<const std::int8_t *>(metadata + 0x25));
 }
+#else
+void RestoreSavedGamePayload(const std::byte *metadata, const std::byte *payload) {
+    const std::byte *save = payload;
+    std::int32_t i, j;
+    g_nativePlayerStats.savedFlags = reinterpret_cast<const NativePlayerStats *>(save)->savedFlags;
+    for (i = 0; i < 4; ++i)
+        g_nativePlayerStats.statFlags[i] = reinterpret_cast<const NativePlayerStats *>(save)->statFlags[i];
+    g_nativePlayerStats.retained = reinterpret_cast<const NativePlayerStats *>(save)->retained;
+    g_nativePlayerStats.cash = reinterpret_cast<const NativePlayerStats *>(save)->cash;
+    g_nativePlayerStats.segaCoins = reinterpret_cast<const NativePlayerStats *>(save)->segaCoins;
+    g_nativePlayerStats.alternateHealth = reinterpret_cast<const NativePlayerStats *>(save)->alternateHealth;
+    g_nativePlayerStats.defaultHealth = reinterpret_cast<const NativePlayerStats *>(save)->defaultHealth;
+    g_nativePlayerStats.reactionCameraScale = reinterpret_cast<const NativePlayerStats *>(save)->reactionCameraScale;
+    g_nativePlayerStats.assistScale = reinterpret_cast<const NativePlayerStats *>(save)->assistScale;
+    g_nativePlayerStats.gameConfigurationFlags = reinterpret_cast<const NativePlayerStats *>(save)->gameConfigurationFlags;
+    g_nativePlayerStats.contextActionMode = reinterpret_cast<const NativePlayerStats *>(save)->contextActionMode;
+    NativeMoveSkillBank *moveBanks[3] = {&g_moveSkillBank1, &g_moveSkillBank2, &g_moveSkillBank3};
+    NativeMoveSkillBank **bank = moveBanks;
+    for (i = 0; i < 3; ++i, ++bank) {
+        (*bank)->count = reinterpret_cast<const SavedGamePayload *>(save)->moves[i].count;
+        (*bank)->selected = reinterpret_cast<const SavedGamePayload *>(save)->moves[i].selected;
+        for (j = 0; j < (*bank)->count; ++j) {
+            (*bank)->proficiency[j] = reinterpret_cast<const SavedGamePayload *>(save)->moves[i].proficiency[j];
+            (*bank)->usage[j] = reinterpret_cast<const SavedGamePayload *>(save)->moves[i].usage[j];
+        }
+    }
+    RestoreSaveBufferBlocks(save + 0x4bc, save + 0x214, save + 0x29c);
+    j = GetMaxItemsForItemType(0);
+    for (i = 0; i < j; ++i)
+        g_keyItemStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->keyItems[i];
+    j = GetMaxItemsForItemType(1);
+    for (i = 0; i < j; ++i)
+        g_capsuleStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->capsules[i];
+    j = GetMaxItemsForItemType(2);
+    for (i = 0; i < j; ++i)
+        g_photoStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->photos[i];
+    j = GetMaxItemsForItemType(3);
+    for (i = 0; i < j; ++i)
+        g_mapStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->maps[i];
+    j = GetMaxItemsForItemType(5);
+    for (i = 0; i < j; ++i)
+        g_pawnStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->pawns[i];
+    j = GetMaxItemsForItemType(4);
+    for (i = 0; i < j; ++i)
+        g_moveStock[i] = reinterpret_cast<const SavedGamePayload *>(save)->moveItems[i];
+    for (i = 0; i < 26; ++i)
+        g_minigameScores[i] = reinterpret_cast<const SavedGamePayload *>(save)->minigameScores[i];
+    *reinterpret_cast<SavedArcadeRankings *>(g_outRunRankings) = reinterpret_cast<const SavedGamePayload *>(save)->outRunRankings;
+    *reinterpret_cast<SavedArcadeRankings *>(g_hangOnRankings) = reinterpret_cast<const SavedGamePayload *>(save)->hangOnRankings;
+    *reinterpret_cast<SavedArcadeRankings *>(g_afterBurnerRankings) = reinterpret_cast<const SavedGamePayload *>(save)->afterBurnerRankings;
+    *reinterpret_cast<SavedArcadeRankings *>(g_harrierRankings) = reinterpret_cast<const SavedGamePayload *>(save)->harrierRankings;
+    for (i = 0; i < 5; ++i)
+        SetScenarioTransientState(i, reinterpret_cast<const SavedGamePayload *>(save)->transientStates[i]);
+    SetDoorQueuedAuthor(shen_name(*reinterpret_cast<const std::uint32_t *>(save + 0xe4c)));
+    SetTemporaryAreaJumpAuthor(shen_name(*reinterpret_cast<const std::uint32_t *>(save + 0xe4c)));
+    SetMagicRoomActiveFlag(*reinterpret_cast<const std::int32_t *>(save + 0x1c64));
+    InitializeMemoPageState(reinterpret_cast<const SavedGamePayload *>(save)->memoPages[0], reinterpret_cast<const SavedGamePayload *>(save)->memoPages[1]);
+    plymImportPersistentState(reinterpret_cast<const PlayerPersistentState *>(save + 0xf70));
+    RestoreSavedAreaJumpLocation(save + 0xdbc, save + 0x49c);
+    streetFightProgress = static_cast<std::uint8_t>(save[0xe44]);
+    g_transferredYen = *reinterpret_cast<const std::int32_t *>(save + 0xe48);
+    for (i = 0; i < 16; ++i)
+        vfMotnNibbleSet(i, reinterpret_cast<const SavedGamePayload *>(save)->motnNibbles[i]);
+    RestoreNpcScheduleSeedPayload(save + 0xea0);
+    ImportPartyCompanionTransition(*reinterpret_cast<const PartyCompanionTransition *>(save + 0xfb0));
+    SetQronEntryFloorOverride(*reinterpret_cast<const std::int32_t *>(save + 0xfe0));
+    RestoreElevatorPersistentState(reinterpret_cast<const std::int8_t *>(save + 0xfe4));
+    RestoreScenarioGameplayFlags(reinterpret_cast<const ScenarioGameplayFlagState *>(save + 0xe04));
+    LoadNaviMarkers(reinterpret_cast<const std::uint32_t *>(save + 0xff8));
+    LoadNaviTrail(save + 0x11f8);
+    RestoreAreaJumpPersistentState(save + 0x1bf8);
+    RestoreSaveGameTime(metadata + 8);
+    SetSTEP(*reinterpret_cast<const std::int16_t *>(metadata + 0x14) * 100 + *reinterpret_cast<const std::int8_t *>(metadata + 0x25));
+}
+#endif
 
 // @verified - d
 std::int32_t NormalizeNewGameSaveResult(std::int32_t result) {
@@ -454,6 +654,7 @@ std::int32_t NormalizeNewGameSaveResult(std::int32_t result) {
     return 1;
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 std::int32_t InitializeNewGameFromSaveSlot() {
     const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
@@ -467,7 +668,21 @@ std::int32_t InitializeNewGameFromSaveSlot() {
     g_nativePlayerStats.gameConfigurationFlags = configuration;
     return 0;
 }
+#else
+std::int32_t InitializeNewGameFromSaveSlot() {
+    const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
+    reinterpret_cast<void (*)()>(ResetGameForSaveLoad)();
+    InitializeDefaultSaveData();
+    if (!ReadSaveDataSection(3))
+        RestoreSystemSaveProgress();
+    else
+        InitializeDefaultSaveData();
+    g_nativePlayerStats.gameConfigurationFlags = configuration;
+    return 1;
+}
+#endif
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlacement) {
     const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
@@ -493,6 +708,29 @@ std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlaceme
     g_nativePlayerStats.gameConfigurationFlags = configuration;
     return 0;
 }
+#else
+std::int32_t LoadGameFromSaveSlot(std::int32_t slot, std::int32_t restorePlacement) {
+    const std::uint32_t configuration = g_nativePlayerStats.gameConfigurationFlags;
+    const std::uint32_t index = slot;
+    if (static_cast<std::int32_t>(index) > 2)
+        return 0;
+    reinterpret_cast<void (*)()>(ResetGameForSaveLoad)();
+    if (!ReadSaveDataSection(3))
+        RestoreSystemSaveProgress();
+    else
+        InitializeDefaultSaveData();
+    if (!ReadSaveDataSection(static_cast<std::int32_t>(index))) {
+        SetRetainedSaveSelection(slot);
+        RestoreGameSaveSlot(index);
+        if (restorePlacement)
+            ActivateSavedAreaJumpLocation();
+        g_nativePlayerStats.gameConfigurationFlags = configuration;
+        return 1;
+    }
+    g_nativePlayerStats.gameConfigurationFlags = configuration;
+    return 0;
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue

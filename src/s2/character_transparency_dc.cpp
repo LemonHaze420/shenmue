@@ -19,6 +19,14 @@ std::int32_t g_characterSearchMeshSuppressed = 0;
 std::uint32_t g_motionDrawOverrideFlags = 0;
 float g_characterTransparencyAlpha, g_searchHandBlend = 0.0f;
 CharacterTransparencyMeshCallback g_characterTransparencyMeshCallback, g_characterHandMeshCallback = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" void ApplyMT7BlendedVerticesAsm(const MT7Node *node, const void *table);
+#endif
+
+// @verified - d
+void setSearchIKFlag(float blend) {
+    g_searchHandBlend = blend;
+}
 
 // @verified - d
 float SearchIK_GetMaxBlend() {
@@ -26,8 +34,32 @@ float SearchIK_GetMaxBlend() {
 }
 
 // @verified - d
-void setSearchIKFlag(float blend) {
-    g_searchHandBlend = blend;
+void mtUpdateTransparencyCallback(const MT7Node *node, float alpha) {
+    matrix_stack::Matrix4x4_Push(0);
+    am2StoreXmtrx(&g_characterModelMatrix);
+    g_characterTransparencyAlpha = alpha;
+    if (g_motionDrawOverrideFlags) {
+        g_characterSearchMeshSuppressed = 1;
+        g_characterTransparencyAlpha = g_searchHandBlend;
+    } else {
+        g_characterSearchMeshSuppressed = 0;
+    }
+    if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1) {
+        if (g_characterTransparencyAlpha < 1.0f)
+            g_characterTransparencyMeshCallback = DrawSingleLightCharacterMeshAlpha;
+        else
+            g_characterTransparencyMeshCallback = dc::sdk::DrawSingleLightMT7Mesh;
+    } else {
+        if (g_characterTransparencyAlpha < 1.0f)
+            g_characterTransparencyMeshCallback = DrawLitCharacterMeshAlpha;
+        else
+            g_characterTransparencyMeshCallback = dc::sdk::DrawLitMT7Mesh;
+    }
+    DrawCharacterTransparencyHierarchy(node);
+    PopCurrentMatrix(1);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    g_modelDrawScale = 1.0f;
+#endif
 }
 
 // @verified - d
@@ -72,7 +104,11 @@ void DrawCharacterHandHierarchy(const MT7Node *node) {
                     destination[word] |= 1U;
                 }
                 if (g_characterVertexBlendEnabled && *reinterpret_cast<const std::int32_t *>(link))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_DC_HOST
                     ApplyMT7BlendedVertices(node, link);
+#else
+                    ApplyMT7BlendedVerticesAsm(node, link);
+#endif
                 PopCurrentMatrix(1);
             }
         }
@@ -84,6 +120,9 @@ void DrawCharacterHandHierarchy(const MT7Node *node) {
         Matrix4x4::RotateAroundY_Wrapper(node->rotation.y);
     if (node->rotation.x)
         Matrix4x4::RotateAroundX_Wrapper(node->rotation.x);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
     if (!g_characterSearchMeshSuppressed && node->mesh)
         g_characterHandMeshCallback(node->mesh);
     if (node->child)
@@ -115,6 +154,9 @@ void DrawCharacterAlphaNode(const MT7Node *node) {
             else
                 g_characterHandMeshCallback = dc::sdk::DrawLitMT7Mesh;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
         if (!g_characterSearchMeshSuppressed && node->mesh)
             g_characterHandMeshCallback(node->mesh);
         if (node->child)
@@ -125,6 +167,9 @@ void DrawCharacterAlphaNode(const MT7Node *node) {
 
 // @verified - d
 void DrawCharacterSearchNode(const MT7Node *node) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
     if (!g_characterSearchMeshSuppressed && node->mesh)
         g_characterTransparencyMeshCallback(node->mesh);
     if (node->child)
@@ -141,6 +186,9 @@ void DrawCharacterSkinnedSearchNode(const MT7Node *node) {
             else if (node->transformOverride && node->parent && node->parent->mesh && node->parent->transformOverride)
                 ApplyMT7ParentLinkedVertices(node, node->parent, node->transformOverride, node->parent->transformOverride);
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        dc::sdk::SetModelScale(g_modelDrawScale);
+#endif
         if ((node->id == 5 && (g_motionDrawOverrideFlags & 1U)) || (node->id == 10 && (g_motionDrawOverrideFlags & 2U))) {
             g_characterSearchMeshSuppressed = 0;
             restoreSuppression = true;
@@ -190,35 +238,6 @@ void DrawCharacterTransparencyHierarchy(const MT7Node *node) {
         PopCurrentMatrix(1);
         DrawCharacterTransparencyHierarchy(node->sibling);
     }
-}
-
-// @verified - d
-void mtUpdateTransparencyCallback(const MT7Node *node, float alpha) {
-    matrix_stack::Matrix4x4_Push(0);
-    am2StoreXmtrx(&g_characterModelMatrix);
-    g_characterTransparencyAlpha = alpha;
-    if (g_motionDrawOverrideFlags) {
-        g_characterSearchMeshSuppressed = 1;
-        g_characterTransparencyAlpha = g_searchHandBlend;
-    } else {
-        g_characterSearchMeshSuppressed = 0;
-    }
-    if (static_cast<std::int16_t>(dc::sdk::g_lightRecords[0][0]) == 1 && static_cast<std::int16_t>(dc::sdk::g_lightRecords[15][0]) != 1) {
-        if (g_characterTransparencyAlpha < 1.0f)
-            g_characterTransparencyMeshCallback = DrawSingleLightCharacterMeshAlpha;
-        else
-            g_characterTransparencyMeshCallback = dc::sdk::DrawSingleLightMT7Mesh;
-    } else {
-        if (g_characterTransparencyAlpha < 1.0f)
-            g_characterTransparencyMeshCallback = DrawLitCharacterMeshAlpha;
-        else
-            g_characterTransparencyMeshCallback = dc::sdk::DrawLitMT7Mesh;
-    }
-    DrawCharacterTransparencyHierarchy(node);
-    PopCurrentMatrix(1);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_modelDrawScale = 1.0f;
-#endif
 }
 
 } // namespace s2

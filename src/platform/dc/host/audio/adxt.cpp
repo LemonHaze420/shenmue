@@ -351,3 +351,21 @@ extern "C" void ADXT_ExecServer() {
 extern "C" void ADXT_ResetLibrary() {
     ADXT_DestroyAll();
 }
+extern "C" void ADXT_ConfigVsyncSvr(long) {
+}
+extern "C" void ADXT_VsyncProc() {
+}
+extern "C" long ADXT_GetNumSctIbuf(void *) {
+    return 0;
+}
+extern "C" void ADXT_GetTime(void *handle, long *count, long *scale) {
+    const Stream *stream = Find(handle);
+    *count = 0;
+    *scale = 1;
+    if (!stream || !stream->voice)
+        return;
+    shen_audio_voice_state state{};
+    shen_audio_source_get_state(stream->voice, &state, 0);
+    *count = static_cast<long>(state.samples_played);
+    *scale = static_cast<long>(stream->rate);
+}

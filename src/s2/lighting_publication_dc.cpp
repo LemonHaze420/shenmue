@@ -347,18 +347,6 @@ void GetSelectedLightColour(std::uint32_t index, Vector4 *colour) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static void SetPublishedDiffuseChannels(float red, float green, float blue) {
-    dc::sdk::g_mt7DiffuseChannels.x = red;
-    dc::sdk::g_mt7DiffuseChannels.y = green;
-    dc::sdk::g_mt7DiffuseChannels.z = blue;
-}
-
-static void SetPublishedSpecularChannels(float red, float green, float blue) {
-    dc::sdk::g_mt7SpecularChannels.x = red;
-    dc::sdk::g_mt7SpecularChannels.y = green;
-    dc::sdk::g_mt7SpecularChannels.z = blue;
-}
-
 struct SdkLightRecord {
     std::int16_t enabled;
     std::byte retainedBeforeDiffuse[22];
@@ -369,19 +357,19 @@ struct SdkLightRecord {
 };
 typedef char SdkLightRecordSizeCheck[(sizeof(SdkLightRecord) == dc::sdk::kLightRecordWords * sizeof(std::uint32_t)) ? 1 : -1];
 
+extern "C" SdkLightRecord nl_light[dc::sdk::kLightCount];
+
 void PublishGlobalLighting() {
     Vector4 colour;
     float intensity;
     std::int32_t index = 1;
     dc::sdk::TransformLightState();
-    SetPublishedSpecularChannels(0.0f, 0.0f, 0.0f);
-    SdkLightRecord *const records = reinterpret_cast<SdkLightRecord *>(dc::sdk::g_lightRecords);
-    if (records[0].enabled == 1) {
+    dc::sdk::SetMT7SpecularChannels(0.0f, 0.0f, 0.0f);
+    if (nl_light[0].enabled == 1) {
         dc::sdk::SetLightModelColour(0, reinterpret_cast<const Vector4 *>(&g_selectedLights[0].vectors[0]));
-        const Vector3 *const diffuse = &records[0].diffuse;
-        SetPublishedDiffuseChannels(diffuse->x, diffuse->y, diffuse->z);
+        dc::sdk::SetMT7DiffuseChannels(nl_light[0].diffuse.x, nl_light[0].diffuse.y, nl_light[0].diffuse.z);
         intensity = g_selectedLights[0].vectors[1].y;
-        Vector3 *const direction = &records[0].direction;
+        Vector3 *const direction = &nl_light[0].direction;
         direction->x *= intensity;
         direction->y *= intensity;
         direction->z *= intensity;
@@ -390,7 +378,7 @@ void PublishGlobalLighting() {
         do {
             dc::sdk::SetLightModelColour(index, &colour);
         } while (++index <= 15);
-        if (records[15].enabled == 1) {
+        if (nl_light[15].enabled == 1) {
             intensity = g_selectedLights[15].vectors[1].y;
             GetSelectedLightColour(15, &colour);
             colour.y *= intensity;
@@ -401,13 +389,12 @@ void PublishGlobalLighting() {
     } else {
         colour.x = colour.y = colour.z = colour.w = 1.0f;
         dc::sdk::SetLightModelColour(0, &colour);
-        const Vector3 *const diffuse = &records[0].diffuse;
-        SetPublishedDiffuseChannels(diffuse->x, diffuse->y, diffuse->z);
-        Vector3 *const direction = &records[0].direction;
+        dc::sdk::SetMT7DiffuseChannels(nl_light[0].diffuse.x, nl_light[0].diffuse.y, nl_light[0].diffuse.z);
+        Vector3 *const direction = &nl_light[0].direction;
         direction->x = direction->y = direction->z = 0.0f;
         dc::sdk::SetMT7SingleLightDirection(direction);
         for (; index <= 15; ++index) {
-            if (records[index].enabled == 1) {
+            if (nl_light[index].enabled == 1) {
                 intensity = g_selectedLights[index].vectors[1].y;
                 GetSelectedLightColour(index, &colour);
                 colour.y *= intensity;
@@ -551,6 +538,7 @@ void GetLightRuntimeDirection(std::uint32_t index, Vector3 *direction) {
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void PrepareCharacterShadowLighting() {
     g_characterShadowSavedLightMode = g_currentActiveLight;
@@ -572,6 +560,7 @@ void RestoreCharacterShadowLighting() {
         shenSetLightColour(index, g_savedLightColours[index]);
     PublishGlobalLighting();
 }
+#endif
 
 float GetLightSelectionRadius() {
     return g_lightSelectionRadius;

@@ -91,7 +91,11 @@ void UpdateWeatherParticleGroups();
 
 bool IsWeatherFixcRegistered(WeatherFixcOwner *owner);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InitWeatherRainForAllFixc(float scale);
+#else
+void InitWeatherRainForAllFixc(float scale, float nearDistance, float farDistance);
+#endif
 
 void SetWeatherRainPressureImmediate(float pressure);
 
@@ -135,11 +139,11 @@ void SetWeatherFixcRainColour(WeatherFixcOwner *owner, std::uint32_t colour);
 
 void SetWeatherFixcRippleColour(WeatherFixcOwner *owner, std::uint32_t colour);
 
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled);
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity);
 
 void SetRainOwnerRippleColour(WeatherRainOwner *owner, std::uint32_t colour);
 
-void SetWeatherChannelOverride(float intensity, std::int32_t channel, std::int32_t enabled);
+void SetWeatherChannelOverride(std::int32_t channel, std::int32_t enabled, float intensity);
 
 HLib::Task *AllocateICAR(float rainSpawnLimit, float secondaryRainParameter, float rippleSpawnLimit, float unused);
 
@@ -175,7 +179,11 @@ void FreeWeatherFixcRain(WeatherFixcOwner *owner);
 
 void FreeWeatherFixcRipples(WeatherFixcOwner *owner);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale);
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 
 void EnsureWeatherRippleForFixc(WeatherFixcOwner *owner, float scale);
 
@@ -337,7 +345,11 @@ void RemoveWeatherWindLink(WeatherFixcOwner *owner, WeatherWind *wind);
 
 void SetRainOwnerColour(WeatherRainOwner *owner, std::uint32_t colour);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale);
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 
 void EnsureWeatherRippleForFixc(WeatherFixcOwner *owner, float scale);
 
@@ -373,13 +385,24 @@ Vector3 g_weatherClipCameraPosition;
 
 WeatherWind * SHENMUE_DC_PTR32 &weatherWind = g_weatherExecution.wind;
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::byte g_weatherConditions[0xf60] = {};
+#else
+static const std::uintptr_t weatherConditionsAddress = 0x8c010c00;
+#endif
 
 WeatherTable g_weatherTables[4] = {};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static WeatherTable weatherDefaultTables[4] = {{SHEN_FIELD(rows) g_weatherConditions, SHEN_FIELD(count) 11},
     {SHEN_FIELD(rows) g_weatherConditions + 0x420, SHEN_FIELD(count) 10}, {SHEN_FIELD(rows) g_weatherConditions + 0x7e0, SHEN_FIELD(count) 10},
     {SHEN_FIELD(rows) g_weatherConditions + 0xba0, SHEN_FIELD(count) 10}};
+#else
+static WeatherTable weatherDefaultTables[4] = {{SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress), SHEN_FIELD(count) 11},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0x420), SHEN_FIELD(count) 10},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0x7e0), SHEN_FIELD(count) 10},
+    {SHEN_FIELD(rows) reinterpret_cast<const std::byte *>(weatherConditionsAddress + 0xba0), SHEN_FIELD(count) 10}};
+#endif
 
 WeatherTableSample *g_sceneWeatherData = 0;
 
@@ -422,7 +445,11 @@ void InitWeibullResources();
 
 void shenLoadSetLensflare();
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale);
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 
 void EnsureWeatherRippleForFixc(WeatherFixcOwner *owner, float scale);
 
@@ -454,7 +481,11 @@ void SetWeatherFixcRippleCountImmediate(WeatherFixcOwner *owner, float pressure)
 
 void SetWeatherFixcRippleTimeStep(WeatherFixcOwner *owner, float step);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale);
+#else
+void EnsureWeatherRainForFixc(WeatherFixcOwner *owner, float scale, float nearDistance, float farDistance);
+#endif
 
 void EnsureWeatherRippleForFixc(WeatherFixcOwner *owner, float scale);
 
@@ -583,14 +614,14 @@ void AdvanceWeatherOverride(std::int32_t channel) {
             if (g_weatherOverrideState.releaseFlags & 1U) {
                 g_weatherOverrideState.releaseFlags &= ~1U;
                 g_weatherOverrideState.pendingFlags &= ~1U;
-                SetWeatherChannelOverride(0.0f, 0, 0);
+                SetWeatherChannelOverride(0, 0, 0.0f);
                 SetWeatherSkyTransitionFrames(500);
             } else {
-                SetWeatherChannelOverride(g_weatherOverrideState.overrides[0].current, 0, 1);
+                SetWeatherChannelOverride(0, 1, g_weatherOverrideState.overrides[0].current);
             }
         } else {
             g_weatherOverrideState.overrides[0].current += g_weatherOverrideState.overrides[0].step;
-            SetWeatherChannelOverride(g_weatherOverrideState.overrides[0].current, 0, 1);
+            SetWeatherChannelOverride(0, 1, g_weatherOverrideState.overrides[0].current);
         }
         break;
     case 1:
@@ -600,14 +631,14 @@ void AdvanceWeatherOverride(std::int32_t channel) {
             if (g_weatherOverrideState.releaseFlags & 2U) {
                 g_weatherOverrideState.releaseFlags &= ~2U;
                 g_weatherOverrideState.pendingFlags &= ~2U;
-                SetWeatherChannelOverride(0.0f, 1, 0);
+                SetWeatherChannelOverride(1, 0, 0.0f);
                 SetWeatherSkyTransitionFrames(500);
             } else {
-                SetWeatherChannelOverride(g_weatherOverrideState.overrides[1].current, 1, 1);
+                SetWeatherChannelOverride(1, 1, g_weatherOverrideState.overrides[1].current);
             }
         } else {
             g_weatherOverrideState.overrides[1].current += g_weatherOverrideState.overrides[1].step;
-            SetWeatherChannelOverride(g_weatherOverrideState.overrides[1].current, 1, 1);
+            SetWeatherChannelOverride(1, 1, g_weatherOverrideState.overrides[1].current);
         }
         break;
     case 2:
@@ -628,7 +659,8 @@ void AllocateWeatherRippleColourRamp(WeatherParticleGroup *group, std::uint32_t 
         ZeroWordRange(storage, storage + 31);
     }
     const std::uint32_t previous = group->rippleColour;
-    if (previous == colour)
+    const bool unchanged = previous == colour;
+    if (unchanged)
         return;
     std::uint32_t *ramp = group->rippleColourRamp;
     if ((previous & 0xff000000U) == (colour & 0xff000000U)) {
@@ -641,8 +673,8 @@ void AllocateWeatherRippleColourRamp(WeatherParticleGroup *group, std::uint32_t 
     group->rippleColour = colour;
     const std::int32_t alpha = colour >> 24;
     colour &= 0xffffffU;
-    float phase = 0.5f;
-    for (index = 0; index < 32; ++index) {
+    float phase;
+    for (index = 0, phase = 0.5f; index < 32; ++index) {
         const float sine = dc::sdk::SinFixed(static_cast<std::int32_t>((phase * 16384.0f) / halfTurn));
         *ramp++ = (static_cast<std::uint32_t>(alpha * sine * sine * sine) << 24) | colour;
         phase += 0.05f;
@@ -693,7 +725,11 @@ void SyncWindWithWDATWeatherState() {
 void Weather_RegisterActiveFIXCAndInitEffects() {
     RegisterWeatherFixc(g_weatherExecution.activeFixc);
     g_weatherExecution.fixcRegistered = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitWeatherRainForAllFixc(1.5f);
+#else
+    InitWeatherRainForAllFixc(1.5f, -1.0f, -1.0f);
+#endif
     InitWeatherRippleForAllFixc(0.95f);
 }
 
@@ -1197,10 +1233,17 @@ bool IsWeatherFixcRegistered(WeatherFixcOwner *owner) {
     return false;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void InitWeatherRainForAllFixc(float scale) {
     for (WeatherFixcNode *node = g_weatherExecution.weatherEffects; node; node = GetNextWeatherFixcNode(node))
         EnsureWeatherRainForFixc(static_cast<WeatherFixcOwner *>(GetWeatherFixcNodeData(node)), scale);
 }
+#else
+void InitWeatherRainForAllFixc(float scale, float nearDistance, float farDistance) {
+    for (WeatherFixcNode *node = g_weatherExecution.weatherEffects; node; node = GetNextWeatherFixcNode(node))
+        EnsureWeatherRainForFixc(static_cast<WeatherFixcOwner *>(GetWeatherFixcNodeData(node)), scale, nearDistance, farDistance);
+}
+#endif
 
 void FreeWeatherRainForAllFixc() {
     for (WeatherFixcNode *node = g_weatherExecution.weatherEffects; node; node = GetNextWeatherFixcNode(node))
@@ -1572,7 +1615,7 @@ void ReadWeatherConditionData() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     *reinterpret_cast<WeatherConditionData *>(g_weatherConditions) = *static_cast<WeatherConditionData *>(data);
 #else
-    std::memcpy(g_weatherConditions, data, sizeof(g_weatherConditions));
+    std::memcpy(reinterpret_cast<std::byte *>(weatherConditionsAddress), data, sizeof(g_weatherConditions));
 #endif
     HLib::FreeTaskData(data);
 }
@@ -1603,12 +1646,20 @@ void WSCN_SetWeatherShouldUpdateDay(std::int32_t enabled) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float, float rippleScale) {
+#else
+void EV_WeatherEffectUtil_Impl(std::uint32_t fov, float rainScale, float, float rippleScale, float nearDistance, float farDistance) {
+#endif
     Weather_FreeActiveFIXC();
     g_weatherExecution.activeFixc = AllocateWeatherFixc(static_cast<std::int32_t>(fov));
     RegisterWeatherFixc(g_weatherExecution.activeFixc);
     g_weatherExecution.fixcRegistered = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitWeatherRainForAllFixc(rainScale);
+#else
+    InitWeatherRainForAllFixc(rainScale, nearDistance, farDistance);
+#endif
     InitWeatherRippleForAllFixc(rippleScale);
 }
 #endif

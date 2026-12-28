@@ -1,6 +1,6 @@
 #include "s2/title_save_dc.hpp"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/backup_hotplug_dc.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/title_dc.hpp"
@@ -81,7 +81,7 @@ void DrawTitleFileSelectCard(std::int32_t slot) {
             DrawTempSpriteSlot(item | 0x250000, ((centre - 135) << 16) | (y + 19), 1.4000001f, 0);
         } else {
             DrawTempSpriteSlot(36 | 0x250000, ((centre - 147) << 16) | (y + 18), 1.4000001f, 0);
-            DrawTempSpriteSlot(static_cast<std::int16_t>(metadata->retained12) | 0x250000, ((centre - 105) << 16) | (y + 19), 1.4000001f, 0);
+            DrawTempSpriteSlot(metadata->discNumber | 0x250000, ((centre - 105) << 16) | (y + 19), 1.4000001f, 0);
         }
         DrawTempSpriteSlot(25 | 0x250000, ((centre - 35) << 16) | (y - 34), 1.4000001f, 0);
         DrawTempSpriteSlot(26 | 0x250000, ((centre - 35) << 16) | (y + 8), 1.4000001f, 0);

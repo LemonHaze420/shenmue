@@ -5,6 +5,7 @@
 #include "s2/model_clone_dc.hpp"
 #include "s2/model_render_dc.hpp"
 #include "platform/dc/matrix.hpp"
+#include <cmath>
 #include <cstring>
 #include "s2/character_transparency_dc.hpp"
 #include "platform/dc/sdk.hpp"
@@ -22,9 +23,9 @@ void BlendNormalizedMT7VertexMatrices(const Matrix4x4 *first, const Matrix4x4 *s
 std::int32_t g_characterVertexBlendEnabled = 1;
 std::int32_t g_characterVertexBlendMode = 2;
 Vector3 g_characterVertexAnchor = {};
-__attribute__((aligned(32))) Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
+__attribute__((aligned(8))) Matrix4x4 g_characterNodeRelativeTransform, g_characterParentRelativeTransform, g_characterVertexBlendTransform;
 const Matrix4x4 *g_characterSkinBoneSources[7] = {};
-__attribute__((aligned(32))) Matrix4x4 g_characterSkinBoneMatrices[kCharacterSkinMatrixCount];
+__attribute__((aligned(8))) Matrix4x4 g_characterSkinBoneMatrices[kCharacterSkinMatrixCount];
 
 void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     const MT7NodeDeformationData *const deformation = reinterpret_cast<const MT7NodeDeformationData *>(node + 1);
@@ -59,9 +60,10 @@ void PropagateCharacterLinkedVertices(const MT7Node *node, const MT7Node *parent
     }
 }
 
+#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM || SHENMUE_DC_HOST
+// @verified - d
 void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, const Matrix4x4 *matrix, const Matrix4x4 *parentMatrix) {
     std::int32_t index, count;
-    const std::int32_t *header;
     const MT7VertexLink *link;
     const std::byte *sourceMesh;
     std::byte *destinationMesh;
@@ -77,9 +79,10 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
     }
     if (reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->type != MODEL_CLOTH_CHUNK)
         return;
-    header = &reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->linkCount;
-    count = *header;
-    link = reinterpret_cast<const MT7VertexLink *>(header + 1);
+    const Matrix4x4 *const bind = &reinterpret_cast<const MT7LinkedVertexData *>(node + 1)->bindTransform;
+    link = reinterpret_cast<const MT7VertexLink *>(bind + 1);
+    count = *reinterpret_cast<const std::int32_t *>(link);
+    link = reinterpret_cast<const MT7VertexLink *>(reinterpret_cast<const std::int32_t *>(link) + 1);
     if (count <= 0)
         return;
     for (index = 0; index < 12; ++index)
@@ -100,8 +103,10 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
     destinationMesh = static_cast<std::byte *>(node->mesh);
     sourceMesh = reinterpret_cast<const std::byte *>(parent->mesh);
     for (index = 0; index < count; ++index, ++link) {
-        source = reinterpret_cast<const Vector3 *>(sourceMesh + link->sourceOffset / 4 * 4);
-        offset = link->destinationOffset / 4 * 4;
+        const std::uint32_t sourceIndex = link->sourceOffset / 4;
+        const std::uint32_t destinationIndex = link->destinationOffset / 4;
+        source = reinterpret_cast<const Vector3 *>(sourceMesh + sourceIndex * 4);
+        offset = destinationIndex * 4;
         destination = reinterpret_cast<Vector3 *>(destinationMesh + offset);
         Matrix4x4::TransformPoint(source[0], destination[0]);
         Matrix4x4::Transform(source[1], destination[1]);
@@ -111,6 +116,7 @@ void ApplyMT7ParentLinkedVertices(const MT7Node *node, const MT7Node *parent, co
         ApplyMT7BlendedVertices(node, link);
     PopCurrentMatrix(1);
 }
+#endif
 
 // @verified - d
 void ApplyMT7BlendedVertices(const MT7Node *node, const void *table) {
@@ -170,6 +176,31 @@ void BlendNormalizedMT7VertexMatrices(const Matrix4x4 *first, const Matrix4x4 *s
     am2Vector3NormalizeInPlace(reinterpret_cast<Vector3 *>(&output->rows[2]));
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+struct MT7WbtrSphere {
+    Vector3 position;
+    float radius;
+};
+struct MT7WbtrConstraint {
+    MT7WbtrSphere start;
+    MT7WbtrSphere end;
+};
+
+static const MT7WbtrConstraint mt7WbtrConstraints[] = {
+    {{{-0.128f, -0.052f, -0.005f}, 0.100f}, {{0.124f, -0.010f, 0.024f}, 0.075f}},
+    {{{-0.080f, -0.060f, 0.000f}, 0.100f}, {{0.116f, 0.000f, 0.016f}, 0.085f}},
+    {{{-0.062f, 0.107f, -0.133f}, 0.148f}, {{0.080f, -0.036f, 0.016f}, 0.075f}},
+    {{{-0.057f, 0.024f, 0.075f}, 0.079f}, {{0.215f, -0.038f, 0.019f}, 0.065f}},
+};
+static const MT7WbtrConstraint *const mt7WbtrConstraintTable[] = {
+    &mt7WbtrConstraints[0], &mt7WbtrConstraints[1], &mt7WbtrConstraints[2], &mt7WbtrConstraints[3]};
+static MT7WbtrConstraint activeWbtrConstraint = {};
+
+static void ClampPointToSegmentRange(Vector3 *point, const Vector3 *start, const Vector3 *end, float startRadius, float endRadius);
+extern "C" void AccumulateMT7VertexInfluences(MT7WeightedVertex *vertices, const MT7VertexInfluence *influences, std::int32_t count);
+#endif
+
+// @verified - d
 void ApplyMT7ClothDeformation(const MT7Node *node) {
     std::uint32_t *cursor = reinterpret_cast<std::uint32_t *>(const_cast<MT7Node *>(node + 1));
     const MT7VertexLink *links = reinterpret_cast<const MT7VertexLink *>(cursor);
@@ -183,7 +214,10 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     const MT7WeightGroup *group;
     const MT7WeightedVertexMapping *mapping;
     MT7WeightedVertex *vertex;
-    const MT7VertexInfluence *influence, *influences;
+    const MT7VertexInfluence *influences;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295 || SHENMUE_DC_HOST
+    const MT7VertexInfluence *influence;
+#endif
     std::uint32_t boneId, groupBytes, offset;
     const Matrix4x4 *base, *source, *transform;
     Matrix4x4 *matrix;
@@ -193,18 +227,35 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     const std::uint32_t *sourceWords;
     const Vector3 *sourceVector;
     Vector3 *destinationVector;
+    std::uint32_t *values;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295 || SHENMUE_DC_HOST
     Vector3 position, normal;
+#endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t constraint = 0;
+    Vector3 anchor;
+#endif
     if (*cursor == MODEL_CLOTH_CHUNK) {
         cursor = reinterpret_cast<std::uint32_t *>(const_cast<MT7Node *>(node));
         cursor += offsetof(MT7LinkedVertexData, linkCount) / sizeof(std::uint32_t);
         cursor += sizeof(MT7Node) / sizeof(std::uint32_t);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         linkCount = static_cast<std::int32_t>(*cursor++);
+#else
+        const std::uint32_t flags = *cursor++;
+        constraint = flags >> 16;
+        linkCount = flags & 0xffffU;
+#endif
         links = reinterpret_cast<const MT7VertexLink *>(cursor);
         if (!linkCount)
             ++cursor;
         else
             cursor += linkCount * static_cast<std::ptrdiff_t>(sizeof(MT7VertexLink) / sizeof(std::uint32_t));
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!g_characterVertexBlendEnabled)
+        goto applyLinks;
+#endif
     if (*cursor != MODEL_WEIGHT_CHUNK)
         return;
     cursor++;
@@ -225,7 +276,7 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     mappingCount = *cursor++;
     mappings = reinterpret_cast<const MT7WeightedVertexMapping *>(cursor);
     matrix_stack::Matrix4x4_Push(0);
-    std::uint32_t *values = reinterpret_cast<std::uint32_t *>(&vertices->evaluatedPosition);
+    values = reinterpret_cast<std::uint32_t *>(&vertices->evaluatedPosition);
     for (i = 0; i < vertexCount; ++i, values += 12) {
         values[0] = 0;
         values[1] = 0;
@@ -250,7 +301,9 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     }
     group = groups;
     for (i = 0; i < groupCount; ++i) {
-        am2LoadXmtrxPairs(&g_characterSkinBoneMatrices[group->boneId - kCharacterSkinMatrixFirst]);
+        source = &g_characterSkinBoneMatrices[group->boneId - kCharacterSkinMatrixFirst];
+        am2LoadXmtrxPairs(source);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || !SHENMUE_S2_GCC295 || SHENMUE_DC_HOST
         influence = reinterpret_cast<const MT7VertexInfluence *>(group + 1);
         for (j = 0; j < group->count; ++j, ++influence) {
             vertex = &vertices[influence->vertexIndex];
@@ -262,12 +315,43 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
             am2Vector3AddInPlace(&vertex->evaluatedNormal, &normal);
         }
         influences = reinterpret_cast<const MT7VertexInfluence *>(group + 1);
+#else
+        influences = reinterpret_cast<const MT7VertexInfluence *>(group + 1);
+        AccumulateMT7VertexInfluences(vertices, influences, group->count);
+#endif
         group = reinterpret_cast<const MT7WeightGroup *>(influences + group->count);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (constraint) {
+        const MT7WbtrConstraint *const bounds = mt7WbtrConstraintTable[constraint - 1];
+        matrix_stack::Matrix4x4_Push(0);
+        activeWbtrConstraint.start = bounds->start;
+        activeWbtrConstraint.end = bounds->end;
+        matrix_stack::LoadMatrix(base);
+        Matrix4x4::NormalizeAndSetTransformMatrix();
+        if (node->id == 5)
+            Matrix4x4::MultiplyWithPrePassMatrix(g_characterSkinBoneSources[1]);
+        else {
+            Matrix4x4::MultiplyWithPrePassMatrix(g_characterSkinBoneSources[3]);
+            activeWbtrConstraint.start.position.z *= -1.0f;
+            activeWbtrConstraint.end.position.z *= -1.0f;
+        }
+        Matrix4x4::TransformPoint(activeWbtrConstraint.start.position, activeWbtrConstraint.start.position);
+        PopCurrentMatrix(1);
+        vertex = vertices;
+        for (j = 0; j < vertexCount; ++j, ++vertex)
+            ClampPointToSegmentRange(&vertex->evaluatedPosition, &activeWbtrConstraint.start.position, &activeWbtrConstraint.end.position,
+                activeWbtrConstraint.start.radius, activeWbtrConstraint.end.radius);
+    }
+#endif
     vertex = vertices;
     for (j = 0; j < vertexCount; ++j, ++vertex) {
         *reinterpret_cast<std::uint32_t *>(&vertex->evaluatedPosition.x) |= 1U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         am2Vector3NormalizeInPlace(&vertex->evaluatedNormal);
+#else
+        am2Vector3NormalizeFast(&vertex->evaluatedNormal);
+#endif
     }
     mapping = mappings;
     mesh = static_cast<std::byte *>(node->mesh);
@@ -282,28 +366,56 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
         words[5] = sourceWords[5];
     }
     PopCurrentMatrix(1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+applyLinks:
+#endif
     if (!node->transformOverride || !node->parent || !node->parent->transformOverride || !node->parent->mesh || linkCount <= 0)
         return;
-    for (i = 0; i < 12; ++i)
-        g_characterNodeRelativeTransform.rows[0].data()[i] = node->transformOverride->rows[0].data()[i];
+    for (i = 0; i < 12; ++i) {
+        float *element = &g_characterNodeRelativeTransform.rows[0].x + i;
+        const float *elements = &node->transformOverride->rows[0].x;
+        *element = elements[i];
+    }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_characterNodeRelativeTransform.rows[3].x = node->transformOverride->rows[3].x - g_characterVertexAnchor.x;
     g_characterNodeRelativeTransform.rows[3].y = node->transformOverride->rows[3].y - g_characterVertexAnchor.y;
     g_characterNodeRelativeTransform.rows[3].z = node->transformOverride->rows[3].z - g_characterVertexAnchor.z;
+#else
+    g_characterNodeRelativeTransform.rows[3].x = 0.0f;
+    g_characterNodeRelativeTransform.rows[3].y = 0.0f;
+    g_characterNodeRelativeTransform.rows[3].z = 0.0f;
+#endif
     g_characterNodeRelativeTransform.rows[3].w = node->transformOverride->rows[3].w;
-    for (i = 0; i < 12; ++i)
-        g_characterParentRelativeTransform.rows[0].data()[i] = node->parent->transformOverride->rows[0].data()[i];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    anchor.x = node->transformOverride->rows[3].x;
+    anchor.y = node->transformOverride->rows[3].y;
+    anchor.z = node->transformOverride->rows[3].z;
+#endif
+    for (i = 0; i < 12; ++i) {
+        float *element = &g_characterParentRelativeTransform.rows[0].x + i;
+        const float *elements = &node->parent->transformOverride->rows[0].x;
+        *element = elements[i];
+    }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_characterParentRelativeTransform.rows[3].x = node->parent->transformOverride->rows[3].x - g_characterVertexAnchor.x;
     g_characterParentRelativeTransform.rows[3].y = node->parent->transformOverride->rows[3].y - g_characterVertexAnchor.y;
     g_characterParentRelativeTransform.rows[3].z = node->parent->transformOverride->rows[3].z - g_characterVertexAnchor.z;
+#else
+    g_characterParentRelativeTransform.rows[3].x = node->parent->transformOverride->rows[3].x - anchor.x;
+    g_characterParentRelativeTransform.rows[3].y = node->parent->transformOverride->rows[3].y - anchor.y;
+    g_characterParentRelativeTransform.rows[3].z = node->parent->transformOverride->rows[3].z - anchor.z;
+#endif
     g_characterParentRelativeTransform.rows[3].w = node->parent->transformOverride->rows[3].w;
     matrix_stack::Matrix4x4_Push(&g_characterNodeRelativeTransform);
     Matrix4x4::NormalizeAndSetTransformMatrix();
     Matrix4x4::MultiplyWithPrePassMatrix(&g_characterParentRelativeTransform);
     destinationMesh = static_cast<std::byte *>(node->mesh);
     sourceMesh = reinterpret_cast<const std::byte *>(node->parent->mesh);
-    for (i = 0; i < linkCount; ++i, ++links) {
-        sourceVector = reinterpret_cast<const Vector3 *>(sourceMesh + links->sourceOffset / 4 * 4);
-        offset = links->destinationOffset / 4 * 4;
+    for (i = 0; i < linkCount; ++links, ++i) {
+        const std::uint32_t sourceIndex = links->sourceOffset / 4;
+        const std::uint32_t destinationIndex = links->destinationOffset / 4;
+        sourceVector = reinterpret_cast<const Vector3 *>(sourceMesh + sourceIndex * 4);
+        offset = destinationIndex * 4;
         destinationVector = reinterpret_cast<Vector3 *>(destinationMesh + offset);
         Matrix4x4::TransformPoint(sourceVector[0], destinationVector[0]);
         Matrix4x4::Transform(sourceVector[1], destinationVector[1]);
@@ -311,6 +423,36 @@ void ApplyMT7ClothDeformation(const MT7Node *node) {
     }
     PopCurrentMatrix(1);
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+static void ClampPointToSegmentRange(Vector3 *point, const Vector3 *start, const Vector3 *end, float startRadius, float endRadius) {
+    float dx = start->x - end->x;
+    float dy = start->y - end->y;
+    float dz = start->z - end->z;
+    float radius = startRadius - endRadius;
+    float t = dx * dx + dy * dy + dz * dz;
+    t = ((point->x - end->x) * dx + (point->y - end->y) * dy + (point->z - end->z) * dz) / t;
+    if (t < 0.0f)
+        t = 0.0f;
+    if (t > 1.0f)
+        t = 1.0f;
+    dx = dx * t + end->x;
+    dy = dy * t + end->y;
+    dz = dz * t + end->z;
+    radius = radius * t + endRadius;
+    const float x = point->x - dx;
+    const float y = point->y - dy;
+    const float z = point->z - dz;
+    t = std::sqrt(x * x + y * y + z * z);
+    if (radius > t) {
+        t = radius / t;
+        point->x = x * t + dx;
+        point->y = y * t + dy;
+        point->z = z * t + dz;
+    }
+}
+#endif
 
 // @verified - d
 bool IsMT7ClothNode(const MT7Node *node) {

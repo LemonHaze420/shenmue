@@ -574,104 +574,7 @@ std::uint64_t StageImmediateHandPose(HandParams *hand);
 std::uint32_t DrawCharacterHandReplacement(std::uint16_t nodeId, float *originalAlphaScale, float alpha, const MT7Node *originalNode);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t PlayerBusyCheckNullsub() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubA() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubB() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubC() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubD() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubE() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubF() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubG() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubH() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubI() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubJ() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubK() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubL() {
-    return -1;
-}
-
-std::int32_t HandModelUnusedNullsubM() {
-    return -1;
-}
-
-void HandModelUnusedNullsubN() {
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void CleanupHand(Character *character, void *payload) {
-    CharacterHandComponent &hand = *static_cast<CharacterHandComponent *>(payload);
-    if (!character)
-        return;
-    HandPoseState &pose = hand.pose;
-    if (hand.primaryNode && pose.meshCopy && pose.meshBackup) {
-        HLib::FreeTaskData(pose.meshCopy);
-        hand.primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(pose.meshBackup);
-        pose.meshBackup = 0;
-        pose.meshCopy = 0;
-    }
-    if (static_cast<std::uint8_t>(pose.selector - 1U) < 2) {
-        if (hand.primaryFile && hand.primaryModel)
-            ReleaseMT7Model(hand.primaryModel);
-        if (hand.secondaryFile && hand.secondaryModel)
-            ReleaseMT7Model(hand.secondaryModel);
-    }
-    hand.primaryNode = 0;
-    hand.primaryModel = 0;
-    hand.primaryFile = 0;
-    hand.secondaryNode = 0;
-    hand.secondaryModel = 0;
-    hand.secondaryFile = 0;
-    if (hand.pose.extendedPoseWork) {
-        HLib::FreeTaskData(hand.pose.extendedPoseWork);
-        hand.pose.extendedPoseWork = 0;
-    }
-    hand.pose.modelData = 0;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 namespace model_component_detail {
 
@@ -1247,17 +1150,6 @@ std::uint32_t DrawCharacterHandReplacement(std::uint16_t nodeId, float *original
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-std::int32_t IsCharacterHandRegionEnabled(const CharacterHandComponent *hand) {
-    if (hand)
-        return (*reinterpret_cast<const std::uint32_t *>(&hand->pose.region) & 0xffff) != 0;
-    return 0;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 MT7Model *QueryHandModelCacheNullsub(const char *) {
     return 0;
 }
@@ -1722,69 +1614,9 @@ void StageHandPose(HandParams &hand, std::int32_t frame) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void GetHandPrimaryNodeRotation(const CharacterHandComponent &hand, Vector3i &rotation) {
-    MT7Node *const node = hand.primaryNode;
-    if (!node) {
-        rotation.z = 0;
-        rotation.y = 0;
-        rotation.x = 0;
-    } else {
-        rotation.x = node->rotation.x;
-        rotation.y = node->rotation.y;
-        rotation.z = node->rotation.z;
-    }
-}
-#endif
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z) {
-    MT7Node *const node = hand->primaryNode;
-    if (!node)
-        return;
-    node->rotation.x = x;
-    node->rotation.y = y;
-    node->rotation.z = z;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::uint32_t GetNumHandModelChunks(const HandMeshHeader *mesh) {
-    if (static_cast<std::int32_t>(mesh->flags) < 0)
-        return 0;
-    if (!reinterpret_cast<const MT7MeshMaterialCommand *>(mesh + 1)->flags)
-        return 0;
-    const std::byte *cursor = reinterpret_cast<const std::byte *>(mesh + 1);
-    while (reinterpret_cast<const MT7MeshMaterialCommand *>(cursor)->flags) {
-        const MT7MeshMaterialCommand *const command = reinterpret_cast<const MT7MeshMaterialCommand *>(cursor);
-        cursor += sizeof(*command);
-        cursor += command->vertexBytes;
-    }
-    cursor += 8;
-    const std::uint32_t bytes = static_cast<std::uint32_t>(cursor - reinterpret_cast<const std::byte *>(mesh));
-    return bytes >> 2;
-}
-
-#endif
-
 } // namespace s2
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_hndlSetFlags(shenmue::s2::Character *character) {
-    return shenmue::s2::hndlSetFlags(character);
-}
-#endif
 #else
 #endif

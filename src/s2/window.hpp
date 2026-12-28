@@ -498,6 +498,8 @@ const std::byte *GetWindowGlyphBitmap(FontRuntimeData *font, std::uint16_t glyph
 void RasterizeWindowGlyph(FontRuntimeData *font, std::uint16_t glyph, void *destination, std::int32_t bytePitch, std::uint16_t colour, std::uint16_t shadow,
     std::uint16_t background);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetWindowOrigin(WindowSlot *window, std::int16_t x, std::int16_t y);
+std::uint32_t wndGetFlag(HLib::Task *task);
 void wndSetFlag(HLib::Task *task, std::int32_t flag);
 void RasterizeWindowGlyph4bpp(FontRuntimeData *font, std::uint16_t glyph, std::byte *destination, std::int32_t pixelX);
 std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t width, const char *text, std::int32_t mode, std::int32_t centered);

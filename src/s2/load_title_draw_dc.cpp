@@ -11,7 +11,7 @@
 namespace shenmue {
 namespace s2 {
 
-std::int32_t g_loadTitleStream;
+int g_loadTitleStream;
 std::int16_t g_loadFloorWidth;
 std::int16_t g_loadTitleWidth;
 std::int8_t g_loadTitleYearTens, g_loadTitleYearUnits, g_loadTitleMonthTens, g_loadTitleMonthUnits, g_loadTitleDayTens, g_loadTitleDayUnits;
@@ -82,7 +82,11 @@ void DrawFloorTitle(std::int16_t centreY) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 Vector2 g_loadFloorNumber = {320.0f, 238.0f};
+#else
+Vector2 g_loadFloorNumber;
+#endif
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void DrawFloorNumber(std::int32_t value, std::int32_t special) {
@@ -200,7 +204,7 @@ void DrawLoadNumber(std::int32_t value, std::uint32_t mode, std::int32_t x, std:
     for (std::int32_t index = digits - 1; index >= 0; --index) {
         const std::int32_t power = powers[index];
         const std::int32_t digit = remaining / power;
-        remaining -= digit * power;
+        remaining -= remaining / power * power;
         if (digit)
             started = 1;
         if (started || index <= 0) {

@@ -274,11 +274,7 @@ std::int32_t InterpolateNpcSplineNormalized(const Vector3 *points, std::int32_t 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void NpcTransitionDrawNullsub(void *) {
-}
-
+void NpcTransitionDrawNullsub(void *);
 #else
 
 namespace npc_package_detail {
@@ -523,18 +519,162 @@ void ReleaseLoadedNpcTransitionPackages() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+namespace {
+
+struct NpcTransitionEntry {
+    shen_name area, character;
+    Vector3 position;
+    std::uint16_t yaw, visibility;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float controllerToggle;
+#endif
+    const std::uint16_t *motions;
+};
+
+} // namespace
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+
+namespace {
+
+static const std::uint16_t npcTransitionMotions[6][3] = {
+    {0x9906, 0x9908, 0}, {0x9907, 0x9905, 0}, {0x9903, 0x9904, 0}, {0x9902, 0x9901, 0}, {0xa001, 0xa002, 0}, {0xa004, 0xa005, 0}};
+
+static const NpcTransitionEntry npcTransitionEntries[22] = {
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('D', 'O', 'G', '0'), {233.100006f, 100.220001f, 434.390015f}, 0x0, 0, npcTransitionMotions[1]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '0'), {246.470001f, 101.120003f, 356.429993f}, 0xe38e, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '1'), {248.000000f, 101.120003f, 357.380005f}, 0x3048, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '2'), {247.389999f, 101.430000f, 357.359985f}, 0xfe93, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('A', 'R', '0', '3'), SHEN_NAME4('C', 'A', 'T', '3'), {288.079987f, 100.660004f, 457.500000f}, 0x1555, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('D', 'O', 'G', '1'), {42.1199989f, 98.3000031f, 114.750000f}, 0x45b0, 0, npcTransitionMotions[0]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.4000015f, 101.180000f, 124.379997f}, 0x2fa4, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f}, 0xbe81, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.4000015f, 101.180000f, 124.379997f}, 0x2fa4, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f}, 0xbe81, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('D', 'O', 'G', '2'), {100.500000f, 102.250000f, 289.679993f}, 0x7ddd, 0, npcTransitionMotions[1]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {120.080002f, 102.500000f, 321.779999f}, 0xe9f4, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {121.260002f, 102.269997f, 244.539993f}, 0x182d, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '1'), {135.250000f, 102.269997f, 289.799988f}, 0xe38e, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('D', 'O', 'G', '3'), {243.179993f, 113.860001f, 254.380005f}, 0xa0b6, 0, npcTransitionMotions[1]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '2'), {249.559998f, 115.860001f, 340.559998f}, 0xa16c, 0, npcTransitionMotions[2]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '3'), {250.360001f, 115.860001f, 339.989990f}, 0x5111, 0, npcTransitionMotions[3]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '0'), {161.550003f, 100.000000f, 219.910004f}, 0x3555, 0, npcTransitionMotions[4]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '1'), {160.360001f, 100.000000f, 215.600006f}, 0x993e, 0, npcTransitionMotions[4]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('N', 'I', 'W', '0'), {147.160004f, 100.000000f, 193.940002f}, 0x18bf, 0, 0},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('N', 'I', 'W', '1'), {146.479996f, 100.000000f, 191.419998f}, 0x6e14, 0, 0},
+    {0, 0, {0.0f, 0.0f, 0.0f}, 0, 0, 0},
+};
+
+} // namespace
+
+#else
+
+static const std::uint16_t npcTransitionMotions[24] = {
+    0x9908, 0x9908, 0x9908, 0x9906, 0, 0x9907, 0x9907, 0x9905, 0,
+    0x9904, 0x9903, 0, 0x9902, 0x9902, 0x9901, 0, 0xa001, 0xa001, 0xa002, 0, 0xa005, 0xa005, 0xa004, 0};
+
+static const NpcTransitionEntry npcTransitionEntries[21] = {
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('D', 'O', 'G', '0'), {233.100006f, 100.220001f, 436.000000f},
+     0x4000, 0, 0.400000006f, &npcTransitionMotions[5]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '0'), {246.470001f, 101.120003f, 356.429993f},
+     0xe38e, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '1'), {248.000000f, 101.120003f, 357.500000f},
+     0xd048, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('A', 'R', '0', '2'), SHEN_NAME4('C', 'A', 'T', '2'), {247.389999f, 101.430000f, 357.359985f},
+     0xfe93, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('A', 'R', '0', '3'), SHEN_NAME4('C', 'A', 'T', '3'), {288.079987f, 100.660004f, 457.500000f},
+     0x1555, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('D', 'O', 'G', '1'), {42.1199989f, 98.3000031f, 114.750000f},
+     0x45b0, 0, 0.400000006f, &npcTransitionMotions[0]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.1999969f, 101.180000f, 124.300003f},
+     0x6000, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('W', 'S', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f},
+     0xbe81, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {66.1999969f, 101.180000f, 124.300003f},
+     0x6000, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('W', 'S', 'Y', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {66.1900024f, 101.180000f, 124.019997f},
+     0xbe81, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('D', 'O', 'G', '2'), {99.0000000f, 102.709999f, 289.799988f},
+     0xd1b4, 0, 0.400000006f, &npcTransitionMotions[5]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '4'), {120.080002f, 102.500000f, 321.779999f},
+     0xe9f4, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '0'), {121.260002f, 102.269997f, 244.539993f},
+     0x182d, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('W', 'K', '0', '0'), SHEN_NAME4('C', 'A', 'T', '1'), {135.250000f, 102.269997f, 289.799988f},
+     0xe38e, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('D', 'O', 'G', '3'), {243.179993f, 113.860001f, 254.380005f},
+     0xa0b6, 0, 0.400000006f, &npcTransitionMotions[5]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '2'), {249.559998f, 115.860001f, 340.559998f},
+     0xa16c, 0, 0.300000012f, &npcTransitionMotions[9]},
+    {SHEN_NAME4('W', 'T', '0', '0'), SHEN_NAME4('C', 'A', 'T', '3'), {250.360001f, 115.860001f, 339.989990f},
+     0x5111, 0, 0.300000012f, &npcTransitionMotions[12]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '0'), {160.339996f, 100.000000f, 220.509995f},
+     0x2000, 0, 0.500000000f, &npcTransitionMotions[16]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '1'), {162.259995f, 100.000000f, 216.699997f},
+     0xd222, 0, 0.500000000f, &npcTransitionMotions[16]},
+    {SHEN_NAME4('K', 'S', 'H', '1'), SHEN_NAME4('U', 'S', 'I', '2'), {147.580002f, 100.000000f, 193.250000f},
+     0x3bbb, 0, 0.500000000f, &npcTransitionMotions[16]},
+    {0, 0, {0.0f, 0.0f, 0.0f}, 0, 0, 0.0f, 0},
+};
+
+#endif
+
+void ResetNpcTransitions() {
+    std::int32_t slot;
+    for (slot = 0; slot < 4; ++slot) {
+        npcTransitionRuntimeSlots[slot].character = 0;
+        npcTransitionRuntimeSlots[slot].motionCursor = 0;
+        npcTransitionRuntimeSlots[slot].node = 0;
+    }
+    slot = 0;
+    std::int32_t index = 0;
+    std::int32_t animationSlot = 0;
+    for (; npcTransitionEntries[index].area; ++index) {
+        if (g_currentMap == npcTransitionEntries[index].area) {
+            npcTransitionRuntimeSlots[slot].character = npcTransitionEntries[index].character;
+            NpcTransitionRuntimeSlot *runtime = &npcTransitionRuntimeSlots[slot];
+            Vector3 *position = &runtime->position;
+            const NpcTransitionEntry *entry = &npcTransitionEntries[index];
+            *position = entry->position;
+            npcTransitionRuntimeSlots[slot].yaw = npcTransitionEntries[index].yaw;
+            npcTransitionRuntimeSlots[slot].visibility = npcTransitionEntries[index].visibility;
+            npcTransitionRuntimeSlots[slot].motionSequence = npcTransitionEntries[index].motions;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            npcTransitionRuntimeSlots[slot].controllerToggle = npcTransitionEntries[index].controllerToggle;
+#endif
+            if (npcTransitionRuntimeSlots[slot].motionSequence)
+                npcTransitionRuntimeSlots[slot].animationSlot = animationSlot++;
+            slot++;
+        }
+    }
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
 void DrawNpcActiveHumans() {
     Vector3 view;
     Vector3i rotation;
     NpcTransitionRuntimeSlot *slot = npcTransitionRuntimeSlots;
     std::int32_t index, visible, inside;
     float distance, alpha;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t motionStride;
+#endif
     void (*setAlpha)(Character *, float);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    void (*initMotion)(TimedNodeMotion *, MT7Node *, const TimedNodeMotionHeader *);
+#endif
     rotation.z = rotation.y = rotation.x = 0;
     for (index = 0; index < 4; ++index, ++slot) {
         setAlpha = SetCharacterAlpha;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        initMotion = InitializeTimedNodeMotion;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         motionStride = sizeof(TimedNodeMotion);
+#endif
         if (!slot->character)
             return;
         Matrix4x4::TransformPoint(slot->position, view);
@@ -563,10 +703,15 @@ void DrawNpcActiveHumans() {
                     ccmClearFlags(slot->node, 2U);
 #endif
                     if (slot->motionSequence)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                         InitializeTimedNodeMotion(
                             reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride),
                             slot->node->model,
                             reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
+#else
+                        initMotion(&npcTransitionMotionCaches[slot->animationSlot], slot->node->model,
+                            reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
+#endif
                 }
             }
         } else if (slot->node) {
@@ -593,16 +738,12 @@ void DrawNpcActiveHumans() {
         }
 #else
         if (slot->node) {
-            if (slot->motionSequence &&
-                TickTimedNodeMotion(
-                    reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride))) {
+            if (slot->motionSequence && TickTimedNodeMotion(&npcTransitionMotionCaches[slot->animationSlot])) {
                 if (!slot->motionSequence[slot->motionCursor + 1])
                     slot->motionCursor = 0;
                 else if (slot->motionSequence[slot->motionCursor + 1] != 1 && dc::sdk::RandomFloat() > 0.9f)
                     ++slot->motionCursor;
-                InitializeTimedNodeMotion(
-                    reinterpret_cast<TimedNodeMotion *>(reinterpret_cast<std::byte *>(npcTransitionMotionCaches) + slot->animationSlot * motionStride),
-                    slot->node->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
+                initMotion(&npcTransitionMotionCaches[slot->animationSlot], slot->node->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motionSequence[slot->motionCursor])));
             }
             SetCharacterCollisionCapsuleMargin(slot->node, slot->controllerToggle);
         }
@@ -827,6 +968,10 @@ std::int32_t ComputeNpcRouteResetPitch(const Vector3 *previous, const Vector3 *n
     if (!(std::abs(point.y) < 0.001f && std::abs(point.z) < 0.001f))
         return 0x8000 - static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(point.y, point.z));
     return 0;
+}
+
+// @verified - d
+void NpcTransitionDrawNullsub(void *) {
 }
 
 #endif

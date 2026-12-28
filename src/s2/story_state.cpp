@@ -213,14 +213,6 @@ std::uint32_t GetStepElapsedFrames() noexcept;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
-void FacialModelCacheReleaseNullsub(std::uint8_t, std::int32_t) {
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
 std::int32_t RetainCachedFacialModelNullsub(const MT7Model *) {
     return 0;
 }
@@ -324,10 +316,9 @@ void ResetStepTiming(std::int32_t step) {
 #else
     const std::int32_t slot = GetStepCounterSlot();
 #endif
-    const std::int32_t *const elapsed = &g_combatStatistics.stepElapsedSeconds;
-    g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(elapsed[slot]) * 30U;
+    g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[slot]) * 30U;
     g_stepDebugTiming.stepDebugFrames = 0;
-    g_stepDebugTiming.stepElapsedSeconds = static_cast<std::int32_t>(static_cast<std::uint32_t>(elapsed[slot]) * 30U);
+    g_stepDebugTiming.stepElapsedSeconds = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[slot]) * 30U);
     g_stepDebugTiming.stepRangeElapsedFrames = 0;
 }
 
@@ -545,17 +536,16 @@ std::int32_t GetStepCounterSlot() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void UpdateStepDebugCounters() {
     const std::int32_t previous = g_storyStep;
     ++g_stepDebugTiming.stepElapsedFrames;
     ++g_stepDebugTiming.stepDebugFrames;
     const std::int32_t slot = GetStepCounterSlot(previous);
-    std::int32_t *const elapsed = &g_combatStatistics.stepElapsedSeconds;
-    const std::int32_t seconds = static_cast<std::int32_t>(g_stepDebugTiming.stepElapsedFrames) / 30;
-    elapsed[slot] = seconds;
+    g_combatStatistics.stepElapsedSeconds[slot] = static_cast<std::int32_t>(g_stepDebugTiming.stepElapsedFrames) / 30;
     if (previous != g_storyStep) {
-        g_stepDebugTiming.stepElapsedSeconds = seconds;
-        g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(elapsed[GetStepCounterSlot(g_storyStep)]) * 30U;
+        g_stepDebugTiming.stepElapsedSeconds = g_combatStatistics.stepElapsedSeconds[slot];
+        g_stepDebugTiming.stepElapsedFrames = static_cast<std::uint32_t>(g_combatStatistics.stepElapsedSeconds[GetStepCounterSlot(g_storyStep)]) * 30U;
         g_stepDebugRange.previousStoryStep = previous;
         const std::int32_t current = g_storyStep;
         if (current / 10000 > previous / 10000) {
@@ -576,30 +566,18 @@ void UpdateStepDebugCounters() {
     const char *const format = "%2d.%1d>%2d.%1d %2d:%02d:%02d";
     std::int32_t stepSeconds = g_stepDebugTiming.stepElapsedSeconds;
     std::int32_t hours = stepSeconds / 3600;
-    stepSeconds -= hours * 3600;
-    std::int32_t minutes = stepSeconds / 60;
-    std::int32_t secondsWithinMinute = stepSeconds - minutes * 60;
+    std::int32_t minutes = stepSeconds % 3600 / 60;
+    std::int32_t secondsWithinMinute = stepSeconds % 3600 % 60;
     SetDebugScreenTextPosition(9, 3);
-    std::int32_t rangeStart = g_stepDebugRange.previousStoryStep;
-    std::int32_t rangeStartChapter = rangeStart / 10000;
-    rangeStart -= rangeStartChapter * 10000;
-    std::int32_t rangeEnd = g_storyStep;
-    std::int32_t rangeEndChapter = rangeEnd / 10000;
-    rangeEnd -= rangeEndChapter * 10000;
-    shenmue_s2_event_DebugLogToScreen(format, rangeStartChapter, rangeStart, rangeEndChapter, rangeEnd, hours, minutes, secondsWithinMinute);
+    shenmue_s2_event_DebugLogToScreen(format, g_stepDebugRange.previousStoryStep / 10000, g_stepDebugRange.previousStoryStep % 10000,
+        g_storyStep / 10000, g_storyStep % 10000, hours, minutes, secondsWithinMinute);
     stepSeconds = static_cast<std::int32_t>(g_stepDebugTiming.stepRangeElapsedFrames);
     hours = stepSeconds / 3600;
-    stepSeconds -= hours * 3600;
-    minutes = stepSeconds / 60;
-    secondsWithinMinute = stepSeconds - minutes * 60;
+    minutes = stepSeconds % 3600 / 60;
+    secondsWithinMinute = stepSeconds % 3600 % 60;
     SetDebugScreenTextPosition(9, 4);
-    rangeStart = g_stepDebugRange.stepRangeStart;
-    rangeStartChapter = rangeStart / 10000;
-    rangeStart -= rangeStartChapter * 10000;
-    rangeEnd = g_stepDebugRange.stepRangeEnd;
-    rangeEndChapter = rangeEnd / 10000;
-    rangeEnd -= rangeEndChapter * 10000;
-    shenmue_s2_event_DebugLogToScreen(format, rangeStartChapter, rangeStart, rangeEndChapter, rangeEnd, hours, minutes, secondsWithinMinute);
+    shenmue_s2_event_DebugLogToScreen(format, g_stepDebugRange.stepRangeStart / 10000, g_stepDebugRange.stepRangeStart % 10000,
+        g_stepDebugRange.stepRangeEnd / 10000, g_stepDebugRange.stepRangeEnd % 10000, hours, minutes, secondsWithinMinute);
 }
 #endif
 

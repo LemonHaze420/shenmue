@@ -26,6 +26,9 @@ inline shen_name SearchTaskName() {
 extern SearchSavedState savedPlayerState;
 extern Vector3 selectedSearchPosition;
 extern shen_name selectedSearchName;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::int32_t searchLightConfigPending;
+#endif
 extern const SearchConfiguration *activeSearchConfig;
 extern std::uint8_t inputHistory[16], lastInputX, lastInputY;
 extern std::uint16_t lastDirectionInput;

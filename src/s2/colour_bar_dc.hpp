@@ -9,8 +9,6 @@
 
 namespace shenmue { namespace s2 {
 
-static const shen_name TASK_COLB = SHEN_NAME(COLB);
-
 struct ColourBarWork {
     std::int32_t textures[2];
     std::uint32_t selection;

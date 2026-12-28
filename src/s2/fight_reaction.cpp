@@ -2,7 +2,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/fight_stage.hpp"
+#include "s2/area_event.hpp"
 #include "s2/moves_scroll.hpp"
+#include "s2/scenario_flags_dc.hpp"
 #include "s2/save_load_dc.hpp"
 #include "s2/motion_work_dc.hpp"
 #include "s2/motion_registry_dc.hpp"
@@ -42,8 +44,6 @@
 namespace shenmue {
 namespace s2 {
 
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-
 namespace {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -63,20 +63,24 @@ constexpr std::int8_t moveCounts[]{0, 28, 23, 22};
 constexpr std::uint32_t moveCategories[44]{0, 8, 64, 16, 128, 48, 384, 2048, 16384, 6144, 49152, 6144, 49152, 432, 7168, 57344, 2, 4, 514, 6, 514, 55296, 24,
     192, 26, 194, 56, 448, 55296, 18432, 6192, 49536, 66, 10, 9730, 76, 20480, 34816, 55296, 432, 504, 0xffffffffU, 65026, 1022};
 
-constexpr std::uint8_t nearbyChoices[4]{201, 202, 201, 202};
-
-constexpr std::uint8_t retreatChoices[4]{204, 204, 201, 202};
-
 #endif
 
+#if SHENMUE_S2_GCC295
+#define AI_TABLE(type, name, count) const type name[count] =
+#else
+#define AI_TABLE(type, name, count) constexpr type name[count]
+#endif
+
+AI_TABLE(std::uint8_t, nearbyChoices, 4){201, 202, 201, 202};
+AI_TABLE(std::uint8_t, retreatChoices, 4){204, 204, 201, 202};
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2) || !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 const std::uint8_t guardChoices[3] = {219, 220, 221};
+#endif
+AI_TABLE(std::uint8_t, hitChoices, 8){204, 204, 201, 202, 202, 201, 217, 217};
+AI_TABLE(std::uint16_t, cameraSectors, 8){0x20, 0xa0, 0x80, 0x90, 0x10, 0x50, 0x40, 0x60};
+#undef AI_TABLE
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-
-constexpr std::uint8_t hitChoices[8]{204, 204, 201, 202, 202, 201, 217, 217};
-
-constexpr std::uint16_t cameraSectors[8]{0x20, 0xa0, 0x80, 0x90, 0x10, 0x50, 0x40, 0x60};
-
 struct VFAIBehaviour {
     std::int8_t (*update)(VFActor *, VFSlotRuntimeState *);
     void (*post)(VFActor *, VFSlotRuntimeState *);
@@ -85,8 +89,6 @@ struct VFAIBehaviour {
 #endif
 
 } // namespace
-
-#endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 namespace {
@@ -1187,7 +1189,7 @@ template <> std::int8_t AiPredicate<51>(FightActorRuntimePrefix *self, FightAiSl
 
 template <> std::int8_t AiPredicate<54>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
-std::int8_t AiAttackChance(FightActorRuntimePrefix *self, FightAiSlot *runtime);
+extern "C" std::int8_t AiAttackChance(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
 std::int8_t AiPairGuard(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
@@ -1247,7 +1249,9 @@ template <> void AiPost<28>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
 
 template <> void AiPost<29>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 template <> void AiPost<30>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
+#endif
 
 template <> void AiPost<31>(FightActorRuntimePrefix *self, FightAiSlot *runtime);
 
@@ -1443,18 +1447,32 @@ FightRuntimePrefix *fightAiGame;
 
 #pragma pack(pop)
 
-static const std::uint16_t aiCameraSectors[8] = {0x20, 0xa0, 0x80, 0x90, 0x10, 0x50, 0x40, 0x60};
-
-static const FightAiInputSequence aiDefaultCommands[19] = {{0, 127, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    {72, 0, 127, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0}, {136, 0, 127, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0},
-    {40, 0, 127, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0}, {24, 0, 127, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0},
-    {19, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0}, {19, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0},
-    {19, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0}, {7, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0},
-    {15, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0}, {4, 127, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    {4, 127, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {1, 127, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    {240, 241, 127, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0}, {240, 242, 127, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0},
-    {240, 243, 127, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0}, {240, 250, 127, 0, 0, 0, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0},
-    {8, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 10, 0, 0, 0, 0, 0, 0, 0, 0}, {5, 0, 127, 0, 0, 0, 0, 0, 0, 0, 1, 5, 0, 0, 0, 0, 0, 0, 0, 0}};
+static const FightAiInputSequence aiDefaultCommands[] = {
+    {{0, 127}, {5}},
+    {{72, 0, 127}, {2, 2}},
+    {{136, 0, 127}, {2, 2}},
+    {{40, 0, 127}, {2, 2}},
+    {{24, 0, 127}, {2, 2}},
+    {{19, 0, 127}, {1, 1}},
+    {{19, 0, 127}, {1, 1}},
+    {{19, 0, 127}, {1, 1}},
+    {{7, 0, 127}, {1, 1}},
+    {{15, 0, 127}, {1, 1}},
+    {{4, 127}, {1}},
+    {{4, 127}, {1}},
+    {{1, 127}, {1}},
+    {{240, 241, 127}, {3, 1}},
+    {{240, 242, 127}, {3, 1}},
+    {{240, 243, 127}, {3, 1}},
+    {{240, 250, 127}, {3, 1}},
+    {{8, 0, 127}, {1, 10}},
+    {{5, 0, 127}, {1, 5}},
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {{8, 0, 1, 127}, {1, 3, 1, 1}},
+    {{8, 0, 2, 127}, {1, 3, 1, 1}},
+    {{8, 0, 3, 127}, {1, 3, 1, 1}},
+#endif
+};
 
 static const FightAiBehaviour aiBehaviours[58] = {{AiPredicate<0>, AiPost<0>}, {AiPredicate<1>, AiPost<1>}, {AiPredicate<2>, AiPost<2>},
     {AiPredicate<3>, AiPost<3>}, {AiPredicate<4>, AiPost<4>}, {AiPredicate<5>, AiPost<5>}, {AiAttackChance, AiPost<6>}, {AiPredicate<7>, 0},
@@ -2874,7 +2892,12 @@ std::uint32_t GetPairedThirdActorMotion(FightActorRuntimePrefix *actor) {
 
 namespace {
 
-// @verified - d
+inline void SetAuthoredSpawnPosition(FightActorRuntimePrefix *actor, FightRuntimePrefix *game) {
+    actor->position.x = game->spawnPoints[SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x945)].x;
+    actor->position.z = game->spawnPoints[SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x945)].z;
+    actor->position.y = flddGetIntersectionFor(actor->character, actor->position);
+}
+
 void ResolveQueuedPairAction(FightActorRuntimePrefix *actor, FightActorRuntimePrefix *other) {
     if (SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318))
         goto commitSelected;
@@ -2909,6 +2932,14 @@ void ResolveQueuedPairAction(FightActorRuntimePrefix *actor, FightActorRuntimePr
             SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x320) = 0;
             return;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        static const char spawnArea[] = "CWON.EV3";
+        if (!std::strcmp(GetAreaSlotName(3), spawnArea) && (SHENMUE_REACTION_VALUE(std::uint16_t, actor, 0x320) & 0xfffU) == 0x644 &&
+            actor->game->spawnPointCount) {
+            SetAuthoredSpawnPosition(actor, actor->game);
+            actor->moveFlags |= 0x10000000U;
+        }
+#endif
         if (SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x320))
             SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x324) = 0;
     }
@@ -2920,6 +2951,12 @@ commitQueued:
 commitSelected:
     SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x320) = SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318);
     SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x324) = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (SHENMUE_REACTION_VALUE(std::int8_t, actor, 0x323) == 8) {
+        SHENMUE_REACTION_VALUE(std::uint32_t, other, 0x320) = 0;
+        SHENMUE_REACTION_VALUE(std::uint32_t, other, 0x324) = 0;
+    }
+#endif
 }
 
 } // namespace
@@ -3010,15 +3047,16 @@ void ResolvePairedHit(FightActorRuntimePrefix *source, FightActorRuntimePrefix *
         source->moveFlags |= destination->moveFlags & 0x440U;
         source->hitStateFlags |= destination->hitStateFlags & 0x200000U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((source->hitStateFlags & 0xc0000U) || (destination->activeMotionFlags & 0x100000U)) {
+#else
+    if (source->hitStateFlags & 0xc0000U) {
+#endif
         source->facingAngleDelta = destination->facingAngleDelta = 0;
         return;
     }
-    if ((GetPairedThirdActorMotion(source) & 0xfffU) == 0x649 && game->spawnPointCount) {
-        destination->position.x = game->spawnPoints[SHENMUE_REACTION_VALUE(std::uint8_t, destination, 0x945)].x;
-        destination->position.z = game->spawnPoints[SHENMUE_REACTION_VALUE(std::uint8_t, destination, 0x945)].z;
-        destination->position.y = flddGetIntersectionFor(destination->character, destination->position);
-    }
+    if ((GetPairedThirdActorMotion(source) & 0xfffU) == 0x649 && game->spawnPointCount)
+        SetAuthoredSpawnPosition(destination, game);
     source->targetPosition.x = destination->position.x;
     source->targetPosition.y = destination->position.y;
     source->targetPosition.z = destination->position.z;
@@ -3105,15 +3143,24 @@ void ResolvePairedTeammate(FightActorRuntimePrefix *destination, FightActorRunti
     }
     if (!selected)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x318) = motion | 0x22000000U;
+#else
+    SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x320) = motion | 0x22000000U;
+    SHENMUE_REACTION_VALUE(std::uint32_t, selected, 0x324) = 0;
+#endif
     selected->targetPosition.x = destination->targetPosition.x;
     selected->targetPosition.y = destination->targetPosition.y;
     selected->targetPosition.z = destination->targetPosition.z;
     SHENMUE_REACTION_VALUE(std::uint16_t, selected, 0x64) = SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x64);
     selected->moveFlags = (selected->moveFlags | 0x10000000U) & 0xfffffbbfU;
     selected->hitStateFlags &= ~0x200000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int8_t *const action = SHENMUE_REACTION_VALUE(const std::int8_t *, destination, 0x320);
     if (action[2] == 1) {
+#else
+    if (SHENMUE_REACTION_VALUE(std::int8_t, destination, 0x322) == 1) {
+#endif
         selected->moveFlags &= 0xfffffbbfU;
         selected->hitStateFlags &= ~0x200000U;
     } else {
@@ -3169,64 +3216,89 @@ void ResolvePairedTeammate(VFActor &destination, VFActor &source) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 void vfResolvePairInteraction(FightActorRuntimePrefix *actor) {
-    const std::uint8_t paired = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x9be);
-    if (SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x44a) & (1U << (paired & 31))) {
+    const std::uint32_t processed = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x44a);
+    if (processed & (1U << SHENMUE_REACTION_VALUE(std::int8_t, actor, 0x9be))) {
         SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318) = 0;
         return;
     }
     FightActorRuntimePrefix *const other = SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, actor, 0x9c4);
-    SHENMUE_REACTION_VALUE(std::uint8_t, other, 0x44a) |= 1U << (SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0) & 31);
-    const bool reciprocal = SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, other, 0x9c4) == actor;
+    SHENMUE_REACTION_VALUE(std::uint8_t, other, 0x44a) |= 1U << actor->groupIndex;
+    std::int32_t otherState;
+    const std::int32_t reciprocal = SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, other, 0x9c4) == actor;
     SHENMUE_REACTION_VALUE(float, actor, 0x440) = other->animationTime;
-    if (reciprocal)
+    if (reciprocal == 1)
         SHENMUE_REACTION_VALUE(float, other, 0x440) = actor->animationTime;
     ResolveQueuedPairAction(actor, other);
-    if (reciprocal)
+    if (reciprocal == 1)
         ResolveQueuedPairAction(other, actor);
-    const std::uint8_t state = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x323);
-    const std::uint8_t otherState = SHENMUE_REACTION_VALUE(std::uint8_t, other, 0x323);
+    const std::int32_t state = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x323);
+    otherState = SHENMUE_REACTION_VALUE(std::uint8_t, other, 0x323);
+    FightActorRuntimePrefix *source, *destination;
+    std::int32_t admit;
+    std::uint32_t action;
     if (state == 17 || otherState == 17) {
-        FightActorRuntimePrefix *const source = state == 17 ? actor : other;
-        FightActorRuntimePrefix *const destination = state == 17 ? other : actor;
-        if (state == 17 || reciprocal) {
+        if (state == 17) {
+            admit = 1;
+            source = actor;
+            destination = other;
+        } else {
+            admit = reciprocal;
+            source = other;
+            destination = actor;
+        }
+        if (admit == 1) {
             SHENMUE_REACTION_VALUE(std::int32_t, source, 0x434) = SHENMUE_REACTION_VALUE(std::int16_t, source, 0x320);
             SHENMUE_REACTION_VALUE(float, source, 0x278) = source->game->knockbackAmount;
             SHENMUE_REACTION_VALUE(float, destination, 0x278) = destination->game->knockbackAmount;
-            vfApplyHitReactionAndStartMotion(source);
+            vfStartFormationAnimation(source);
             SHENMUE_REACTION_VALUE(std::uint16_t, source, 0x3c8) = SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x42c);
-            const float offset = static_cast<float>(SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x290)) -
+            SHENMUE_REACTION_VALUE(float, source, 0x444) = static_cast<float>(SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x290)) -
                 static_cast<float>(SHENMUE_REACTION_VALUE(std::uint16_t, source, 0x2e0));
-            SHENMUE_REACTION_VALUE(float, source, 0x444) = offset;
             SHENMUE_REACTION_VALUE(std::uint8_t, destination, 0x2aa) = SHENMUE_REACTION_VALUE(std::uint8_t, source, 0x2aa);
             vfSetPairedActor(source->game, SHENMUE_REACTION_VALUE(std::uint8_t, destination, 0), SHENMUE_REACTION_VALUE(std::uint8_t, source, 0));
             destination->secondActor = source;
-            const float trigger = offset - SHENMUE_REACTION_VALUE(float, actor, 0x26c);
-            if (trigger > destination->animationTime) {
-                std::uint32_t action = SHENMUE_REACTION_VALUE(std::uint16_t, source, 0x2b0) + 0x09000000U;
-                bool mirror = (source->moveFlags & 0x40U) != 0;
-                if (destination->moveFlags & 0x400U)
-                    mirror = !mirror;
-                if (mirror)
+            if (destination->animationTime < SHENMUE_REACTION_VALUE(float, source, 0x444) - SHENMUE_REACTION_VALUE(float, actor, 0x26c)) {
+                const std::uint32_t destinationFlags = destination->moveFlags;
+                action = SHENMUE_REACTION_VALUE(std::uint16_t, source, 0x2b0) + 0x09000000U;
+                std::int32_t mirror;
+                if (source->moveFlags & 0x40U)
+                    mirror = 1;
+                else
+                    mirror = 0;
+                if (destinationFlags & 0x400U)
+                    mirror ^= 1;
+                if (mirror == 1)
                     action |= 0x8000U;
                 SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x324) = action;
-                SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x448) = static_cast<std::int32_t>(trigger);
+                SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x448) = static_cast<std::int32_t>(
+                    SHENMUE_REACTION_VALUE(float, source, 0x444) - SHENMUE_REACTION_VALUE(float, actor, 0x26c));
             } else {
                 ResolvePairedHit(source, destination);
-                SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318) = SHENMUE_REACTION_VALUE(std::uint32_t, other, 0x318) = 0;
+                SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318) = 0;
+                SHENMUE_REACTION_VALUE(std::uint32_t, other, 0x318) = 0;
                 return;
             }
         }
     }
     if (state == 19 || otherState == 19) {
-        FightActorRuntimePrefix *const source = state == 19 ? actor : other;
-        FightActorRuntimePrefix *const destination = state == 19 ? other : actor;
-        if (state == 19 || reciprocal) {
-            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x320) = (SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x320) & 0xffffffU) | 0x08000000U;
+        if (state == 19) {
+            admit = 1;
+            source = actor;
+            destination = other;
+        } else {
+            admit = reciprocal;
+            source = other;
+            destination = actor;
+        }
+        if (admit == 1) {
+            action = SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x320);
+            action &= 0xffffffU;
+            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x320) = 0x08000000U | action;
             mtwkSetExtraFlag(destination->motion, 0, 0);
             ResolvePairedHit(source, destination);
-            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x318) = SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x318) = 0;
+            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x318) = 0;
+            SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x318) = 0;
             SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x5b0) = 0;
             SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x5b4) = SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x28);
             SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x5a8) = 0;
@@ -3235,17 +3307,27 @@ void vfResolvePairInteraction(FightActorRuntimePrefix *actor) {
         }
     }
     if (state == 8 || otherState == 8) {
-        FightActorRuntimePrefix *source = actor, *destination = other;
-        bool admit = true;
-        if (otherState == 8 && (state != 8 || !(dc::sdk::RandomInt() & 1U))) {
+        admit = 1;
+        source = actor;
+        destination = other;
+        if (otherState == 8 && (state != 8 || (dc::sdk::RandomInt() & 1) == 0)) {
+            admit = reciprocal;
             source = other;
             destination = actor;
-            admit = reciprocal;
         }
-        if (admit) {
+        if (admit == 1) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            const std::byte *const metadata = MOTN_GetMarkerData(SHENMUE_REACTION_VALUE(std::uint16_t, destination, 0x320) & 0xfffU);
+            if (metadata && (*reinterpret_cast<const std::uint32_t *>(metadata + 8) & 0x20U)) {
+                SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x320) = 0;
+                SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318) = 0;
+                return;
+            }
+#endif
             ResolvePairedHit(source, destination);
             ResolvePairedTeammate(source, destination);
-            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x318) = SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x318) = 0;
+            SHENMUE_REACTION_VALUE(std::uint32_t, source, 0x318) = 0;
+            SHENMUE_REACTION_VALUE(std::uint32_t, destination, 0x318) = 0;
         }
     }
     SHENMUE_REACTION_VALUE(std::uint32_t, actor, 0x318) = 0;
@@ -3355,18 +3437,6 @@ std::uint8_t vfSelectHitReactionSequence(VFActor *actor) {
 
 namespace {
 
-FightAiSlot &AiSlot(FightActorRuntimePrefix *actor) {
-    return *static_cast<FightAiSlot *>(actor->slot);
-}
-
-} // namespace
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-namespace {
-
 inline std::int8_t AiTarget(FightActorRuntimePrefix *actor) {
     return SHENMUE_REACTION_VALUE(std::int8_t, actor, 1);
 }
@@ -3413,14 +3483,6 @@ inline bool AiChance(std::uint8_t chance, std::uint8_t random) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-static void AiRerollPhase(FightAiPhase *phase) {
-    phase->countdown = phase->choices[dc::sdk::RandomInt() & 15];
-    if (phase->countdown > 1)
-        --phase->countdown;
-    phase->selected = static_cast<std::int32_t>(dc::sdk::RandomInt()) % (phase->countdown + 1);
-}
-
 static void AiUpdatePhase(FightAiPhase *phase);
 
 // @verified - d
@@ -3444,7 +3506,7 @@ static void AiUpdatePhase(FightAiPhase *phase) {
         if (phase->countdown)
             --phase->countdown;
         else
-            AiRerollPhase(phase);
+            SelectFightPhase(reinterpret_cast<std::uint8_t *>(phase));
     }
 }
 
@@ -3476,16 +3538,15 @@ namespace {
 
 // @verified - d
 void AiResetPhase(FightActorRuntimePrefix *actor) {
-    FightAiSlot &slot = *static_cast<FightAiSlot *>(actor->slot);
-    slot.command = 0;
-    slot.step = 0;
-    slot.inputTicks = 0;
-    slot.waitFrames = 0;
-    slot.queuedCommandIndex = 0;
-    slot.queuedCommands[1] = 127;
-    slot.queuedCommands[0] = 127;
-    slot.flags |= 1;
-    slot.flags &= ~0x2000U;
+    FightAiSlot *slot = static_cast<FightAiSlot *>(actor->slot);
+    slot->command = 0;
+    slot->step = 0;
+    slot->inputTicks = 0;
+    slot->waitFrames = 0;
+    slot->queuedCommandIndex = 0;
+    slot->queuedCommands[0] = slot->queuedCommands[1] = 127;
+    slot->flags |= 1;
+    slot->flags &= ~0x2000U;
 }
 
 } // namespace
@@ -3748,22 +3809,22 @@ namespace {
 
 void AiUpdateHistory(FightActorRuntimePrefix *actor) {
     FightAiSlot &slot = *static_cast<FightAiSlot *>(fightAiGame->actorSlots[actor->groupIndex]);
-    FightActorRuntimePrefix *const other = fightAiGame->actors[SHENMUE_REACTION_VALUE(std::int8_t, actor, 1)];
-    if ((other->motionFlags & 0x100U) && (actor->hitStateFlags & 0x24000U) &&
-        SHENMUE_REACTION_VALUE(std::int16_t, actor, 0x42c) != SHENMUE_REACTION_VALUE(std::int16_t, actor, 0x430) && !(other->motionFlags & 2) &&
-        !(actor->hitStateFlags & 0x10000U)) {
+    FightActorRuntimePrefix *other = fightAiGame->actors[AiTarget(actor)];
+    if ((other->motionFlags & 0x100U) && (actor->hitStateFlags & 0x24000U) && actor->currentAnimation != actor->previousAnimation &&
+        !(other->motionFlags & 2) && !(actor->hitStateFlags & 0x10000U)) {
         slot.animationHistory[slot.animationHistoryIndex] = other->currentAnimation & 0xfffU;
         ++slot.animationHistoryIndex;
         if (slot.animationHistoryIndex > 3)
             slot.animationHistoryIndex = 0;
     }
     slot.flags &= ~0x400U;
-    for (std::uint8_t i = 0; i < 3; ++i) {
+    std::uint8_t i;
+    for (i = 0; i < 3; ++i) {
         const std::uint16_t animation = slot.animationHistory[i];
         if (!animation)
             continue;
         for (std::uint8_t j = i + 1; j < 4; ++j)
-            if (animation == slot.animationHistory[j]) {
+            if (slot.animationHistory[j] == animation) {
                 slot.flags |= 0x400U;
                 slot.repeatedAnimation = animation;
                 break;
@@ -3781,8 +3842,8 @@ void AiUpdateHistory(FightActorRuntimePrefix *actor) {
     }
     slot.repeatedInputs = 0;
     if (second && !SHENMUE_REACTION_VALUE(std::uint16_t, second, 2) && slot.inputHistory[1])
-        for (std::uint8_t index = 0; index < 3; ++index)
-            if (SHENMUE_REACTION_VALUE(std::int8_t, second, 0x87f) == static_cast<std::uint32_t>(slot.inputHistory[index]))
+        for (i = 0; i < 3; ++i)
+            if (SHENMUE_REACTION_VALUE(std::int8_t, second, 0x87f) == static_cast<std::uint32_t>(slot.inputHistory[i]))
                 ++slot.repeatedInputs;
 }
 
@@ -3794,13 +3855,25 @@ void AiUpdateHistory(FightActorRuntimePrefix *actor) {
 
 namespace {
 
-// @verified - d
+struct AiRankSelection {
+    std::uint8_t reserved[7], rank;
+
+    void Read(FightActorRuntimePrefix *actor) {
+        rank = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x780);
+        if (rank > 2)
+            rank = 2;
+    }
+};
+
 void AiUpdateRank(FightActorRuntimePrefix *actor) {
     FightAiSlot &slot = *static_cast<FightAiSlot *>(fightAiGame->actorSlots[actor->groupIndex]);
-    std::uint8_t rank = SHENMUE_REACTION_VALUE(std::uint8_t, actor, 0x780);
-    if (rank > 2)
-        rank = 2;
-    std::memcpy(&slot.attackChance, actor->motionParameters + 0x1a + rank * 9, 9);
+    const std::uint8_t *parameters = reinterpret_cast<const std::uint8_t *>(actor->motionParameters) + 0x1a;
+    AiRankSelection selection;
+    selection.Read(actor);
+    parameters += selection.rank * 9;
+    std::uint8_t *chances = reinterpret_cast<std::uint8_t *>(&slot) + offsetof(FightAiSlot, attackChance);
+    for (std::uint8_t i = 0; i < 9; ++i)
+        *chances++ = *parameters++;
     if (slot.idleCount > 20) {
         if (slot.attackChance)
             slot.attackChance = 255;
@@ -3996,7 +4069,9 @@ namespace {
 // @verified - d
 std::int8_t AiAttackChance(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     FightActorRuntimePrefix *const other = self->actor;
-    if ((self->reactionFlags & 1U) == 0 || (self->hitStateFlags & 0x1d110U) || (other->hitStateFlags & 0x1d118U) || runtime->hitTimer)
+    if ((self->reactionFlags & 1U) == 0 || (self->hitStateFlags & 0x1d110U))
+        return -1;
+    if ((other->hitStateFlags & 0x1d118U) || runtime->hitTimer)
         return -1;
     if (runtime->opponentMotionTimer > 128 && runtime->reactionChance)
         return 6;
@@ -4013,20 +4088,20 @@ std::int8_t AiAttackChance(FightActorRuntimePrefix *self, FightAiSlot *runtime) 
 
 namespace {
 
+// @verified - d
 template <> std::int8_t AiPredicate<9>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     if (AiAttackChance(self, runtime) == -1)
         return -1;
     for (std::uint8_t i = 0; i < 6; ++i) {
-        if (!self->game->characters[i])
-            continue;
-        FightActorRuntimePrefix *actor = self->game->actors[i];
-        if (AiStyle(actor) != 11)
-            continue;
-        if (std::fabs(actor->hp) < 0.00000011920929f)
-            continue;
-        if (runtime->facingDifferences[i] > 0x4000 && self->contactDistances[i] < 2.5f)
-            return 6;
-        return -1;
+        if (self->game->characters[i]) {
+
+            FightActorRuntimePrefix *actor = self->game->actors[i];
+            if (SHENMUE_REACTION_VALUE(std::uint16_t, actor, 2) == 11 && !(std::fabs(actor->hp) < 0.00000011920929f)) {
+                if (runtime->facingDifferences[i] > 0x4000 && self->contactDistances[i] < 2.5f)
+                    return 6;
+                return -1;
+            }
+        }
     }
     return -1;
 }
@@ -4038,17 +4113,24 @@ template <> std::int8_t AiPredicate<7>(FightActorRuntimePrefix *self, FightAiSlo
     if (!second || !SHENMUE_REACTION_VALUE(std::uint32_t, second, 0x2f8))
         return -1;
     const std::uint16_t animation = second->currentAnimation & 0xfffU;
-    if (runtime->knownAnimationCount && (animation == 259 || animation == 223 || animation == 30))
-        return 15;
-    for (std::uint8_t index = 0; index < runtime->knownAnimationCount; ++index)
+    const std::uint8_t count = runtime->knownAnimationCount;
+    if (count) {
+        if (animation == 259)
+            return 15;
+        if (animation == 223)
+            return 15;
+        if (animation == 30)
+            return 15;
+    }
+    for (std::uint8_t index = 0; index < count; ++index)
         if (runtime->knownAnimations[index] == animation)
             return 15;
-    if (AiSlot(self).parameter175 == 1 && (self->savedSecondaryMotionFlags & 4))
+    if (static_cast<std::uint8_t>(static_cast<FightAiSlot *>(self->slot)->parameter175) == 1 && (self->savedSecondaryMotionFlags & 4))
         return -1;
-    if (runtime->knownAnimationCount > 31)
-        return -1;
-    runtime->knownAnimations[runtime->knownAnimationCount++] = animation;
-    runtime->flags |= 0x4000U;
+    if (count <= 31) {
+        runtime->knownAnimations[runtime->knownAnimationCount++] = animation;
+        runtime->flags |= 0x4000U;
+    }
     return -1;
 }
 
@@ -4095,15 +4177,19 @@ template <> std::int8_t AiPredicate<13>(FightActorRuntimePrefix *self, FightAiSl
 template <> std::int8_t AiPredicate<14>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     FightActorRuntimePrefix *const other = self->actor;
     std::uint8_t ready = 0;
-    if ((other->groundContactFlags & 1) || (other->activeMotionFlags & 4) ||
-        ((other->motionFlags & 0x100U) && (other->hitStateFlags & 4) &&
-            SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x294) - other->animationTime > SHENMUE_REACTION_VALUE(float, other, 0x26c) * 5.0f))
+    if (other->groundContactFlags & 1)
+        ready = 1;
+    else if (other->activeMotionFlags & 4)
+        ready = 1;
+    else if ((other->motionFlags & 0x100U) && (other->hitStateFlags & 4) &&
+        SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x294) - other->animationTime > SHENMUE_REACTION_VALUE(float, other, 0x26c) * 5.0f)
         ready = 1;
     if (!ready)
         return -1;
     if (self->contactDistances[AiTarget(self)] > 2.0f)
         return -1;
-    std::uint32_t sum = runtime->attackChance + runtime->guardChance;
+    const std::uint32_t attack = runtime->attackChance;
+    std::uint32_t sum = runtime->guardChance + attack;
     if (sum > 255)
         sum = 255;
     const std::uint8_t chance = sum;
@@ -4151,7 +4237,9 @@ template <> std::int8_t AiPredicate<17>(FightActorRuntimePrefix *self, FightAiSl
         return -1;
     if ((self->reactionFlags & 1) == 0)
         return -1;
-    if ((self->hitStateFlags & 0x1d110U) || (other->hitStateFlags & 0x1d118U))
+    if (self->hitStateFlags & 0x1d110U)
+        return -1;
+    if (other->hitStateFlags & 0x1d118U)
         return -1;
     return 17;
 }
@@ -4274,10 +4362,17 @@ std::int8_t AiPairGuard(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     if ((self->motionFlags & 0x80000000U) && (other->motionFlags & 0x100U) &&
         SHENMUE_REACTION_VALUE(float, other, 0x2ac) > self->contactDistances[AiTarget(self)] && AiTarget(other) == self->groupIndex)
         return 26;
-    if (!(other->hitStateFlags & 0x10000100U) || (other->hitStateFlags & 4) || (self->hitStateFlags & 0x1000U) || !(other->hitStateFlags & 0x100U) ||
-        self->contactDistances[AiTarget(self)] > 2.0f || !AiPhaseSelected(runtime->phases[3]))
-        return -1;
-    return 26;
+    if ((other->hitStateFlags & 0x10000100U) && !(other->hitStateFlags & 4)) {
+        if (self->hitStateFlags & 0x1000U)
+            return -1;
+        if (!(other->hitStateFlags & 0x100U))
+            return -1;
+        if (self->contactDistances[AiTarget(self)] > 2.0f)
+            return -1;
+        if (AiPhaseSelected(runtime->phases[3]))
+            return 26;
+    }
+    return -1;
 }
 
 } // namespace
@@ -4315,39 +4410,48 @@ template <> std::int8_t AiPredicate<28>(FightActorRuntimePrefix *self, FightAiSl
         runtime->animationPhase = 0;
         return -1;
     }
-    if (distance > 1.8000001f) {
-        if (other->activeMotionFlags & 0x80000U)
-            return (other->hitStateFlags & 0x4000U) && AiPhaseSelected(runtime->phases[3]) ? 28 : -1;
-    } else if (other->activeMotionFlags & 0x80000U)
-        return (other->secondaryMotionFlags & 0x80000U) && time > SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x292) ? -1 : 28;
-    if (SHENMUE_REACTION_VALUE(float, self, 0x3b8) < 0.5f && SHENMUE_REACTION_VALUE(float, self, 0x3b4) < 0.5f)
-        return -1;
-    if (AiPairGuard(self, runtime) == -1) {
-        if (!(distance < 1.0f) || (other->groundContactFlags & 1))
+    if (distance > 1.8000001f && (other->activeMotionFlags & 0x80000U)) {
+        if (!(other->hitStateFlags & 0x4000U))
+            return -1;
+        if (!AiPhaseSelected(runtime->phases[3]))
             return -1;
         return 28;
     }
-    if (static_cast<std::uint16_t>(other->temporaryFacingAngle - AiAngle(self, target)) - 16380U > 0x7ff8U)
-        return -1;
-    if (!(distance > reach)) {
-        if (runtime->animationPhase == 1)
+    if (!(other->activeMotionFlags & 0x80000U)) {
+        if (SHENMUE_REACTION_VALUE(float, self, 0x3b8) < 0.5f && SHENMUE_REACTION_VALUE(float, self, 0x3b4) < 0.5f)
             return -1;
-        float remaining = reach - reach / SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x290) * other->animationTime;
+        if (AiPairGuard(self, runtime) == -1) {
+            if (!(distance < 1.0f) || (other->groundContactFlags & 1))
+                return -1;
+            return 28;
+        }
+        if (static_cast<std::uint16_t>(other->temporaryFacingAngle - reinterpret_cast<FightAiActorView *>(self)->targetAngles[target]) - 16380U > 0x7ff8U)
+            return -1;
+        if (distance > reach) {
+            runtime->animationPhase = 1;
+            return -1;
+        }
+        if (static_cast<std::uint8_t>(runtime->animationPhase) == 1)
+            return -1;
+        float remaining = SHENMUE_REACTION_VALUE(float, other, 0x2ac) -
+                          SHENMUE_REACTION_VALUE(float, other, 0x2ac) / SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x290) * other->animationTime;
         if (remaining < 0)
             remaining = 0;
-        distance -= remaining;
-        if (!(reach > distance && distance > 1.0f)) {
-            if (other->moveFlags & 1)
-                return 28;
-            if (self->activeMotionFlags & 0x2000000U)
-                return 28;
-            if (SHENMUE_REACTION_VALUE(std::int8_t, other, 0x2a9) == 3 && (other->activeMotionFlags & 0x10000000U))
-                return middle - time > 5 ? -1 : 28;
-            return middle - time > 3 ? -1 : 28;
+        const float current = distance - remaining;
+        if (reach > current && current > 1.0f) {
+            runtime->animationPhase = 1;
+            return -1;
         }
-    }
-    runtime->animationPhase = 1;
-    return -1;
+        if ((other->moveFlags & 1) == 0 && (self->activeMotionFlags & 0x2000000U) == 0) {
+            if (reinterpret_cast<FightAiActorView *>(other)->guardState == 3 && (other->activeMotionFlags & 0x10000000U)) {
+                if (middle - time > 5)
+                    return -1;
+            } else if (middle - time > 3)
+                return -1;
+        }
+    } else if ((other->secondaryMotionFlags & 0x80000U) && time > SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x292))
+        return -1;
+    return 28;
 }
 
 template <> std::int8_t AiPredicate<29>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
@@ -4368,9 +4472,11 @@ template <> std::int8_t AiPredicate<30>(FightActorRuntimePrefix *self, FightAiSl
 }
 
 template <> std::int8_t AiPredicate<31>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
-    if ((runtime->flags & 1) == 0 || runtime->facingDifferences[AiTarget(self)] < runtime->turningLimit)
+    if ((runtime->flags & 1) == 0)
         return -1;
     FightActorRuntimePrefix *const other = self->actor;
+    if (runtime->facingDifferences[AiTarget(self)] < runtime->turningLimit)
+        return -1;
     if (static_cast<std::int16_t>(runtime->facingDifferences[AiTarget(self)]) > 24576 || SHENMUE_REACTION_VALUE(std::uint32_t, other, 0x2f8) ||
         (self->hitStateFlags & 0xdc000U))
         return -1;
@@ -4425,8 +4531,7 @@ template <> std::int8_t AiPredicate<44>(FightActorRuntimePrefix *, FightAiSlot *
 
 namespace {
 
-std::uint8_t aiSidestepCommands[4] = {201, 202, 201, 202};
-
+// @verified - d
 template <> std::int8_t AiPredicate<45>(FightActorRuntimePrefix *self, FightAiSlot *) {
     std::int32_t state = 0;
     switch (reinterpret_cast<const std::uint8_t *>(self->motionParameters)[110]) {
@@ -4435,15 +4540,31 @@ template <> std::int8_t AiPredicate<45>(FightActorRuntimePrefix *self, FightAiSl
     case 4:
         state = SHENMUE_REACTION_VALUE(std::int8_t, self, 0x780) <= 0 ? 4 : 0;
         break;
-    case 3:
+    case 3: {
+        FightAiSlot *const own = static_cast<FightAiSlot *>(self->slot);
         if (self->game->elapsedTicks > 300) {
-            FightAiSlot *const own = static_cast<FightAiSlot *>(self->slot);
-            if (!((self->secondaryMotionFlags & 2) ||
-                    ((self->reactionFlags & 1) && !(self->hitStateFlags & 0x1d110U) && !(self->actor->hitStateFlags & 0x1d118U))) ||
-                own->hitTimer)
+            if (!(self->secondaryMotionFlags & 2)) {
+                if (!(self->reactionFlags % 2)) {
+                    state = 3;
+                    break;
+                }
+                if (self->hitStateFlags & 0x1d110U) {
+                    state = 3;
+                    break;
+                }
+                if (self->actor->hitStateFlags & 0x1d118U) {
+                    state = 3;
+                    break;
+                }
+            }
+            if (own->hitTimer) {
                 state = 3;
-            else if (own->opponentMotionTimer > 128 && own->reactionChance)
+                break;
+            }
+            if (own->opponentMotionTimer > 128 && own->reactionChance) {
                 state = 2;
+                break;
+            }
             if (!state) {
                 if (!own->reactionChance || own->reactionChance < own->random[0])
                     return -1;
@@ -4453,15 +4574,15 @@ template <> std::int8_t AiPredicate<45>(FightActorRuntimePrefix *self, FightAiSl
             state = 0;
         break;
     }
+    }
     switch (state) {
     case 0:
+    case 3:
         return -1;
     case 1:
         return 1;
     case 2:
         return 6;
-    case 3:
-        return -1;
     case 4:
     default:
         return 45;
@@ -4562,6 +4683,24 @@ template <> std::int8_t AiPredicate<34>(FightActorRuntimePrefix *self, FightAiSl
 
 template <> std::int8_t AiPredicate<25>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     const std::int16_t angles[16] = {6656, 8192, 9472, 12288, 12288, 13056, 13056, 13824, 13824, 14592, 14592, 16896, 16896, 17664, 17664, 17664};
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const std::uint8_t chances[16] = {0, 0, 0, 8, 8, 8, 19, 38, 48, 72, 80, 88, 96, 104, 112, 120};
+    const std::int32_t index = vfMotnNibbleGet(67);
+    const std::int16_t angle = static_cast<std::int16_t>(self->facingAngle - self->actorFacingAngles[SHENMUE_REACTION_VALUE(std::int8_t, self, 1)]);
+    if (self->secondaryMotionFlags & 0x10U)
+        runtime->flags &= ~0x10000U;
+    if ((self->motionFlags & 0x100e0040U) || (self->secondaryMotionFlags & 0x200004U))
+        runtime->flags &= ~0x10000U;
+    if (angle < 0x6000 && angle > -angles[index])
+        runtime->flags |= 0x10000U;
+    else {
+        if (chances[index] && chances[index] >= runtime->random[1])
+            return 34;
+        if (!runtime->secondaryMotionTimer && (runtime->flags & 0x10000U))
+            return 25;
+    }
+    return -1;
+#else
     const std::uint8_t chances[16] = {0, 0, 0, 8, 8, 8, 19, 38, 57, 76, 95, 114, 133, 152, 166, 190};
     FightAiActorView *const view = reinterpret_cast<FightAiActorView *>(self);
     runtime->random[1] = dc::sdk::RandomInt();
@@ -4574,31 +4713,77 @@ template <> std::int8_t AiPredicate<25>(FightActorRuntimePrefix *self, FightAiSl
     if (chances[index] && chances[index] >= runtime->random[1])
         return 34;
     return 25;
+#endif
 }
 
+// @verified - d
 template <> std::int8_t AiPredicate<16>(FightActorRuntimePrefix *self, FightAiSlot *) {
     FightActorRuntimePrefix *const other = self->actor;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FightAiSlot &own = *static_cast<FightAiSlot *>(self->slot);
+    if (AiTarget(other) != self->groupIndex)
+        return -1;
+    if (other->hitStateFlags & 0x100U) {
+        if (self->contactDistances[AiTarget(self)] > own.assistWindowDefault && (other->groundContactFlags & 1) == 0)
+            return 16;
+    }
+    if (other->hitStateFlags & 0x100U) {
+        std::uint32_t chance;
+        if (!(other->motionFlags & 0x80U) && (other->previousHitStateFlags & 0x100U)) {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance * 2 + base;
+        } else {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance + base;
+        }
+        if (chance > 255)
+            chance = 255;
+        const std::uint8_t clamped = chance;
+        if (clamped && clamped >= own.random[0])
+            return 16;
+    }
+    if (AiGuardProximity(self, own) == -1)
+        return -1;
+    if ((own.flags & 0x400U) && (other->currentAnimation & 0xfffU) == own.repeatedAnimation)
+        return -1;
+    const std::int8_t result = AiGuardPhase(self, own);
+    if (result != -1)
+        return -1;
+    return result;
+#else
+    FightAiSlot &own = *static_cast<FightAiSlot *>(self->slot);
+    std::int8_t result = -1;
+    std::uint32_t chance;
     if (other->hitStateFlags & 0x100U) {
         if (self->contactDistances[AiTarget(self)] > own.assistWindowDefault)
             return 5;
     }
+    if (other->hitStateFlags & 0x100U)
+        if (other->savedMotionFlags & 0x100U)
+            result = 5;
     if ((other->hitStateFlags & 0x100U) && (other->savedMotionFlags & 0x100U)) {
-        std::uint32_t chance = !(other->motionFlags & 0x80U) && (other->previousHitStateFlags & 0x100U) ? own.parameter1f + own.guardChance * 2 :
-                                                                                                          own.parameter1f + own.guardChance;
+        if (!(other->motionFlags & 0x80U) && (other->previousHitStateFlags & 0x100U)) {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance * 2 + base;
+        } else {
+            const std::uint32_t base = own.parameter1f;
+            chance = own.guardChance + base;
+        }
         if (chance > 255)
             chance = 255;
         const std::uint8_t clamped = chance;
         if (clamped && clamped >= own.random[0])
             return 5;
     }
-    if (AiGuardProximity(self, own) != -1) {
-        if ((own.flags & 0x400U) && (other->currentAnimation & 0xfffU) == own.repeatedAnimation)
-            return 5;
-        if (AiGuardPhase(self, own) != -1)
-            return 5;
-    }
-    return -1;
+    if (AiGuardProximity(self, own) == -1)
+        return -1;
+    if ((own.flags & 0x400U) && (other->currentAnimation & 0xfffU) == own.repeatedAnimation)
+        return 5;
+    result = AiGuardPhase(self, own);
+    if (result != -1)
+        return 5;
+    return result;
+#endif
 }
 
 template <> void AiPost<0>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
@@ -4642,7 +4827,7 @@ template <> void AiPost<3>(FightActorRuntimePrefix *self, FightAiSlot *runtime) 
     if (self->contactDistances[AiTarget(self)] < 2 && runtime->attackChance && runtime->attackChance >= runtime->random[1])
         AiChooseCommand(self, authored + 77, 4, 0);
     else
-        AiChooseCommand(self, aiSidestepCommands, 4, 0);
+        AiChooseCommand(self, nearbyChoices, 4, 0);
 }
 
 template <> void AiPost<4>(FightActorRuntimePrefix *self, FightAiSlot *) {
@@ -4768,15 +4953,15 @@ template <> void AiPost<24>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
     }
 }
 
+// @verified - d
 template <> void AiPost<26>(FightActorRuntimePrefix *self, FightAiSlot *) {
     FightActorRuntimePrefix *other = fightAiGame->actors[AiTarget(self)];
     AiResetPhase(self);
     std::uint16_t code = 0;
     if (self->game->elapsedTicks & 1) {
-        const std::int16_t direction = SHENMUE_REACTION_VALUE(std::int16_t, other, 0x2b2);
-        if (!direction)
+        if (!SHENMUE_REACTION_VALUE(std::int16_t, other, 0x2b2))
             code = 24;
-        else if (direction < 0) {
+        else if (SHENMUE_REACTION_VALUE(std::int16_t, other, 0x2b2) < 0) {
             if (SHENMUE_REACTION_VALUE(float, self, 0x3b8) > 3)
                 code = 72;
             else
@@ -4795,22 +4980,16 @@ template <> void AiPost<26>(FightActorRuntimePrefix *self, FightAiSlot *) {
 }
 
 template <> void AiPost<27>(FightActorRuntimePrefix *self, FightAiSlot *) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    static std::uint8_t choices[4] = {204, 204, 201, 202};
-#else
-    static std::uint8_t guardCommands[4] = {204, 204, 201, 202};
-    std::uint8_t *const choices = guardCommands;
-#endif
-    AiChooseCommand(self, choices, 4, 0);
+    AiChooseCommand(self, retreatChoices, 4, 0);
 }
 
+// @verified - d
 template <> void AiPost<28>(FightActorRuntimePrefix *self, FightAiSlot *) {
-    static std::uint8_t choices[8] = {204, 204, 201, 202, 202, 201, 217, 217};
     std::uint8_t index = 0;
     FightActorRuntimePrefix *const other = self->actor;
     const std::uint8_t guard = SHENMUE_REACTION_VALUE(std::uint8_t, other, 0x2a9);
     const std::uint32_t category = vfSelectHitReactionSequence(other);
-    const std::int32_t direction = SHENMUE_REACTION_VALUE(std::uint16_t, other, 0x2b2);
+    std::int32_t direction = SHENMUE_REACTION_VALUE(std::int16_t, other, 0x2b2) & 0xffff;
     if ((other->activeMotionFlags & 0x10000000U) && guard == 3)
         index = 6;
     else if ((other->activeMotionFlags & 0x10000000U) && (guard == 2 || guard == 5 || guard == 6))
@@ -4823,15 +5002,16 @@ template <> void AiPost<28>(FightActorRuntimePrefix *self, FightAiSlot *) {
         index = 2;
     if (static_cast<std::uint32_t>(direction - 1821) <= 0xf1c5U && (((category & 0x24U) && direction > 0x8000) || ((category & 0x18U) && direction <= 0x7fff)))
         ++index;
-    AiSelectCommand(self, choices[index], 0);
+    AiSelectCommand(self, hitChoices[index], 0);
 }
 
 template <> void AiPost<29>(FightActorRuntimePrefix *self, FightAiSlot *) {
-    AiChooseCommand(self, aiSidestepCommands, 4, 0);
+    AiChooseCommand(self, nearbyChoices, 4, 0);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 template <> void AiPost<30>(FightActorRuntimePrefix *self, FightAiSlot *) {
-    static std::uint8_t choices[6] = {17, 20, 21, 18, 22, 23};
+    static std::uint8_t distanceChoices[6] = {17, 20, 21, 18, 22, 23};
     std::uint8_t offset = 0;
     if (SHENMUE_REACTION_VALUE(float, self, 0x3b0) > 2.5f) {
         if (1.7f > SHENMUE_REACTION_VALUE(float, self, 0x3ac) || (dc::sdk::RandomInt() & 1))
@@ -4840,8 +5020,9 @@ template <> void AiPost<30>(FightActorRuntimePrefix *self, FightAiSlot *) {
         AiSelectCommand(self, 15, 0);
         return;
     }
-    AiChooseCommand(self, choices + offset, 3, 0);
+    AiChooseCommand(self, distanceChoices + offset, 3, 0);
 }
+#endif
 
 template <> void AiPost<31>(FightActorRuntimePrefix *self, FightAiSlot *) {
     AiResetPhase(self);
@@ -4920,7 +5101,7 @@ template <> void AiPost<57>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
                 sector = dc::sdk::RandomInt() & 7;
             runtime->sector = sector;
         }
-        self->inputFlags = aiCameraSectors[runtime->sector];
+        self->inputFlags = cameraSectors[runtime->sector];
     } else
         self->inputFlags = 0;
 }
@@ -4956,6 +5137,7 @@ template <> void AiPost<34>(FightActorRuntimePrefix *self, FightAiSlot *) {
     AiSelectCommand(self, 218, 0);
 }
 
+// @verified - d
 template <> void AiPost<10>(FightActorRuntimePrefix *self, FightAiSlot *runtime) {
     std::uint16_t delay = 0;
     const float speeds[4] = {0.0055555557f, 0.0027777778f, 0.0033333334f, 0.0023809525f};
@@ -4964,7 +5146,11 @@ template <> void AiPost<10>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
     FightActorRuntimePrefix *const other = self->actor;
     const std::uint8_t *const authored = reinterpret_cast<const std::uint8_t *>(self->motionParameters);
     const std::int32_t setting = vfMotnNibbleGet(66);
-    if (self->game->elapsedTicks >= 150) {
+    std::uint32_t ticks;
+    do {
+        ticks = self->game->elapsedTicks;
+    } while (0);
+    if (ticks >= 150) {
         if (setting < 3)
             delay = static_cast<std::int32_t>(self->game->elapsedTicks * speeds[SHENMUE_REACTION_VALUE(std::int8_t, self, 0x780)]);
         else
@@ -5004,7 +5190,9 @@ template <> void AiPost<10>(FightActorRuntimePrefix *self, FightAiSlot *runtime)
             goto select;
         }
     }
-    command = static_cast<std::uint8_t>(static_cast<std::int32_t>(dc::sdk::RandomFloat() * authored[24]));
+    do {
+        command = static_cast<std::uint8_t>(static_cast<std::int32_t>(dc::sdk::RandomFloat() * authored[24]));
+    } while (0);
 select:
     if (command != -1)
         AiSelectCommand(self, command, delay);
@@ -5018,60 +5206,87 @@ select:
 
 // @verified - d
 void vfUpdateMain(FightActorRuntimePrefix *self) {
-    fightAiGame = self->game;
-    FightRuntimePrefix *const game = fightAiGame;
-    FightActorRuntimePrefix * SHENMUE_DC_PTR32 const *const actor = &game->actors[SHENMUE_REACTION_VALUE(std::int8_t, self, 1)];
-    FightAiSlot &slot = *static_cast<FightAiSlot *>(game->actorSlots[self->groupIndex]);
-    FightActorRuntimePrefix *const other = *actor;
-    const std::int8_t *const parameters = reinterpret_cast<const std::int8_t *>(self->motionParameters);
-    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x94c) = self->inputFlags;
-    self->inputFlags = 0;
-    if (SHENMUE_REACTION_VALUE(std::int8_t, self, 1) == -1 ||
-        static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(game->slotPoolModes[self->groupIndex]))) > 1)
-        return;
-    AiUpdateMetrics(self);
-    AiUpdateHistory(self);
-    AiUpdateRank(self);
-    AiUpdatePhases(self);
-    AiUpdateAssistWindow(self);
-    if (self->hitStateFlags & 0xa4000U) {
-        AiResetPhase(self);
-        slot.parameter9a = 0;
-    }
-    if ((other->hitStateFlags & 0x14000U) == 0x10000U) {
-        slot.queuedCommands[0] = slot.queuedCommands[1] = 127;
-        slot.parameter9a = 0;
-        slot.queuedCommandIndex = 0;
-    }
-    if ((slot.flags & 0x4000U) && !(self->hitStateFlags & 0x80000U))
-        slot.flags &= ~0x4000U;
-    slot.opponent = SHENMUE_REACTION_VALUE(std::int8_t, self, 1);
-    if (other->animationTime < SHENMUE_REACTION_VALUE(float, other, 0x26c))
-        slot.animationPhase = 0;
-    static const std::int8_t defaultProgram[1] = {0}, trainingProgram[2] = {42, 0};
-    const std::int8_t *program;
-    if (!self->game->slotPoolModes[self->groupIndex])
-        program = fightAiGame->type == 2 ? trainingProgram : defaultProgram;
-    else
-        program = parameters + 0x6f;
-    std::int8_t selected;
-    while ((selected = aiBehaviours[*program].predicate(self, &slot)) == -1)
-        ++program;
-    slot.reaction = selected;
-    if (selected != slot.previousReaction) {
-        slot.previousReaction = selected;
-        slot.reactionTicks = 0;
-    }
-    if (slot.secondaryMotionTimer)
-        --slot.secondaryMotionTimer;
-    else if (self->secondaryMotionFlags & 0x10U)
-        static_cast<FightAiSlot *>(self->slot)->secondaryMotionTimer = 60;
-    if (other->hp > 0 && !(other->stateFlags & 0x80U) && !(other->moveFlags & 0x20U))
-        (*aiBehaviours[selected].post)(self, &slot);
-    else
-        AiResetPhase(self);
-    if ((slot.flags & 1) == 0)
-        AiAdvanceCommand(self);
+    FightRuntimePrefix *game;
+    FightActorRuntimePrefix *opponent;
+    do {
+        fightAiGame = game = self->game;
+    } while (0);
+    opponent = game->actors[AiTarget(self)];
+    do {
+        FightAiSlot &slot = *static_cast<FightAiSlot *>(game->actorSlots[self->groupIndex]);
+        FightActorRuntimePrefix *other = opponent;
+        const std::int8_t *const parameters = reinterpret_cast<const std::int8_t *>(self->motionParameters);
+        SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x94c) = self->inputFlags;
+        self->inputFlags = 0;
+        if (AiTarget(self) == -1)
+            return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        do {
+#endif
+            if (static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int8_t>(game->slotPoolModes[self->groupIndex]))) > 1)
+                return;
+            AiUpdateMetrics(self);
+            AiUpdateHistory(self);
+            AiUpdateRank(self);
+            AiUpdatePhases(self);
+            AiUpdateAssistWindow(self);
+            const std::uint32_t hitState = self->hitStateFlags;
+            if (hitState & 0xa4000U) {
+                AiResetPhase(self);
+                slot.parameter9a = 0;
+            }
+            if ((other->hitStateFlags & 0x14000U) == 0x10000U) {
+                slot.queuedCommands[0] = slot.queuedCommands[1] = 127;
+                slot.parameter9a = 0;
+                slot.queuedCommandIndex = 0;
+            }
+            if ((slot.flags & 0x4000U) && !(self->hitStateFlags & 0x80000U))
+                slot.flags &= ~0x4000U;
+            slot.opponent = SHENMUE_REACTION_VALUE(std::int8_t, self, 1);
+            if (other->animationTime < SHENMUE_REACTION_VALUE(float, other, 0x26c))
+                slot.animationPhase = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        } while (0);
+#endif
+        static const std::int8_t defaultProgram[1] = {0}, trainingProgram[2] = {42, 0};
+        const std::int8_t *program;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!self->game->slotPoolModes[self->groupIndex]) {
+#else
+        if (self->game->slotPoolModes[self->groupIndex])
+            program = parameters + 0x6f;
+        else {
+#endif
+            program = fightAiGame->type == 2 ? trainingProgram : defaultProgram;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (fightAiGame->controlFlags & 0x400000U)
+                program = parameters + 0x6f;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        } else
+            program = parameters + 0x6f;
+#else
+        }
+#endif
+        std::int8_t selected;
+        while ((selected = aiBehaviours[*program].predicate(self, &slot)) == -1)
+            ++program;
+        slot.reaction = selected;
+        if (selected != slot.previousReaction) {
+            slot.previousReaction = selected;
+            slot.reactionTicks = 0;
+        }
+        if (slot.secondaryMotionTimer)
+            --slot.secondaryMotionTimer;
+        else if (self->secondaryMotionFlags & 0x10U)
+            static_cast<FightAiSlot *>(self->slot)->secondaryMotionTimer = 60;
+        if (other->hp > 0 && !(other->stateFlags & 0x80U) && !(other->moveFlags & 0x20U))
+            (*aiBehaviours[selected].post)(self, &slot);
+        else
+            AiResetPhase(self);
+        if ((slot.flags & 1) == 0)
+            AiAdvanceCommand(self);
+    } while (0);
 }
 
 #else
@@ -5261,16 +5476,12 @@ std::int16_t VmFacingDelta(FightActorRuntimePrefix *self, std::uint16_t code) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-namespace {
-
 // @verified - d
 bool VmAngleWithin(std::int16_t a, std::int16_t b, std::int16_t distance) {
     if (!(std::fabs(static_cast<float>(static_cast<std::int16_t>(a - b))) > distance))
         return true;
     return false;
 }
-
-} // namespace
 
 #endif
 
@@ -5350,11 +5561,20 @@ void VmLearnMove(FightRuntimePrefix *game, std::uint8_t move) {
     if (index == -1 || GetMoveProficiency(category, index) >= 12 || (game->stateFlags & 0xc103bU))
         return;
     SetMoveLearningEntry(0, category, index, 12);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetNewEwzoTypeForMoveLearned(0, category, index);
+#else
+    if (GetInternalFlag(1014) || !SetNewEwzoTypeForMoveLearned(0, category, index))
+        return;
+#endif
     SetHelpIconMenuFlags(2);
     game->stateFlags |= 0x10U;
     SetLoadingBusy();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) = 300;
+#else
+    SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) = 0;
+#endif
 }
 
 } // namespace
@@ -5484,10 +5704,16 @@ template <> std::uint8_t VmCallback<5>(FightActorRuntimePrefix *self) {
         static_cast<std::uint32_t>(static_cast<std::uint16_t>(SHENMUE_VM_PC(self)[5] | SHENMUE_VM_PC(self)[4] << 8)) << 16;
     const std::uint8_t move = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x87f);
     std::int32_t player = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!AiStyle(self)) {
         player = 1;
         if (game->type != 5)
             VmAddMoveUsage(move);
+#else
+    if (!AiStyle(self) && !(SHENMUE_REACTION_VALUE(std::int8_t, self, 0x323) == 8 && self->game->retained44)) {
+        player = 1;
+        VmAddMoveUsage(move);
+#endif
         vfmaUpdateCollisionCounter(game, 0, move);
         VmLearnMove(game, move);
         if (move != 103)
@@ -6037,11 +6263,12 @@ template <> std::uint8_t VmCallback<30>(FightActorRuntimePrefix *self) {
     return 4;
 }
 
+// @verified - d
 template <> std::uint8_t VmCallback<70>(FightActorRuntimePrefix *self) {
-    const std::uint8_t offset = 4 * (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x39d) & SHENMUE_VM_PC(self)[1]);
+    const std::uint8_t offset = (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x39d) & SHENMUE_VM_PC(self)[1]) << 2;
     FightReactionPc const table =
         SHENMUE_REACTION_VALUE(FightReactionPc, self, 0x28) + (SHENMUE_VM_PC(self)[3] | static_cast<std::int8_t>(SHENMUE_VM_PC(self)[2]) << 8);
-    FightReactionPc const entry = table + 4 * (offset % 64);
+    FightReactionPc const entry = table + static_cast<std::uint8_t>(offset << 2);
     SHENMUE_VM_PC(self) = SHENMUE_REACTION_VALUE(FightReactionPc, self, 0x28) +
         (static_cast<std::uint16_t>(entry[3] | entry[2] << 8) | static_cast<std::uint32_t>(static_cast<std::uint16_t>(entry[1] | entry[0] << 8)) << 16);
     return 0;
@@ -6287,99 +6514,106 @@ template <> std::uint8_t VmCallback<78>(FightActorRuntimePrefix *self) {
 
 namespace {
 
-// @verified - d
 std::uint8_t VmRun(FightActorRuntimePrefix *self) {
-    FightReactionMachine &state = SHENMUE_VM_STATE(self);
-    const std::uint16_t savedSnapshot = state.snapshot;
-    const std::uint16_t savedMask = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492), savedPressed = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496);
-    const FightReactionPc savedPc = SHENMUE_VM_PC(self);
-    const std::uint32_t savedOverride = SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x48c);
-    state.depth = 0;
-    state.history = (SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x599) - 1) & 31;
-    const std::uint16_t filter = static_cast<std::uint8_t>(self->queuedAction >> 24) == 6 ? 0x1f2U : 0xf0U;
-    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) &= filter;
-    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) &= filter;
-    state.scanRemaining = (state.history - SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x59f)) & 31;
-    state.snapshot = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492);
-    state.remaining = state.allowed = 0;
-    for (;;) {
-        std::uint8_t response = reactionCallbacks[*SHENMUE_VM_PC(self)](self);
+    FightReactionActorView *const view = reinterpret_cast<FightReactionActorView *>(self);
+    const std::uint16_t savedSnapshot = view->machine.snapshot;
+    const std::uint32_t savedMask = view->inputMask, savedPressed = view->inputPressed;
+    const FightReactionPc savedPc = SHENMUE_VM_PC(view);
+    const std::uint32_t savedOverride = SHENMUE_REACTION_VALUE(std::uint32_t, view, 0x48c);
+    view->machine.depth = 0;
+    view->machine.history = (SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x599) - 1) & 31;
+    if (SHENMUE_REACTION_VALUE(std::int8_t, view, 0x32b) == 6) {
+        view->inputMask &= 0x1f2;
+        view->inputPressed &= 0x1f2;
+    } else {
+        view->inputMask &= 0xf0;
+        view->inputPressed &= 0xf0;
+    }
+    view->machine.scanRemaining = (view->machine.history - SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f)) & 31;
+    view->machine.snapshot = view->inputMask;
+    view->machine.remaining = 0;
+    view->machine.allowed = 0;
+    std::int32_t response = 0;
+    while (response != 1) {
+        const std::uint8_t opcode = *SHENMUE_VM_PC(view);
+        response = reactionCallbacks[opcode](reinterpret_cast<FightActorRuntimePrefix *>(view));
         if (response == 5) {
-            const std::uint16_t mask = SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492);
-            if (!state.allowed)
-                response = mask == state.snapshot ? 3 : 4;
+            const std::uint16_t mask = view->inputMask, allowed = view->machine.allowed;
+            if (!allowed)
+                response = mask == view->machine.snapshot ? 3 : 4;
             else {
-                --state.remaining;
-                response = 3;
-                if (static_cast<std::int16_t>(state.remaining) != -1) {
-                    state.snapshot = mask;
+                if (--view->machine.remaining == 0xffff)
+                    response = 3;
+                else {
+                    view->machine.snapshot = mask;
                     response = 4;
                     if (mask) {
-                        if (mask & static_cast<std::uint16_t>(~state.allowed))
+                        if (mask & static_cast<std::uint16_t>(~allowed))
                             response = 3;
                         else
-                            state.allowed = mask;
+                            view->machine.allowed = mask;
                     }
                 }
             }
         }
         if (response == 4) {
-            const std::int32_t remaining = state.scanRemaining--;
-            response = 3;
-            if (remaining >= 0 && state.history != state.stop) {
-                state.history = (state.history - 1) & 31;
-                const FightReactionInput &history = SHENMUE_VM_HISTORY(self)[state.history];
-                SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = history.mask & 0xf0U;
-                const std::uint8_t previous = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x59f);
-                std::int32_t phase = state.history <= previous;
-                if (previous < state.stop)
+            if (view->machine.scanRemaining-- < 0)
+                response = 3;
+            else if (view->machine.history == view->machine.stop)
+                response = 3;
+            else {
+                view->machine.history = (view->machine.history - 1) & 31;
+                view->inputMask = view->history[view->machine.history].mask & 0xf0U;
+                std::uint32_t pressed = view->history[view->machine.history].pressed;
+                std::int8_t phase = 0;
+                if (SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f) >= view->machine.history)
                     ++phase;
-                if (state.history < state.stop)
+                if (view->machine.stop > SHENMUE_REACTION_VALUE(std::uint8_t, view, 0x59f))
+                    ++phase;
+                if (view->machine.stop > view->machine.history)
                     --phase;
-                if (phase < 1) {
-                    const std::uint16_t pressed = history.pressed & state.filterCurrent;
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = pressed;
-                    response = (history.pressed & state.filterPrevious) == pressed ? 0 : 3;
-                } else {
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = history.pressed & 0xf0U;
+                if (phase > 0) {
+                    view->inputPressed = pressed & 0xf0U;
                     response = 0;
+                } else {
+                    view->inputPressed = pressed & view->machine.filterCurrent;
+                    pressed &= view->machine.filterPrevious;
+                    response = pressed == view->inputPressed ? 0 : 3;
                 }
             }
         }
         if (response == 3) {
-            state.depth = static_cast<std::uint8_t>(state.depth - 1);
-            if (static_cast<std::int8_t>(state.depth) < 0)
-                response = 6;
-            else {
-                const FightReactionContext &context = state.contexts[state.depth];
-                if (!context.priorityOnly) {
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = context.pressed;
-                    SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = context.mask;
-                    state.snapshot = context.snapshot;
-                    state.history = context.history;
-                    state.allowed = context.allowed;
-                    state.remaining = context.remaining;
-                    state.scanRemaining = context.scanRemaining;
+            const std::int8_t depth = static_cast<std::int8_t>(--view->machine.depth);
+            if (depth >= 0) {
+                if (!view->machine.contexts[depth].priorityOnly) {
+                    view->inputPressed = view->machine.contexts[depth].pressed;
+                    view->inputMask = view->machine.contexts[depth].mask;
+                    view->machine.snapshot = view->machine.contexts[depth].snapshot;
+                    view->machine.history = view->machine.contexts[depth].history;
+                    view->machine.allowed = view->machine.contexts[depth].allowed;
+                    view->machine.remaining = view->machine.contexts[depth].remaining;
+                    view->machine.scanRemaining = view->machine.contexts[depth].scanRemaining;
                 }
-                SHENMUE_VM_PC(self) = context.program;
+                SHENMUE_VM_PC(view) = view->machine.contexts[depth].program;
                 response = 0;
+            } else {
+                response = 6;
             }
         }
         if (response == 6) {
-            state.chainFrames = 0;
+            view->machine.chainFrames = 0;
             response = 7;
         }
         if (response == 7) {
-            state.snapshot = savedSnapshot;
-            SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x492) = savedMask;
-            SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x496) = savedPressed;
-            SHENMUE_VM_PC(self) = savedPc;
-            SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x48c) = savedOverride;
+            view->machine.snapshot = savedSnapshot;
+            view->inputMask = savedMask;
+            view->inputPressed = savedPressed;
+            SHENMUE_VM_PC(view) = savedPc;
+            SHENMUE_REACTION_VALUE(std::uint32_t, view, 0x48c) = savedOverride;
             return 1;
         }
-        if (response == 1)
-            return 127;
     }
+    return 127;
 }
 
 } // namespace
@@ -6449,7 +6683,7 @@ namespace {
 std::int8_t VmSectorIndex(std::uint16_t code) {
     const std::uint32_t sector = code & 0xf0U;
     for (std::uint8_t index = 0; index < 8; ++index)
-        if (aiCameraSectors[index] == sector)
+        if (cameraSectors[index] == sector)
             return index;
     return -1;
 }
@@ -6463,7 +6697,7 @@ std::int8_t VmSectorIndex(std::uint16_t code) {
 namespace {
 
 std::uint16_t VmSectorCode(std::int8_t index) {
-    return aiCameraSectors[index & 7];
+    return cameraSectors[index & 7];
 }
 
 } // namespace
@@ -6851,12 +7085,20 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
         if ((self->inputFlags & 0xf0U) == 0xf0U)
             self->inputFlags = (self->inputFlags & 0xff0fU) | 0x4000U;
         if (!(game->stateFlags & 0xc103bU)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!(self->inputFlags & 0xf7U) && !(g_inputBuffer[0].held & g_fightLoadWidth)) {
+#else
+            if (!(self->inputFlags & 0xffU) && !(g_inputBuffer[0].held & g_fightLoadWidth)) {
+#endif
                 if (SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e) <= 65534)
                     ++SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e);
             } else
                 SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x93e) = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, self, 0x93e)) > 300)
+#else
+            if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, self, 0x93e)) > 450)
+#endif
                 self->game->stateFlags |= 0x2000U;
             if (((self->formationFlags & 0x100U) || self->game->type == 4) && !(self->inputFlags & 15)) {
                 if (SHENMUE_REACTION_VALUE(std::uint16_t, self, 0x940) <= 65534)
@@ -6869,10 +7111,24 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
         }
         bool closingLearned = false;
         if (game->stateFlags & 0x10U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46))
                 --SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46);
             if (((g_inputBuffer[0].pressedPriority & 0x200U) || (game->stateFlags & 0x80U) || !SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46)) &&
                 !(game->stateFlags & 0x100U)) {
+#else
+            bool timedOut = false;
+            if (static_cast<std::uint32_t>(game->state) > 8) {
+                game->stateFlags &= ~0x100U;
+                SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) = 600;
+            }
+            if (SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) <= 299)
+                ++SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46);
+            else
+                timedOut = true;
+            if (((g_inputBuffer[0].pressedPriority & 0x200U) || (game->stateFlags & 0x80U) || timedOut) &&
+                SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x46) > 60 && !(game->stateFlags & 0x100U)) {
+#endif
                 SetNewEwzoTypeForMoveLearned(1, 0, 0);
                 game->stateFlags &= 0xffffff6fU;
                 clearDifference = 1;
@@ -6894,6 +7150,17 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
                 FinishLoading();
             }
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if ((SHENMUE_REACTION_VALUE(std::uint32_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 4) & 0x20U) && (self->inputFlags & 0xf8U)) {
+            SHENMUE_REACTION_VALUE(std::uint32_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 4) |= 0x40000U;
+            vfUpdatePairingsAndDistances(self->game);
+            const std::int8_t paired = SHENMUE_REACTION_VALUE(std::int8_t, SHENMUE_REACTION_VALUE(FightActorRuntimePrefix *, self, 0x9c4), 0);
+            if ((reinterpret_cast<FightAiActorView *>(self)->targetAngles[paired] - SHENMUE_REACTION_VALUE(std::int16_t, self, 0x16a) + 0x4000) & 0x8000)
+                self->groundContactFlags |= 1;
+            else
+                self->groundContactFlags &= ~1U;
+        }
+#endif
         break;
     }
     case 2:
@@ -6932,7 +7199,11 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
     if (!AiStyle(self)) {
         SHENMUE_REACTION_VALUE(std::uint16_t, game, 0x440) = self->facingYaw;
         if (code & 0xf0U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442)) <= 29)
+#else
+            if (static_cast<std::uint32_t>(SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442)) <= 14)
+#endif
                 ++SHENMUE_REACTION_VALUE(std::int16_t, game, 0x442);
             else
                 SHENMUE_REACTION_VALUE(std::int16_t, game, 0x440) = SHENMUE_REACTION_VALUE(std::int16_t, self, 0x9b2);
@@ -7071,12 +7342,14 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x23000000U;
         return;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (self->inputFlags & 0x1000U) {
         if (self->inputFlags & 0xc0U) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x1e000000U;
             return;
         }
     } else {
+#endif
         if (self->inputFlags & 0x2000U) {
             SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x1d000000U;
             return;
@@ -7152,7 +7425,9 @@ void VmEvaluateActor(FightActorRuntimePrefix *self) {
             }
         }
         SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x949) = SHENMUE_REACTION_VALUE(std::uint8_t, self, 0x948);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     }
+#endif
     SHENMUE_REACTION_VALUE(std::uint32_t, self, 0x320) = 0x01000000U;
 }
 

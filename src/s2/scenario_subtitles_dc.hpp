@@ -64,6 +64,9 @@ SHENMUE_SCENARIO_TEXT_POINTERS const std::uint16_t *SHENMUE_SCENARIO_TEXT_POINTE
     kScenarioLineStartForbidden5, kScenarioLineStartForbidden6};
 SHENMUE_SCENARIO_TEXT_DATA std::uint16_t kScenarioTextOpeningQuote = 0x2156, kScenarioTextClosingQuote = 0x2157, kScenarioTextLineBreak = 0x2175;
 SHENMUE_SCENARIO_TEXT_DATA std::uint16_t kScenarioTextEscape = 0x217c, kScenarioTextColourMode1 = 0x4044, kScenarioTextColourMode0 = 0x4056;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+SHENMUE_SCENARIO_TEXT_DATA std::uint16_t kScenarioTextColourMode3 = 0x4e50;
+#endif
 
 #undef SHENMUE_SCENARIO_TEXT_DATA
 #undef SHENMUE_SCENARIO_TEXT_POINTERS

@@ -82,7 +82,12 @@ static_assert(sizeof(TemporaryMatrixStacks) == 0x180);
 #endif
 
 extern MatrixStackTable g_matrixStack asm("_shenmue_dc_matrix_stack");
+#if SHENMUE_S2_GCC295
+extern Matrix4x4 g_temporaryMatrixStack1[3];
+extern Matrix4x4 g_temporaryMatrixStack2[3];
+#else
 extern TemporaryMatrixStacks g_temporaryMatrixStacks asm("_shenmue_dc_temporary_matrix_stacks");
+#endif
 extern std::uint8_t g_CurrentMatrixStackIdx asm("_shenmue_dc_current_matrix_stack");
 Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, std::int32_t capacity);
 Matrix4x4 *MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size);
@@ -100,7 +105,11 @@ extern std::uint16_t g_CurrentMatrixStackIdx;
 void MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, std::int32_t capacity);
 void MatrixStack_InitTransformMatrixStack(Matrix4x4 *memory, std::int32_t size);
 #endif
+#if SHENMUE_S2_GCC295
+void SetActiveStack(std::int32_t type) asm("_SetActiveStack__Q27shenmue12matrix_stackUc");
+#else
 void SetActiveStack(MatrixStackType type);
+#endif
 void SetupStack();
 bool Matrix4x4_Push(const Matrix4x4 *transform = 0);
 Vector3 *ComputeEulerAnglesFromVector(const Matrix4x4 *matrix, Vector3 *output);
@@ -112,5 +121,10 @@ Matrix4x4 *ComputeRotationMatrixFromVectors(Matrix4x4 *output, const Vector3 *fr
 Matrix4x4 *ComputeLookAtViewMatrix(Matrix4x4 *output, const Vector3 *eye, const Vector3 *target, const Vector3 *up);
 Vector4 *RotationMatrixToQuaternion(const Matrix4x4 *matrix, Vector4 *output);
 void CalcCameraTransform(const Vector4 &eye, const Vector4 &target, std::int16_t zAngle);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void CalcCameraTransform(const Vector3 *eye, const Vector3 *target, std::uint16_t zAngle);
+void CalcCameraTransformWithUp(const Vector3 *eye, const Vector3 *target, const Vector3 *up);
+void CalcCameraTransformWithUpReversed(const Vector3 *eye, const Vector3 *target, const Vector3 *up);
+#endif
 
 } } // namespace shenmue::matrix_stack

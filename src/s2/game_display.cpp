@@ -433,6 +433,37 @@ void StageGameDisplayNode(GameDisplayWork *game, std::uint16_t nodeId, const Vec
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
+void gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {
+    std::int32_t place;
+    for (place = 0; place < game->decimalShift; ++place)
+        value *= 10U;
+    if (value > game->maximumValue)
+        value = game->maximumValue;
+    bool significant = false;
+    std::uint32_t remaining = value;
+    for (place = 7; place >= 0; --place) {
+        std::uint32_t divisor = 1;
+        Vector3 digitPosition;
+        digitPosition.x = position->x;
+        digitPosition.y = position->y;
+        digitPosition.z = position->z;
+        for (std::int32_t step = 0; step < place; ++step) {
+            divisor *= 10U;
+            digitPosition.x += game->digitStep.x;
+            digitPosition.y += game->digitStep.y;
+            digitPosition.z += game->digitStep.z;
+        }
+        std::uint32_t digit = remaining / divisor;
+        remaining -= digit * divisor;
+        if (digit)
+            significant = true;
+        digit += game->baseNodeId;
+        if (significant || place == 0)
+            StageGameDisplayNode(game, digit, &digitPosition, alpha, scale);
+    }
+}
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 GameDisplayWork *ResetGameDisplayEntries(Character *character) {
@@ -526,42 +557,7 @@ GameDisplayWork *SetPosRotForGame(shen_name id, std::uint32_t baseNodeId, const 
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {
-    std::int32_t place;
-    for (place = 0; place < game->decimalShift; ++place)
-        value *= 10U;
-    if (value > game->maximumValue)
-        value = game->maximumValue;
-    bool significant = false;
-    std::uint32_t remaining = value;
-    for (place = 7; place >= 0; --place) {
-        std::uint32_t divisor = 1;
-        Vector3 digitPosition;
-        digitPosition.x = position->x;
-        digitPosition.y = position->y;
-        digitPosition.z = position->z;
-        for (std::int32_t step = 0; step < place; ++step) {
-            divisor *= 10U;
-            digitPosition.x += game->digitStep.x;
-            digitPosition.y += game->digitStep.y;
-            digitPosition.z += game->digitStep.z;
-        }
-        std::uint32_t digit = remaining / divisor;
-        remaining -= digit * divisor;
-        if (digit)
-            significant = true;
-        digit += game->baseNodeId;
-        if (significant || place == 0)
-            StageGameDisplayNode(game, digit, &digitPosition, alpha, scale);
-    }
-}
-#endif
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 std::uint64_t gameSetObjectFlags(GameDisplayWork *game, std::uint32_t value, const Vector3 *position, float alpha, const Vector3 *scale) {
@@ -624,21 +620,6 @@ std::uint64_t UpdateGameNodeFlags(shen_name id, std::uint32_t value, const Vecto
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) shenmue::s2::GameDisplayWork *shenmue_s2_event_scenCopyCharaToGame(std::uint32_t name) {
-    return shenmue::s2::scenCopyCharaToGame(shenmue::shen_name(name));
-}
-__attribute__((renesas)) void shenmue_s2_event_scenGetCharaGameNode(
-    std::uint32_t name, std::int32_t nodeId, const shenmue::Vector3 *position, float alpha, const shenmue::Vector3 *scale) {
-    shenmue::s2::scenGetCharaGameNode(shenmue::shen_name(name), nodeId, position, alpha, scale);
-}
-__attribute__((renesas)) shenmue::s2::GameDisplayWork *shenmue_s2_event_SetPosRotForGame(
-    std::uint32_t name, std::uint32_t baseNodeId, const shenmue::Vector3 *digitStep, std::uint32_t maximumValue, std::int32_t decimalShift) {
-    return shenmue::s2::SetPosRotForGame(shenmue::shen_name(name), baseNodeId, digitStep, maximumValue, decimalShift);
-}
-__attribute__((renesas)) void shenmue_s2_event_UpdateGameNodeFlags(
-    std::uint32_t name, std::uint32_t value, const shenmue::Vector3 *position, float alpha, const shenmue::Vector3 *scale) {
-    shenmue::s2::UpdateGameNodeFlags(shenmue::shen_name(name), value, position, alpha, scale);
-}
 }
 #endif
 #else

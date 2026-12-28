@@ -28,9 +28,6 @@ typedef char Layout_help_icon_dc_4[(sizeof(HelpDirectionBlink) == 0x14) ? 1 : -1
 typedef char Layout_help_icon_dc_5[(offsetof(HelpDirectionBlink, onFrames) == 4) ? 1 : -1];
 typedef char Layout_help_icon_dc_6[(offsetof(HelpDirectionBlink, offFrames) == 8) ? 1 : -1];
 typedef char Layout_help_icon_dc_7[(offsetof(HelpDirectionBlink, remaining) == 0x0c) ? 1 : -1];
-static const std::int32_t kHelpDirectionOnFrames[4][4] = {{6, 0, 0, 0}, {5, 5, 0, 0}, {5, 8, 5, 0}, {5, 5, 5, 5}};
-static const std::int32_t kHelpDirectionPhases[4][4] = {{6, 0, 0, 0}, {5, -5, 0, 0}, {5, 8, -5, 0}, {-5, 5, -3, 3}};
-static const std::uint8_t kHelpDirectionMissingOrder[4] = {1, 3, 0, 2}, kHelpDirectionRingOrder[4] = {0, 3, 1, 2};
 extern HelpIconFlags helpIconPersistent, helpIconFrameOverlay;
 extern HelpDirectionBlink helpDirectionBlinks[4];
 extern std::uint32_t helpIconDeferredRemoval;

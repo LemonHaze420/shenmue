@@ -76,15 +76,51 @@ std::int32_t GatherFieldSphereVolumeCells(const Vector3 *position, float radius,
     lastY = static_cast<std::int32_t>(maximumY);
     lastZ = static_cast<std::int32_t>(maximumZ);
 #else
+#if SHENMUE_DC_HOST
+    width = static_cast<std::int32_t>(grid->width);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(width) : "f"(grid->width) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    height = static_cast<std::int32_t>(grid->height);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(height) : "f"(grid->height) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    depth = static_cast<std::int32_t>(grid->depth);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(depth) : "f"(grid->depth) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    firstX = static_cast<std::int32_t>(minimumX);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(firstX) : "f"(minimumX) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    firstY = static_cast<std::int32_t>(minimumY);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(firstY) : "f"(minimumY) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    firstZ = static_cast<std::int32_t>(minimumZ);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(firstZ) : "f"(minimumZ) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    lastX = static_cast<std::int32_t>(maximumX);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(lastX) : "f"(maximumX) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    lastY = static_cast<std::int32_t>(maximumY);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(lastY) : "f"(maximumY) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    lastZ = static_cast<std::int32_t>(maximumZ);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(lastZ) : "f"(maximumZ) : "fpul");
+#endif
 #endif
     const std::uint32_t plane = static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(depth);
     const std::int32_t maximumLayer = static_cast<std::int32_t>(static_cast<std::uint32_t>(height) * plane);

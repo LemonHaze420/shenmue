@@ -133,8 +133,11 @@ extern const TitleSceneEntry TITLE_SCENES_EVENT1[18];
 extern const TitleSceneEntry TITLE_SCENES_EVENT2[15];
 extern const TitleSceneEntry TITLE_SCENES_EVENT3[12];
 extern const TitleSceneEntry TITLE_SCENES_MOVIE[9];
-extern const TitleSceneEntry *const TITLE_SCENE_TABLES[9];
-extern TitleSceneGroup TITLE_SCENE_GROUPS[11];
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern const TitleSceneEntry TITLE_SCENES_EXTRAS[20];
+#endif
+extern const TitleSceneEntry *const TITLE_SCENE_TABLES[];
+extern TitleSceneGroup TITLE_SCENE_GROUPS[];
 } } // namespace shenmue::s2
 #else
 #include <array>

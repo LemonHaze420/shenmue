@@ -66,7 +66,7 @@ struct PakLoadTaskData {
     PakGlobalData * SHENMUE_DC_PTR32 pakt;
     PakGlobalData * SHENMUE_DC_PTR32 next;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    std::uint32_t retained44;
+    PakGlobalData *loadedPackage;
 #endif
     PakGlobalData * SHENMUE_DC_PTR32 selectedPackage;
     std::uint32_t loadFlags;
@@ -199,7 +199,7 @@ namespace PakPartitionOp {
 enum Value SHENMUE_PAK_ENUM_TYPE(std::uint32_t) { Mount = 0, Unmount = 1 };
 }
 namespace PakTaskOp {
-enum Value SHENMUE_PAK_ENUM_TYPE(std::uint32_t) { GetFlags = 0, SetFlags = 1, LoadNamed = 2, IsCurrentNamed = 3, SetCurrentNamed = 4 };
+enum Value SHENMUE_PAK_ENUM_TYPE(std::uint32_t) { GetFlags = 0, SetFlags = 1, LoadNamed = 2, IsCurrentNamed = 3, SetCurrentNamed = 4, SetCurrentAfs = 5 };
 }
 
 PakGlobalData *GetSelectedPakPackage();

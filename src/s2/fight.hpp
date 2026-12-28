@@ -440,7 +440,10 @@ struct FightRuntimePrefix {
     std::byte retained22c[0x0e];
     std::uint8_t battleCounter, retained23b;
     std::int16_t outcome;
-    std::byte retained23e[0x20a];
+    std::uint16_t performedMoves[128], receivedMoves[128];
+    std::byte retained43e[2];
+    std::int16_t playerTargetYaw;
+    std::byte retained442[6];
     VCDW_t * SHENMUE_DC_PTR32 cameraDialogue;
     std::byte retained44c[4];
     std::uint8_t cameraParameter;
@@ -456,6 +459,7 @@ typedef char Layout_fight_13[(offsetof(FightRuntimePrefix, cameraDialogue) == 0x
 typedef char FightStateOffsetCheck[(offsetof(FightRuntimePrefix, state) == 0x20) ? 1 : -1];
 typedef char FightControlOffsetCheck[(offsetof(FightRuntimePrefix, controlFlags) == 0x3c) ? 1 : -1];
 typedef char FightElapsedOffsetCheck[(offsetof(FightRuntimePrefix, elapsedFrames) == 0x40) ? 1 : -1];
+typedef char FightMoveOffsetCheck[offsetof(FightRuntimePrefix, performedMoves) == 0x23e && offsetof(FightRuntimePrefix, receivedMoves) == 0x33e ? 1 : -1];
 typedef char FightOutcomeOffsetCheck[(offsetof(FightRuntimePrefix, outcome) == 0x23c) ? 1 : -1];
 typedef char FightSoundMaterialOffsetCheck[offsetof(FightRuntimePrefix, cameraParameter) == 0x450 ? 1 : -1];
 typedef char FightSpriteDepthOffsetCheck[offsetof(FightRuntimePrefix, spriteDepth) == 0x221 ? 1 : -1];
@@ -469,6 +473,7 @@ std::uint32_t vfclControlRuntimeFlags(FightCollisionRuntimePrefix *collision, st
 std::uint32_t EV_vfBattleUtil(std::uint8_t operation, shen_name name, std::int32_t value);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint8_t vfFindCharaIndex(const FightRuntimePrefix *game, const Character *character);
+std::uint32_t vfIsLastEnemyForCamera(FightActorRuntimePrefix *actor);
 #else
 std::uint32_t vfFindCharaIndex(const FightRuntimePrefix *game, const Character *character);
 #endif

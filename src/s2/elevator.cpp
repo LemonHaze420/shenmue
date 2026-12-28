@@ -317,29 +317,7 @@ ElevatorResourceRecord g_elevatorResources[] = {
 ElevatorResourceRecord *g_elevatorPersistentTables[] = {
     g_elevatorResources, g_elevatorResources + 5, g_elevatorResources + 7,
     g_elevatorResources + 9, g_elevatorResources + 11, g_elevatorResources + 17, 0};
-
-void RestoreElevatorPersistentState(const std::int8_t *input) {
-    if (!*input)
-        return;
-    ++input;
-    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
-        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
-            record->currentFloor = *input++;
-    }
-}
-
-void CaptureElevatorPersistentState(std::int8_t *output) {
-    *output++ = 1;
-    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
-        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
-            *output++ = static_cast<std::int8_t>(record->currentFloor);
-    }
-}
 #endif
-
-ElevatorModelSource g_elevatorModelSources[3] = {{0, "ELVTTOUG.MT7", {1.0f, 1.1799999475479126f, 0.10999999940395355f}, -32768, 0, 0x4445, 0.5f, 31857.0f},
-    {0, "ELVTTUEG.MT7", {0.0f, 2.4700000286102295f, 0.10000000149011612f}, -32768, 0, 0, 0.0f, 0.0f},
-    {0, "ELVTMKNG.MT7", {0.0f, 2.2300000190734863f, 0.11999999731779099f}, -32768, 0, 0x5545, 1.0f, 31857.0f}};
 
 #endif
 
@@ -545,6 +523,26 @@ void elevator_task_Enqueue() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RestoreElevatorPersistentState(const std::int8_t *input) {
+    if (!*input)
+        return;
+    ++input;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            record->currentFloor = *input++;
+    }
+}
+
+void CaptureElevatorPersistentState(std::int8_t *output) {
+    *output++ = 1;
+    for (ElevatorResourceRecord **table = g_elevatorPersistentTables; *table; ++table) {
+        for (ElevatorResourceRecord *record = *table; record->modelName; ++record)
+            *output++ = static_cast<std::int8_t>(record->currentFloor);
+    }
+}
+#endif
+
 // @verified - d
 void UpdateAllElevatorTransforms() {
     for (std::int32_t rangeIndex3 = 0; rangeIndex3 < 8; ++rangeIndex3) {
@@ -584,14 +582,24 @@ void PublishElevatorTransforms(ElevatorTaskPayload *payload) {
         SearchTarget *const target = shenFindFlagTarget(name);
         if (!target)
             continue;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        Vector3 translation = source->translation;
+#endif
         if (!(payload->flags & 0x8800U))
             target->flags &= ~2U;
         else
             target->flags |= 2U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        translation.z += 0.03f;
+#endif
         matrix_stack::PushUnitMatrix();
         matrix_stack::TranslateVector(&position);
         Matrix4x4::RotateAroundY_Wrapper(resource->yaw);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         matrix_stack::TranslateVector(&source->translation);
+#else
+        matrix_stack::TranslateVector(&translation);
+#endif
         matrix_stack::GetTranslation(&target->position);
         PopCurrentMatrix(1);
         target->lockonAngle = source->lockonAngle;
@@ -1034,12 +1042,16 @@ void SelectElevatorDirection(ElevatorTaskPayload *payload) {
         if (requested == 2)
             payload->direction = 2;
         if (!requested) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (GetFloorBit(payload, payload->currentFloor))
                 payload->direction = 0;
             else if (payload->currentFloor - belowValid > aboveValid - payload->currentFloor)
                 payload->direction = 1;
             else
                 payload->direction = 2;
+#else
+            payload->direction = 0;
+#endif
         }
         break;
     }
@@ -1107,18 +1119,30 @@ void StepElevatorFloor(ElevatorTaskPayload *payload) {
     if (flags & 1)
         return;
     if (flags & 8)
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         duration = 10;
+#else
+        duration = 20;
+#endif
     switch (payload->direction) {
     case 1:
         if (++payload->floorStepTicks > duration) {
             payload->floorStepTicks = 0;
             ++payload->currentFloor;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            payload->resource->currentFloor = payload->currentFloor;
+#endif
         }
         break;
     case 2:
         if (++payload->floorStepTicks > duration) {
             payload->floorStepTicks = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             --payload->currentFloor;
+#else
+            --payload->currentFloor;
+            payload->resource->currentFloor = payload->currentFloor;
+#endif
         }
         break;
     }
@@ -1203,6 +1227,19 @@ void DrawElevatorNode(MT7Node *root, std::int32_t id) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void DrawElevator(void *parameter) {
+    ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
+    DrawElevatorSingle(payload);
+    if ((payload->flags & 0x100U) && (GetQronCurrentFlags() & 0x40U) && (g_currentMap == AREA_QA00 || g_currentMap == AREA_QD00)) {
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
+        DrawElevatorSingle(payload);
+        PopCurrentMatrix(1);
+    }
+}
+#endif
+
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void DrawElevator(void *parameter) {
@@ -1214,13 +1251,13 @@ void DrawElevatorSingle(void *parameter) {
     Vector3 position;
     Vector4 saved, lit, dim;
     Vector3 camera;
-    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.11f;
-    offsets[1].x = 0.0f, offsets[1].y = 2.47f, offsets[1].z = 0.1f;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.12f;
+    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.11f;
 #else
-    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.11f;
+    offsets[0].x = 1.0f, offsets[0].y = 1.18f, offsets[0].z = 0.12f;
 #endif
+    offsets[1].x = 0.0f, offsets[1].y = 2.47f, offsets[1].z = 0.1f;
+    offsets[2].x = 0.0f, offsets[2].y = 2.23f, offsets[2].z = 0.12f;
     lit.x = 0.6f, lit.y = 0.6f, lit.z = 0.3f, lit.w = 0.3f;
     dim.x = 0.3f, dim.y = 0.3f, dim.z = 0.3f, dim.w = 0.3f;
     if (!g_worldDrawingEnabled)
@@ -1364,19 +1401,6 @@ void DrawElevatorSingle(void *parameter) {
     PopCurrentMatrix(1);
     UpdateGlobalLighting(saved);
 }
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void DrawElevator(void *parameter) {
-    ElevatorTaskPayload *const payload = static_cast<ElevatorTaskPayload *>(parameter);
-    DrawElevatorSingle(payload);
-    if ((payload->flags & 0x100U) && (GetQronCurrentFlags() & 0x40U) && (g_currentMap == AREA_QA00 || g_currentMap == AREA_QD00)) {
-        matrix_stack::Matrix4x4_Push(0);
-        Matrix4x4::preTranslate(0.0f, 3.6f, 0.0f);
-        DrawElevatorSingle(payload);
-        PopCurrentMatrix(1);
-    }
-}
-#endif
 
 #endif
 
@@ -2109,7 +2133,9 @@ std::int32_t BeginElevatorTravel(shen_name actor, shen_name elevator, std::int32
         Loop3DSoundEffect(0x6b4U);
         payload->flags |= 4U;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     payload->resource->currentFloor = static_cast<std::int16_t>(destinationFloor);
+#endif
     return 1;
 }
 
@@ -2229,45 +2255,6 @@ std::int32_t CloseAndResumeElevator(shen_name elevator) noexcept {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetAnimatedObjectState(std::uint32_t elevator, std::int32_t floor) {
-    return shenmue::s2::IsElevatorFloorValid(shenmue::shen_name(elevator), floor);
-}
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetCurrentElevatorFloor(std::uint32_t elevator) {
-    return shenmue::s2::GetCurrentElevatorFloor(shenmue::shen_name(elevator));
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectState(std::uint32_t elevator, std::int32_t floor) {
-    return shenmue::s2::SetCurrentElevatorFloor(shenmue::shen_name(elevator), floor);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectFlags(std::uint32_t elevator, std::int32_t index, std::int32_t enabled) {
-    return shenmue::s2::SetElevatorIndicatorFlag(shenmue::shen_name(elevator), index, enabled);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetElevatorDisplayMode(std::uint32_t elevator, std::int32_t selector, std::int32_t value) {
-    return shenmue::s2::SetElevatorDisplayMode(shenmue::shen_name(elevator), selector, value);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetElevatorTransform(std::uint32_t elevator, shenmue::Vector3 *position, std::uint32_t *yaw) {
-    return shenmue::s2::GetElevatorTransform(shenmue::shen_name(elevator), position, yaw);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectDestination(std::uint32_t elevator, std::int32_t floor, std::int32_t bank) {
-    return shenmue::s2::RequestElevatorFloor(shenmue::shen_name(elevator), floor, bank);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetAnimatedObjectMotionRange(
-    std::uint32_t actor, std::uint32_t elevator, std::int32_t sourceFloor, std::int32_t destinationFloor) {
-    return shenmue::s2::BeginElevatorTravel(shenmue::shen_name(actor), shenmue::shen_name(elevator), sourceFloor, destinationFloor);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_FinishAnimatedObjectTransition(std::uint32_t actor, std::uint32_t elevator) {
-    return shenmue::s2::ArriveAndOpenElevator(shenmue::shen_name(actor), shenmue::shen_name(elevator));
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_CancelAnimatedObjectTransition(std::uint32_t elevator) {
-    return shenmue::s2::CloseAndResumeElevator(shenmue::shen_name(elevator));
-}
 #else
 #endif

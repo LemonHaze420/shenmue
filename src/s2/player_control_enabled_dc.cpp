@@ -15,6 +15,11 @@ std::uint32_t SetPlayerControlEnabled(std::int32_t mode) {
         return UINT32_MAX;
     std::int32_t previous = static_cast<std::int32_t>(runtime->flags) >> 1;
     previous &= 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t retained = static_cast<std::int32_t>(runtime->flags) >> 21;
+    retained &= 1;
+    runtime->flags &= ~0x200000U;
+#endif
     if (mode < 0)
         return previous;
     if (mode) {
@@ -34,11 +39,23 @@ std::uint32_t SetPlayerControlEnabled(std::int32_t mode) {
             mtwkUpdateWithPosition(model->motion, 0, 0);
     }
     if (mode) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         runtime->flags = (runtime->flags | 0x8002U) & ~0x4000U;
         model->padFlags &= 0xfbf7ffffU;
         model->pendingMovementMode = 0;
         model->motionInputState = 0;
         ResetPlayerMovementController(model->movementState);
+#else
+        runtime->flags = (runtime->flags | 0x8002U) & ~0x1000U;
+        runtime->flags &= ~0x4000U;
+        model->padFlags &= 0xfbf7ffffU;
+        model->pendingMovementMode = 0;
+        if (!retained) {
+            model->motionInputState = 0;
+            model->padFlags |= 0x80000U;
+        }
+        ResetPlayerMovementController(model->movementState, retained);
+#endif
         if (model->flags & 0x10000U)
             SetPlayerGameFlags(13, reinterpret_cast<void *>(1U));
         model->interpolationValue = 0.0f;
@@ -62,8 +79,14 @@ std::uint32_t SetPlayerControlEnabled(std::int32_t mode) {
     model->lookAroundState = 0;
     model->lookInputGraceFrames = 0;
     model->turnaroundState = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    model->padFlags &= ~0x10000U;
+#endif
     model->padFlags &= ~0x100U;
     model->padFlags &= ~0x10000000U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    model->padFlags &= ~0x80U;
+#endif
     model->lookTargetMode = 0;
     model->lookTargetFlags = 0;
     model->automaticLookIdleTimer = 0.0f;

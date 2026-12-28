@@ -12,6 +12,7 @@ namespace shenmue {
 namespace s1 {
 #endif
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 namespace motion_detail {
 // @verified - d
 float F16ToF32(std::int16_t value) {
@@ -69,6 +70,7 @@ const MotnAnimationHeader *MOTN_GetDataForAnimId(std::uint16_t animationId) {
     const std::uint32_t offset = *reinterpret_cast<const std::uint32_t *>(data + tableOffset + index * 8U);
     return reinterpret_cast<const MotnAnimationHeader *>(data + offset + dataOffset);
 }
+#endif
 }
 } // namespace shenmue
 

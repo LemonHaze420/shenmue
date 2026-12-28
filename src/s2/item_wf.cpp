@@ -436,7 +436,25 @@ WfTaskData *GetWfTaskData() {
 
 void ReleaseWfResources(NativeWfTaskData &wf);
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedWfCount = 13;
+extern const std::int32_t wfScrollDefinitionCount = 25;
+#endif
+
 HLib::Task *wfMainControl = 0;
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+const NativeWfScrollDefinition wfScrollDefinitions[25] = {{0, 1, 14, 0}, {1, 2, 18, 0}, {2, 1, 16, 0}, {3, 2, 17, 0}, {4, 2, 14, 0}, {5, 1, 13, 0},
+    {6, 2, 15, 0}, {7, 3, 11, 0}, {8, 3, 10, 0}, {10, 3, -1, 2}, {11, 2, 22, 1}, {12, 3, 18, 1}, {13, 3, 16, 1}, {14, 1, 27, 1}, {15, 1, 26, 1}, {16, 1, 23, 1},
+    {17, 2, 19, 1}, {18, 1, 25, 1}, {19, 1, 19, 1}, {20, 2, 21, 1}, {21, 2, 20, 1}, {22, 3, 19, 1}, {23, 3, 17, 1}, {24, 2, 4, 1}, {25, 3, 20, 2}};
+#else
+const NativeWfScrollDefinition wfScrollDefinitions[25] = {{11, 2, 22, 1}, {12, 3, 18, 1}, {13, 3, 16, 1}, {14, 1, 27, 1}, {15, 1, 26, 1},
+    {16, 1, 23, 1}, {17, 2, 19, 1}, {18, 1, 25, 1}, {19, 1, 19, 1}, {20, 2, 21, 1},
+    {21, 2, 20, 1}, {22, 3, 19, 1}, {23, 3, 17, 1}, {24, 2, 4, 1}, {25, 3, 20, 2},
+    {0, 1, 14, 0}, {1, 2, 18, 0}, {2, 1, 16, 0}, {3, 2, 17, 0}, {4, 2, 14, 0},
+    {5, 1, 13, 0}, {6, 2, 15, 0}, {7, 3, 11, 0}, {8, 3, 10, 0}, {10, 3, -1, 2}};
+#endif
+const NativeWfScrollDefinition wfSpecialScrollDefinitions[2] = {{10, 3, -1, 2}, {9, 3, -1, 2}};
 
 #endif
 
@@ -639,8 +657,16 @@ std::int32_t CloseWfScrollMenu(std::int32_t force) {
     if (!task)
         return 1;
     NativeWfTaskData *const wf = static_cast<NativeWfTaskData *>(HLib::GetTaskParameter(task));
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (wf)
         ReleaseWf(*wf);
+#else
+    if (wf) {
+        CloseItemLookInputSlot(1);
+        SetNewEwzoTypeForMoveLearned(1, 0, 0);
+        ReleaseWf(*wf);
+    }
+#endif
     return 1;
 }
 
@@ -1158,9 +1184,23 @@ std::uint32_t GetSpecialWfScroll() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+static const char hiddenScrollLabel[] = "?  ?  ? ";
+#else
+static const char hiddenScrollLabel[] = "\241\251\241\251\241\251\241\251";
+#endif
+
+const char *GetSpecialWfScrollLabel() {
+    const NativeWfScrollDefinition *definition = wfSpecialScrollDefinitions;
+    for (std::int32_t index = 0; index < 2; ++index, ++definition) {
+        if (GetItemState(static_cast<std::uint32_t>(3000 + definition->itemOffset)))
+            return shenGetAmtOf(static_cast<std::uint32_t>(3000 + definition->itemOffset));
+    }
+    return hiddenScrollLabel;
+}
+
 // @verified - d
 static void RefreshWfText(NativeWfTaskData &wf) {
-    static const char unknown[] = "？？？？";
     std::int32_t index = wf.first;
     for (std::int32_t row = 0; row < 6; ++row, ++index) {
         const char *label;
@@ -1174,7 +1214,7 @@ static void RefreshWfText(NativeWfTaskData &wf) {
             else
                 label = GetSpecialWfScrollLabel();
         } else
-            label = unknown;
+            label = hiddenScrollLabel;
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
         RasterizeWindowTextLine4bpp(static_cast<std::byte *>(wf.ptx) + 0x2c, 256, label, 0, 1);
 #else
@@ -1370,7 +1410,12 @@ void wf_MainControl_Callback(void *parameter) {
     std::uint16_t pressed, repeated;
     pressed = GetPadControlData(1);
     repeated = GetPadControlData(2);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t specialScroll = 9;
     std::uint16_t available = 0;
+#else
+    const std::int32_t specialScroll = 24;
+#endif
     switch (wf.state) {
     case -1:
         break;
@@ -1389,26 +1434,38 @@ void wf_MainControl_Callback(void *parameter) {
             wf.state = 2;
         break;
     case 2: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         available |= 0x200;
+#endif
         const std::int32_t index = wf.row + wf.first;
         const std::uint32_t mask = 1U << index;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (wf.owned & mask)
             available |= 0x400;
+#endif
         if (pressed & 0x200U) {
             wf.state = 6;
             ExecuteAicaCommand(0x100ab, 0, 0);
         } else if (pressed & 0x400U) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!(available & 0x400U)) {
+#else
+            if (!(wf.owned & mask)) {
+#endif
                 ExecuteAicaCommand(0x800ab, 0, 0);
-            } else if (index != 9 && !(wf.learned & mask)) {
+            } else if (index != specialScroll && !(wf.learned & mask)) {
                 wf.state = 4;
                 wf.flags &= ~1U;
                 wf.remaining = 90.0f;
             } else {
                 std::uint32_t item = static_cast<std::uint32_t>(3000 + wfScrollDefinitions[index].itemOffset);
-                if (index == 9)
+                if (index == specialScroll)
                     item = GetSpecialWfScroll();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 if (OpenItemLook(static_cast<std::int32_t>(item))) {
+#else
+                if (OpenSelectedItemLook(static_cast<std::int32_t>(item), 1)) {
+#endif
                     wf.state = 3;
                     wf.flags &= ~1U;
                     ExecuteAicaCommand(0x500ab, 0, 0);
@@ -1419,7 +1476,11 @@ void wf_MainControl_Callback(void *parameter) {
         } else if (MoveWfSelection(wf, repeated)) {
             RefreshWfText(wf);
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         RequestHelpIconSelection(available);
+#else
+        RequestHelpIconSelection(0x600);
+#endif
         break;
     }
     case 3:

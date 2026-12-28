@@ -23,23 +23,6 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-float GetVector3DotProduct(const Vector3 &first, const Vector3 &second) {
-#if SHENMUE_DC_HOST
-    return host_math::Dot3(first, second);
-#else
-    const float *left = first.data();
-    const float *right = second.data();
-    float product;
-    asm volatile("fmov @%1+,fr0\n\tfmov @%1+,fr1\n\tfmov @%1+,fr2\n\tfldi0 fr3\n\t"
-                 "fmov @%2+,fr4\n\tfmov @%2+,fr5\n\tfmov @%2+,fr6\n\tfldi0 fr7\n\tfipr fv0,fv4\n\tfmov fr7,%0"
-        : "=f"(product), "+r"(left), "+r"(right)
-        :
-        : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
-    return product;
-#endif
-}
-
-// @verified - d
 void GetVector3CrossProduct(const Vector3 &first, const Vector3 &second, Vector3 &output) {
     const Vector3 left = first, right = second;
     float z = -(left.y * right.x), y = -(left.x * right.z), x = -(left.z * right.y);
@@ -200,6 +183,27 @@ std::int32_t ComputeNormalizedAngleRatio(float ratio) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t ComputeInverseAngleRatio(float ratio);
 
+// @verified - d
+std::int32_t ComputeReciprocalNormalizedAngleRatio(float value) {
+    if (value == 0.0f)
+        return 0;
+    return ComputeNormalizedAngleRatio(1.0f / value);
+}
+
+// @verified - d
+std::uint32_t ArcCotFixed(float value) {
+    if (value == 0.0f)
+        return 0;
+    return dc::sdk::ArcTanFixed(1.0f / value);
+}
+
+// @verified - d
+std::int32_t ComputeReciprocalInverseAngleRatio(float value) {
+    if (value == 0.0f)
+        return 0;
+    return ComputeInverseAngleRatio(1.0f / value);
+}
+
 std::int32_t Vector3_ComputePlanarAnglesBetween(const Vector3 &first, const Vector3 &second, Vector3s &angles) {
     std::int16_t *angle = &angles.x;
     const float firstXX = first.x * first.x;
@@ -282,24 +286,12 @@ bool ComputeAngle(const Vector3 &origin, float radius, std::int32_t yaw, std::in
 } // namespace s2
 } // namespace shenmue
 
-extern "C" float __attribute__((renesas)) shenmue_s2_event_GetRandomNumberInRange(float bound) {
-    return shenmue::s2::GetRandomNumberInRange(bound);
-}
-
 #undef SHENMUE_SCALAR_NOEXCEPT
 #undef SHENMUE_SCALAR_ABS
 #undef SHENMUE_SCALAR_SIGNED_ANGLE
 
 extern "C" {
 
-bool __attribute__((renesas)) shenmue_s2_event_ComputeAngle(
-    const shenmue::Vector3 *origin, float radius, std::int16_t yaw, std::int32_t halfAngle, const shenmue::Vector3 *point) {
-    return shenmue::s2::ComputeAngle(*origin, radius, yaw, halfAngle, *point);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ComputeNormalizedAngleRatio(float ratio) {
-    return shenmue::s2::ComputeNormalizedAngleRatio(ratio);
-}
 }
 
 #endif

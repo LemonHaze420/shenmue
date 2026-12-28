@@ -12,7 +12,11 @@
 #include "s2/frame_dc.hpp"
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/opening_staff_roll.hpp"
+#include "s2/title_sprite_dc.hpp"
 #include "s2/scene_data.hpp"
+#include "s2/directory_cache.hpp"
+#include <cri_adxf.h>
+#include <cstdio>
 #endif
 #include <string.h>
 
@@ -40,12 +44,66 @@ static void UpdateStaffRollPage(void *data) {
         page->y = 0;
     if (page->y <= -512 || state->killPages) {
         ReleaseNamedTexture_Wrapper(page->texture);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (page->index == STAFF_ROLL_LAST_PAGE)
+            state->lastPageReleased = 1;
+#endif
         HLib::DestroyCurrentTask();
     } else {
         AdjustScreenAspectRatio(page->packet.quad, static_cast<ScreenAlignment>(0), page->x, page->y, page->width, page->height);
         HLib::ExecuteCallbackNow(DrawStaffRollPage, page);
     }
 }
+
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::int32_t staffRollFrame = 0;
+static std::int32_t staffRollLoadState = 0;
+static std::int32_t staffRollReserved = 0;
+static std::int32_t staffRollFileIndex = 0;
+
+static void DrawStaffRollBackground(void *data) {
+    StaffRollBackground *background = static_cast<StaffRollBackground *>(data);
+    const std::uint32_t colour = (static_cast<std::uint32_t>(background->alpha * 255.0f) << 24) + 0xffffffU;
+    LegacySpritePacket *const packet = &background->packet;
+    packet->colour = colour;
+    DrawLegacySpritePacket(*packet, background->texture, -6.0f);
+}
+
+static void UpdateStaffRollBackground(void *data) {
+    StaffRollBackground *background = static_cast<StaffRollBackground *>(data);
+    StaffRollState *state = static_cast<StaffRollState *>(HLib::GetTaskParameter(HLib::GetCurrentParentTask()));
+    const std::uint32_t frame = background->frame;
+    background->frame = frame + 1;
+    if (frame <= 32U) {
+        background->alpha += 0.03f;
+        if (background->alpha > 1.0f)
+            background->alpha = 0.99f;
+    } else if (background->frame > background->duration && background->frame <= background->duration + 33) {
+        background->alpha -= 0.03f;
+        if (background->alpha < 0.0f)
+            background->alpha = 0.01f;
+    }
+    if (background->frame == background->duration + 33)
+        state->backgroundReady = 1;
+    else if (background->frame > background->duration + 33) {
+        ReleaseNamedTexture_Wrapper(background->texture);
+        HLib::DestroyCurrentTask();
+    } else {
+        AdjustScreenAspectRatio(background->packet.quad, static_cast<ScreenAlignment>(0), 64, 0, 512, 512);
+        HLib::ExecuteCallbackNow(DrawStaffRollBackground, background);
+    }
+}
+
+static void WaitForStaffRollBackground(void *data) {
+    StaffRollState *state = static_cast<StaffRollState *>(HLib::GetTaskParameter(HLib::GetCurrentParentTask()));
+    if (ADXF_GetStat(state->backgroundFile) == 3) {
+        static_cast<StaffRollBackground *>(data)->texture = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(state->background));
+        ADXF_Close(state->backgroundFile);
+        HLib::SetCurrentTaskTo(UpdateStaffRollBackground);
+        HLib::SetupTaskDelay(30);
+    }
+}
+#endif
 
 // @verified - d
 static void UpdateStaffRollSignature(void *data) {
@@ -94,7 +152,9 @@ static void FadeOutStaffRollSignature(void *data) {
 static void ShowStaffRollSignature(void *data) {
     StaffRollState *state = static_cast<StaffRollState *>(data);
     state->killPages = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+#endif
     WaitForNextTask_0(state->film, 0, 30);
     HLib::Task *task = HLib::EnqueueTaskWithParameter(UpdateStaffRollSignature, 9, 0, sizeof(StaffRollPage), shen_name(SHEN_NAME4('S', 'E', 'G', 'A')));
     StaffRollPage *page = static_cast<StaffRollPage *>(HLib::GetTaskParameter(task));
@@ -102,8 +162,8 @@ static void ShowStaffRollSignature(void *data) {
     ::memset(page, 0, pageSize);
     page->texture = state->signatureTexture;
     page->remaining = 122;
-    LegacySpritePacket *packet = &page->packet;
-    INIT_LEGACY_SPRITE_PACKET(*packet);
+    LegacySpritePacket *packet;
+    INIT_LEGACY_SPRITE_PACKET(*(packet = &page->packet));
     page->packet.quad.flags |= 0x400;
     page->alpha = 1.0f;
     AdjustScreenAspectRatio(page->packet.quad, static_cast<ScreenAlignment>(10), 752, 456, 512, 64);
@@ -119,6 +179,115 @@ static void FinishStaffRollPages(void *data) {
     HLib::SetupTaskDelay(32);
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
+static void EnqueueStaffRollPage(void *data) {
+    StaffRollState *state = static_cast<StaffRollState *>(data);
+    char filename[20];
+    staffRollFrame++;
+    if (state->phase < 2 && state->pageCount <= STAFF_ROLL_LAST_PAGE) {
+        state->pageCount++;
+        HLib::Task *task = HLib::EnqueueTaskWithParameter(UpdateStaffRollPage, 9, 0, sizeof(StaffRollPage), shen_name(SHEN_NAME4('S', 'T', 'W', '1')));
+        StaffRollPage *page = static_cast<StaffRollPage *>(HLib::GetTaskParameter(task));
+        std::size_t pageSize = sizeof(*page);
+        ::memset(page, 0, pageSize);
+        page->texture = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(state->cursor));
+        if (++state->pagesInFile == 5) {
+            state->pagesInFile = 0;
+            staffRollLoadState = 2;
+        }
+        LegacySpritePacket *packet = &page->packet;
+        INIT_LEGACY_SPRITE_PACKET(*packet);
+        page->packet.quad.flags |= 0x400;
+        page->x = 64;
+        page->y = 480 - state->phase;
+        page->width = 512;
+        page->height = 512;
+        page->alpha = 1.0f;
+        page->index = state->pageCount;
+        state->cursor += reinterpret_cast<const TextureChunk *>(state->cursor)->size;
+    }
+    if (state->lastPageReleased == 1) {
+        HLib::FreeTaskData(state->data);
+        state->cursor = 0;
+        state->data = 0;
+        ADXF_Close(state->pageFile);
+        state->pageFile = ADXF_Open(const_cast<char *>("PRESENT2.SPR"), GetCachedDiscDirectory("scene/04/stfrol"));
+        state->pageSectors = ADXF_GetFsizeSct(state->pageFile);
+        state->signatureData = static_cast<std::byte *>(HLib::AllocateTaskData(state->pageSectors * 0x800, shen_name(SHEN_NAME4('S', 'A', 'M', '2'))));
+        ADXF_ReadNw32(state->pageFile, state->pageSectors, state->signatureData);
+        while (ADXF_GetStat(state->pageFile) != 3) {
+        }
+        state->signatureTexture = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(state->signatureData));
+        state->finished = 1;
+        HLib::SetCurrentTaskTo(FinishStaffRollPages);
+        HLib::SetupTaskDelay(166);
+    }
+    if (staffRollLoadState == 2) {
+        if (staffRollFileIndex == 2) {
+            HLib::FreeTaskData(state->data);
+            state->cursor = 0;
+            state->data = 0;
+            state->pageFile = ADXF_Open(const_cast<char *>("STAFF_02.SPR"), GetCachedDiscDirectory("scene/04/stfrol"));
+            state->pageSectors = ADXF_GetFsizeSct(state->pageFile);
+            state->data = state->cursor =
+                static_cast<std::byte *>(HLib::AllocateTaskData(state->pageSectors * 0x800, shen_name(SHEN_NAME4('S', 'T', 'R', '2'))));
+            ADXF_ReadNw32(state->pageFile, state->pageSectors, state->data);
+            staffRollFileIndex = 3;
+            staffRollLoadState = 1;
+        } else {
+            if (ADXF_GetStat(state->pageFile) != 3)
+                return;
+            HLib::FreeTaskData(state->data);
+            state->cursor = 0;
+            state->data = 0;
+            ADXF_Close(state->pageFile);
+            if (staffRollFileIndex < STAFF_ROLL_PAGE_FILE_END) {
+                std::sprintf(filename, "STAFF_%02d.SPR", staffRollFileIndex);
+                state->pageFile = ADXF_Open(filename, GetCachedDiscDirectory("scene/04/stfrol"));
+                state->pageSectors = ADXF_GetFsizeSct(state->pageFile);
+                state->data = state->cursor =
+                    static_cast<std::byte *>(HLib::AllocateTaskData(state->pageSectors * 0x800, shen_name(SHEN_NAME4('S', 'T', 'R', 'L'))));
+                ADXF_ReadNw32(state->pageFile, state->pageSectors, state->data);
+            }
+            staffRollFileIndex++;
+            staffRollLoadState = 1;
+        }
+    }
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if ((state->backgroundReady && state->backgroundIndex < 33 && staffRollFrame > 1250) || (staffRollFrame == 10450 && state->backgroundIndex == 33)) {
+#else
+    if ((state->backgroundReady && state->backgroundIndex < 33 && staffRollFrame > 1250) || (staffRollFrame == 9480 && state->backgroundIndex == 33)) {
+#endif
+        HLib::FreeTaskData(state->backgroundData);
+        state->backgroundData = 0;
+        state->backgroundReady = 0;
+        HLib::Task *task =
+            HLib::EnqueueTaskWithParameter(WaitForStaffRollBackground, 9, 0, sizeof(StaffRollBackground), shen_name(SHEN_NAME4('S', 'T', 'W', '2')));
+        StaffRollBackground *background = static_cast<StaffRollBackground *>(HLib::GetTaskParameter(task));
+        std::size_t backgroundSize = sizeof(*background);
+        ::memset(background, 0, backgroundSize);
+        background->index = state->backgroundIndex;
+        if (background->index <= 32)
+            background->duration = 130;
+        else
+            background->duration = 140;
+        std::sprintf(filename, "SFBG_%02d.SPR", state->backgroundIndex);
+        state->backgroundFile = ADXF_Open(filename, GetCachedDiscDirectory("scene/04/stfrol"));
+        state->backgroundSectors = ADXF_GetFsizeSct(state->backgroundFile);
+        state->backgroundData = state->background =
+            static_cast<std::byte *>(HLib::AllocateTaskData(state->backgroundSectors * 0x800, shen_name(SHEN_NAME4('S', 'T', 'B', 'G'))));
+        ADXF_ReadNw32(state->backgroundFile, state->backgroundSectors, state->backgroundData);
+        LegacySpritePacket *packet = &background->packet;
+        INIT_LEGACY_SPRITE_PACKET(*packet);
+        background->packet.quad.flags |= 0x400;
+        state->backgroundReady = 0;
+        state->backgroundIndex++;
+    }
+    state->phase = (state->phase + 2) & 511;
+}
+#else
+// @verified - d
 static void EnqueueStaffRollPage(void *data) {
     StaffRollState *state = static_cast<StaffRollState *>(data);
     if (state->phase < 2 && state->cursor < state->end) {
@@ -144,11 +313,41 @@ static void EnqueueStaffRollPage(void *data) {
     }
     state->phase = (state->phase + 2) & 511;
 }
+#endif
 
 // @verified - d
 static void StaffRollNoOp(void *) {
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void StaffRoll(void *) {
+    InitSceneEffects();
+    AllocateDIRE("scene/04/stfrol", 0, 100);
+    staffRollLoadState = 1;
+    staffRollReserved = 0;
+    staffRollFrame = 0;
+    staffRollFileIndex = 2;
+    HLib::Task *film = Queue_SCF_Callback_ScreenFilmTaskEntry(8);
+    WaitForNextTask_0(film, 0, 30);
+    dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+    g_developerDisplayEnabled = 0;
+    HLib::SetCurrentTaskTo(StaffRollNoOp);
+    HLib::Task *task = HLib::EnqueueTaskWithParameter(EnqueueStaffRollPage, 8, 0, sizeof(StaffRollState), shen_name(SHEN_NAME4('S', 'T', 'A', 'F')));
+    StaffRollState *state = static_cast<StaffRollState *>(HLib::GetTaskParameter(task));
+    std::size_t stateSize = sizeof(*state);
+    ::memset(state, 0, stateSize);
+    state->data = state->cursor = static_cast<std::byte *>(shenLoadFile("scene/04/stfrol", "STAFF_01.SPR", shen_name(SHEN_NAME4('S', 'T', 'Z', 'Z'))));
+    state->phase = 0;
+    state->film = film;
+    state->pageCount = 1;
+    state->backgroundIndex = 1;
+    state->backgroundReady = 1;
+    CVS_CtrlConversTask_Enqueue(1);
+    shenPlayAudioWithFlags("stuffroll", 1);
+    SM_Init_Enqueue(1);
+    HLib::SetupTimedTask(task, 90);
+}
+#else
 // @verified - d
 void StaffRoll(void *) {
     InitSceneEffects();
@@ -181,6 +380,7 @@ void StaffRoll(void *) {
     SM_Init_Enqueue(1);
     HLib::SetupTimedTask(task, 90);
 }
+#endif
 
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -188,74 +388,130 @@ struct OpeningStaffRollTaskData {
     std::int32_t textures[3];
     float alpha;
     std::int32_t item, phase;
+#if SHENMUE_S2_GCC295
+    std::int32_t clock;
+#else
     float clock;
+#endif
 };
 
-static HLib::Task *openingStaffRollTask;
+static HLib::Task *openingStaffRollTask = 0;
+static std::int32_t openingStaffRollCount = sizeof(OPENING_STAFF_ROLL_INTERVALS) / sizeof(OPENING_STAFF_ROLL_INTERVALS[0]);
+
+// @verified - d
+static void DrawOpeningStaffRollItem(const OpeningStaffRollTaskData *data, std::int32_t item, std::uint32_t colour) {
+    LegacySpritePacket packet;
+#if SHENMUE_S2_GCC295
+    INIT_LEGACY_SPRITE_PACKET(packet);
+#else
+    packet = {};
+    packet.uv[2] = packet.uv[3] = 1.0f;
+#endif
+    packet.colour = colour;
+    packet.quad.flags |= 0x400;
+    std::int32_t texture;
+    if (item != 10 && item != 11) {
+        float left;
+        if (item < 5)
+            left = 0.0f;
+        else
+            left = 0.546875f;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+        float right = left + (item / 5 ? 0.453125f : 0.546875f);
+#else
+        const float right = left + (item / 5 ? 0.453125f : 0.546875f);
+#endif
+        float top, bottom;
+        switch (item) {
+        case 3:
+            bottom = 0.375f;
+            top = 0.625f;
+            break;
+        case 4:
+            bottom = 0.25f;
+            top = bottom + 0.125f;
+            break;
+        default:
+            top = 1.0f - static_cast<float>(item % 5) * 0.125f;
+            bottom = top - 0.125f;
+        }
+        const std::int32_t side = OPENING_STAFF_ROLL_SIDES[item];
+        packet.uv[0] = left;
+        packet.uv[1] = bottom;
+        packet.uv[2] = right;
+        packet.uv[3] = top;
+        AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(OPENING_STAFF_ROLL_ALIGNMENTS[side]),
+            static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][0]), static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][1]),
+            static_cast<std::int32_t>((right - left) * 512.0f), static_cast<std::int32_t>((top - bottom) * 512.0f));
+        texture = 0;
+    } else if (item == 10) {
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 176, 512, 128);
+        texture = 1;
+    } else {
+        AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, 304, 512, 128);
+        texture = 2;
+    }
+    if (data->textures[texture] >= 0)
+        DrawLegacySpritePacket(packet, data->textures[texture], 0.1f);
+}
 
 static void DrawOpeningStaffRoll(void *parameter) {
     const OpeningStaffRollTaskData *const data = reinterpret_cast<const OpeningStaffRollTaskData *>(parameter);
-    const std::uint32_t colour = (static_cast<std::uint32_t>(data->alpha * 255.0f) << 24) | 0x00ffffffU;
+    const std::uint32_t alpha = static_cast<std::int32_t>(data->alpha * 255.0f);
+    std::uint32_t colour = alpha << 24;
+    colour |= 0x00ffffffU;
     for (std::int32_t index = 0; index < 2; ++index) {
+#if SHENMUE_S2_GCC295
+        const std::int32_t item = OPENING_STAFF_ROLL_ITEMS[data->item][index];
+#else
         const std::int32_t item = OPENING_STAFF_ROLL_ITEMS[data->item + 1][index];
-        if (item == -1)
-            continue;
-        LegacySpritePacket packet = {};
-        packet.quad.flags = 0x400;
-        packet.colour = colour;
-        packet.uv[2] = packet.uv[3] = 1.0f;
-        std::int32_t texture = 0;
-        if (item == 10 || item == 11) {
-            AdjustScreenAspectRatio(packet.quad, HorizontalStretch, 320, item == 10 ? 176 : 304, 512, 128);
-            texture = item == 10 ? 1 : 2;
-        } else {
-            const float left = item >= 5 ? 0.546875f : 0.0f;
-            const float right = (item / 5 ? 0.453125f : 0.546875f) + left;
-            const float top = item == 3 ? 0.625f : item == 4 ? 0.375f : 1.0f - static_cast<float>(item % 5) * 0.125f;
-            const float bottom = item == 3 ? 0.375f : item == 4 ? 0.25f : top - 0.125f;
-            packet.uv[0] = left; packet.uv[1] = bottom; packet.uv[2] = right; packet.uv[3] = top;
-            const std::int32_t side = OPENING_STAFF_ROLL_SIDES[item];
-            AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(OPENING_STAFF_ROLL_ALIGNMENTS[side]),
-                static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][0]), static_cast<std::int32_t>(OPENING_STAFF_ROLL_POSITIONS[side][1]),
-                static_cast<std::int32_t>((right - left) * 512.0f), static_cast<std::int32_t>((top - bottom) * 512.0f));
-        }
-        if (data->textures[texture] >= 0)
-            DrawLegacySpritePacket(packet, data->textures[texture], 0.1f);
+#endif
+        if (item != -1)
+            DrawOpeningStaffRollItem(data, item, colour);
     }
 }
 
 static void OP_StaffRoll_Callback(void *parameter) {
     OpeningStaffRollTaskData *const data = static_cast<OpeningStaffRollTaskData *>(parameter);
+    const std::int32_t frame = data->clock;
     if (data->item < 0) {
         HLib::DestroyCurrentTask();
         openingStaffRollTask = 0;
         return;
     }
-    if (data->clock >= 0.0f) {
-        if (data->clock >= OPENING_STAFF_ROLL_INTERVALS[data->item][1] && data->phase == 3) {
+    if (frame >= 0) {
+        if (frame >= OPENING_STAFF_ROLL_INTERVALS[data->item][1] && data->phase == 3) {
             data->phase = 1;
             data->alpha = 1.0f;
-        } else if (data->clock >= OPENING_STAFF_ROLL_INTERVALS[data->item][0] && data->phase == 2) {
+        } else if (frame >= OPENING_STAFF_ROLL_INTERVALS[data->item][0] && data->phase == 2) {
             data->phase = 0;
             data->alpha = 0.0f;
         }
     }
-    if (data->phase == 0) {
+    switch (data->phase) {
+    case 0:
         data->alpha += 0.033333335f;
         if (data->alpha > 1.0f) {
             data->alpha = 1.0f;
             data->phase = 3;
         }
-    } else if (data->phase == 1 && data->alpha > 0.0f) {
-        data->alpha -= 0.033333335f;
-        if (data->alpha < 0.0f) {
-            data->alpha = 0.0f;
-            data->phase = 2;
-            if (++data->item >= 8)
-                data->item = -1;
+        break;
+    case 1:
+        if (data->alpha > 0.0f) {
+            data->alpha -= 0.033333335f;
+            if (data->alpha < 0.0f) {
+                if (++data->item >= openingStaffRollCount)
+                    data->item = -1;
+                data->alpha = 0.0f;
+                data->phase = 2;
+            }
         }
+        break;
+    case 2:
+    case 3:
+        break;
     }
-    data->clock += 1.0f;
+    ++data->clock;
     HLib::ExecuteCallbackNow(DrawOpeningStaffRoll, data);
 }
 
@@ -270,10 +526,14 @@ void Queue_OP_StaffRoll() {
     data->alpha = 0.0f;
     data->item = 0;
     data->phase = 2;
-    data->clock = -68.0f;
+    data->clock = -68;
     void *const allocation = shenLoadFile(Filepath_Gen(4), "OPST.SPR", SHEN_NAME4('O', 'P', 'S', 'S'));
     if (allocation) {
+#if SHENMUE_S2_GCC295
+        ReadTitleSpriteTextures(allocation, HLib::GetTaskDataSize(allocation), data->textures);
+#else
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(allocation), HLib::GetTaskDataSize(allocation), data->textures);
+#endif
         HLib::FreeTaskData(allocation);
     }
 }

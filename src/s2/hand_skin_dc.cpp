@@ -1,7 +1,7 @@
 #include "s2/hand_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_DC_HOST && SHENMUE_IS_S2
 
 #include "platform/dc/matrix.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

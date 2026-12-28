@@ -39,6 +39,8 @@
 #include <cstdio>
 #include "s2/inventory_dc.hpp"
 #include "s2/scenario_flags.hpp"
+#include "s2/field_query_dc.hpp"
+#include "s2/area_names.hpp"
 #include <float.h>
 
 namespace shenmue {
@@ -65,6 +67,11 @@ float FindBestFollowCandidate();
 void DetectTargetFromView();
 void SwitchDetectedTarget();
 shen_name GetSearchCharacterName();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool npcExists(shen_name name);
+std::int32_t npcGetFlagFor(shen_name name);
+std::int32_t shenGetMinutesUntilNextFrameMinute();
+#endif
 
 void srchReadSelectionSounds(const std::byte *configuration);
 bool srchGetEulerAngles(const SearchTarget *target, Vector3 *position, std::uint32_t *yaw);
@@ -74,14 +81,21 @@ Vector3 *g_publishedSearchPosition = 0;
 SearchSavedState savedPlayerState;
 Vector3 selectedSearchPosition;
 shen_name selectedSearchName;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t searchLightConfigPending;
+#endif
 shen_name focusObject;
 const SearchConfiguration *activeSearchConfig = 0;
 std::uint8_t inputHistory[16], lastInputX = 0, lastInputY = 0;
 std::uint16_t lastDirectionInput = 0;
 std::uint32_t inputHistoryIndex = 0, searchExitRequested = 0;
+float searchViewLimits[4] = {0.38f, 0.5f, 0.55f, 0.47f};
 MT7Model *g_searchTemporaryModel = 0;
 float searchTemporaryAlpha = 0.0f, searchTemporaryAlphaStep = 0.0f;
 shen_name g_searchLastSignboard;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float searchSegmentTestHeight;
+#endif
 shen_name anchorCharacter;
 std::int32_t lastSearchCone;
 Vector3 currentFollowPosition, focusPosition, followPosition, anchorPosition = {}, playerSearchPosition = {};
@@ -106,6 +120,40 @@ void init_search_ctrl() {
     searchTemporaryAlpha = 0.0f;
     searchTemporaryAlphaStep = 0.0f;
     g_searchLastSignboard = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    switch (g_currentMap) {
+    case AREA_AK00:
+        searchSegmentTestHeight = 20.0f;
+        break;
+    case AREA_QE01:
+    case AREA_QB00:
+    case AREA_QAE1:
+    case AREA_QAW1:
+    case AREA_QAE6:
+    case AREA_QE06:
+    case AREA_QAW6:
+        searchSegmentTestHeight = 2.0f;
+        break;
+    case AREA_AR02:
+        searchSegmentTestHeight = 5.0f;
+        break;
+    case AREA_Q300:
+    case AREA_WS00:
+    case AREA_WN00:
+    case AREA_QA11:
+        searchSegmentTestHeight = 4.0f;
+        break;
+    case AREA_WK00:
+        searchSegmentTestHeight = 8.0f;
+        break;
+    case AREA_WT00:
+        searchSegmentTestHeight = 3.5f;
+        break;
+    default:
+        searchSegmentTestHeight = 2.5f;
+        break;
+    }
+#endif
     srchInitialize(*searchControl);
     searchControl->targets[0] = srchReadMapTargets();
     srchResetIK();
@@ -143,6 +191,9 @@ void srchInitialize(SearchTaskData &search) {
     savedPlayerState.used = 0;
     activeSearchConfig = 0;
     selectedSearchName = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    searchLightConfigPending = 0;
+#endif
     lastInputX = lastInputY = 0;
     lastDirectionInput = 0;
     for (index = 0; index < 16; ++index)
@@ -152,6 +203,10 @@ void srchInitialize(SearchTaskData &search) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+extern const char lockOnFilename[] = "lockon.bin";
+#endif
+
 // @verified - d
 SearchTarget *srchReadMapTargets() {
     char directory[64], filename[32];
@@ -232,15 +287,22 @@ void SRCHParser(const std::byte *resource) {
         for (std::int32_t index = 1; index < 3; ++index) {
             if (control->contexts[index].resource != resource)
                 continue;
-            for (std::int32_t next = index; next < control->contextIndex; ++next)
-                control->contexts[next] = control->contexts[next + 1];
-            SearchResourceContext *const last = &control->contexts[control->contextIndex];
-            last->resource = 0;
-            last->cursor = 0;
-            last->strings = 0;
-            last->retained = 0;
-            last->flags = 0;
-            last->remainingTicks = 0.0f;
+            std::int32_t next;
+            if (index < control->contextIndex)
+                for (next = index; next < control->contextIndex;) {
+                    SearchTaskData *const target = reinterpret_cast<SearchTaskData *>(reinterpret_cast<char *>(control) + next * 24);
+                    SearchResourceContext *const destination = target->contexts;
+                    ++next;
+                    *destination = control->contexts[next];
+                }
+            SearchTaskData *const last = reinterpret_cast<SearchTaskData *>(reinterpret_cast<char *>(control) + control->contextIndex * 24);
+            SearchResourceContext *const context = last->contexts;
+            context->resource = 0;
+            context->cursor = 0;
+            context->strings = 0;
+            context->retained = 0;
+            context->flags = 0;
+            reinterpret_cast<std::int32_t &>(context->remainingTicks) = 0;
         }
         control->context = &control->contexts[--control->contextIndex];
     }
@@ -248,19 +310,6 @@ void SRCHParser(const std::byte *resource) {
         UpdatePropSearchVisibility(root, 0, 0);
         srchRegisterAndPush(root->child);
     }
-}
-
-// @verified - d
-float srchGetDefaultModelRadius(std::uint32_t name) {
-    if (static_cast<char>(name) != 'M')
-        return 0.0f;
-    char digit[2];
-    digit[0] = name >> 8;
-    digit[1] = 0;
-    std::int32_t index = digit[0] - '0';
-    if (static_cast<std::uint32_t>(index) > 9U)
-        index = digit[0] - '7';
-    return index < 16 ? searchModelRadii[index] : 0.0f;
 }
 
 // @verified - d
@@ -288,9 +337,13 @@ bool srchSavePlayerState(SearchTaskData &search) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const player = control->ryo;
     if (player && !search.savedState) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const std::uint32_t flags = plymGetCurrentFlags();
         saved.playerFlags = flags;
         plymSetFlags(flags & ~0x20U);
+#else
+        saved.playerFlags = plymGetCurrentFlags();
+#endif
         saved.characterDisplay = IsOfThisVisibilityType(player, CVM_DisplayEnabled);
         EV_SetCharDisplay(player, CVM_DisplayEnabled, 0);
         saved.characterFlags = IsCharacterCollisionCallbackEnabled(player);
@@ -497,7 +550,8 @@ void srchUpdate(SearchTaskData &search) {
                 float x = next.x - point.x, y = next.y - point.y, z = next.z - point.z;
                 std::int16_t direction = dc::sdk::ArcTan2Fixed(x, z);
                 std::int16_t difference;
-                if (direction - camCtrlGetNextRotY() < 0)
+                const bool behind = direction - camCtrlGetNextRotY() < 0;
+                if (behind)
                     difference = camCtrlGetNextRotY() - direction;
                 else
                     difference = direction - camCtrlGetNextRotY();
@@ -529,6 +583,21 @@ void srchUpdate(SearchTaskData &search) {
                 if (screen.z > 0.0f || (screen.x < 0.0f ? -screen.x : screen.x) > 180.0f || (screen.y < 0.0f ? -screen.y : screen.y) > 140.0f)
                     continue;
                 distance = screen.x * screen.x + screen.y * screen.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (static_cast<char>(name) == 'K' && point.y - player.y > searchSegmentTestHeight) {
+                    eye = player;
+                    eye.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &eye))
+                        continue;
+                }
+                if (static_cast<char>(name) == 'E' &&
+                    (static_cast<char>(static_cast<std::uint32_t>(name) >> 8) == 'D' || static_cast<char>(static_cast<std::uint32_t>(name) >> 8) == 'U')) {
+                    eye = player;
+                    eye.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &eye))
+                        continue;
+                }
+#endif
                 if (best > distance) {
                     best = distance;
                     chosen = target;
@@ -566,15 +635,51 @@ void srchUpdate(SearchTaskData &search) {
     search.fovStyle = 1;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t npcGetFlagFor(shen_name name) {
+    if (!name)
+        return 0;
+    if (!npcExists(name))
+        return 0;
+    if (IsNpcRouteLoadedOrVisible(name))
+        return 0;
+    if (QueryNpcRouteLiveState(name) == 10 || npcGetCanInteract(name))
+        return 1;
+    switch (static_cast<std::int32_t>(name)) {
+    case SHEN_NAME4('R', 'E', 'N', '_'):
+        return EV_GetShenmueFlag(0x305) || EV_GetShenmueFlag(0x342);
+    case SHEN_NAME4('W', 'O', 'N', '_'):
+        return EV_GetShenmueFlag(0x2de);
+    case SHEN_NAME4('S', 'Y', 'E', '_'):
+        return EV_GetShenmueFlag(0x105);
+    case SHEN_NAME4('S', 'A', 'M', '_'):
+        return EV_GetShenmueFlag(0x375);
+    case SHEN_NAME4('L', 'L', 'Y', '_'):
+        return EV_GetShenmueFlag(0x377);
+    case SHEN_NAME4('Y', 'U', 'A', '_'):
+        return EV_GetShenmueFlag(0x115);
+    }
+    return 0;
+}
+#endif
+
 // @verified - d
 void srchUpdateLockOn(SearchTaskData &search) {
     if (g_searchCharacterFallback) {
         srchComputeLockOn(search);
         if (plymIsSearchable() && !plymIsSearchBlocked() && !HasScenarioCharacterControl())
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             scenarioFollowCharacter = g_searchCharacterFallback && npcGetCanInteract(g_searchCharacterFallback) ? g_searchCharacterFallback : shen_name();
+#else
+            scenarioFollowCharacter = npcGetFlagFor(g_searchCharacterFallback) ? g_searchCharacterFallback : shen_name();
+#endif
         scenarioFollowGraceFrames = 90;
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!shenGetMinutesUntilNextFrameMinute())
+        searchExitRequested = 1;
+#endif
     if (search.idleTicks > 10800U)
         searchExitRequested = 1;
     if (search.state & 2U) {
@@ -591,6 +696,8 @@ void srchUpdateLockOn(SearchTaskData &search) {
     }
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 void srchComputeLockOn(SearchTaskData &search) {
     Vector3 locked, look, forward;
     struct {
@@ -801,6 +908,245 @@ calculateView:
         srchRestoreRyoNpcStates(search);
     }
 }
+#else
+static inline void srchTransformAndRoll(const Vector3 &source, Vector3 &result, std::int32_t roll) {
+    Matrix4x4::TransformPoint(source, result);
+    matrix_stack::UnitCurrentMatrix();
+    Matrix4x4::RotateAroundZ_Wrapper(roll);
+    Matrix4x4::TransformPoint(result, result);
+}
+
+// @verified - d
+void srchComputeLockOn(SearchTaskData &search) {
+    Vector3 locked, look, forward;
+    struct {
+        Vector3 position;
+        std::uint32_t yaw;
+    } chosenPose;
+    Matrix4x4 view;
+    Vector3 eye, axis, relative, offset, point, segmentEnd;
+    std::uint32_t lockedYaw, targetYaw;
+    std::int32_t bank;
+    SearchTarget *chosen;
+    shen_name previous, detected;
+    std::int32_t best, direction, propIK, haveInput, playerYaw, angle;
+    float x, z, length, range, distance;
+    haveInput = 1;
+    chosen = 0;
+    best = 32767;
+    propIK = srchGetPropIKIndex();
+    if (g_doorEntrySubject && !srchGetPropIKIndex())
+        goto reset;
+    previous = g_searchCharacterFallback;
+    if (previous) {
+        UpdateFollowPositions();
+        locked = currentFollowPosition;
+        lockedYaw = 0;
+        DetectTargetFromView();
+        detected = g_searchCharacterFallback;
+        if (!detected)
+            goto reset;
+    } else {
+        UpdateFollowPositions();
+        if (!srchGetEulerAngles(search.currentTarget, &locked, &lockedYaw)) {
+        reset:
+            srchReset();
+            camCtrlSetLookAroundMode();
+            return;
+        }
+        currentFollowPosition = locked;
+        DetectTargetFromView();
+        detected = g_searchCharacterFallback;
+        if (!detected)
+            goto calculateView;
+    }
+    if (detected == focusObject || detected == scenarioFollowCharacter) {
+        SwitchDetectedTarget();
+        return;
+    }
+calculateView:
+    srchGetLookTarget(&look);
+    look.y -= 1.6f;
+    playerYaw = shenGetRotYFromNode(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->ryo);
+    forward.x = -dc::sdk::SinFixed(playerYaw);
+    forward.y = 0.0f;
+    forward.z = -dc::sdk::CosFixed(playerYaw);
+    z = x = 0.0f;
+    if (search.input->pressedPriority & 0xf000U) {
+        if (search.input->held & 0x8000U)
+            z = 1.0f;
+        if (search.input->held & 0x4000U)
+            z = -1.0f;
+        if (search.input->held & 0x1000U)
+            x = 1.0f;
+        if (search.input->held & 0x2000U)
+            x = -1.0f;
+    } else
+        haveInput = 0;
+    direction = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(x, z));
+    if (haveInput) {
+        matrix_stack::Matrix4x4_Push(0);
+        srchGetLookTarget(&eye);
+        axis.x = eye.x - locked.x;
+        axis.y = eye.y - locked.y;
+        axis.z = eye.z - locked.z;
+        length = Vector3::CalcMagnitude(axis);
+        axis.x /= length;
+        axis.y /= length;
+        axis.z /= length;
+        reinterpret_cast<Vector3 &>(view.rows[2]) = axis;
+        axis.x = axis.z = 0.0f;
+        axis.y = 1.0f;
+        am2Vector3Cross(&axis, reinterpret_cast<Vector3 *>(&view.rows[2]), &axis);
+        length = Vector3::CalcMagnitude(axis);
+        axis.x /= length;
+        axis.y /= length;
+        axis.z /= length;
+        reinterpret_cast<Vector3 &>(view.rows[0]) = axis;
+        am2Vector3Cross(reinterpret_cast<Vector3 *>(&view.rows[2]), reinterpret_cast<Vector3 *>(&view.rows[0]), reinterpret_cast<Vector3 *>(&view.rows[1]));
+        reinterpret_cast<Vector3 &>(view.rows[3]) = eye;
+        view.rows[0].w = 0.0f;
+        view.rows[1].w = 0.0f;
+        view.rows[2].w = 0.0f;
+        view.rows[3].w = 1.0f;
+        matrix_stack::LoadMatrix(&view);
+        matrix_stack::InvertMatrix(0);
+        matrix_stack::GetMatrix(&view);
+        if (g_searchCharacterFallback && g_searchCharacterFallback != previous) {
+            relative.x = currentFollowPosition.x - locked.x;
+            relative.y = currentFollowPosition.y - locked.y;
+            relative.z = currentFollowPosition.z - locked.z;
+            matrix_stack::LoadMatrix(&view);
+            Matrix4x4::TransformPoint(currentFollowPosition, relative);
+            matrix_stack::UnitCurrentMatrix();
+            Matrix4x4::RotateAroundZ_Wrapper(-direction);
+            Matrix4x4::TransformPoint(relative, relative);
+            angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(relative.y, relative.x));
+            if (10922.0f > ::fabsf(static_cast<float>(static_cast<std::int16_t>(angle)))) {
+                const float planar = relative.x * relative.x + relative.y * relative.y;
+                best = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar * planar, -relative.z));
+            }
+        }
+        for (bank = 0; bank < 4; ++bank) {
+            SearchTarget *target = search.targets[bank];
+            if (!target || (propIK && bank != 3))
+                continue;
+            for (; target->name; ++target) {
+                const shen_name name = target->name;
+                if (search.currentTarget && name == search.currentTarget->name)
+                    continue;
+                if (target->flags & 2U)
+                    continue;
+                if (static_cast<std::int8_t>(name) == 'K' && drGetCurrentAuthorId())
+                    continue;
+                if (!srchGetEulerAngles(target, &point, &targetYaw))
+                    continue;
+                offset.x = point.x - look.x;
+                offset.y = point.y - look.y;
+                offset.z = point.z - look.z;
+                distance = offset.x * offset.x + offset.z * offset.z;
+                if (!propIK) {
+                    if (static_cast<std::int8_t>(name) == 'K') {
+                        range = 36.0f;
+                        range = offset.y * offset.y * 1.5f > range ? offset.y * offset.y * 1.5f : range;
+                        if (distance > range)
+                            continue;
+                        if (0.0f > offset.y)
+                            continue;
+                    } else if (target->flags & 8U) {
+                        const bool distant = distance > 36.0f;
+                        if (distant)
+                            continue;
+                    } else {
+                        const bool distant = distance > 36.0f;
+                        if (distant)
+                            continue;
+                        if (offset.y > 3.0f)
+                            continue;
+                        if (0.0f > offset.y)
+                            continue;
+                    }
+                }
+                if (!propIK && target->yawLimit) {
+                    const std::int16_t angle = static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(offset.x, offset.z));
+                    std::int32_t delta = static_cast<std::int16_t>(angle - static_cast<std::int16_t>(targetYaw));
+                    if (delta < 0)
+                        delta = -delta;
+                    if (delta > target->yawLimit)
+                        continue;
+                }
+                offset.y -= 1.6f;
+                if (!propIK && 0.0f > am2Vector3Dot(&offset, &forward))
+                    continue;
+                offset.x = point.x - locked.x;
+                offset.y = point.y - locked.y;
+                offset.z = point.z - locked.z;
+                distance = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+                if (!propIK && distance > 9.0f)
+                    continue;
+                if (static_cast<std::int8_t>(name) == 'K' && point.y - look.y > searchSegmentTestHeight) {
+                    segmentEnd = look;
+                    segmentEnd.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &segmentEnd))
+                        continue;
+                }
+                if (static_cast<std::int8_t>(name) == 'E' &&
+                    (static_cast<std::int8_t>(static_cast<std::uint32_t>(name) >> 8) == 'D' ||
+                        static_cast<std::int8_t>(static_cast<std::uint32_t>(name) >> 8) == 'U')) {
+                    segmentEnd = look;
+                    segmentEnd.y += 1.6f;
+                    if (TestFieldWorldSegment(&point, &segmentEnd))
+                        continue;
+                }
+                matrix_stack::LoadMatrix(&view);
+                srchTransformAndRoll(point, offset, -direction);
+                angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(offset.y, offset.x));
+                angle = static_cast<std::int32_t>(::fabsf(static_cast<float>(static_cast<std::int16_t>(angle))));
+                if (angle > 12743)
+                    continue;
+                const float ratio = static_cast<float>(angle) / 12743.0f;
+                float planar;
+                planar = shenmue::NativeSqrt(offset.x * offset.x + offset.y * offset.y);
+                angle = static_cast<std::int32_t>(dc::sdk::ArcTan2Fixed(planar, -offset.z));
+                angle += static_cast<std::int32_t>(ratio * 1820.0f);
+                if (angle >= best)
+                    continue;
+                best = angle;
+                chosen = target;
+                chosenPose.position = point;
+                chosenPose.yaw = targetYaw;
+            }
+        }
+        PopCurrentMatrix(1);
+    }
+    if (chosen) {
+        g_searchCharacterFallback = shen_name();
+        search.currentTarget = chosen;
+        search.mode = SearchMode::Signboard;
+        srchLoadSignBoardModelForArea(search);
+        if (srchGetPropIKIndex())
+            search.fovStyle = 7;
+        else
+            search.fovStyle = 1;
+        srchSetLookBase(&chosenPose.position);
+        srchSetRotY(static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(chosenPose.position.x - look.x, chosenPose.position.z - look.z)));
+        camCtrlSetLockedOnAngle(chosen->lockonAngle);
+        camCtrlSwitchToLockedOn(search.fovStyle);
+        if (search.currentTarget->flags & 4U)
+            shenApplyLockonFlag(1);
+    } else if (g_searchCharacterFallback) {
+        SwitchDetectedTarget();
+        search.mode = SearchMode::Lockon;
+        search.currentTarget = 0;
+        search.state = 0;
+        search.fovStyle = 1;
+        selectedSearchName = shen_name();
+        search.context->flags = 0;
+        search.context->cursor = 0;
+        srchRestoreRyoNpcStates(search);
+    }
+}
+#endif
 
 // @verified - d
 std::int32_t srchRestoreRyoNpcStates(SearchTaskData &search) {
@@ -1130,7 +1476,13 @@ void srchReset() {
     srchRestoreRyoNpcStates(*searchControl);
     searchTemporaryAlphaStep = -0.1f;
     g_searchCharacterFallback = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetupLightConfig();
+#else
+    if (searchLightConfigPending)
+        SetupLightConfig();
+    searchLightConfigPending = 0;
+#endif
 }
 #endif
 
@@ -1179,11 +1531,7 @@ shen_name srchGetTargetName(std::uint32_t index) {
 }
 #endif
 
-// @verified - d
-bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *position) {
-    bool found = false;
-    if (!node)
-        return false;
+static inline void PushSearchNodeTransform(MT7Node *node) {
     if (node->sibling)
         matrix_stack::Matrix4x4_Push(0);
     Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
@@ -1193,6 +1541,14 @@ bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *posit
         Matrix4x4::RotateAroundZ_Wrapper(node->rotation.y);
     if (node->rotation.x)
         Matrix4x4::RotateAroundZ_Wrapper(node->rotation.x);
+}
+
+// @verified - d
+bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *position) {
+    bool found = false;
+    if (!node)
+        return false;
+    PushSearchNodeTransform(node);
     if (marker == GetModelMarker(node)) {
         found = true;
         Matrix4x4::preTranslate(0.12f, -0.1f, 0.0f);
@@ -1207,6 +1563,28 @@ bool ApplyQMarkerTranslation(MT7Node *node, std::uint32_t marker, Vector3 *posit
     }
     return found;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool FindModelMarkerPosition(MT7Node *node, std::uint32_t marker, Vector3 *position) {
+    bool found = false;
+    if (!node)
+        return false;
+    PushSearchNodeTransform(node);
+    if (marker == GetModelMarker(node)) {
+        found = true;
+        matrix_stack::GetTranslation(position);
+    }
+    if (node->child && !found)
+        found = FindModelMarkerPosition(node->child, marker, position);
+    if (node->sibling) {
+        PopCurrentMatrix(1);
+        if (!found)
+            found = FindModelMarkerPosition(node->sibling, marker, position);
+    }
+    return found;
+}
+
+#endif
 
 // @verified - d
 void UpdateFollowPositions() {
@@ -1261,8 +1639,18 @@ void UpdateFollowPositions() {
             Matrix4x4::preTranslate(anchorPosition.x, anchorPosition.y, anchorPosition.z);
             matrix_stack::GetTranslation(&anchorPosition);
             if (node) {
+                std::uint32_t marker = anchorCharacter;
                 matrix_stack::LoadMatrix(transform);
-                ApplyQMarkerTranslation(node->child, (anchorCharacter & 0xffffff00U) | 'Q', &anchorPosition);
+                reinterpret_cast<char *>(&marker)[0] = 'Q';
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                ApplyQMarkerTranslation(node->child, marker, &anchorPosition);
+#else
+                if (!ApplyQMarkerTranslation(node->child, marker, &anchorPosition)) {
+                    matrix_stack::LoadMatrix(transform);
+                    reinterpret_cast<char *>(&marker)[0] = 'L';
+                    FindModelMarkerPosition(node->child, marker, &anchorPosition);
+                }
+#endif
             }
             PopCurrentMatrix(1);
         } else
@@ -1410,7 +1798,11 @@ void DetectTargetFromView() {
         else
             cone = 6;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((!name || name == anchorCharacter || !npcGetCanInteract(name)) && lastSearchCone != cone && cone >= 0) {
+#else
+    if ((name == anchorCharacter || !npcGetFlagFor(name)) && lastSearchCone != cone && cone >= 0) {
+#endif
         const shen_name *names = GetScenarioCharacterAdmissionNames();
         const Vector3 *positions = srchGetScenarioAdmissionPositions();
         const float *config = &searchCones[cone].x;
@@ -1475,7 +1867,11 @@ void SwitchDetectedTarget() {
     std::int32_t style;
     if (g_searchCharacterFallback == anchorCharacter)
         style = 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     else if (npcGetCanInteract(g_searchCharacterFallback))
+#else
+    else if (npcGetFlagFor(g_searchCharacterFallback))
+#endif
         style = 5;
     else
         style = GetScenarioFollowEligibility(g_searchCharacterFallback) ? 3 : 4;

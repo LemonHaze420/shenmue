@@ -19,58 +19,6 @@ Vector2 g_fftBackwardTwiddles[32]{};
 
 #endif
 
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-TerrainChannel g_terrainChannels[4] = {};
-
-std::uint32_t GetTerrainTextureSize(std::uint32_t size) {
-    switch (size) {
-    case 8: return 0;
-    case 16: return 1;
-    case 32: return 2;
-    case 64: return 3;
-    case 128: return 4;
-    case 256: return 5;
-    case 512: return 6;
-    case 1024: return 7;
-    default: return size;
-    }
-}
-
-std::uint32_t *SetTerrainChannelTexture(std::int32_t index, std::uint32_t format, std::int32_t width, std::int32_t height,
-    std::uint32_t *pixels, std::uint32_t flags) {
-    const std::int32_t offset = index * 0x3c;
-    TerrainChannel &channel = *reinterpret_cast<TerrainChannel *>(reinterpret_cast<std::byte *>(g_terrainChannels) + offset);
-    if (kmCreateTextureSurface(&channel.surface, width, height, static_cast<KMTEXTURETYPE>(format)) || kmLoadTexture(&channel.surface, pixels, 0, 0))
-        return 0;
-    const std::uint32_t widthBits = GetTerrainTextureSize(channel.surface.Width);
-    const std::uint32_t heightBits = GetTerrainTextureSize(channel.surface.Height);
-    channel.flags = flags;
-    if (flags & 1U) {
-        channel.context[0] = 0x808c000eU;
-        channel.context[1] = 0xca800000U;
-        channel.context[2] = (widthBits << 3) | heightBits | 0x20002440U;
-    } else {
-        channel.context[0] = 0x8200000eU;
-        channel.context[1] = 0xcb800000U;
-        channel.context[2] = (widthBits << 3) | heightBits | 0x94002440U;
-    }
-    const std::uint32_t surfaceFlags = channel.surface.fSurfaceFlags;
-    channel.context[3] = ((surfaceFlags & 1U) << 31) | ((surfaceFlags & 8U) << 27) | (channel.surface.PixelFormat & 0x38000000U) |
-        ((~surfaceFlags & 4U) << 24) | ((surfaceFlags & 0x10U) << 21) | ((surfaceFlags & 2U) << 23) |
-        (reinterpret_cast<std::uintptr_t>(channel.surface.pSurface) >> 3);
-    if (flags & 2U)
-        channel.context[2] &= 0xff3fffffU;
-    else
-        channel.context[2] |= 0x00800000U;
-    if (flags & 4U)
-        channel.context[2] |= 0x001000c0U;
-    else
-        channel.context[2] = (channel.context[2] & 0xffefffffU) | 0x40U;
-    return channel.context;
-}
-
-#endif
-
 // @verified - d
 void FftInverse16(Vector2 *values) {
     FftReverse16(values);
@@ -93,14 +41,16 @@ std::int32_t NextFftReversedIndex(std::int32_t index, std::int32_t step) {
 
 // @verified - d
 void InitializeFftPhases(float *phases) {
+#if !SHENMUE_IS_S2
     float (*const grid)[16] = reinterpret_cast<float (*)[16]>(phases);
+#endif
     for (std::int32_t row = 0; row < 8; ++row) {
         for (std::int32_t column = 0; column < 8; ++column) {
             if (!row && !column)
                 continue;
 #if SHENMUE_IS_S2
-            grid[row][column] = RandomFloat() * kFftPhaseTurn - kFftPhasePi;
-            grid[row][16 - column] = RandomFloat() * kFftPhaseTurn - kFftPhasePi;
+            (phases + row * 16)[column] = RandomFloat() * kFftPhaseTurn - kFftPhasePi;
+            (phases + row * 16)[16 - column] = RandomFloat() * kFftPhaseTurn - kFftPhasePi;
 #else
             grid[row][column] = RandomFloat() * kFftPhaseTurn;
             grid[row][16 - column] = RandomFloat() * kFftPhaseTurn;
@@ -112,7 +62,6 @@ void InitializeFftPhases(float *phases) {
 #if SHENMUE_IS_S2
 // @verified - d
 void BuildFftSpectrum(float *phases, float (*real)[17], float (*imaginary)[17], float speed, float *amplitudes) {
-    float (*const weights)[8] = reinterpret_cast<float (*)[8]>(amplitudes);
 #if SHENMUE_DC_HOST
     float sine;
     float cosine;
@@ -138,7 +87,7 @@ void BuildFftSpectrum(float *phases, float (*real)[17], float (*imaginary)[17], 
     for (column = 1; column < 8; ++column) {
         const float first = phases[column];
         const float second = phases[16 - column];
-        const float amplitude = weights[0][column];
+        const float amplitude = amplitudes[column];
         SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
         float realValue = cosine * amplitude;
         float imaginaryValue = sine * amplitude;
@@ -155,9 +104,9 @@ void BuildFftSpectrum(float *phases, float (*real)[17], float (*imaginary)[17], 
         imaginary[16][column] = -imaginaryValue;
     }
     for (row = 1; row < 8; ++row) {
-        const float first = reinterpret_cast<float (*)[16]>(phases)[row][0];
-        const float second = reinterpret_cast<float (*)[16]>(phases)[row][16];
-        const float amplitude = weights[row][0];
+        const float first = phases[row * 16];
+        const float second = phases[(row + 1) * 16];
+        const float amplitude = amplitudes[row * 8];
         SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
         float realValue = cosine * amplitude;
         float imaginaryValue = sine * amplitude;
@@ -175,9 +124,9 @@ void BuildFftSpectrum(float *phases, float (*real)[17], float (*imaginary)[17], 
     }
     for (row = 1; row < 8; ++row) {
         for (column = 1; column < 8; ++column) {
-            const float first = reinterpret_cast<float (*)[16]>(phases)[row][column];
-            const float second = reinterpret_cast<float (*)[16]>(phases)[row][16 - column];
-            const float amplitude = weights[row][column];
+            const float first = (phases + row * 16)[column];
+            const float second = (phases + row * 16)[16 - column];
+            const float amplitude = (amplitudes + row * 8)[column];
             SHENMUE_DC_FFT_SINCOS(first, sine, cosine);
             float realValue = cosine * amplitude;
             float imaginaryValue = sine * amplitude;
@@ -280,35 +229,35 @@ void BuildFftSpectrum(FftEffect &effect) {
 
 #if SHENMUE_IS_S2
 // @verified - d
-void UpdateFftSpectrum(float (*phases)[16], float (*phaseSteps)[16], float (*real)[17], float (*imaginary)[17], float speed, float *amplitudes) {
+void UpdateFftSpectrum(float *phases, float *phaseSteps, float (*real)[17], float (*imaginary)[17], float speed, float *amplitudes) {
     std::int32_t line, element;
     for (line = 0; line < 8; ++line) {
         for (element = 0; element < 8; ++element) {
             switch (kFftPhaseModes[line][element]) {
             case 0:
-                phases[line][element] = 0.0f;
-                phases[line][16 - element] = 0.0f;
+                (phases + line * 16)[element] = 0.0f;
+                (phases + line * 16)[16 - element] = 0.0f;
                 break;
             case 1:
-                phases[line][element] = kFftPhasePi;
-                phases[line][16 - element] = kFftPhasePi;
+                (phases + line * 16)[element] = kFftPhasePi;
+                (phases + line * 16)[16 - element] = kFftPhasePi;
                 break;
             default:
-                phases[line][element] += phaseSteps[line][element];
-                phases[line][16 - element] += phaseSteps[line][16 - element];
+                (phases + line * 16)[element] += (phaseSteps + line * 16)[element];
+                (phases + line * 16)[16 - element] += (phaseSteps + line * 16)[16 - element];
                 break;
             }
-            if (phases[line][element] > kFftPhasePi)
-                phases[line][element] = phases[line][element] - kFftPhaseTurn;
-            else if (phases[line][element] < -kFftPhasePi)
-                phases[line][element] = phases[line][element] + kFftPhaseTurn;
-            if (phases[line][16 - element] > kFftPhasePi)
-                phases[line][16 - element] = phases[line][16 - element] - kFftPhaseTurn;
-            else if (phases[line][16 - element] < -kFftPhasePi)
-                phases[line][16 - element] = phases[line][16 - element] + kFftPhaseTurn;
+            if ((phases + line * 16)[element] > kFftPhasePi)
+                (phases + line * 16)[element] = (phases + line * 16)[element] - kFftPhaseTurn;
+            else if ((phases + line * 16)[element] < -kFftPhasePi)
+                (phases + line * 16)[element] = (phases + line * 16)[element] + kFftPhaseTurn;
+            if ((phases + line * 16)[16 - element] > kFftPhasePi)
+                (phases + line * 16)[16 - element] = (phases + line * 16)[16 - element] - kFftPhaseTurn;
+            else if ((phases + line * 16)[16 - element] < -kFftPhasePi)
+                (phases + line * 16)[16 - element] = (phases + line * 16)[16 - element] + kFftPhaseTurn;
         }
     }
-    BuildFftSpectrum(*phases, real, imaginary, speed, amplitudes);
+    BuildFftSpectrum(phases, real, imaginary, speed, amplitudes);
     Vector2 values[16];
     for (line = 0; line < 16; ++line) {
         for (element = 0; element < 16; ++element) {
@@ -401,6 +350,7 @@ void UpdateFftSpectrum(FftEffect &effect) {
 // @verified - d
 void TwiddleFftPixels(std::uint16_t *pixels) {
     std::uint16_t twiddled[256];
+    std::uint32_t columnStep = 0x55555556U, rowStep = 0xaaaaaaabU, columnMask = 0xaaaaaaaaU, rowMask = 0x55555555U;
     const std::uint16_t *line = pixels;
     std::uint32_t rowBits = 0;
     std::int32_t index;
@@ -409,10 +359,10 @@ void TwiddleFftPixels(std::uint16_t *pixels) {
         const std::uint16_t *source = line;
         for (std::int32_t column = 0; column < 16; ++column) {
             twiddled[columnBits | rowBits] = *source++;
-            columnBits = (columnBits + 0x55555556U) & 0xaaaaaaaaU;
+            columnBits = (columnBits + columnStep) & columnMask;
         }
         line += 16;
-        rowBits = (rowBits + 0xaaaaaaabU) & 0x55555555U;
+        rowBits = (rowBits + rowStep) & rowMask;
     }
     for (index = 0; index < 256; ++index)
         *pixels++ = twiddled[index];
@@ -555,8 +505,7 @@ void UpdateFftEffect(FftEffectHandle handle) {
     const std::uint16_t colour = effect.colour & 0xfffU;
     const std::int32_t maximumColour = colour | -4096;
 #if SHENMUE_IS_S2
-    UpdateFftSpectrum(reinterpret_cast<float (*)[16]>(effect.phases), reinterpret_cast<float (*)[16]>(effect.phaseSteps), effect.real, effect.imaginary,
-        effect.speed, effect.amplitudes);
+    UpdateFftSpectrum(effect.phases, effect.phaseSteps, effect.real, effect.imaginary, effect.speed, effect.amplitudes);
 #else
     UpdateFftSpectrum(effect);
 #endif
@@ -588,8 +537,7 @@ void UpdateFftEffect(FftEffectHandle handle) {
     std::uint16_t *pixels = effect.pixels;
     const std::uint16_t colour = effect.colour & 0xfffU;
 #if SHENMUE_IS_S2
-    UpdateFftSpectrum(reinterpret_cast<float (*)[16]>(effect.phases), reinterpret_cast<float (*)[16]>(effect.phaseSteps), effect.real, effect.imaginary,
-        effect.speed, effect.amplitudes);
+    UpdateFftSpectrum(effect.phases, effect.phaseSteps, effect.real, effect.imaginary, effect.speed, effect.amplitudes);
 #else
     UpdateFftSpectrum(effect);
 #endif

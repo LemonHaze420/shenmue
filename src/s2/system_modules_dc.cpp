@@ -9,6 +9,9 @@ extern "C" __attribute__((noreturn)) void s2_host_reject_sh4_module(const char *
 #include "s2/arcade_modules_dc.hpp"
 #include "s2/arcade_rankings_dc.hpp"
 #include "s2/pause.hpp"
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+#include "platform/dc/mt7_display.hpp"
+#endif
 #include "s2/player_stats_dc.hpp"
 #include "s2/scene_data.hpp"
 #include "s2/scene_state_dc.hpp"
@@ -24,6 +27,8 @@ extern "C" __attribute__((noreturn)) void s2_host_reject_sh4_module(const char *
 #include "platform/dc/am2_vector.hpp"
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/legacy_sprite_dc.hpp"
+#else
+#include "s2/map_load_dc.hpp"
 #endif
 
 #include <sg_gd.h>
@@ -38,21 +43,6 @@ extern "C" __attribute__((noreturn)) void s2_host_reject_sh4_module(const char *
 #define SHENMUE_SYSTEM_MODULE_NULL nullptr
 #endif
 #include "s1/arcade_scores.hpp"
-#if SHENMUE_S2_GCC295
-#else
-#endif
-#if SHENMUE_S2_GCC295
-#else
-#endif
-#if SHENMUE_S2_GCC295
-#else
-#endif
-#if SHENMUE_S2_GCC295
-#else
-#endif
-#if SHENMUE_S2_GCC295
-#else
-#endif
 
 namespace shenmue {
 namespace s2 {
@@ -72,20 +62,45 @@ void AfterBurnerVblankNullsub();
 void ChangeModuleTask_Init(void *);
 void ChangeModuleTask_Init(void *);
 std::int32_t g_gamePauseState = 0;
-HLib::Task *systemModuleTask;
-SystemModuleTaskData systemModuleTaskData;
-std::byte systemModuleWorkStorage[0x100];
 NativeArcadeSession g_arcadeSession;
-NativeHangOnBuffers g_hangOnModuleBuffers = {};
+#if SHENMUE_DC_HOST
+static const std::uint32_t s2_after_burner_imports[1024] = {};
+#else
+extern "C" const std::uint32_t s2_after_burner_imports[];
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+NativeHangOnBuffers g_hangOnModuleBuffers = {0, 0, 0x00ab0000, 0x100, s2_after_burner_imports + 74};
+#else
+NativeHangOnBuffers g_hangOnModuleBuffers = {0, 0, 0x00ab0000, 0x100, s2_after_burner_imports + 94};
+#endif
 std::int32_t GetSystemAudioOutputMode();
 std::int32_t ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void shenQueueChangeModuleAndScene(SystemModule module, std::int32_t act, shen_name area, std::int32_t entry);
 void PrepareArcadeModule(SystemModuleTaskData *module);
 void AddFrameCount(std::int32_t count);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+std::int32_t GetVideoMode();
+#if SHENMUE_S2_GCC295
+extern std::int8_t g_videoMode;
+void PalDisplayModule(void *);
+void ResetPalPresentationOverride();
+#endif
+#endif
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+extern "C" void ClearArcadeMemory(void *destination, std::uint32_t size) asm("s2_dc_clear_aligned");
+extern "C" char _dc_segment[];
+extern "C" char *const unusedMemoryLimit = _dc_segment + 0x1fcffe0;
+#else
+inline void ClearArcadeMemory(void *destination, std::uint32_t size) {
+    std::memset(destination, 0, size);
+}
+#endif
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void RestoreArcadeRenderer();
+#endif
 std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size);
 extern "C" void njExitSystem();
 extern "C" void njSetWaitVSyncFunction(void (*callback)(), void *parameter);
-extern "C" void syIntEnableInt(std::uint32_t mask);
 extern "C" void syCachePurgeAll();
 extern "C" void ConfigureArcadeCpuCache(std::uint32_t control) asm("_shenmue_dc_configure_cpu_cache");
 void ReloadModelResourcesNullsub();
@@ -100,8 +115,16 @@ std::int32_t kmSetEORCallback(void (*callback)(void *), void *parameter);
 std::int32_t kmRenderTexture(KMSURFACEDESC *surface);
 std::int32_t kmSetGlobalClipping(std::int32_t width, std::int32_t height);
 std::int32_t kmChangeDisplayFilterMode(std::uint32_t format, std::uint32_t dither, std::uint32_t antiAlias);
+#if !(SHENMUE_DC_HOST && defined(SHENMUE_TARGET_S2_DC_EU))
 std::int32_t kmSetDisplayMode(std::uint32_t mode, std::int32_t format, std::uint32_t dither, std::uint32_t antiAlias);
+#else
+using dc::sdk::kmSetDisplayMode;
+#endif
+#if !(SHENMUE_DC_HOST && defined(SHENMUE_TARGET_S2_DC_EU))
 std::int32_t kmSetSystemConfiguration(void *configuration);
+#else
+using dc::sdk::kmSetSystemConfiguration;
+#endif
 std::int32_t kmSetUserClipping(KMVERTEXBUFFDESC *buffer, std::int32_t type, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
 std::int32_t kmSetAutoSortMode(std::int32_t enabled);
 std::int32_t kmSetHSyncCallback(void (*callback)(void *), void *parameter);
@@ -109,7 +132,13 @@ std::int32_t kmSetHSyncLine(std::int32_t line);
 std::int32_t kmGetCurrentScanline(std::int32_t *line);
 std::int32_t kmSetEndOfVertexCallback(void (*callback)(void *), void *parameter);
 std::int32_t kmResetRenderer();
-void njTexMemCopy1(void *destination, const void *source, std::int32_t bytes);
+#if SHENMUE_DC_HOST
+static void CopyBytes(void *destination, const void *source, std::int32_t bytes) {
+    std::memcpy(destination, source, bytes);
+}
+#else
+void CopyBytes(void *destination, const void *source, std::int32_t bytes) asm("s2_dc_copy_bytes");
+#endif
 std::int32_t syCblCheck();
 extern std::uint8_t kmiDeviceExtension[];
 }
@@ -154,17 +183,94 @@ void EncodeArcadeRankingScore(std::int32_t score, std::uint8_t *digits) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 namespace {
 
+static const NativeArcadeRanking kArcadeSessionRankings[7] = {
+#include "s2/arcade_session_rankings.inl"
+};
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const NativeArcadeRanking kAfterBurnerSessionRankings[7] = {
+#include "s2/arcade_session_rankings.inl"
+};
+static const NativeArcadeRanking kOutRunSessionRankings[7] = {
+#include "s2/arcade_session_rankings.inl"
+};
+#else
+static const NativeLongArcadeRanking kAfterBurnerSessionRankings[20] = {
+    {{0x00, 0x70, 0x00, 0x00}, {'Y', 'U', '.', ' '}, {0x10, 0x00, 0x00, 0x05, 0x00, 0x00}},
+    {{0x00, 0x65, 0x00, 0x00}, {'K', 'I', 'M', ' '}, {0x09, 0x00, 0x00, 0x04, 0x00, 0x00}},
+    {{0x00, 0x60, 0x00, 0x00}, {'B', 'I', 'N', ' '}, {0x08, 0x00, 0x00, 0x03, 0x00, 0x00}},
+    {{0x00, 0x55, 0x00, 0x00}, {'S', 'A', 'D', ' '}, {0x07, 0x00, 0x00, 0x02, 0x00, 0x00}},
+    {{0x00, 0x50, 0x00, 0x00}, {'K', 'E', 'Y', ' '}, {0x06, 0x00, 0x00, 0x01, 0x00, 0x00}},
+    {{0x00, 0x45, 0x00, 0x00}, {'H', 'I', 'R', ' '}, {0x05, 0x00, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x40, 0x00, 0x00}, {'Y', '.', 'N', ' '}, {0x04, 0x00, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x35, 0x00, 0x00}, {'P', 'I', 'G', ' '}, {0x03, 0x00, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x25, 0x00, 0x00}, {'M', 'O', 'N', ' '}, {0x02, 0x00, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x20, 0x00, 0x00}, {'T', 'O', '3', ' '}, {0x01, 0x00, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x19, 0x00, 0x00}, {'L', 'U', '4', ' '}, {0x00, 0x90, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x18, 0x00, 0x00}, {'K', 'E', 'N', ' '}, {0x00, 0x80, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x17, 0x00, 0x00}, {'N', 'A', 'O', ' '}, {0x00, 0x70, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x16, 0x00, 0x00}, {'Y', 'A', 'S', ' '}, {0x00, 0x60, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x15, 0x00, 0x00}, {'K', 'T', 'G', ' '}, {0x00, 0x50, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x14, 0x00, 0x00}, {'M', 'A', 'C', ' '}, {0x00, 0x40, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x13, 0x00, 0x00}, {'U', 'S', 'A', ' '}, {0x00, 0x30, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x12, 0x00, 0x00}, {'P', ' ', ' ', ' '}, {0x00, 0x20, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x11, 0x00, 0x00}, {'H', 'O', 'B', ' '}, {0x00, 0x10, 0x00, 0x00, 0x00, 0x00}},
+    {{0x00, 0x10, 0x00, 0x00}, {'G', 'O', 'K', ' '}, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+};
+static const NativeLongArcadeRanking kOutRunSessionRankings[20] = {
+    {{0x05, 0x00, 0x00, 0x00}, {'Y', 'U', '[', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x04, 0x80, 0x00, 0x00}, {'B', 'I', 'N', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x04, 0x60, 0x00, 0x00}, {'K', 'A', 'G', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x04, 0x40, 0x00, 0x00}, {'M', 'I', 'Y', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x04, 0x20, 0x00, 0x00}, {'M', 'A', 'T', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x04, 0x00, 0x00, 0x00}, {'I', 'K', 'A', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x03, 0x80, 0x00, 0x00}, {'A', '[', 'O', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x03, 0x60, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x03, 0x40, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x03, 0x20, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x03, 0x00, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x02, 0x80, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x02, 0x60, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x02, 0x40, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x02, 0x20, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x02, 0x00, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x01, 0x80, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x01, 0x60, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x01, 0x30, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+    {{0x01, 0x00, 0x00, 0x00}, {' ', ' ', ' ', ' '}, {0x00, 0x00, 0x20, 0x20, 0x20, 0x20}},
+};
+#endif
+
 // @verified - d
 void OutRunVblankNullsub() {
 }
 
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+struct NativeOutRunWork {
+    std::int32_t result;
+    std::int32_t audioBootrom;
+    std::int32_t credits;
+    std::uint32_t scoreBcd;
+    std::uint8_t initials[4];
+    std::uint32_t flags[2];
+    NativeLongArcadeRanking rankings[20];
+};
+typedef char NativeOutRunWorkSizeCheck[sizeof(NativeOutRunWork) == 0x134 ? 1 : -1];
+typedef char NativeOutRunWorkRankingCheck[offsetof(NativeOutRunWork, rankings) == 0x1c ? 1 : -1];
+#else
 // @verified - d
 void OutRunInterruptNullsub() {
     std::int8_t *const outRunCounter = reinterpret_cast<std::int8_t *>(0xac4b0861);
     if (*outRunCounter <= 0)
         *outRunCounter = 16;
 }
+#endif
 
+
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+extern "C" const std::uint32_t s2_out_run_imports[];
+extern "C" const std::uint32_t s2_harrier_imports[];
+extern "C" void s2_arcade_initialize_aica(const std::uint32_t *, std::uint32_t);
+#else
 void BindArcadeHostImports(bool outRun) {
 #if SHENMUE_DC_HOST
     s2_host_reject_sh4_module(outRun ? "OutRun" : "Space Harrier");
@@ -194,10 +300,10 @@ void BindArcadeHostImports(bool outRun) {
         reinterpret_cast<std::uintptr_t>(nlsndStreamConfigurationSetPitch), reinterpret_cast<std::uintptr_t>(nlsndStreamConfigurationSetPan),
         reinterpret_cast<std::uintptr_t>(nlsndStreamConfigurationSetVolume), 0, reinterpret_cast<std::uintptr_t>(kmSetEndOfVertexCallback),
         reinterpret_cast<std::uintptr_t>(kmResetRenderer), reinterpret_cast<std::uintptr_t>(dc::sdk::SubmitFrame), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        reinterpret_cast<std::uintptr_t>(gdFsGetToc), reinterpret_cast<std::uintptr_t>(gdFsClose), reinterpret_cast<std::uintptr_t>(gdFsRead),
+        reinterpret_cast<std::uintptr_t>(gdFsOpen), reinterpret_cast<std::uintptr_t>(gdFsClose), reinterpret_cast<std::uintptr_t>(gdFsRead),
         reinterpret_cast<std::uintptr_t>(gdFsSeek), reinterpret_cast<std::uintptr_t>(gdFsReqRd32), reinterpret_cast<std::uintptr_t>(gdFsGetStat),
-        reinterpret_cast<std::uintptr_t>(gdFsGetErrStat), reinterpret_cast<std::uintptr_t>(gdFsDaGetInfo), reinterpret_cast<std::uintptr_t>(gdFsIsTrayOpen),
-        reinterpret_cast<std::uintptr_t>(gdFsDaPlaySct)};
+        reinterpret_cast<std::uintptr_t>(gdFsGetErrStat), reinterpret_cast<std::uintptr_t>(gdFsGetDrvStat), reinterpret_cast<std::uintptr_t>(gdFsReqDrvStat),
+        reinterpret_cast<std::uintptr_t>(gdFsGetSysHn)};
     std::uintptr_t *const destination = reinterpret_cast<std::uintptr_t *>(kArcadeExecutionRegion);
     std::memcpy(destination, imports, sizeof(imports));
     if (outRun) {
@@ -207,17 +313,52 @@ void BindArcadeHostImports(bool outRun) {
         destination[51] = reinterpret_cast<std::uintptr_t>(nlsndExecuteEnvironmentAicaCommand);
     }
 }
+#endif
 
 } // namespace
 
+// Each module owns a separate filename pool. Explicit element addresses keep
+// GCC 2.95 from folding the arrays back into the shared string literals.
+#if SHENMUE_S2_GCC295
+#define MODULE_FILES(module) __attribute__((section(".rodata." #module "Files")))
+#else
+#define MODULE_FILES(module)
+#endif
+
 void GameOutRunModuleCallback(void *taskData) {
+    static const char directory[] MODULE_FILES(outRun) = "outrun";
+    static const char ichiData[] MODULE_FILES(outRun) = "ichidata.dc";
+    static const char fixData[] MODULE_FILES(outRun) = "fixdata.dc";
+    static const char backgroundData[] MODULE_FILES(outRun) = "bgdata.dc";
+    static const char cgData[] MODULE_FILES(outRun) = "cgdata.dc";
+    static const char programFile[] MODULE_FILES(outRun) = "outrun.bin";
+    static const char audioDriver[] MODULE_FILES(outRun) = "aicadrv.bin";
+    static const char soundEffects[] MODULE_FILES(outRun) = "se.bin";
+    static const char passing[] MODULE_FILES(outRun) = "passing.bin";
+    static const char sprash[] MODULE_FILES(outRun) = "sprash.bin";
+    static const char magical[] MODULE_FILES(outRun) = "magical.bin";
+    static const char lastWave[] MODULE_FILES(outRun) = "lastwave.bin";
+
     SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t launchEmulator = 1;
+#endif
     ExecuteAicaCommand(0x100a0, 0, 0);
-    NativeArcadeWork work;
-    NativeArcadeWork *const arcadeWork = &work;
-    NativeArcadeRanking *const rankings = work.rankings;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t saveRankings;
+#endif
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    NativeOutRunWork work;
+    NativeOutRunWork *const arcadeWork = &work;
+#else
+    NativeLongArcadeWork work;
+    NativeLongArcadeWork *const arcadeWork = &work;
+#endif
+    NativeLongArcadeRanking *const rankings = work.rankings;
     std::memset(&work, 0, sizeof(work));
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    CopyBytes(rankings, kOutRunDefaultRankings, sizeof(kOutRunDefaultRankings));
+#endif
     NativeArcadeSession *const session = GetArcadeSessionContext();
     session->result = -1;
     session->mode[0] = 2;
@@ -227,11 +368,21 @@ void GameOutRunModuleCallback(void *taskData) {
     session->scoreBcd = 0;
     session->flags[0] = 0;
     session->flags[1] = 0;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game))
+        session->entryId = -1;
+    saveRankings = 1;
+    if (session->entryId < 0) {
+        CopyBytes(rankings, kOutRunSessionRankings, sizeof(kOutRunSessionRankings));
+        saveRankings = 0;
+    }
+    {
+#else
     std::int32_t previousCredits;
     std::int32_t statisticsMode;
     if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
-            njTexMemCopy1(rankings, kOutRunModuleDefaultRankings, 70);
+            CopyBytes(rankings, kOutRunSessionRankings, sizeof(kOutRunSessionRankings));
             statisticsMode = 2;
         } else {
             statisticsMode = 1;
@@ -242,25 +393,76 @@ void GameOutRunModuleCallback(void *taskData) {
     }
     previousCredits = session->entryId;
     if (launchEmulator) {
+#endif
         PrepareArcadeModule(module);
         HLib::ValidateOrResetHeap();
         void *const arena = reinterpret_cast<void *>(kArcadeExecutionRegion);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (HLib::AllocateHeapSpace(arena, 0x750000, shen_name(SHEN_NAME(OUTR)))) {
+            ClearArcadeMemory(arena, 0x800000);
+#else
         if (HLib::AllocateHeapSpace(arena, 0x760000, shen_name(SHEN_NAME(HARR)))) {
-            std::memset(arena, 0, 0x800000);
+            ClearArcadeMemory(arena, 0x800000);
+#endif
             dc::sdk::SubmitFrame();
             SnapshotPeripheralInputs();
             dc::sdk::RegisterWeatherTaskCallback(OutRunVblankNullsub);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SetFrameInterruptCallback(OutRunVblankNullsub);
+#else
             SetFrameInterruptCallback(OutRunInterruptNullsub);
+#endif
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
             for (std::int32_t frame = 0; frame < 10; ++frame)
                 dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            switch (GetVideoMode()) {
+            case 'V':
+#else
+            switch (static_cast<std::uint32_t>(syCblCheck())) {
+            case 1:
+#endif
+                kmSetDisplayMode(0, 0, 0, 0);
+                // OutRun uses its own VGA scan timing.
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f8044) = 0x00800006;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80cc) = 0x00150208;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80d0) = 0x100;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80d8) = 0x020c0359;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80e8) = 0x00160108;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80ec) = 0xa8;
+                *reinterpret_cast<volatile std::uint32_t *>(0xa05f80f0) = 0x00280028;
+                break;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            case 'P':
+#else
+            case 2:
+#endif
+                kmSetDisplayMode(2, 0, 0, 0);
+                break;
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
+            case 0:
+#endif
+            default:
+                kmSetDisplayMode(0, 0, 0, 0);
+                break;
+            }
+            SetEventCacheControl(0x105);
+            SetArcadeInterruptMask(0);
+#else
+            SetArcadeInterruptMask(0xe0);
+            FlushEventOperandCache();
+            SetEventCacheControl(0x105);
+            SetArcadeInterruptMask(0);
+            kmResetRenderer();
+            SetArcadeInterruptMask(0xf0);
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
                 kmSetDisplayMode(1, 0, 0, 0);
@@ -274,59 +476,119 @@ void GameOutRunModuleCallback(void *taskData) {
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
+#endif
             dc::sdk::SubmitFrame();
-            shenLoadFile("outrun", "ichidata.dc", reinterpret_cast<void *>(0xa492c000), 0xffffffffU);
-            shenLoadFile("outrun", "fixdata.dc", reinterpret_cast<void *>(0xa494c000), 0xffffffffU);
-            shenLoadFile("outrun", "bgdata.dc", reinterpret_cast<void *>(0xa4954000), 0xffffffffU);
-            shenLoadFile("outrun", "cgdata.dc", reinterpret_cast<void *>(0x0c500000), 0xffffffffU);
-            shenLoadFile("outrun", "outrun.bin", reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
-            shenLoadFile("outrun", "aicadrv.bin", reinterpret_cast<void *>(0x0ca80000), 0xffffffffU);
-            shenLoadFile("outrun", "se.bin", reinterpret_cast<void *>(0x0ca90000), 0xffffffffU);
-            shenLoadFile("outrun", "passing.bin", reinterpret_cast<void *>(0x0c900000), 0xffffffffU);
-            shenLoadFile("outrun", "sprash.bin", reinterpret_cast<void *>(0x0c980000), 0xffffffffU);
-            shenLoadFile("outrun", "magical.bin", reinterpret_cast<void *>(0x0c9f0000), 0xffffffffU);
-            shenLoadFile("outrun", "lastwave.bin", reinterpret_cast<void *>(0x0cb30000), 0xffffffffU);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            static const std::uintptr_t videoRam = 0xa4500000;
+#else
+            static const std::uintptr_t videoRam = 0xa4900000;
+#endif
+            shenLoadFile(&directory[0], &ichiData[0], reinterpret_cast<void *>(videoRam + 0x2c000), 0xffffffffU);
+            shenLoadFile(&directory[0], &fixData[0], reinterpret_cast<void *>(videoRam + 0x4c000), 0xffffffffU);
+            shenLoadFile(&directory[0], &backgroundData[0], reinterpret_cast<void *>(videoRam + 0x54000), 0xffffffffU);
+            shenLoadFile(&directory[0], &cgData[0], reinterpret_cast<void *>(kArcadeRam + 0x500000), 0xffffffffU);
+            shenLoadFile(&directory[0], &programFile[0], reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
+            shenLoadFile(&directory[0], &audioDriver[0], reinterpret_cast<void *>(kArcadeRam + 0xa80000), 0xffffffffU);
+            shenLoadFile(&directory[0], &soundEffects[0], reinterpret_cast<void *>(kArcadeRam + 0xa90000), 0xffffffffU);
+            shenLoadFile(&directory[0], &passing[0], reinterpret_cast<void *>(kArcadeRam + 0x900000), 0xffffffffU);
+            shenLoadFile(&directory[0], &sprash[0], reinterpret_cast<void *>(kArcadeRam + 0x980000), 0xffffffffU);
+            shenLoadFile(&directory[0], &magical[0], reinterpret_cast<void *>(kArcadeRam + 0x9f0000), 0xffffffffU);
+            shenLoadFile(&directory[0], &lastWave[0], reinterpret_cast<void *>(kArcadeRam + 0xb30000), 0xffffffffU);
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+            std::memcpy(arena, s2_out_run_imports, 0x1000);
+#else
             BindArcadeHostImports(true);
+#endif
             SOND_FinishAicaDriver();
-            SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(0x0ca80000), 0);
-            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0ca90000), 0);
-            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0cb30000), 1);
-            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0c900000), 2);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !SHENMUE_DC_HOST
+            s2_arcade_initialize_aica(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xa80000), 0);
+#else
+            SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xa80000), 0);
+#endif
+            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xa90000), 0);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            nlsndExecuteEnvironmentAicaCommand(0, 0x50a5, 0);
+            nlsndExecuteEnvironmentAicaCommand(1, 0x50a5, 1);
+            nlsndExecuteEnvironmentAicaCommand(2, 0x50a5, 2);
+            nlsndExecuteEnvironmentAicaCommand(3, 0x50a5, 3);
+            nlsndExecuteEnvironmentAicaCommand(4, 0x50a5, 4);
+            nlsndExecuteEnvironmentAicaCommand(0, 0xa5, 0);
+            nlsndExecuteEnvironmentAicaCommand(1, 0xa5, 1);
+            nlsndExecuteEnvironmentAicaCommand(2, 0xa5, 1);
+            nlsndExecuteEnvironmentAicaCommand(3, 0xa5, 1);
+            nlsndExecuteEnvironmentAicaCommand(4, 0xa5, 1);
+#endif
+            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0xb30000), 1);
+            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x900000), 2);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (saveRankings) {
+#else
             bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
-                saveRankings = false;
-            } else {
+            if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game) || session->entryId != -1) {
+#endif
                 for (std::int32_t index = 0; index < 20; ++index) {
                     EncodeArcadeRankingScore(static_cast<std::int32_t>(g_outRunRankings[index].score), rankings[index].scoreBcd);
-                    const std::uint8_t *const initials = reinterpret_cast<const std::uint8_t *>(&g_outRunRankings[index].initials);
-                    rankings[index].initials[0] = initials[0];
-                    rankings[index].initials[1] = initials[1];
-                    rankings[index].initials[2] = initials[2];
-                    rankings[index].initials[3] = initials[3];
+                    rankings[index].initials[0] = reinterpret_cast<const std::uint8_t *>(&g_outRunRankings[index].initials)[0];
+                    rankings[index].initials[1] = reinterpret_cast<const std::uint8_t *>(&g_outRunRankings[index].initials)[1];
+                    rankings[index].initials[2] = reinterpret_cast<const std::uint8_t *>(&g_outRunRankings[index].initials)[2];
+                    rankings[index].initials[3] = reinterpret_cast<const std::uint8_t *>(&g_outRunRankings[index].initials)[3];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    WriteOutRunRankingExtra(g_outRunRankings[index].extra, &rankings[index].extra[2]);
+                    WriteOutRunSharedExtra(g_harrierRankings[index].extra, rankings[index].extra);
+#endif
                 }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 saveRankings = true;
+            } else {
+                saveRankings = false;
+#endif
             }
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            arcadeWork->result = session->result;
+            arcadeWork->audioBootrom = session->audioBootrom;
             arcadeWork->credits = session->entryId;
-            typedef void (*ArcadeEntry)(NativeArcadeWork *, NativeArcadeSession *);
+            arcadeWork->scoreBcd = session->scoreBcd;
+            arcadeWork->initials[0] = reinterpret_cast<std::uint8_t *>(&session->initials)[0];
+            arcadeWork->initials[1] = reinterpret_cast<std::uint8_t *>(&session->initials)[1];
+            arcadeWork->initials[2] = reinterpret_cast<std::uint8_t *>(&session->initials)[2];
+            arcadeWork->initials[3] = reinterpret_cast<std::uint8_t *>(&session->initials)[3];
+            arcadeWork->flags[0] = session->flags[0];
+            arcadeWork->flags[1] = session->flags[1];
+            typedef void (*ArcadeEntry)(NativeOutRunWork *, NativeLongArcadeRanking *);
+            reinterpret_cast<ArcadeEntry>(kArcadeProgramRegion)(arcadeWork, rankings);
+            session->result = arcadeWork->result;
+            session->entryId = arcadeWork->credits;
+            session->scoreBcd = arcadeWork->scoreBcd;
+            reinterpret_cast<std::uint8_t *>(&session->initials)[0] = arcadeWork->initials[0];
+            session->flags[0] = arcadeWork->flags[0];
+            session->flags[1] = arcadeWork->flags[1];
+#else
+            arcadeWork->credits = session->entryId;
+            typedef void (*ArcadeEntry)(NativeLongArcadeWork *, NativeArcadeSession *);
             reinterpret_cast<ArcadeEntry>(kArcadeProgramRegion)(&work, session);
             session->entryId = previousCredits - arcadeWork->creditsUsed;
             std::uint32_t score = DecodeArcadeRankingScore(arcadeWork->lastScoreBcd);
+#endif
             if (saveRankings) {
                 for (std::int32_t index = 0; index < 20; ++index) {
                     g_outRunRankings[index].score = DecodeArcadeRankingScore(rankings[index].scoreBcd);
-                    std::uint8_t *const initials = reinterpret_cast<std::uint8_t *>(&g_outRunRankings[index].initials);
-                    initials[0] = rankings[index].initials[0];
-                    initials[1] = rankings[index].initials[1];
-                    initials[2] = rankings[index].initials[2];
-                    initials[3] = rankings[index].initials[3];
+                    reinterpret_cast<std::uint8_t *>(&g_outRunRankings[index].initials)[0] = rankings[index].initials[0];
+                    reinterpret_cast<std::uint8_t *>(&g_outRunRankings[index].initials)[1] = rankings[index].initials[1];
+                    reinterpret_cast<std::uint8_t *>(&g_outRunRankings[index].initials)[2] = rankings[index].initials[2];
+                    reinterpret_cast<std::uint8_t *>(&g_outRunRankings[index].initials)[3] = rankings[index].initials[3];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    g_outRunRankings[index].extra = ReadOutRunRankingExtra(&rankings[index].extra[2]);
+                    g_harrierRankings[index].extra = ReadOutRunSharedExtra(rankings[index].extra);
+#endif
                 }
             }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (statisticsMode) {
                 const std::uint32_t finalScore = DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&session->scoreBcd));
-                if (score < finalScore)
+                if (finalScore > score)
                     score = finalScore;
-                if (g_arcadeStatistics[statisticsMode - 1].highScore < score)
+                if (score > g_arcadeStatistics[statisticsMode - 1].highScore)
                     g_arcadeStatistics[statisticsMode - 1].highScore = score;
                 g_arcadeStatistics[statisticsMode - 1].games += arcadeWork->creditsUsed;
                 g_arcadeStatistics[statisticsMode - 1].time += session->flags[1] >> 1;
@@ -335,12 +597,12 @@ void GameOutRunModuleCallback(void *taskData) {
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
                 kmSetDisplayMode(1, 0, 1, 0);
@@ -356,7 +618,10 @@ void GameOutRunModuleCallback(void *taskData) {
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
+#else
+            RestoreArcadeRenderer();
+#endif
             HLib::ValidateOrResetHeap();
         }
         dc::sdk::SubmitFrame();
@@ -366,14 +631,25 @@ void GameOutRunModuleCallback(void *taskData) {
 }
 
 void GameSpaceHarrierModuleCallback(void *taskData) {
+    static const char directory[] MODULE_FILES(spaceHarrier) = "harrier";
+    static const char archiveFile[] MODULE_FILES(spaceHarrier) = "HARRIER.PKS";
+
     SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t launchEmulator = 1;
+#endif
     ExecuteAicaCommand(0x100a0, 0, 0);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t saveRankings;
+#else
+    bool saveRankings;
+#endif
+    NativeArcadeSession *session;
     NativeArcadeWork work;
     NativeArcadeWork *const arcadeWork = &work;
     NativeArcadeRanking *const rankings = work.rankings;
     std::memset(&work, 0, sizeof(work));
-    NativeArcadeSession *const session = GetArcadeSessionContext();
+    session = GetArcadeSessionContext();
     session->result = -1;
     session->mode[0] = 2;
     session->mode[1] = 0;
@@ -382,10 +658,20 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
     session->scoreBcd = 0;
     session->flags[0] = 0;
     session->flags[1] = 0;
+    std::int32_t previousCredits;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game))
+        session->entryId = -1;
+    saveRankings = 1;
+    if (session->entryId < 0) {
+        CopyBytes(rankings, kArcadeSessionRankings, sizeof(kArcadeSessionRankings));
+        saveRankings = 0;
+    }
+#else
     std::int32_t statisticsMode;
     if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
-            njTexMemCopy1(rankings, kSpaceHarrierModuleDefaultRankings, 70);
+            CopyBytes(rankings, kArcadeSessionRankings, sizeof(kArcadeSessionRankings));
             statisticsMode = 2;
         } else {
             statisticsMode = 1;
@@ -394,26 +680,36 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
         session->entryId = -1;
         statisticsMode = 0;
     }
-    const std::int32_t previousCredits = session->entryId;
-    if (launchEmulator) {
+#endif
+    previousCredits = session->entryId;
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (launchEmulator)
+#endif
+    {
         PrepareArcadeModule(module);
         HLib::ValidateOrResetHeap();
         void *const arena = reinterpret_cast<void *>(kArcadeExecutionRegion);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (HLib::AllocateHeapSpace(arena, 0x750000, shen_name(SHEN_NAME(HARR)))) {
+            ClearArcadeMemory(arena, 0x800000);
+            if (saveRankings) {
+#else
         if (HLib::AllocateHeapSpace(arena, 0x760000, shen_name(SHEN_NAME(HARR)))) {
-            std::memset(arena, 0, 0x800000);
-            bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
-                saveRankings = false;
-            } else {
+            ClearArcadeMemory(arena, 0x800000);
+            if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game) || session->entryId != -1) {
+#endif
                 for (std::int32_t index = 0; index < 20; ++index) {
                     EncodeArcadeRankingScore(static_cast<std::int32_t>(g_harrierRankings[index].score), rankings[index].scoreBcd);
-                    const std::uint8_t *const initials = reinterpret_cast<const std::uint8_t *>(&g_harrierRankings[index].initials);
-                    rankings[index].initials[0] = initials[0];
-                    rankings[index].initials[1] = initials[1];
-                    rankings[index].initials[2] = initials[2];
-                    rankings[index].initials[3] = initials[3];
+                    rankings[index].initials[0] = reinterpret_cast<const std::uint8_t *>(&g_harrierRankings[index].initials)[0];
+                    rankings[index].initials[1] = reinterpret_cast<const std::uint8_t *>(&g_harrierRankings[index].initials)[1];
+                    rankings[index].initials[2] = reinterpret_cast<const std::uint8_t *>(&g_harrierRankings[index].initials)[2];
+                    rankings[index].initials[3] = reinterpret_cast<const std::uint8_t *>(&g_harrierRankings[index].initials)[3];
                 }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 saveRankings = true;
+            } else {
+                saveRankings = false;
+#endif
             }
             arcadeWork->credits = session->entryId;
             dc::sdk::SubmitFrame();
@@ -424,64 +720,99 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
             dc::sdk::SubmitFrame();
             for (std::int32_t frame = 0; frame < 10; ++frame)
                 dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+            switch (GetVideoMode()) {
+            case 'V':
+#else
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
+#endif
                 kmSetDisplayMode(1, 0, 0, 0);
                 break;
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+            case 'P':
+#else
             case 2:
+#endif
                 kmSetDisplayMode(2, 0, 0, 0);
                 break;
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
             case 0:
+#endif
             default:
                 kmSetDisplayMode(0, 0, 0, 0);
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             dc::sdk::SubmitFrame();
-            shenLoadFile("harrier", "HARRIER.PKS", reinterpret_cast<void *>(0x0c508000), 0xffffffffU);
-            const std::uint8_t *const archive = reinterpret_cast<const std::uint8_t *>(0x0c508010);
+            const char *filename = &archiveFile[0];
+            std::uint8_t *archive = reinterpret_cast<std::uint8_t *>(kArcadeRam + 0x508000);
+            shenLoadFile(&directory[0], filename, archive, 0xffffffffU);
+            archive += 16;
             const NativeArcadeArchiveEntry *entry =
                 reinterpret_cast<const NativeArcadeArchiveEntry *>(archive + reinterpret_cast<const NativeArcadeArchiveHeader *>(archive)->entriesOffset);
+            std::uint32_t bootBytes;
             const std::uint8_t *const compressed = archive + entry->dataOffset;
-            const std::uint32_t bootBytes = am2ReadUnalignedLe32(compressed, static_cast<std::int32_t>(entry->compressedBytes));
-            am2Inflate(compressed, reinterpret_cast<void *>(0x0c800000), reinterpret_cast<void *>(0x0c500000), reinterpret_cast<void *>(0x0c504000), bootBytes);
-            syIntEnableInt(15);
-            CopyEventOverlayWords(reinterpret_cast<void *>(0xa452c000), reinterpret_cast<const void *>(0x0c800000), bootBytes);
-            syIntEnableInt(0);
+            bootBytes = am2ReadUnalignedLe32(compressed, static_cast<std::int32_t>(entry->compressedBytes));
+            am2Inflate(compressed, reinterpret_cast<void *>(kArcadeRam + 0x800000), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), bootBytes);
+            SetArcadeInterruptMask(0xf0);
+            CopyEventOverlayWords(reinterpret_cast<void *>(0xa452c000), reinterpret_cast<const void *>(kArcadeRam + 0x800000), bootBytes);
+            SetArcadeInterruptMask(0);
             ++entry;
-            am2Inflate(archive + entry->dataOffset, reinterpret_cast<void *>(kArcadeProgramRegion), reinterpret_cast<void *>(0x0c500000), reinterpret_cast<void *>(0x0c504000), 0x80000);
+            const std::uint8_t *program = archive + entry->dataOffset;
+            am2Inflate(program, reinterpret_cast<void *>(kArcadeProgramRegion), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), 0x80000);
             ++entry;
-            am2Inflate(archive + entry->dataOffset, reinterpret_cast<void *>(0x0c810000), reinterpret_cast<void *>(0x0c500000), reinterpret_cast<void *>(0x0c504000), 0x10000);
-            am2Inflate(archive + entry[1].dataOffset, reinterpret_cast<void *>(0x0c820000), reinterpret_cast<void *>(0x0c500000), reinterpret_cast<void *>(0x0c504000), 0x200000);
-            SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(0x0c810000), 0);
-            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(0x0c820000), 0);
+            am2Inflate(archive + entry->dataOffset, reinterpret_cast<void *>(kArcadeRam + 0x810000), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), 0x10000);
+            am2Inflate(archive + entry[1].dataOffset, reinterpret_cast<void *>(kArcadeRam + 0x820000), reinterpret_cast<void *>(kArcadeRam + 0x500000), reinterpret_cast<void *>(kArcadeRam + 0x504000), 0x200000);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !SHENMUE_DC_HOST
+            SOND_FinishAicaDriver();
+            dc::sdk::SubmitFrame();
+            s2_arcade_initialize_aica(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x810000), 0);
+#else
+            SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x810000), 0);
+#endif
+            SOND_UploadBank(reinterpret_cast<const std::uint32_t *>(kArcadeRam + 0x820000), 0);
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+            std::memcpy(arena, s2_harrier_imports, kArcadeHostImportCount * sizeof(std::uintptr_t));
+#else
             BindArcadeHostImports(false);
+#endif
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            dc::sdk::SubmitFrame();
+#endif
             typedef void (*ArcadeEntry)(NativeArcadeWork *, NativeArcadeSession *);
             reinterpret_cast<ArcadeEntry>(kArcadeProgramRegion)(&work, session);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            dc::sdk::SubmitFrame();
+#endif
             session->entryId = previousCredits - arcadeWork->creditsUsed;
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             std::uint32_t score = DecodeArcadeRankingScore(arcadeWork->lastScoreBcd);
+#endif
             if (saveRankings) {
                 for (std::int32_t index = 0; index < 20; ++index) {
                     g_harrierRankings[index].score = DecodeArcadeRankingScore(rankings[index].scoreBcd);
-                    std::uint8_t *const initials = reinterpret_cast<std::uint8_t *>(&g_harrierRankings[index].initials);
-                    initials[0] = rankings[index].initials[0];
-                    initials[1] = rankings[index].initials[1];
-                    initials[2] = rankings[index].initials[2];
-                    initials[3] = rankings[index].initials[3];
+                    reinterpret_cast<std::uint8_t *>(&g_harrierRankings[index].initials)[0] = rankings[index].initials[0];
+                    reinterpret_cast<std::uint8_t *>(&g_harrierRankings[index].initials)[1] = rankings[index].initials[1];
+                    reinterpret_cast<std::uint8_t *>(&g_harrierRankings[index].initials)[2] = rankings[index].initials[2];
+                    reinterpret_cast<std::uint8_t *>(&g_harrierRankings[index].initials)[3] = rankings[index].initials[3];
                 }
             }
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            RestoreArcadeRenderer();
+#else
             if (statisticsMode) {
                 const std::uint32_t finalScore = DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&session->scoreBcd));
-                if (score < finalScore)
+                if (finalScore > score)
                     score = finalScore;
-                if (g_arcadeStatistics[statisticsMode - 1].highScore < score)
+                if (score > g_arcadeStatistics[statisticsMode - 1].highScore)
                     g_arcadeStatistics[statisticsMode - 1].highScore = score;
                 g_arcadeStatistics[statisticsMode - 1].games += arcadeWork->creditsUsed;
                 g_arcadeStatistics[statisticsMode - 1].time += session->flags[1] >> 1;
@@ -490,14 +821,19 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+            switch (GetVideoMode()) {
+            case 'V':
+#else
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
+#endif
                 kmSetDisplayMode(1, 0, 1, 0);
                 break;
             case 2:
@@ -511,7 +847,8 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
+#endif
             HLib::ValidateOrResetHeap();
         }
         dc::sdk::SubmitFrame();
@@ -521,31 +858,112 @@ void GameSpaceHarrierModuleCallback(void *taskData) {
 }
 
 namespace {
-inline void SetArcadeInterruptMask(std::uint32_t level) {
-    std::uint32_t status;
-#if SHENMUE_DC_HOST
-    status = s2_host_get_status();
-#else
-    asm volatile("stc sr,%0" : "=r"(status));
-#endif
-    status = (status & ~0xf0U) | level;
-#if SHENMUE_DC_HOST
-    s2_host_set_status(status);
-#else
-    asm volatile("ldc %0,sr" : : "r"(status));
-#endif
-}
-
 struct HangOnRankingTable {
     ArcadeRankingRecord records[20];
 };
 } // namespace
 
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void SampleModuleNoOp(void *);
+
+namespace {
+void ArcadeIdleCallback() {
+}
+} // namespace
+
+void RestoreArcadeRenderer() {
+    dc::sdk::SubmitFrame();
+    dc::sdk::RegisterWeatherTaskCallback(ArcadeIdleCallback);
+    SetFrameInterruptCallback(ArcadeIdleCallback);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    SetArcadeInterruptMask(0xe0);
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    SetArcadeInterruptMask(0);
+    kmResetRenderer();
+    SetArcadeInterruptMask(0xf0);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    switch (GetVideoMode()) {
+    case 'V':
+#else
+    switch (static_cast<std::uint32_t>(syCblCheck())) {
+    case 1:
+#endif
+        kmSetDisplayMode(1, 0, 1, 0);
+        break;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    case 'P':
+#else
+    case 2:
+#endif
+        kmSetDisplayMode(0x3a, 0, 1, 0);
+        break;
+    default:
+        kmSetDisplayMode(0x38, 0, 1, 0);
+        break;
+    }
+    kmSetGlobalClipping(20, 15);
+    SetEventCacheControl(0x105);
+    SetArcadeInterruptMask(0);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+}
+#endif
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+void ReinitializeVideoMode() {
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    SetArcadeInterruptMask(0xe0);
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    SetArcadeInterruptMask(0);
+    kmResetRenderer();
+    SetArcadeInterruptMask(0xf0);
+    switch (g_videoMode) {
+    case 'V':
+        kmSetDisplayMode(1, 0, 1, 0);
+        break;
+    case 'P':
+        kmSetDisplayMode(0x3a, 0, 1, 0);
+        break;
+    default:
+        kmSetDisplayMode(0x38, 0, 1, 0);
+        break;
+    }
+    kmSetGlobalClipping(20, 15);
+    SetEventCacheControl(0x105);
+    SetArcadeInterruptMask(0);
+    dc::sdk::SubmitFrame();
+    kmResetRenderer();
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    dc::sdk::InitializeRenderingMode();
+    dc::sdk::InitializeMT7Materials();
+    dc::sdk::SetBackgroundColours(0xff000000U, 0xff000000U, 0xff000000U);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    InitializeSprites(0, 1);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+}
+#endif
+
 void GameHangOnModuleCallback(void *taskData) {
+    static const char directory[] MODULE_FILES(hangOn) = "hangon";
+    static const char emulatorFile[] MODULE_FILES(hangOn) = "hangon.emu";
+    static const char programFile[] MODULE_FILES(hangOn) = "HANGON.BIN";
+
     SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t launchEmulator = 1;
+#endif
     std::uint32_t configuration[0x44 / 4];
     std::uint32_t shared[0x4b4 / 4];
+    std::int32_t index;
     std::memset(shared, 0, sizeof(shared));
     {
         std::size_t size = sizeof(configuration);
@@ -560,6 +978,16 @@ void GameHangOnModuleCallback(void *taskData) {
     session->scoreBcd = 0;
     session->flags[0] = 0;
     session->flags[1] = 0;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game))
+        session->entryId = -1;
+    std::int32_t saveRankings = 1;
+    if (session->entryId < 0) {
+        shared[0] = saveRankings;
+        saveRankings = 0;
+    }
+    {
+#else
     std::int32_t previousEntry;
     std::int32_t statisticsMode;
     if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
@@ -575,19 +1003,25 @@ void GameHangOnModuleCallback(void *taskData) {
     }
     previousEntry = session->entryId;
     if (launchEmulator) {
+#endif
         PrepareArcadeModule(module);
         HLib::ValidateOrResetHeap();
         void *const arena = reinterpret_cast<void *>(kHangOnExecutionRegion);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (HLib::AllocateHeapSpace(arena, 0x750000, ARCADE_HANGON_STORAGE)) {
+            ClearArcadeMemory(arena, 0x800000);
+#else
         if (HLib::AllocateHeapSpace(arena, 0x760000, ARCADE_HANGON_STORAGE)) {
-            std::memset(arena, 0, 0x800000);
-            std::int32_t frame = 0;
+            ClearArcadeMemory(arena, 0x800000);
+#endif
+            index = 0;
             dc::sdk::SubmitFrame();
             SnapshotPeripheralInputs();
             SetFrameInterruptCallback(HangOnVblankNullsub);
             dc::sdk::RegisterWeatherTaskCallback(HangOnVblankNullsub);
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
-            for (; frame < 10; ++frame)
+            for (; index < 10; ++index)
                 dc::sdk::SubmitFrame();
             SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
@@ -598,24 +1032,39 @@ void GameHangOnModuleCallback(void *taskData) {
             SetEventCacheControl(0x105);
             SetArcadeInterruptMask(0);
             dc::sdk::SubmitFrame();
-            shenLoadFile("hangon", "hangon.emu", arena, 0xffffffffU);
-            shenLoadFile("hangon", "HANGON.BIN", reinterpret_cast<void *>(kHangOnProgramRegion), 0xffffffffU);
+            shenLoadFile(&directory[0], &emulatorFile[0], arena, 0xffffffffU);
+            shenLoadFile(&directory[0], &programFile[0], reinterpret_cast<void *>(kHangOnProgramRegion), 0xffffffffU);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SOND_FinishAicaDriver();
+            if (saveRankings) {
+#else
             bool saveRankings;
             if (static_cast<std::int32_t>(module->previousModule) != 7 || session->entryId != -1) {
+#endif
                 const ArcadeRankingRecord *record = &g_hangOnRankings[0];
-                for (std::int32_t index = 0; index < 20; ++index, ++record) {
+                for (index = 0; index < 20; ++index, ++record) {
                     std::uint8_t *const entry = reinterpret_cast<std::uint8_t *>(shared) + (index * 12 + 4);
                     EncodeArcadeRankingScore(static_cast<std::int32_t>(record->score), entry);
                     const std::uint8_t *const initials = reinterpret_cast<const std::uint8_t *>(&record->initials);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                    std::uint8_t *dst = entry + 4;
+                    *dst++ = initials[0];
+                    *dst++ = initials[1];
+                    *dst++ = initials[2];
+                    *dst = initials[3];
+#else
                     entry[4] = initials[0];
                     entry[5] = initials[1];
                     entry[6] = initials[2];
                     entry[7] = initials[3];
+#endif
                     *reinterpret_cast<std::uint32_t *>(entry + 8) = record->extra;
                 }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 saveRankings = true;
             } else {
                 saveRankings = false;
+#endif
             }
             g_hangOnModuleBuffers.configuration = configuration;
             g_hangOnModuleBuffers.shared = shared;
@@ -623,12 +1072,17 @@ void GameHangOnModuleCallback(void *taskData) {
             reinterpret_cast<HangOnEntry>(kHangOnExecutionRegion + 10)(&g_hangOnModuleBuffers, session);
             const std::uint32_t score = session->scoreBcd;
             session->scoreBcd = (score << 24) | (((score >> 8) & 0xff) << 16) | ((score & 0xff0000U) >> 8) | (score >> 24);
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             const std::uint32_t decodedScore = DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&session->scoreBcd));
+#endif
             if (saveRankings) {
                 *reinterpret_cast<HangOnRankingTable *>(&g_hangOnRankings[0]) = *reinterpret_cast<const HangOnRankingTable *>(shared + 1);
-                for (std::int32_t index = 0; index < 20; ++index)
+                for (index = 0; index < 20; ++index)
                     g_hangOnRankings[index].score = DecodeArcadeRankingScore(reinterpret_cast<std::uint8_t *>(shared) + (index * 12 + 4));
             }
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            RestoreArcadeRenderer();
+#else
             if (statisticsMode) {
                 if (decodedScore > g_arcadeStatistics[statisticsMode + 1].highScore)
                     g_arcadeStatistics[statisticsMode + 1].highScore = decodedScore;
@@ -649,6 +1103,7 @@ void GameHangOnModuleCallback(void *taskData) {
             SetEventCacheControl(0x105);
             SetArcadeInterruptMask(0);
             dc::sdk::SubmitFrame();
+#endif
             HLib::ValidateOrResetHeap();
         }
         dc::sdk::SubmitFrame();
@@ -658,15 +1113,41 @@ void GameHangOnModuleCallback(void *taskData) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::int32_t arcadeGameIndex = 0;
+#endif
+
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+extern "C" std::int32_t s2_arcade_cable() {
+    switch (GetVideoMode()) {
+    case 'V':
+        return 1;
+    case 'P':
+        return 2;
+    default:
+        return 0;
+    }
+}
+#endif
+
 std::int32_t emuSetNextState(std::int32_t state, std::int32_t argument) {
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const SystemModule modules[4] = {
+        SHENMUE_SYSTEM_MODULE(OutRun), SHENMUE_SYSTEM_MODULE(AfterBurner), SHENMUE_SYSTEM_MODULE(HangOn), SHENMUE_SYSTEM_MODULE(SpaceHarrier)};
+    const std::int32_t targetScores[4] = {5000000, 500000, 10000000, 10000000};
+#else
     const SystemModule modules[4] = {
         SHENMUE_SYSTEM_MODULE(HangOn), SHENMUE_SYSTEM_MODULE(SpaceHarrier), SHENMUE_SYSTEM_MODULE(HangOn), SHENMUE_SYSTEM_MODULE(SpaceHarrier)};
+#endif
     std::int32_t result = 0;
     switch (state) {
     case 0:
     case 1:
     case 2:
     case 3:
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        arcadeGameIndex = state;
+#endif
         shenQueueChangeModuleAndScene(modules[state], g_actNumber, g_currentMap, argument);
         break;
     case 10:
@@ -677,7 +1158,12 @@ std::int32_t emuSetNextState(std::int32_t state, std::int32_t argument) {
         result = g_arcadeSession.entryId;
         break;
     case 20:
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        result = static_cast<std::int32_t>(DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&g_arcadeSession.scoreBcd))) >=
+                 targetScores[arcadeGameIndex];
+#else
         result = static_cast<std::int32_t>(DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&g_arcadeSession.scoreBcd)));
+#endif
         break;
     case 21:
         result = static_cast<std::int32_t>(g_arcadeSession.flags[0]);
@@ -713,13 +1199,40 @@ std::int32_t emuSetNextState(std::int32_t state, std::int32_t argument) {
 #endif
 
 void GameAfterBurnerModuleCallback(void *taskData) {
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    static const char directory[] MODULE_FILES(afterBurner) = "burner";
+    static const char programFile[] MODULE_FILES(afterBurner) = "ab2.bin";
+    static const char romFile[] MODULE_FILES(afterBurner) = "prog.bin";
+    static const char textures[] MODULE_FILES(afterBurner) = "ab2_tex.bin";
+    static const char soundFile[] MODULE_FILES(afterBurner) = "ab2.snd";
+    static const std::uintptr_t programRegion = kArcadeRam + 0xb80000;
+#else
+    static const char directory[] MODULE_FILES(afterBurner) = "outrun";
+    static const char ichiData[] MODULE_FILES(afterBurner) = "ICHIDATA.DC";
+    static const char fixData[] MODULE_FILES(afterBurner) = "FIXDATA.DC";
+    static const char backgroundData[] MODULE_FILES(afterBurner) = "BGDATA.DC";
+    static const char cgData[] MODULE_FILES(afterBurner) = "CGDATA.DC";
+    static const char programFile[] MODULE_FILES(afterBurner) = "MAIN.BIN";
+#endif
+
     SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
     ExecuteAicaCommand(0x100a0, 0, 0);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t saveRankings;
+#endif
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t launchEmulator = 0;
-    NativeArcadeWork work;
-    NativeArcadeWork *const arcadeWork = &work;
-    NativeArcadeRanking *const rankings = work.rankings;
+#endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ArcadeRankingExtra extra;
+#endif
+    NativeLongArcadeWork work;
+    NativeLongArcadeWork *const arcadeWork = &work;
+    NativeLongArcadeRanking *const rankings = work.rankings;
     std::memset(&work, 0, sizeof(work));
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    CopyBytes(rankings, kAfterBurnerDefaultRankings, sizeof(kAfterBurnerDefaultRankings));
+#endif
     NativeArcadeSession *const session = GetArcadeSessionContext();
     session->result = -1;
     session->mode[0] = 2;
@@ -729,11 +1242,21 @@ void GameAfterBurnerModuleCallback(void *taskData) {
     session->scoreBcd = 0;
     session->flags[0] = 0;
     session->flags[1] = 0;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game))
+        session->entryId = -1;
+    saveRankings = 1;
+    if (session->entryId < 0) {
+        CopyBytes(rankings, kAfterBurnerSessionRankings, sizeof(kAfterBurnerSessionRankings));
+        saveRankings = 0;
+    }
+    {
+#else
     std::int32_t previousCredits;
     std::int32_t statisticsMode;
     if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game)) {
         if (session->entryId == -1) {
-            njTexMemCopy1(rankings, kAfterBurnerModuleDefaultRankings, 70);
+            CopyBytes(rankings, kAfterBurnerSessionRankings, sizeof(kAfterBurnerSessionRankings));
             statisticsMode = 2;
         } else {
             statisticsMode = 1;
@@ -744,11 +1267,17 @@ void GameAfterBurnerModuleCallback(void *taskData) {
     }
     previousCredits = session->entryId;
     if (launchEmulator) {
+#endif
         PrepareArcadeModule(module);
         HLib::ValidateOrResetHeap();
         void *const arena = reinterpret_cast<void *>(kArcadeExecutionRegion);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (HLib::AllocateHeapSpace(arena, 0x7a0000, shen_name(SHEN_NAME(BURN)))) {
+            ClearArcadeMemory(arena, 0x840000);
+#else
         if (HLib::AllocateHeapSpace(arena, 0x760000, shen_name(SHEN_NAME(HARR)))) {
-            std::memset(arena, 0, 0x800000);
+            ClearArcadeMemory(arena, 0x800000);
+#endif
             dc::sdk::SubmitFrame();
             SnapshotPeripheralInputs();
             dc::sdk::RegisterWeatherTaskCallback(AfterBurnerVblankNullsub);
@@ -757,12 +1286,48 @@ void GameAfterBurnerModuleCallback(void *taskData) {
             dc::sdk::SubmitFrame();
             for (std::int32_t frame = 0; frame < 10; ++frame)
                 dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            switch (GetVideoMode()) {
+            case 'V':
+#else
+            switch (static_cast<std::uint32_t>(syCblCheck())) {
+            case 1:
+#endif
+                kmSetDisplayMode(1, 0, 0, 0);
+                kmSetGlobalClipping(20, 15);
+                break;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            case 'P':
+#else
+            case 2:
+#endif
+                kmSetDisplayMode(2, 0, 0, 0);
+                kmSetGlobalClipping(10, 7);
+                break;
+#if !defined(SHENMUE_TARGET_S2_DC_EU)
+            case 0:
+#endif
+            default:
+                kmSetDisplayMode(0, 0, 0, 0);
+                kmSetGlobalClipping(10, 7);
+                break;
+            }
+            SetEventCacheControl(0x105);
+            SetArcadeInterruptMask(0);
+#else
+            SetArcadeInterruptMask(0xe0);
+            FlushEventOperandCache();
+            SetEventCacheControl(0x105);
+            SetArcadeInterruptMask(0);
+            kmResetRenderer();
+            SetArcadeInterruptMask(0xf0);
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
                 kmSetDisplayMode(1, 0, 0, 0);
@@ -776,48 +1341,101 @@ void GameAfterBurnerModuleCallback(void *taskData) {
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
+#endif
             dc::sdk::SubmitFrame();
-            shenLoadFile("outrun", "ICHIDATA.DC", reinterpret_cast<void *>(0xa492c000), 0xffffffffU);
-            shenLoadFile("outrun", "FIXDATA.DC", reinterpret_cast<void *>(0xa494c000), 0xffffffffU);
-            shenLoadFile("outrun", "BGDATA.DC", reinterpret_cast<void *>(0xa4954000), 0xffffffffU);
-            shenLoadFile("outrun", "CGDATA.DC", reinterpret_cast<void *>(0x0c500000), 0xffffffffU);
-            shenLoadFile("outrun", "MAIN.BIN", reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            shenLoadFile(&directory[0], &programFile[0], reinterpret_cast<void *>(programRegion), 0xffffffffU);
+            shenLoadFile(&directory[0], &romFile[0], reinterpret_cast<void *>(kArcadeRam + 0xa80000), 0xffffffffU);
+            shenLoadFile(&directory[0], &textures[0], reinterpret_cast<void *>(kArcadeRam + 0x600000), 0xffffffffU);
+            shenLoadFile(&directory[0], &soundFile[0], reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
+#else
+            shenLoadFile(&directory[0], &ichiData[0], reinterpret_cast<void *>(0xa492c000), 0xffffffffU);
+            shenLoadFile(&directory[0], &fixData[0], reinterpret_cast<void *>(0xa494c000), 0xffffffffU);
+            shenLoadFile(&directory[0], &backgroundData[0], reinterpret_cast<void *>(0xa4954000), 0xffffffffU);
+            shenLoadFile(&directory[0], &cgData[0], reinterpret_cast<void *>(0x0c500000), 0xffffffffU);
+            shenLoadFile(&directory[0], &programFile[0], reinterpret_cast<void *>(kArcadeProgramRegion), 0xffffffffU);
+#endif
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+            std::memcpy(arena, s2_after_burner_imports, 0x1000);
+#else
             BindArcadeHostImports(false);
+#endif
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            SOND_FinishAicaDriver();
+            if (saveRankings) {
+#else
             bool saveRankings;
-            if (static_cast<std::int32_t>(module->previousModule) == SHENMUE_SYSTEM_MODULE(Game) && session->entryId == -1) {
-                saveRankings = false;
-            } else {
+            if (static_cast<std::int32_t>(module->previousModule) != SHENMUE_SYSTEM_MODULE(Game) || session->entryId != -1) {
+#endif
                 for (std::int32_t index = 0; index < 20; ++index) {
                     EncodeArcadeRankingScore(static_cast<std::int32_t>(g_afterBurnerRankings[index].score), rankings[index].scoreBcd);
-                    const std::uint8_t *const initials = reinterpret_cast<const std::uint8_t *>(&g_afterBurnerRankings[index].initials);
-                    rankings[index].initials[0] = initials[0];
-                    rankings[index].initials[1] = initials[1];
-                    rankings[index].initials[2] = initials[2];
-                    rankings[index].initials[3] = initials[3];
+                    rankings[index].initials[0] = reinterpret_cast<const std::uint8_t *>(&g_afterBurnerRankings[index].initials)[0];
+                    rankings[index].initials[1] = reinterpret_cast<const std::uint8_t *>(&g_afterBurnerRankings[index].initials)[1];
+                    rankings[index].initials[2] = reinterpret_cast<const std::uint8_t *>(&g_afterBurnerRankings[index].initials)[2];
+                    rankings[index].initials[3] = reinterpret_cast<const std::uint8_t *>(&g_afterBurnerRankings[index].initials)[3];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    extra.value = g_afterBurnerRankings[index].extra;
+                    rankings[index].extra[0] = extra.bytes[0];
+                    rankings[index].extra[1] = extra.bytes[1];
+                    rankings[index].extra[2] = extra.bytes[2];
+                    rankings[index].extra[3] = extra.bytes[3];
+#endif
                 }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 saveRankings = true;
+            } else {
+                saveRankings = false;
+#endif
             }
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             arcadeWork->credits = session->entryId;
-            typedef void (*ArcadeEntry)(NativeArcadeWork *, NativeArcadeSession *);
+            SetEventCacheControl(0x800);
+            // Reset both SH-4 user break channels before starting the module.
+            *reinterpret_cast<volatile std::uint32_t *>(0xff200000) = 0;
+            *reinterpret_cast<volatile std::uint8_t *>(0xff200004) = 0;
+            *reinterpret_cast<volatile std::uint16_t *>(0xff200008) = 0;
+            *reinterpret_cast<volatile std::uint8_t *>(0xff000014) = 0;
+            *reinterpret_cast<volatile std::uint32_t *>(0xff20000c) = 0;
+            *reinterpret_cast<volatile std::uint8_t *>(0xff200010) = 0;
+            *reinterpret_cast<volatile std::uint16_t *>(0xff200014) = 0;
+            *reinterpret_cast<volatile std::uint8_t *>(0xff000018) = 0;
+            *reinterpret_cast<volatile std::uint32_t *>(0xff200018) = 0;
+            *reinterpret_cast<volatile std::uint32_t *>(0xff20001c) = 0;
+            *reinterpret_cast<volatile std::uint16_t *>(0xff200020) = 0;
+            typedef void (*ArcadeEntry)(NativeLongArcadeWork *, NativeArcadeSession *);
+            reinterpret_cast<ArcadeEntry>(programRegion)(&work, session);
+            const std::uint32_t score = session->scoreBcd;
+            session->scoreBcd = (score << 24) | (((score >> 8) & 0xff) << 16) | ((score & 0xff0000) >> 8) | (score >> 24);
+#else
+            arcadeWork->credits = session->entryId;
+            typedef void (*ArcadeEntry)(NativeLongArcadeWork *, NativeArcadeSession *);
             reinterpret_cast<ArcadeEntry>(kArcadeProgramRegion)(&work, session);
             session->entryId = previousCredits - arcadeWork->creditsUsed;
             std::uint32_t score = DecodeArcadeRankingScore(arcadeWork->lastScoreBcd);
+#endif
             if (saveRankings) {
                 for (std::int32_t index = 0; index < 20; ++index) {
                     g_afterBurnerRankings[index].score = DecodeArcadeRankingScore(rankings[index].scoreBcd);
-                    std::uint8_t *const initials = reinterpret_cast<std::uint8_t *>(&g_afterBurnerRankings[index].initials);
-                    initials[0] = rankings[index].initials[0];
-                    initials[1] = rankings[index].initials[1];
-                    initials[2] = rankings[index].initials[2];
-                    initials[3] = rankings[index].initials[3];
+                    reinterpret_cast<std::uint8_t *>(&g_afterBurnerRankings[index].initials)[0] = rankings[index].initials[0];
+                    reinterpret_cast<std::uint8_t *>(&g_afterBurnerRankings[index].initials)[1] = rankings[index].initials[1];
+                    reinterpret_cast<std::uint8_t *>(&g_afterBurnerRankings[index].initials)[2] = rankings[index].initials[2];
+                    reinterpret_cast<std::uint8_t *>(&g_afterBurnerRankings[index].initials)[3] = rankings[index].initials[3];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                    extra.bytes[0] = rankings[index].extra[0];
+                    extra.bytes[1] = rankings[index].extra[1];
+                    extra.bytes[2] = rankings[index].extra[2];
+                    extra.bytes[3] = rankings[index].extra[3];
+                    g_afterBurnerRankings[index].extra = extra.value;
+#endif
                 }
             }
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             if (statisticsMode) {
                 const std::uint32_t finalScore = DecodeArcadeRankingScore(reinterpret_cast<const std::uint8_t *>(&session->scoreBcd));
-                if (score < finalScore)
+                if (finalScore > score)
                     score = finalScore;
-                if (g_arcadeStatistics[statisticsMode - 1].highScore < score)
+                if (score > g_arcadeStatistics[statisticsMode - 1].highScore)
                     g_arcadeStatistics[statisticsMode - 1].highScore = score;
                 g_arcadeStatistics[statisticsMode - 1].games += arcadeWork->creditsUsed;
                 g_arcadeStatistics[statisticsMode - 1].time += session->flags[1] >> 1;
@@ -826,12 +1444,12 @@ void GameAfterBurnerModuleCallback(void *taskData) {
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
             dc::sdk::SubmitFrame();
-            syIntEnableInt(14);
+            SetArcadeInterruptMask(0xe0);
             FlushEventOperandCache();
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
             kmResetRenderer();
-            syIntEnableInt(15);
+            SetArcadeInterruptMask(0xf0);
             switch (static_cast<std::uint32_t>(syCblCheck())) {
             case 1:
                 kmSetDisplayMode(1, 0, 1, 0);
@@ -847,7 +1465,10 @@ void GameAfterBurnerModuleCallback(void *taskData) {
                 break;
             }
             SetEventCacheControl(0x105);
-            syIntEnableInt(0);
+            SetArcadeInterruptMask(0);
+#else
+            RestoreArcadeRenderer();
+#endif
             HLib::ValidateOrResetHeap();
         }
         dc::sdk::SubmitFrame();
@@ -857,6 +1478,13 @@ void GameAfterBurnerModuleCallback(void *taskData) {
 }
 #endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && (SHENMUE_S2_GCC295 || !defined(SHENMUE_TARGET_S2_DC_EU))
+extern std::int32_t g_discChangeCompleted;
+extern std::int32_t g_titleMovieDiscRequested;
+void ChangeToMovieTask(std::int32_t movie);
+void RestoreSavedGameState();
+#endif
+
 namespace {
 extern "C" void njSetBackColor(std::uint32_t first, std::uint32_t second, std::uint32_t third);
 
@@ -864,13 +1492,9 @@ extern "C" void njSetBackColor(std::uint32_t first, std::uint32_t second, std::u
 void ModuleNoOp(void *) {
 }
 
+#if !SHENMUE_S2_GCC295 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void SampleModuleNoOp(void *) {
-}
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-// @verified - d
-void Module24NoOp(void *) {
 }
 #endif
 
@@ -889,26 +1513,43 @@ void ChangeToTitleControlTask(void *) {
     ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Title), 0);
 }
 
-// @verified - d
 void ChangeModuleTask_Hot(void *taskData) {
     InitializeShenmue();
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    ResetPalPresentationOverride();
+#endif
     const SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) || (defined(SHENMUE_TARGET_S2_DC_EU) && !SHENMUE_S2_GCC295)
     if (module->previousModule == SHENMUE_SYSTEM_MODULE(Cold))
         ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Logo), 0);
     else
         ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Title), 0);
+#else
+    if (module->previousModule == SHENMUE_SYSTEM_MODULE(Cold)) {
+        if (g_discChangeCompleted) {
+            if (g_titleMovieDiscRequested) {
+                g_titleMovieDiscRequested = 0;
+                ChangeToMovieTask(0);
+            } else {
+                RestoreSavedGameState();
+                g_gamePauseState = 0;
+                ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Game), 0);
+            }
+        } else {
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+            ChangeSystemModule(SystemModule_PalDisplay, 0);
+#else
+            ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Logo), 0);
+#endif
+        }
+    } else {
+        ChangeSystemModule(SHENMUE_SYSTEM_MODULE(Title), 0);
+    }
+    g_discChangeCompleted = 0;
+    g_titleMovieDiscRequested = 0;
+#endif
 }
 
-// @verified - d
-void ChangeModuleTask_Callback(void *taskData) {
-    HLib::FreeUnusedHeapMem();
-    ClearSTCH();
-    const SystemModuleTaskData *const module = static_cast<SystemModuleTaskData *>(taskData);
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if (systemModuleDefinitions[static_cast<std::size_t>(module->currentModule)].callback)
-#endif
-    HLib::SetCurrentTaskTo(systemModuleDefinitions[static_cast<std::size_t>(module->currentModule)].callback);
-}
 } // namespace
 
 #if SHENMUE_S2_GCC295
@@ -961,8 +1602,11 @@ const std::array<SystemModuleDefinition, static_cast<std::size_t>(SystemModule::
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {ModuleNoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
     {DiscChangeModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    {PalDisplayModule, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+#endif
 #else
-    {Module24NoOp, SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
+    {reinterpret_cast<HLib::TaskCallback>(MapVertexCacheNullsub), SHENMUE_SYSTEM_MODULE_NULL, reinterpret_cast<void *>(kModuleExecutionRegion)},
 #endif
 #if SHENMUE_S2_GCC295
 };
@@ -974,82 +1618,6 @@ void ResetHangOnRankings();
 void ResetSpaceHarrierRankings();
 void ResetOutRunRankings();
 void ResetAfterBurnerRankings();
-
-// @verified - d
-void EventSystemAlternateNullsub() {
-}
-
-// @verified - d
-bool ExecuteSystemModule(SystemModule module, std::int32_t entry) {
-    bool result;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if (static_cast<std::uint32_t>(module) >= (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0]))) {
-        result = false;
-    } else {
-#else
-    if (static_cast<std::uint32_t>(module) < (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0])) && systemModuleDefinitions[module].callback) {
-#endif
-        systemModuleTask = HLib::EnqueueTaskWithoutParameter(systemModuleDefinitions[module].callback, 0, 2, static_cast<std::int32_t>(TASK_MODU));
-        systemModuleTaskData.work = systemModuleWorkStorage;
-        HLib::AssignTaskDataToTask(systemModuleTask, &systemModuleTaskData);
-        systemModuleTaskData.currentModule = module;
-        systemModuleTaskData.currentEntry = entry;
-        result = true;
-    }
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    else {
-        result = false;
-    }
-#endif
-    return result;
-}
-
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-void ResetPalPresentationOverride();
-void ReleasePalPresentationOverride();
-#endif
-
-// @verified - d
-bool ChangeSystemModule(SystemModule module, std::int32_t entry) {
-    bool result;
-    if (static_cast<std::uint32_t>(module) >= (sizeof(systemModuleDefinitions) / sizeof(systemModuleDefinitions[0]))) {
-        result = false;
-    } else {
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-        ResetPalPresentationOverride();
-        ReleasePalPresentationOverride();
-#endif
-        HLib::UnpauseTaskEnqueue();
-        HLib::AssignCallbackForTask(systemModuleTask, ChangeModuleTask_Callback);
-        HLib::SetupTimedTask(systemModuleTask, 1);
-        g_frameRateVblankInterval = g_savedFrameRateVblankInterval;
-        SystemModuleTaskData *const data = static_cast<SystemModuleTaskData *>(HLib::GetTaskParameter(systemModuleTask));
-        data->previousModule = data->currentModule;
-        data->previousEntry = data->currentEntry;
-        data->currentModule = module;
-        data->currentEntry = entry;
-        HLib::DestroyTasksFromIndex(1);
-        g_loadingFlag = 0;
-        result = true;
-    }
-    return result;
-}
-
-// @verified - d
-void EventSystemNullsub() {
-}
-
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-void EventDebugTextPositionNullsub(std::int32_t, std::int32_t) {
-}
-
-void EventDebugLogNullsub(const char *) {
-}
-#endif
-
-// @verified - d
-void EventRuntimeNullsub() {
-}
 
 // @verified - d
 void ResetArcadeRankings() {
@@ -1071,83 +1639,6 @@ std::uint32_t DecodeArcadeRankingScore(const std::uint8_t *digits) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-extern "C" void ConfigureCpuCache(std::uint32_t control) asm("_shenmue_dc_configure_cpu_cache");
-extern "C" void njSetBorderColor(std::uint32_t colour);
-
-std::uint32_t g_movieBootStatus __attribute__((section(".data.dc_movie_boot_status"))) = 0;
-
-#if !SHENMUE_DC_HOST
-static void ResetMovieInterrupts() {
-    std::uint32_t status;
-    asm volatile("stc sr,%0" : "=r"(status));
-    status |= 0xf0;
-    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
-    typedef void (*CacheConfigurator)(std::uint32_t);
-#if SHENMUE_DC_HOST
-    const CacheConfigurator configure = &ConfigureCpuCache;
-#else
-    const CacheConfigurator configure = reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U);
-#endif
-    configure(0);
-    *reinterpret_cast<volatile std::uint32_t *>(0xa05f6914) = 0;
-    *reinterpret_cast<volatile std::uint32_t *>(0xa05f6910) = 0;
-    *reinterpret_cast<volatile std::uint32_t *>(0xa05f6900) = 0x1fffffU;
-    *reinterpret_cast<volatile std::uint32_t *>(0xa05f6908) = 0xffffffffU;
-}
-
-#endif
-
-static void BootMovieMonitor(const char *directory, const char *filename, std::uintptr_t address, std::uint32_t movie) {
-#if SHENMUE_DC_HOST
-    s2_host_reject_sh4_module("Movie monitor");
-#else
-    const std::uint32_t soundMode = GetSystemAudioOutputMode();
-    std::uint32_t size = shenOpenFile(directory, filename);
-    HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME4('M', 'O', 'V', 'I'));
-    shenLoadFile(directory, filename, reinterpret_cast<void *>(address | 0x80000000U), size);
-    size = shenOpenFile("/scene/04/movie", "MON.BIN");
-    const std::uintptr_t monitor = reinterpret_cast<std::uintptr_t>(HLib::AllocateTaskData(size, SHEN_NAME4('M', 'O', 'V', 'I')));
-    shenLoadFile("/scene/04/movie", "MON.BIN", reinterpret_cast<void *>(monitor | 0x80000000U), size);
-    dc::sdk::njSetBackColor(0, 0, 0);
-    njSetBorderColor(0);
-    *reinterpret_cast<volatile std::uint32_t *>(0xa05f80e8) |= 8;
-    std::uint32_t status;
-    asm volatile("stc sr,%0" : "=r"(status));
-    status |= 0xf0U;
-    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
-    ResetMovieInterrupts();
-    std::memcpy(reinterpret_cast<void *>(0x8c010000), reinterpret_cast<void *>(monitor | 0x80000000U), size);
-    std::uint32_t *entry = reinterpret_cast<std::uint32_t *>(0xac020000);
-    std::uint32_t words[5];
-    words[0] = 0x400bd002U;
-    words[1] = 0x00090009U;
-    words[2] = 0x00090009U;
-    words[4] = 0;
-    words[3] = address;
-    for (std::int32_t index = 0; index < 5; ++index)
-        *entry++ = words[index];
-    typedef void (*CacheConfigurator)(std::uint32_t);
-#if SHENMUE_DC_HOST
-    ConfigureCpuCache(0);
-#else
-    reinterpret_cast<CacheConfigurator>(reinterpret_cast<std::uintptr_t>(&ConfigureCpuCache) | 0xa0000000U)(0);
-#endif
-    *reinterpret_cast<volatile std::uint32_t *>(reinterpret_cast<std::uintptr_t>(&g_movieBootStatus) | 0xa0000000U) = (soundMode << 4) | movie | 0x12345600U;
-    reinterpret_cast<void (*)()>(0x8c010000)();
-#endif
-}
-
-void ChangeToMovieTask(std::int32_t movie) {
-    *reinterpret_cast<std::uint32_t **>(0x8c0201f8) = &g_nativePlayerStats.gameConfigurationFlags;
-    HLib::FreeUnusedHeapMem();
-    ClearSTCH();
-    BootMovieMonitor("/scene/04/movie", "movie.bin", 0x8ca00000U, movie);
-}
-
-void EV_ChangeToMovieTask(std::int32_t movie) {
-    ChangeToMovieTask(movie);
-}
-
 void FinishStreamingAudio();
 void RestartDiscFileSystem();
 void InitSceneEffects();
@@ -1158,9 +1649,15 @@ void WaitForNextTask_0(HLib::Task *filmTask, std::int32_t mode, std::uint32_t du
 std::int32_t ReadTitleSpriteTextures(const void *source, std::uint32_t size, std::int32_t *textures);
 
 std::int8_t kDiscChangeDigits[5][4] = {{0, -2, -1, 2}, {5, -1, -1, 1}, {6, 0, -2, 3}, {9, 10, 11, 3}, {7, 8, -1, 2}};
-const char *kDiscChangeFiles[4] = {"DISCCHG1.GZ", "DISCCHG2.GZ", "DISCCHG3.GZ", "DISCCHG4.GZ"};
+static const char discChange4[] MODULE_FILES(discChange) = "DISCCHG4.GZ";
+static const char discChange3[] MODULE_FILES(discChange) = "DISCCHG3.GZ";
+static const char discChange2[] MODULE_FILES(discChange) = "DISCCHG2.GZ";
+static const char discChange1[] MODULE_FILES(discChange) = "DISCCHG1.GZ";
+const char *kDiscChangeFiles[4] = {&discChange1[0], &discChange2[0], &discChange3[0], &discChange4[0]};
 std::int32_t g_discChangeCompleted = 0;
+#if !SHENMUE_S2_GCC295
 std::int32_t g_discChangeActive;
+#endif
 
 void DiscChangeInitTask(void *taskData);
 void DiscChangeWaitTask(void *taskData);
@@ -1181,7 +1678,11 @@ void DiscChangeModule(void *) {
 }
 
 void SetDiscChangeActive(std::int32_t active) {
+#if SHENMUE_S2_GCC295
+    g_gamePauseState = active;
+#else
     g_discChangeActive = active;
+#endif
 }
 
 void DiscChangeInitTask(void *taskData) {
@@ -1305,7 +1806,8 @@ void SetDiscChangeState(HLib::Task **work, std::int32_t state) {
     static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]))->state = state;
 }
 
-void DrawDiscChangeDigit(float y, std::int32_t digit, DiscChangeDraw *draw) {
+// @verified - d
+void DrawDiscChangeDigit(std::int32_t digit, float y, DiscChangeDraw *draw) {
     LegacySpritePacket packet;
     INIT_LEGACY_SPRITE_PACKET(packet);
     packet.quad.flags |= 0x400U;
@@ -1358,28 +1860,29 @@ void DrawDiscChangeScreen(DiscChangeDraw *draw) {
     }
 }
 
+// @verified - d
 void DiscChangeDrawTask(void *parameter) {
     DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(parameter);
     DrawDiscChangeScreen(draw);
     const std::int8_t *const digits = kDiscChangeDigits[draw->state];
     float y = 400 - (digits[3] - 1) * 15;
-    for (std::int32_t index = 0; index < 3; ++index) {
-        if (digits[index] == -1) {
-        } else if (digits[index] == -2) {
-            std::int32_t disc;
-            if (GetDiscChangeNumber() <= 0 || GetDiscChangeNumber() > 4)
-                disc = 1;
+    for (std::int32_t index = 0; index < 3; ++index, y += 30.0f) {
+        if (digits[index] == -1)
+            continue;
+        if (digits[index] == -2) {
+            if (GetDiscChangeNumber() > 0 && GetDiscChangeNumber() <= 4)
+                DrawDiscChangeDigit(GetDiscChangeNumber(), y, draw);
             else
-                disc = GetDiscChangeNumber();
-            DrawDiscChangeDigit(y, disc, draw);
+                DrawDiscChangeDigit(1, y, draw);
         } else {
-            DrawDiscChangeDigit(y, digits[index], draw);
+            DrawDiscChangeDigit(digits[index], y, draw);
         }
-        y += 30.0f;
     }
 }
 
 #endif
+
+#undef MODULE_FILES
 
 } // namespace s2
 } // namespace shenmue

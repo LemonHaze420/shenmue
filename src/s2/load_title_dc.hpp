@@ -26,7 +26,7 @@ enum LoadNumberMode : std::uint32_t { LoadNumberLeadingZeros = 1, LoadNumberRese
 SHENMUE_LOAD_TITLE_DATA std::int32_t kLoadNumberPowers[4] SHENMUE_LOAD_TITLE_INIT{1, 10, 100, 1000};
 extern const std::uint8_t kLoadTitleWeekSprites[8], kLoadTitleMonthSprites[12];
 extern std::int32_t g_gamePauseState;
-extern std::int32_t g_loadTitleStream;
+extern int g_loadTitleStream;
 extern std::int16_t g_loadFloorWidth, g_loadTitleWidth;
 extern std::int8_t g_loadTitleYearTens, g_loadTitleYearUnits, g_loadTitleMonthTens, g_loadTitleMonthUnits, g_loadTitleDayTens, g_loadTitleDayUnits;
 extern std::int8_t g_loadTitleMeridiemSprite, g_loadTitleHourTens, g_loadTitleHourUnits, g_loadTitleMinuteTens, g_loadTitleMinuteUnits, g_loadTitleWeek;

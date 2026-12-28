@@ -8,13 +8,15 @@
 
 namespace shenmue { namespace s2 {
 
-const shen_name TASK_XTLP = SHEN_NAME(XTLP);
-const shen_name RESOURCE_TLPF = SHEN_NAME(TLPF);
-
 struct ExtraTelopDefinition {
     const char * SHENMUE_DC_PTR32 text, * SHENMUE_DC_PTR32 spriteName;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int16_t glyphSize;
+#else
+    std::int32_t glyphSize;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const ExtraTelopDefinition extraTelopDefinitions[7] = {
     {"\263\260\314\347\304\272\311\252", "GAIMON.SPR", 128},
     {"\304\260\322\246", "CHOUKEI.SPR", 128},
@@ -22,6 +24,21 @@ static const ExtraTelopDefinition extraTelopDefinitions[7] = {
     {"\265\301", "BTK_GI.SPR", 256}, {"\262\374", "BTK_KAI.SPR", 256},
     {"\270\371", "BTK_KOU.SPR", 256}, {"\303\300", "BTK_TAN.SPR", 256}
 };
+#else
+extern "C" ExtraTelopDefinition extraTelopDefinitions[14];
+#endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern HLib::Task *g_extraTelopTask;
+extern std::int32_t g_extraTelopMode, g_extraTelopPhase, g_extraTelopRemainingFrames, g_extraTelopGlyphCount, g_extraTelopActiveGlyph;
+extern LegacyIconSprite g_extraTelopSprites[8];
+extern std::uint32_t g_extraTelopColours[8];
+extern float g_extraTelopOffsets[8];
+extern char g_extraTelopText[20];
+extern const char *g_extraTelopDisplayedText;
+extern float extraTelopFiveGlyphPositions[5][2];
+std::int32_t ShowBigKanjiText(const char *text);
+void QueueExtraTelop(const char *text, std::int32_t mode);
+#else
 struct ExtraTelopGlyph {
     std::uint32_t retained00;
     float x, y, scaleX, scaleY;
@@ -34,10 +51,15 @@ extern HLib::Task *g_extraTelopTask;
 extern std::int32_t g_extraTelopMode, g_extraTelopPhase, g_extraTelopRemainingFrames, g_extraTelopGlyphCount;
 extern std::int32_t g_extraTelopTextures[8];
 extern ExtraTelopGlyph g_extraTelopGlyphs[8];
+#if SHENMUE_S2_GCC295
+extern char g_extraTelopText[12];
+#else
 extern char g_extraTelopText[24];
+#endif
 extern const char *g_extraTelopDisplayedText;
 std::int32_t ShowBigKanjiText(const char *text);
 void QueueExtraTelop(const char *text, std::int32_t mode);
+#endif
 
 } } // namespace shenmue::s2
 

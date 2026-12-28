@@ -1,6 +1,7 @@
 #include "shenmue.h"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/field_collision_dc.hpp"
+#include "common/native_sqrt.hpp"
 
 #include "s2/map_info.hpp"
 #include "s2/hlib.hpp"
@@ -1347,7 +1348,11 @@ bool IsPointAboveFieldPlane(const Vector3 *position);
 
 bool FieldPolygonContainsPoint(const Vector3 *position);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, float radius);
+#else
+bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, Vector3 *contact, float radius);
+#endif
 
 void OffsetPointFromFieldPlane(Vector3 *output, const Vector3 *position, float amount);
 
@@ -1399,6 +1404,12 @@ std::uint16_t g_fieldDataFlags;
 
 std::uint16_t g_fieldDataClearFlags;
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint16_t g_fieldDataMaskFlags;
+
+std::uint16_t g_fieldDataExcludeFlags;
+#endif
+
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 std::uint16_t g_fieldDataResetFlags;
 #endif
@@ -1440,6 +1451,10 @@ static const Vector3 generatedBoxNormals[6] = {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const float generatedBoxPlaneDistances[6] = {0.5f, 0.5f, 0.5f, 0.5f, 0, 1.0f};
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 static const FieldDataPolygon generatedBoxPolygons[6] = {
     {1, 65535, 0, 0, {0, 1, 2, 3}},
     {1, 65535, 1, 1, {1, 4, 5, 2}},
@@ -1448,6 +1463,10 @@ static const FieldDataPolygon generatedBoxPolygons[6] = {
     {8, 65535, 4, 4, {6, 4, 1, 0}},
     {8, 65535, 5, 5, {3, 2, 5, 7}},
 };
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const std::int16_t generatedBoxPolygonList[7] = {0, 1, 2, 3, 4, 5, -1};
 #endif
 
 #endif
@@ -1498,25 +1517,23 @@ bool CheckSegmentCylinder(const Vector3 *start, const Vector3 *end, const Vector
         return true;
     Vector3 delta;
     am2Vector3Subtract(&delta, end, start);
-    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
+    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
         return false;
     distance = end->x - center->x;
-    do {
-        distance = distance * distance + (end->z - center->z) * (end->z - center->z);
-        if (!(distance > radius) && !(bottom > end->y) && !(end->y > top))
-            return true;
-        float amount = (center->x - start->x) * delta.x + delta.z * (center->z - start->z);
-        amount /= delta.x * delta.x + delta.z * delta.z;
-        if (0.0f > amount || amount > 1.0f)
-            return false;
-        const float x = start->x + amount * delta.x;
-        const float y = start->y + amount * delta.y;
-        const float z = amount * delta.z + start->z;
-        distance = x - center->x;
-        distance = distance * distance + (z - center->z) * (z - center->z);
-        if (distance > radius || bottom > y || y > top)
-            return false;
-    } while (0);
+    distance = distance * distance + (end->z - center->z) * (end->z - center->z);
+    if (!(distance > radius) && !(bottom > end->y) && !(end->y > top))
+        return true;
+    float amount = delta.x * (center->x - start->x) + delta.z * (center->z - start->z);
+    amount /= delta.x * delta.x + delta.z * delta.z;
+    if (0.0f > amount || amount > 1.0f)
+        return false;
+    const float x = start->x + amount * delta.x;
+    const float y = start->y + amount * delta.y;
+    const float z = amount * delta.z + start->z;
+    distance = x - center->x;
+    distance = distance * distance + (z - center->z) * (z - center->z);
+    if (distance > radius || bottom > y || y > top)
+        return false;
     return true;
 }
 
@@ -1600,6 +1617,7 @@ std::int32_t TestPointInOrientedCylinder(const Vector3 *start, const Vector3 *en
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t FindFieldPartEndpointIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
     std::int16_t *cell;
@@ -1653,6 +1671,98 @@ std::int32_t FindFieldPartEndpointIntersection(Vector3 *output, const Vector3 *d
     *output = *offset;
     return found;
 }
+#else
+// @verified - d
+static std::int32_t IntersectFieldPolygonSegment(const FieldDataPolygon *polygon, const Vector3 *start, const Vector3 *end, Vector3 *output) {
+    FieldDataRoot *const data = g_currentFieldData;
+    FieldPlane *const plane = &g_currentFieldPlane;
+    const float *normal = &data->normals[polygon->normalIndex].x;
+    float nx, ny, nz, offsetX;
+    plane->normal.x = nx = *normal++;
+    plane->normal.y = ny = *normal++;
+    plane->normal.z = nz = *normal;
+    plane->distance = offsetX = data->planeDistances[polygon->planeIndex];
+    std::int32_t count = 0;
+    float amount = nx * end->x + ny * end->y + nz * end->z - offsetX;
+    if (0.0f > amount) {
+        amount = offsetX - (nx * start->x + ny * start->y + nz * start->z);
+        if (!(amount > 0.0f)) {
+            const std::int16_t *const indices = polygon->vertexIndices;
+            plane->vertices = indices;
+            float dx = end->x - start->x, dy = end->y - start->y, dz = end->z - start->z;
+            amount /= dx * nx + ny * dy + nz * dz;
+            output->x = start->x + dx * amount;
+            output->y = start->y + dy * amount;
+            output->z = start->z + dz * amount;
+            const Vector3 *const vertices = data->vertices;
+            count = indices[0] == indices[3] ? 3 : 4;
+            for (std::int32_t index = 0; index < count; ++index) {
+                const Vector3 *const first = &vertices[indices[index]];
+                const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
+                dx = second->x - first->x;
+                dy = second->y - first->y;
+                dz = second->z - first->z;
+                float offsetY, offsetZ;
+                offsetX = output->x - first->x;
+                offsetY = output->y - first->y;
+                offsetZ = output->z - first->z;
+                if (kFieldPolygonTolerance > nx * (dy * offsetZ - dz * offsetY) + ny * (dz * offsetX - dx * offsetZ) + nz * (dx * offsetY - dy * offsetX))
+                    count = 0;
+            }
+        }
+    }
+    return count;
+}
+
+// @verified - d
+std::int32_t FindFieldPartEndpointIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
+    std::int16_t *cell;
+    std::int32_t found;
+    std::int32_t index;
+    std::int32_t flags, required;
+    float nearest, distance;
+    Vector3 intersection;
+    Vector3 *const point = &intersection;
+    const std::int16_t *polygon;
+    *output = *destination;
+    if (!g_currentFieldData)
+        return -1;
+    required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    flags = required | static_cast<std::int16_t>(g_fieldDataFlags);
+    nearest = FLT_MAX;
+    found = 0;
+    cell = g_fieldGridCells;
+    cell[0] = FindFieldGridCell(origin);
+    cell[1] = FindFieldGridCell(destination);
+    for (index = 0; index < 2; ++index, ++cell) {
+        if (*cell == -1)
+            continue;
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            const FieldDataPolygon *const record = &g_currentFieldData->polygons[*polygon];
+            const std::int16_t polygonFlags = record->flags;
+            if ((flags & polygonFlags) != required)
+                continue;
+            if (!IntersectFieldPolygonSegment(record, origin, destination, point))
+                continue;
+            distance = GetSquaredEuclideanDistance(point, origin);
+            if (!(nearest > distance))
+                continue;
+            g_fieldIntersection.polygon = *polygon;
+            g_fieldIntersection.plane = g_currentFieldPlane;
+            reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
+            g_fieldIntersection.part = g_currentFieldPart;
+            g_fieldIntersection.flags = polygonFlags;
+            g_fieldIntersection.position = *point;
+            OffsetPointFromFieldPlane(output, point, 0.001f);
+            nearest = distance;
+            found = 1;
+        }
+        if (cell[0] == cell[1])
+            break;
+    }
+    return found;
+}
+#endif
 #endif
 
 #endif
@@ -1660,6 +1770,7 @@ std::int32_t FindFieldPartEndpointIntersection(Vector3 *output, const Vector3 *d
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 static std::int32_t FindFieldPartSegmentOffsetIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
     std::int16_t *cell;
@@ -1712,6 +1823,59 @@ static std::int32_t FindFieldPartSegmentOffsetIntersection(Vector3 *output, cons
     *output = *offset;
     return found;
 }
+#else
+// @verified - d
+static std::int32_t FindFieldPartSegmentOffsetIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
+    std::int16_t *cell;
+    std::int32_t found;
+    std::int32_t index, count;
+    std::int32_t flags, required;
+    std::int32_t mask, exclude;
+    float nearest, distance;
+    Vector3 intersection;
+    Vector3 *const point = &intersection;
+    const std::int16_t *polygon;
+    *output = *destination;
+    if (!g_currentFieldData)
+        return -1;
+    required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    flags = required | static_cast<std::int16_t>(g_fieldDataFlags);
+    mask = static_cast<std::int16_t>(g_fieldDataMaskFlags);
+    exclude = static_cast<std::int16_t>(g_fieldDataExcludeFlags);
+    nearest = FLT_MAX;
+    found = 0;
+    count = GatherFieldSegmentGridCells(origin, destination, g_fieldGridCells);
+    cell = g_fieldGridCells;
+    for (index = 0; index < count; ++index, ++cell) {
+        if (*cell == -1)
+            continue;
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            const FieldDataPolygon *const record = &g_currentFieldData->polygons[*polygon];
+            std::int16_t polygonFlags = record->flags;
+            std::int32_t enabled = flags, match = required;
+            if (((polygonFlags & mask) ? ~exclude & polygonFlags & enabled : enabled & polygonFlags) != match)
+                continue;
+            if (!IntersectFieldPolygonSegment(record, origin, destination, point))
+                continue;
+            distance = GetSquaredEuclideanDistance(point, origin);
+            if (!(nearest > distance))
+                continue;
+            g_fieldIntersection.polygon = *polygon;
+            g_fieldIntersection.plane = g_currentFieldPlane;
+            reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
+            g_fieldIntersection.part = g_currentFieldPart;
+            g_fieldIntersection.flags = polygonFlags;
+            g_fieldIntersection.position = *point;
+            OffsetPointFromFieldPlane(output, point, 0.001f);
+            nearest = distance;
+            found = 1;
+        }
+        if (cell[0] == cell[1])
+            break;
+    }
+    return found;
+}
+#endif
 #else
 static std::int32_t FindFieldPartSegmentOffsetIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
     if (!g_currentFieldData) {
@@ -1814,11 +1978,6 @@ std::int32_t IsPointWithinSphere(const Vector3 *point, const Vector3 *centre, fl
     return 1;
 }
 
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, const Vector3 *centre, float radius) {
     const float radiusSquared = radius * radius;
@@ -1829,9 +1988,9 @@ std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, cons
         return 1;
     Vector3 direction;
     am2Vector3Subtract(&direction, end, origin);
-    if (__builtin_fabsf(direction.x) < 1.1920928955078125e-07f && __builtin_fabsf(direction.z) < 1.1920928955078125e-07f)
+    if (std::fabs(direction.x) < FLT_EPSILON && std::fabs(direction.z) < FLT_EPSILON && std::fabs(direction.z) < FLT_EPSILON)
         return 0;
-    const float amount = ((centre->x - origin->x) * direction.x + (centre->y - origin->y) * direction.y + (centre->z - origin->z) * direction.z) /
+    const float amount = (direction.x * (centre->x - origin->x) + direction.y * (centre->y - origin->y) + direction.z * (centre->z - origin->z)) /
         (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
     const float x = origin->x + amount * direction.x;
     const float y = origin->y + amount * direction.y;
@@ -1843,12 +2002,8 @@ std::int32_t TestFieldLineSphere(const Vector3 *origin, const Vector3 *end, cons
         return 0;
     return 1;
 }
-#endif
 
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
+// @verified - d
 std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, const Vector3 *center, float radius) {
     const float squared = radius * radius;
     float distance = start->x - center->x;
@@ -1858,7 +2013,7 @@ std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, c
         return 1;
     Vector3 delta;
     am2Vector3Subtract(&delta, end, start);
-    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
+    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
         return 0;
     distance = end->x - center->x;
     distance = distance * distance + (end->y - center->y) * (end->y - center->y);
@@ -1869,9 +2024,9 @@ std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, c
     amount /= delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
     if (0.0f > amount || amount > 1.0f)
         return 0;
-    const float x = start->x + amount * delta.x;
-    const float y = start->y + amount * delta.y;
-    const float z = start->z + amount * delta.z;
+    const float x = amount * delta.x + start->x;
+    const float y = amount * delta.y + start->y;
+    const float z = amount * delta.z + start->z;
     distance = x - center->x;
     distance = distance * distance + (y - center->y) * (y - center->y);
     distance += (z - center->z) * (z - center->z);
@@ -1884,6 +2039,7 @@ std::int32_t TestSegmentWithinSphere(const Vector3 *start, const Vector3 *end, c
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t TestFieldPartSphereIntersection(const Vector3 *position, float radius) {
     Vector3 projected;
@@ -1914,6 +2070,38 @@ std::int32_t TestFieldPartSphereIntersection(const Vector3 *position, float radi
     }
     return 0;
 }
+#else
+// @verified - d
+std::int32_t TestFieldPartSphereIntersection(const Vector3 *position, float radius) {
+    Vector3 projected, overlap;
+    const std::int16_t *polygon;
+    if (!g_currentFieldData)
+        return 0;
+    if (0) {
+    found:
+        StoreFieldIntersectionPlane(*polygon);
+        StoreFieldIntersectionPosition(&projected);
+        return 1;
+    }
+    const std::int16_t flags = static_cast<std::int16_t>(g_fieldDataFlags), required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    std::int16_t *cell = g_fieldGridCells;
+    GatherFieldSphereVolumeCells(position, radius, cell);
+    for (; *cell != -1; ++cell) {
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            if (static_cast<std::int16_t>((flags | required) & GetFieldPolygonFlags(*polygon)) != required)
+                continue;
+            SelectFieldPolygon(*polygon);
+            const float distance = SignedDistanceToFieldPlane(position);
+            if (distance < 0.0f || !(radius > distance))
+                continue;
+            ProjectPointToFieldPlane(&projected, position);
+            if (FieldPolygonContainsPoint(&projected) || ResolveFieldPolygonSphereOverlap(&overlap, position, &projected, radius))
+                goto found;
+        }
+    }
+    return 0;
+}
+#endif
 
 #endif
 
@@ -1963,7 +2151,7 @@ std::int32_t FindFieldGridCell(const Vector3 *position) {
 std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *end, std::int16_t *cells) {
     std::int32_t count, stepX, stepY, stepZ, nextX, nextY, nextZ, previous, crossX, crossY, crossZ;
     std::int32_t spanX, spanY, spanZ;
-    std::int32_t cellX, cellY, cellZ, lastX, lastY, lastZ, width, height, depth, budget, remaining, index;
+    std::int32_t cellX, cellY, cellZ, gridX, gridY, gridZ, lastX, lastY, lastZ, width, height, depth, budget, index;
     float deltaX, deltaY, deltaZ, reciprocalX, reciprocalY, reciprocalZ, scale, minimumX, minimumY, minimumZ, cellSize;
     float originX, originY, originZ, timeX, timeY, timeZ;
     const FieldDataGridConfig *grid = g_currentFieldData->grid;
@@ -2020,38 +2208,42 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
     originX = start->x;
     originY = start->y;
     originZ = start->z;
+    gridX = cellX;
+    gridY = cellY;
+    gridZ = cellZ;
     timeX = timeY = timeZ = FLT_MAX;
     count = 0;
     previous = -1;
     crossX = 0;
     crossY = 0;
     crossZ = 0;
-    remaining = (__builtin_abs(spanX) + 1) * (__builtin_abs(spanY) + 1) * (__builtin_abs(spanZ) + 1);
+    spanX = (__builtin_abs(spanX) + 1) * (__builtin_abs(spanY) + 1) * (__builtin_abs(spanZ) + 1);
     budget = width * height * depth * 2;
-    if (budget > remaining)
-        budget = remaining;
-    remaining = budget + 8;
+    if (budget > spanX)
+        budget = spanX;
+    spanX = budget;
+    spanX += 8;
     nextX = nextY = nextZ = 0;
-    while (remaining-- > 0) {
-        if (cellX >= 0 && cellX < width && cellY >= 0 && cellY < height && cellZ >= 0 && cellZ < depth) {
-            index = cellX + width * cellZ + width * cellY * depth;
+    while (spanX-- > 0) {
+        if (gridX >= 0 && gridX < width && gridY >= 0 && gridY < height && gridZ >= 0 && gridZ < depth) {
+            index = gridX + gridZ * width + gridY * width * depth;
             if (index != previous) {
                 *cells++ = index;
                 previous = index;
                 ++count;
             }
         }
-        if (cellX == lastX && cellY == lastY && cellZ == lastZ)
+        if (gridX == lastX && gridY == lastY && gridZ == lastZ)
             break;
-        if ((cellX < 0 && lastX < 0) || (cellX >= width && lastX >= width) || (cellY < 0 && lastY < 0) || (cellY >= height && lastY >= height) ||
-            (cellZ < 0 && lastZ < 0) || (cellZ >= depth && lastZ >= depth))
+        if ((gridX < 0 && lastX < 0) || (gridX >= width && lastX >= width) || (gridY < 0 && lastY < 0) || (gridY >= height && lastY >= height) ||
+            (gridZ < 0 && lastZ < 0) || (gridZ >= depth && lastZ >= depth))
             break;
         if (stepX)
-            timeX = ((cellX + nextX) * cellSize + minimumX - originX) * reciprocalX;
+            timeX = (minimumX + (gridX + nextX) * cellSize - originX) * reciprocalX;
         if (stepY)
-            timeY = ((cellY + nextY) * cellSize + minimumY - originY) * reciprocalY;
+            timeY = (minimumY + (gridY + nextY) * cellSize - originY) * reciprocalY;
         if (stepZ)
-            timeZ = ((cellZ + nextZ) * cellSize + minimumZ - originZ) * reciprocalZ;
+            timeZ = (minimumZ + (gridZ + nextZ) * cellSize - originZ) * reciprocalZ;
         if (timeY > timeX) {
             if (timeZ > timeX)
                 crossX = 1;
@@ -2066,7 +2258,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeX < 0.0f)
                 nextX += stepX;
             else {
-                cellX += stepX;
+                gridX += stepX;
                 nextX = stepX;
             }
         }
@@ -2075,7 +2267,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeY < 0.0f)
                 nextY += stepY;
             else {
-                cellY += stepY;
+                gridY += stepY;
                 nextY = stepY;
             }
         }
@@ -2084,7 +2276,7 @@ std::int32_t GatherFieldSegmentGridCells(const Vector3 *start, const Vector3 *en
             if (timeZ < 0.0f)
                 nextZ += stepZ;
             else {
-                cellZ += stepZ;
+                gridZ += stepZ;
                 nextZ = stepZ;
             }
         }
@@ -2115,6 +2307,7 @@ bool IsPointAboveFieldPlane(const Vector3 *position) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 bool FieldPolygonContainsPoint(const Vector3 *position) {
     Vector3 edgeStorage;
     Vector3 offsetStorage;
@@ -2133,7 +2326,7 @@ bool FieldPolygonContainsPoint(const Vector3 *position) {
     for (std::int32_t index = 0; index < count; ++index) {
         const Vector3 *const first = &vertices[indices[index]];
         const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
-        const float x = first->x, y = first->y, z = first->z;
+        float x = first->x, y = first->y, z = first->z;
         edge->x = second->x - x;
         edge->y = second->y - y;
         edge->z = second->z - z;
@@ -2141,8 +2334,10 @@ bool FieldPolygonContainsPoint(const Vector3 *position) {
         offset->y = pointY - y;
         offset->z = pointZ - z;
         am2Vector3Cross(edge, offset, edge);
-        const float side = normalX * edge->x + normalY * edge->y + normalZ * edge->z;
-        if (side < kFieldPolygonTolerance)
+        x = normalX * edge->x;
+        y = normalY * edge->y;
+        z = normalZ * edge->z;
+        if (x + y + z < kFieldPolygonTolerance)
             return false;
     }
     return true;
@@ -2186,6 +2381,7 @@ bool FieldPolygonContainsPoint(const Vector3 *position) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, float radius) {
     const Vector3 *const vertices = g_currentFieldData->vertices;
@@ -2230,6 +2426,53 @@ bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, 
     }
     return false;
 }
+#else
+// @verified - d
+bool ResolveFieldPolygonSphereOverlap(Vector3 *output, const Vector3 *position, Vector3 *contact, float radius) {
+    const Vector3 *const vertices = g_currentFieldData->vertices;
+    const std::int16_t *const indices = g_currentFieldPlane.vertices;
+    std::int32_t count = indices[0] == indices[3] ? 3 : 4;
+    const float radiusSquared = radius * radius;
+    for (std::int32_t index = 0; index < count; ++index) {
+        const Vector3 *const first = &vertices[indices[index]];
+        const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
+        float x = first->x, y = first->y, z = first->z;
+        float separationX, separationY, separationZ;
+        float edgeX = second->x - x, edgeY = second->y - y, edgeZ = second->z - z;
+        separationX = x - position->x;
+        separationY = y - position->y;
+        separationZ = z - position->z;
+        const float projection = edgeX * separationX + edgeY * separationY + edgeZ * separationZ;
+        const float amount = -projection / (edgeX * edgeX + edgeY * edgeY + edgeZ * edgeZ);
+        if (0.0f > amount || amount > 1.0f)
+            continue;
+        const float offsetX = edgeX * amount;
+        separationX += offsetX;
+        const float offsetY = edgeY * amount;
+        separationY += offsetY;
+        const float offsetZ = edgeZ * amount;
+        separationZ += offsetZ;
+        if (!(radiusSquared > separationX * separationX + separationY * separationY + separationZ * separationZ))
+            continue;
+        x += offsetX;
+        y += offsetY;
+        z += offsetZ;
+        contact->x = x;
+        contact->y = y;
+        contact->z = z;
+        Vector3 direction;
+        direction.x = separationX;
+        direction.y = separationY;
+        direction.z = separationZ;
+        am2Vector3NormalizeInPlace(&direction);
+        output->x = x - direction.x * radius;
+        output->y = y - direction.y * radius;
+        output->z = z - direction.z * radius;
+        return true;
+    }
+    return false;
+}
+#endif
 
 #endif
 
@@ -2249,15 +2492,19 @@ void OffsetPointFromFieldPlane(Vector3 *output, const Vector3 *position, float a
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void IntersectFieldPlaneAlongNormal(Vector3 *output, const Vector3 *position, const Vector3 *direction) {
-    const float x = g_currentFieldPlane.normal.x * position->x;
-    const float y = g_currentFieldPlane.normal.y * position->y;
-    const float z = g_currentFieldPlane.normal.z * position->z;
+    const float nx = g_currentFieldPlane.normal.x;
+    const float ny = g_currentFieldPlane.normal.y;
+    const float nz = g_currentFieldPlane.normal.z;
+    float x = nx * position->x;
+    float y = ny * position->y;
+    float z = nz * position->z;
     const float numerator = g_currentFieldPlane.distance - (x + y + z);
-    const float dx = g_currentFieldPlane.normal.x * direction->x;
-    const float dy = direction->y * g_currentFieldPlane.normal.y;
-    const float dz = g_currentFieldPlane.normal.z * direction->z;
-    const float amount = numerator / (dx + dy + dz);
+    x = nx * direction->x;
+    y = ny * direction->y;
+    z = nz * direction->z;
+    const float amount = numerator / (x + y + z);
     output->x = amount * direction->x + position->x;
     output->y = amount * direction->y + position->y;
     output->z = amount * direction->z + position->z;
@@ -2267,6 +2514,7 @@ void IntersectFieldPlaneAlongNormal(Vector3 *output, const Vector3 *position, co
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 float IntersectFieldPlane(Vector3 *output, const Vector3 *start, const Vector3 *end) {
     const float nx = g_currentFieldPlane.normal.x;
     const float ny = g_currentFieldPlane.normal.y;
@@ -2275,14 +2523,14 @@ float IntersectFieldPlane(Vector3 *output, const Vector3 *start, const Vector3 *
     delta.x = end->x - start->x;
     delta.y = end->y - start->y;
     delta.z = end->z - start->z;
-    const float x = nx * start->x;
-    const float y = ny * start->y;
-    const float z = nz * start->z;
+    float x = nx * start->x;
+    float y = ny * start->y;
+    float z = nz * start->z;
     float amount = g_currentFieldPlane.distance - (x + y + z);
-    const float dx = nx * delta.x;
-    const float dy = ny * delta.y;
-    const float dz = nz * delta.z;
-    amount /= dx + dy + dz;
+    x = nx * delta.x;
+    y = ny * delta.y;
+    z = nz * delta.z;
+    amount /= x + y + z;
     output->x = amount * delta.x + start->x;
     output->y = amount * delta.y + start->y;
     output->z = amount * delta.z + start->z;
@@ -2303,6 +2551,7 @@ std::int32_t GetFieldPolygonFlags(std::int16_t index) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void SelectFieldPolygon(std::int16_t index) {
     float *target = &g_currentFieldPlane.normal.x;
     FieldDataRoot *data = g_currentFieldData;
@@ -2310,12 +2559,12 @@ void SelectFieldPolygon(std::int16_t index) {
     const Vector3 *normals = data->normals;
     const float *distances = data->planeDistances;
     polygon += index;
-    const float *normal = reinterpret_cast<const float *>(
-        reinterpret_cast<const std::byte *>(normals) + static_cast<std::int16_t>(polygon->normalIndex) * static_cast<std::int16_t>(sizeof(Vector3)));
+    const Vector3 *const normal = &normals[polygon->normalIndex];
+    const float *source = &normal->x;
     const std::int32_t planeOffset = static_cast<std::int16_t>(polygon->planeIndex) * 4;
-    *target++ = *normal++;
-    *target++ = *normal++;
-    *target++ = *normal;
+    *target++ = *source++;
+    *target++ = *source++;
+    *target++ = *source;
     *target = *reinterpret_cast<const float *>(reinterpret_cast<const std::byte *>(distances) + planeOffset);
     *reinterpret_cast<const std::int16_t * SHENMUE_DC_PTR32 *>(target + 1) = polygon->vertexIndices;
 }
@@ -2337,6 +2586,10 @@ void SelectFieldPolygon(std::int16_t index) {
 void ResetFieldDataFlags() {
     g_fieldDataClearFlags = 0;
     g_fieldDataFlags = 0x10;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+#endif
 }
 
 #endif
@@ -2347,6 +2600,19 @@ void ResetFieldDataFlags() {
 void flddPushIntersectionFlag(std::uint16_t flags) {
     g_fieldDataClearFlags |= flags;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
+void flddPushMaskFlag(std::uint16_t flags) {
+    g_fieldDataMaskFlags |= flags;
+}
+
+// @verified - d
+void flddPushMaskExcludeFlag(std::int16_t flags) {
+    g_fieldDataExcludeFlags |= flags;
+    g_fieldDataFlags = flags | g_fieldDataFlags;
+}
+#endif
 
 #else
 
@@ -2473,21 +2739,23 @@ std::int32_t GatherFieldGridCells(const Vector3 *position, std::int16_t *cells) 
         return 1;
     }
     const float reciprocal = grid->reciprocalCellSize;
-    const std::int32_t width = static_cast<std::int32_t>(grid->width), height = static_cast<std::int32_t>(grid->height),
-                       depth = static_cast<std::int32_t>(grid->depth);
+    const std::int32_t width = static_cast<std::int32_t>(grid->width), height = static_cast<std::int32_t>(grid->height);
+    std::int32_t depth = static_cast<std::int32_t>(grid->depth);
     const std::int32_t x = static_cast<std::int32_t>((position->x - grid->minimum.x) * reciprocal);
     std::int32_t y = static_cast<std::int32_t>((position->y - grid->minimum.y) * reciprocal);
-    const std::int32_t z = static_cast<std::int32_t>((position->z - grid->minimum.z) * reciprocal);
+    std::int32_t z = static_cast<std::int32_t>((position->z - grid->minimum.z) * reciprocal);
     if (x < 0 || x >= width || y < 0 || z < 0 || z >= depth) {
         *cells = -1;
         return 0;
     }
     if (y >= height)
         y = height - 1;
-    const std::int32_t plane = width * depth;
-    std::int32_t cell = x + y * plane + z * width;
+    depth *= width;
+    z *= width;
+    y *= depth;
     std::int32_t count = 0;
-    for (; cell >= 0; cell -= plane) {
+    std::int32_t cell = x + y + z;
+    for (; cell >= 0; cell -= depth) {
         *cells++ = static_cast<std::int16_t>(cell);
         ++count;
     }
@@ -2500,6 +2768,7 @@ std::int32_t GatherFieldGridCells(const Vector3 *position, std::int16_t *cells) 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 static std::uint32_t ResolveFieldPartSphereVolume(Vector3 *output, const Vector3 *position, float radius) {
     std::uint32_t result = 0;
@@ -2543,6 +2812,51 @@ static std::uint32_t ResolveFieldPartSphereVolume(Vector3 *output, const Vector3
     *output = *pt;
     return result;
 }
+#else
+// @verified - d
+static std::uint32_t ResolveFieldPartSphereVolume(Vector3 *output, const Vector3 *position, float radius) {
+    std::uint32_t result = 0;
+    Vector3 projected, point, contact;
+    Vector3 *const proj = &projected;
+    Vector3 *const pt = &point;
+    std::int16_t *cell;
+    const std::int16_t *polygon;
+    if (!g_currentFieldData) {
+        *pt = *position;
+        return 0;
+    }
+    const std::int16_t flags = static_cast<std::int16_t>(g_fieldDataFlags), required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    *pt = *position;
+    cell = g_fieldGridCells;
+    GatherFieldSphereVolumeCells(position, radius, cell);
+    for (; *cell != -1; ++cell) {
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            if (static_cast<std::int16_t>((flags | required) & GetFieldPolygonFlags(*polygon)) != required)
+                continue;
+            SelectFieldPolygon(*polygon);
+            const float distance = SignedDistanceToFieldPlane(pt);
+            if (0.0f > distance || !(radius > distance))
+                continue;
+            ProjectPointToFieldPlane(proj, pt);
+            if (FieldPolygonContainsPoint(proj)) {
+                result = 1;
+                StoreFieldIntersectionPlane(*polygon);
+                StoreFieldIntersectionPosition(proj);
+                OffsetPointFromFieldPlane(pt, proj, radius);
+            } else if (ResolveFieldPolygonSphereOverlap(proj, pt, &contact, radius)) {
+                result = 1;
+                StoreFieldIntersectionPlane(*polygon);
+                StoreFieldIntersectionPosition(&contact);
+                pt->x = proj->x;
+                pt->y = proj->y;
+                pt->z = proj->z;
+            }
+        }
+    }
+    *output = *pt;
+    return result;
+}
+#endif
 #else
 static std::uint32_t ResolveFieldPartSphereVolume(Vector3 *output, const Vector3 *position, float radius) {
     std::uint32_t result = 0;
@@ -2674,6 +2988,7 @@ static std::uint32_t TestFieldPartSphereRegion(Vector3 *output, const Vector3 *p
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 float FindFieldPartIntersectionHeight(const Vector3 *position) {
     std::int16_t *cell;
@@ -2715,6 +3030,85 @@ float FindFieldPartIntersectionHeight(const Vector3 *position) {
     }
     return height;
 }
+#else
+// @verified - d
+static std::int32_t FindFieldPolygonHeight(const FieldDataPolygon *polygon, const Vector3 *position, Vector3 *output) {
+    FieldDataRoot *const data = g_currentFieldData;
+    FieldPlane *const plane = &g_currentFieldPlane;
+    const float *normal = &data->normals[polygon->normalIndex].x;
+    float nx, ny, nz, offsetX;
+    plane->normal.x = nx = *normal++;
+    plane->normal.y = ny = *normal++;
+    plane->normal.z = nz = *normal;
+    plane->distance = offsetX = data->planeDistances[polygon->planeIndex];
+    std::int32_t count = 0;
+    float offsetY = nx * position->x + nz * position->z - offsetX;
+    if (!(-ny * position->y > offsetY) && -ny * (position->y - 9999.9f) > offsetY) {
+        const std::int16_t *const indices = polygon->vertexIndices;
+        plane->vertices = indices;
+        offsetY += ny * position->y;
+        output->x = position->x;
+        output->y = position->y - offsetY / ny;
+        output->z = position->z;
+        const Vector3 *const vertices = data->vertices;
+        count = indices[0] == indices[3] ? 3 : 4;
+        for (std::int32_t index = 0; index < count; ++index) {
+            const Vector3 *const first = &vertices[indices[index]];
+            const Vector3 *const second = &vertices[indices[(index + 1) & 3]];
+            const float ex = second->x - first->x, ey = second->y - first->y, ez = second->z - first->z;
+            float offsetZ;
+            offsetX = output->x - first->x;
+            offsetY = output->y - first->y;
+            offsetZ = output->z - first->z;
+            if (kFieldPolygonTolerance > nx * (ey * offsetZ - ez * offsetY) + (ez * offsetX - ex * offsetZ) * ny + nz * (ex * offsetY - ey * offsetX))
+                count = 0;
+        }
+    }
+    return count;
+}
+
+// @verified - d
+float FindFieldPartIntersectionHeight(const Vector3 *position) {
+    std::int16_t *cell;
+    std::int32_t selected;
+    std::int32_t flags, required;
+    float height;
+    Vector3 intersection;
+    Vector3 *const point = &intersection;
+    const std::int16_t *polygon;
+    if (!g_currentFieldData)
+        return position->y;
+    selected = -1;
+    height = -FLT_MAX;
+    required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    flags = required | static_cast<std::int16_t>(g_fieldDataFlags);
+    cell = g_fieldGridCells;
+    GatherFieldGridCells(position, cell);
+    while (*cell != -1) {
+        for (polygon = g_currentFieldData->polygonLists[*cell++]; *polygon != -1; ++polygon) {
+            const FieldDataPolygon *const record = &g_currentFieldData->polygons[*polygon];
+            const std::int16_t polygonFlags = record->flags;
+            if ((flags & polygonFlags) != required)
+                continue;
+            if (!FindFieldPolygonHeight(record, position, point))
+                continue;
+            if (!(point->y > height))
+                continue;
+            g_fieldIntersection.polygon = *polygon;
+            g_fieldIntersection.plane = g_currentFieldPlane;
+            reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
+            g_fieldIntersection.part = g_currentFieldPart;
+            g_fieldIntersection.flags = polygonFlags;
+            g_fieldIntersection.position = *point;
+            height = point->y;
+            selected = *polygon;
+        }
+        if (selected != -1)
+            break;
+    }
+    return height;
+}
+#endif
 #else
 float FindFieldPartIntersectionHeight(const Vector3 *position) {
     if (!g_currentFieldData)
@@ -2798,22 +3192,39 @@ float FindFieldPartMinimumHeight(const Vector3 *position) {
     std::int16_t *cell;
     std::int32_t selected;
     float height;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3 lower, intersection;
     Vector3 *const low = &lower;
     Vector3 *const hit = &intersection;
+#else
+    Vector3 intersection;
+    Vector3 *const hit = &intersection;
+    std::int32_t flags, required;
+#endif
     const std::int16_t *polygon;
     if (!g_currentFieldData)
         return position->y;
     selected = -1;
     height = FLT_MAX;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int16_t flags = static_cast<std::int16_t>(g_fieldDataFlags), required = static_cast<std::int16_t>(g_fieldDataClearFlags);
     low->x = position->x;
     low->y = position->y - 9999.9f;
     low->z = position->z;
     cell = g_fieldGridCells;
     GatherFieldGridCellsUpward(low, cell);
+#else
+    required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    flags = required | static_cast<std::int16_t>(g_fieldDataFlags);
+    cell = g_fieldGridCells;
+    hit->x = position->x;
+    hit->y = position->y - 9999.9f;
+    hit->z = position->z;
+    GatherFieldGridCellsUpward(hit, cell);
+#endif
     while (*cell != -1) {
         for (polygon = g_currentFieldData->polygonLists[*cell++]; *polygon != -1; ++polygon) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (static_cast<std::int16_t>((flags | required) & GetFieldPolygonFlags(*polygon)) != required)
                 continue;
             SelectFieldPolygon(*polygon);
@@ -2822,10 +3233,27 @@ float FindFieldPartMinimumHeight(const Vector3 *position) {
             IntersectFieldPlane(hit, position, low);
             if (!FieldPolygonContainsPoint(hit))
                 continue;
+#else
+            const FieldDataPolygon *const record = &g_currentFieldData->polygons[*polygon];
+            const std::int16_t polygonFlags = record->flags;
+            if ((flags & polygonFlags) != required)
+                continue;
+            if (!FindFieldPolygonHeight(record, position, hit))
+                continue;
+#endif
             if (!(hit->y < height))
                 continue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             StoreFieldIntersectionPlane(*polygon);
             StoreFieldIntersectionPosition(hit);
+#else
+            g_fieldIntersection.polygon = *polygon;
+            g_fieldIntersection.plane = g_currentFieldPlane;
+            reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 1;
+            g_fieldIntersection.part = g_currentFieldPart;
+            g_fieldIntersection.flags = polygonFlags;
+            g_fieldIntersection.position = *hit;
+#endif
             height = hit->y;
             selected = *polygon;
         }
@@ -2928,6 +3356,7 @@ void ResolveFightFieldProbe(FightFieldProbe *, MapControlData *) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t FindRayIntersectionInGridWithinRadius(const Vector3 *origin, const Vector3 *destination, float radius) {
     std::int16_t *cell;
@@ -2968,6 +3397,50 @@ std::int32_t FindRayIntersectionInGridWithinRadius(const Vector3 *origin, const 
     }
     return 0;
 }
+#else
+// @verified - d
+std::int32_t FindRayIntersectionInGridWithinRadius(const Vector3 *origin, const Vector3 *destination, float radius) {
+    std::int16_t *cell;
+    std::int32_t index, count;
+    Vector3 contact, intersection, edge;
+    const std::int16_t *polygon;
+    if (!g_currentFieldData)
+        return 0;
+    std::int16_t flags = static_cast<std::int16_t>(g_fieldDataFlags), required = static_cast<std::int16_t>(g_fieldDataClearFlags);
+    cell = g_fieldGridCells;
+    if (g_fieldRayUsesGrid) {
+        count = GatherFieldSegmentGridCells(origin, destination, cell);
+    } else {
+        cell[0] = static_cast<std::int16_t>(FindFieldGridCell(origin));
+        cell[1] = static_cast<std::int16_t>(FindFieldGridCell(destination));
+        count = 2;
+    }
+    for (index = 0; index < count; ++index, ++cell) {
+        if (*cell == -1)
+            continue;
+        for (polygon = g_currentFieldData->polygonLists[*cell]; *polygon != -1; ++polygon) {
+            if (static_cast<std::int16_t>((flags | required) & GetFieldPolygonFlags(*polygon)) != required)
+                continue;
+            SelectFieldPolygon(*polygon);
+            bool destinationAbove = IsPointAboveFieldPlane(destination);
+            if (destinationAbove == IsPointAboveFieldPlane(origin))
+                continue;
+            IntersectFieldPlane(&intersection, origin, destination);
+            if (FieldPolygonContainsPoint(&intersection)) {
+                StoreFieldIntersectionPlane(*polygon);
+                StoreFieldIntersectionPosition(&intersection);
+                return 1;
+            }
+            if (ResolveFieldPolygonSphereOverlap(&edge, &intersection, &contact, radius)) {
+                StoreFieldIntersectionPlane(*polygon);
+                StoreFieldIntersectionPosition(&contact);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+#endif
 #endif
 
 #endif
@@ -3179,6 +3652,31 @@ std::uint32_t flddQueryStairOrigin(const Vector3 *position, Vector3 *origin, std
     }
     return steps;
 }
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+namespace model_component_detail {
+float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right);
+}
+
+// @verified - d
+std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength) {
+    const std::uint32_t steps = flddQueryStairOrigin(position, origin, yaw);
+    *maximumEdgeLength = 0.0f;
+    if (!steps)
+        return 0;
+    FieldDataRoot *const data = g_fieldIntersection.part->data;
+    float maximum = 0.0f;
+    const FieldPlane *plane = &g_fieldIntersection.plane;
+    for (std::int32_t index = 0; index < 2; ++index) {
+        const float distance = model_component_detail::Vector3_PlanarSquaredDistance(data->vertices[plane->vertices[index]],
+                                                                                     data->vertices[plane->vertices[(index + 1) & 3]]);
+        if (distance > maximum)
+            maximum = distance;
+    }
+    *maximumEdgeLength = NativeSqrt(maximum);
+    return steps;
+}
+#endif
 #endif
 
 #else
@@ -3278,7 +3776,9 @@ FieldDataRuntimePart *FindFieldDataPart(shen_name name) {
 
 std::int32_t ParseFieldData(void *data, shen_name name, std::int32_t relocate) {
     std::int32_t index = g_fieldPartCount;
-    if (!data || index >= 8 || FindFieldDataPart(name))
+    if (!data || index >= 8)
+        return -1;
+    if (FindFieldDataPart(name))
         return -1;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     FieldDataRoot *root;
@@ -3500,6 +4000,7 @@ bool FLDD_ReadFieldData(const void *chunk, std::size_t chunkSize) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 float FindFieldIntersectionHeight(const Vector3 *position) {
     float height = -FLT_MAX;
@@ -3528,6 +4029,38 @@ float FindFieldIntersectionHeight(const Vector3 *position) {
     ResetFieldDataFlags();
     return height;
 }
+#else
+// @verified - d
+float FindFieldIntersectionHeight(const Vector3 *position) {
+    float height = -FLT_MAX;
+    g_fieldDataClearFlags |= 8;
+    reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 0;
+    g_currentFieldPart = g_fieldParts;
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++g_currentFieldPart) {
+        if (!g_currentFieldPart->enabled)
+            continue;
+        g_currentFieldData = g_currentFieldPart->data;
+        Vector3 local;
+        if (g_currentFieldPart->transformed) {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->inverseTransform);
+            Matrix4x4::TransformPoint(*position, local);
+            local.y = FindFieldPartIntersectionHeight(&local);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->transform);
+            Matrix4x4::TransformPoint(local, local);
+            PopCurrentMatrix(1);
+        } else
+            local.y = FindFieldPartIntersectionHeight(position);
+        if (local.y > height)
+            height = local.y;
+    }
+    g_fieldDataClearFlags = 0;
+    g_fieldDataFlags = 0x10;
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+    return height;
+}
+#endif
 
 #endif
 
@@ -3554,6 +4087,7 @@ float FindFieldMinimumHeightAbove(const Vector3 *position) {
     return height;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float FindFieldMinimumHeightInWorld(const Vector3 *position) {
     float minimum = FLT_MAX;
     flddPushIntersectionFlag(8);
@@ -3581,6 +4115,37 @@ float FindFieldMinimumHeightInWorld(const Vector3 *position) {
     ResetFieldDataFlags();
     return minimum;
 }
+#else
+float FindFieldMinimumHeightInWorld(const Vector3 *position) {
+    float minimum = FLT_MAX;
+    g_fieldDataClearFlags |= 8;
+    reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 0;
+    g_currentFieldPart = g_fieldParts;
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++g_currentFieldPart) {
+        if (!g_currentFieldPart->enabled)
+            continue;
+        g_currentFieldData = g_currentFieldPart->data;
+        Vector3 local;
+        if (g_currentFieldPart->transformed) {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->inverseTransform);
+            Matrix4x4::TransformPoint(*position, local);
+            local.y = FindFieldPartMinimumHeight(&local);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->transform);
+            Matrix4x4::TransformPoint(local, local);
+            PopCurrentMatrix(1);
+        } else
+            local.y = FindFieldPartMinimumHeight(position);
+        if (minimum > local.y)
+            minimum = local.y;
+    }
+    g_fieldDataClearFlags = 0;
+    g_fieldDataFlags = 0x10;
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+    return minimum;
+}
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float TransformClippedPoint(const Vector3 *position) {
@@ -3645,6 +4210,7 @@ std::uint32_t ResolveFieldSphereVolumeInWorld(Vector3 *output, const Vector3 *po
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t FindNearestRayIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
     Vector3 localEnd = *destination;
@@ -3674,10 +4240,45 @@ std::int32_t FindNearestRayIntersection(Vector3 *output, const Vector3 *destinat
     ResetFieldDataFlags();
     return result;
 }
+#else
+// @verified - d
+std::int32_t FindNearestRayIntersection(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
+    std::int32_t result = 0;
+    reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 0;
+    *output = *destination;
+    g_currentFieldPart = g_fieldParts;
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++g_currentFieldPart) {
+        if (!g_currentFieldPart->enabled)
+            continue;
+        g_currentFieldData = g_currentFieldPart->data;
+        Vector3 localEnd;
+        if (g_currentFieldPart->transformed) {
+            Vector3 localStart;
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->inverseTransform);
+            Matrix4x4::TransformPoint(*output, localEnd);
+            Matrix4x4::TransformPoint(*origin, localStart);
+            result |= FindFieldPartEndpointIntersection(output, &localEnd, &localStart);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->transform);
+            Matrix4x4::TransformPoint(*output, *output);
+            PopCurrentMatrix(1);
+        } else {
+            localEnd = *output;
+            result |= FindFieldPartEndpointIntersection(output, &localEnd, origin);
+        }
+    }
+    g_fieldDataClearFlags = 0;
+    g_fieldDataFlags = 0x10;
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+    return result;
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
     Vector3 localEnd = *destination;
     std::int32_t result = 0;
@@ -3706,6 +4307,39 @@ std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *desti
     ResetFieldDataFlags();
     return result;
 }
+#else
+std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *destination, const Vector3 *origin) {
+    std::int32_t result = 0;
+    reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 0;
+    *output = *destination;
+    g_currentFieldPart = g_fieldParts;
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++g_currentFieldPart) {
+        if (!g_currentFieldPart->enabled)
+            continue;
+        g_currentFieldData = g_currentFieldPart->data;
+        Vector3 localEnd;
+        if (g_currentFieldPart->transformed) {
+            Vector3 localStart;
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->inverseTransform);
+            Matrix4x4::TransformPoint(*output, localEnd);
+            Matrix4x4::TransformPoint(*origin, localStart);
+            result |= FindFieldPartSegmentOffsetIntersection(output, &localEnd, &localStart);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->transform);
+            Matrix4x4::TransformPoint(*output, *output);
+            PopCurrentMatrix(1);
+        } else {
+            localEnd = *output;
+            result |= FindFieldPartSegmentOffsetIntersection(output, &localEnd, origin);
+        }
+    }
+    g_fieldDataClearFlags = 0;
+    g_fieldDataFlags = 0x10;
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+    return result;
+}
+#endif
 
 #endif
 
@@ -4158,6 +4792,7 @@ void transformIntersectionResult(Vector3s &angles) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::uint32_t RaycastInWorldGrid(Vector3 *output, const Vector3 *position, float radius) {
     Vector3 local = *position;
@@ -4186,6 +4821,38 @@ std::uint32_t RaycastInWorldGrid(Vector3 *output, const Vector3 *position, float
     ResetFieldDataFlags();
     return result;
 }
+#else
+std::uint32_t RaycastInWorldGrid(Vector3 *output, const Vector3 *position, float radius) {
+    std::uint32_t result = 0;
+    g_fieldDataClearFlags |= 1;
+    reinterpret_cast<std::uint8_t *>(&g_fieldIntersection.found)[0] = 0;
+    *output = *position;
+    g_currentFieldPart = g_fieldParts;
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++g_currentFieldPart) {
+        if (!g_currentFieldPart->enabled)
+            continue;
+        g_currentFieldData = g_currentFieldPart->data;
+        Vector3 local;
+        if (g_currentFieldPart->transformed) {
+            matrix_stack::Matrix4x4_Push(0);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->inverseTransform);
+            Matrix4x4::TransformPoint(*output, local);
+            result |= ResolveFieldPartSphereOverlap(output, &local, radius);
+            matrix_stack::LoadMatrixPairs(&g_currentFieldPart->transform);
+            Matrix4x4::TransformPoint(*output, *output);
+            PopCurrentMatrix(1);
+        } else {
+            local = *output;
+            result |= ResolveFieldPartSphereOverlap(output, &local, radius);
+        }
+    }
+    g_fieldDataClearFlags = 0;
+    g_fieldDataFlags = 0x10;
+    g_fieldDataMaskFlags = 0;
+    g_fieldDataExcludeFlags = 0;
+    return result;
+}
+#endif
 
 #else
 
@@ -4811,18 +5478,22 @@ std::uint32_t flddQueryDoorIntersection(const Vector3 &position) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::int32_t ToggleFlagOnFieldEntity(shen_name name, std::int32_t enabled) {
+    std::uint32_t category;
     std::int32_t result = 0;
-    std::uint32_t category = 8;
-    if (*reinterpret_cast<const char *>(&name) == 'R')
+    if (static_cast<char>(name) == 'R')
         category = 6;
+    else
+        category = 8;
     FieldDataRuntimePart *part = g_fieldParts;
-    for (std::int32_t index = 0; index < g_fieldPartCount; ++index, ++part) {
+    for (std::int32_t index = 0; index < g_fieldPartCount; ++part, ++index) {
         if (!part->enabled || !part->partClass)
             continue;
         FieldDataRoot *const data = part->data;
+        std::int32_t group = 0;
         void * SHENMUE_DC_PTR32 const *groups = data->auxiliaryLists;
-        for (std::int32_t group = 0; *groups; ++group, ++groups) {
+        for (; *groups; ++group, ++groups) {
             const std::uint32_t *record = reinterpret_cast<const std::uint32_t *>(*groups);
             while (*record != fieldCategoryTerminator) {
                 if (*record == ~category && record[1] == name) {
@@ -4831,7 +5502,7 @@ std::int32_t ToggleFlagOnFieldEntity(shen_name name, std::int32_t enabled) {
                         if (static_cast<std::int16_t>(entry->dataGroup) != group)
                             continue;
                         if (enabled)
-                            entry->flags &= ~0x10U;
+                            reinterpret_cast<std::int16_t &>(entry->flags) &= ~0x10;
                         else
                             entry->flags |= 0x10U;
                         result = 1;
@@ -4965,55 +5636,54 @@ bool InitializeGeneratedFieldData() {
 // @verified - d
 bool flddAssignGeneratedBox(std::int32_t mode, const Vector3 &position, const Vector3 &scale, std::int32_t yaw) {
     FieldDataRoot *const root = g_generatedFieldData;
-    const std::int32_t index = g_generatedFieldVolumeCount;
-    if (!root || index > 49)
+    std::int32_t face;
+    if (!root || g_generatedFieldVolumeCount > 49)
         return false;
-    Vector3 *const vertices = root->vertices + index * 8;
-    Vector3 *const normals = root->normals + index * 6;
-    float *const planes = root->planeDistances + index * 6;
-    FieldDataPolygon *const polygons = root->polygons + index * 6;
-    std::int16_t *const list = root->polygonLists[0] + index * 6;
+    Vector3 *vertices = root->vertices + g_generatedFieldVolumeCount * 8;
+    Vector3 *normals = root->normals + g_generatedFieldVolumeCount * 6;
+    float *planes = root->planeDistances + g_generatedFieldVolumeCount * 6;
+    FieldDataPolygon *polygon = root->polygons + g_generatedFieldVolumeCount * 6;
+    std::int16_t *list = root->polygonLists[0] + g_generatedFieldVolumeCount * 6;
     std::memcpy(vertices, generatedBoxVertices, sizeof(generatedBoxVertices));
     std::memcpy(normals, generatedBoxNormals, sizeof(generatedBoxNormals));
-    planes[0] = planes[1] = planes[2] = planes[3] = 0.5f;
-    planes[4] = 0;
-    planes[5] = 1.0f;
-    std::memcpy(polygons, generatedBoxPolygons, sizeof(generatedBoxPolygons));
-    for (std::int32_t face = 0; face < 6; ++face)
-        list[face] = static_cast<std::int16_t>(face);
+    std::memcpy(planes, generatedBoxPlaneDistances, sizeof(generatedBoxPlaneDistances));
+    std::memcpy(polygon, generatedBoxPolygons, sizeof(generatedBoxPolygons));
+    std::memcpy(list, generatedBoxPolygonList, 6 * sizeof(std::int16_t));
     matrix_stack::PushUnitMatrix();
     Matrix4x4::preTranslate(position.x, position.y, position.z);
     Matrix4x4::RotateAroundY_Wrapper(yaw);
     Matrix4x4::Scale(scale.x, scale.y, scale.z);
-    for (std::int32_t vertex = 0; vertex < 8; ++vertex)
-        Matrix4x4::TransformPoint(vertices[vertex], vertices[vertex]);
+    matrix_stack::TransformPoints(vertices, vertices, 8);
     PopCurrentMatrix(1);
     matrix_stack::PushUnitMatrix();
     Matrix4x4::RotateAroundY_Wrapper(yaw);
     if (mode == 1)
         Matrix4x4::Scale(-1, -1, -1);
-    for (std::int32_t normal = 0; normal < 6; ++normal)
-        Matrix4x4::Transform(normals[normal], normals[normal]);
+    matrix_stack::TransformVectors(normals, normals, 6);
     PopCurrentMatrix(1);
-    for (std::int32_t face = 0; face < 6; ++face) {
-        FieldDataPolygon &polygon = polygons[face];
-        polygon.normalIndex = static_cast<std::int16_t>(polygon.normalIndex + index * 6);
-        polygon.planeIndex = static_cast<std::int16_t>(polygon.planeIndex + index * 6);
+    for (face = 0; face < 6; ++face, ++polygon) {
+        polygon->normalIndex += g_generatedFieldVolumeCount * 6;
+        polygon->planeIndex += g_generatedFieldVolumeCount * 6;
         for (std::int32_t vertex = 0; vertex < 4; ++vertex)
-            polygon.vertexIndices[vertex] = static_cast<std::int16_t>(polygon.vertexIndices[vertex] + index * 8);
+            polygon->vertexIndices[vertex] += g_generatedFieldVolumeCount * 8;
         if (mode == 1) {
-            const std::int16_t second = polygon.vertexIndices[1];
-            polygon.vertexIndices[1] = polygon.vertexIndices[3];
-            polygon.vertexIndices[3] = second;
+            const std::int16_t second = polygon->vertexIndices[1];
+            polygon->vertexIndices[1] = polygon->vertexIndices[3];
+            polygon->vertexIndices[3] = second;
         }
-        list[face] = static_cast<std::int16_t>(list[face] + index * 6);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (mode == 2 && face == 5)
+            polygon->flags |= 0x10;
+#endif
     }
-    list[6] = -1;
-    for (std::int32_t face = 0; face < 6; ++face) {
-        const FieldDataPolygon &polygon = polygons[face];
-        const Vector3 &point = root->vertices[polygon.vertexIndices[0]];
-        const Vector3 &normal = root->normals[polygon.normalIndex];
-        planes[face] = (point.x * normal.x + point.y * normal.y) + point.z * normal.z;
+    for (face = 0; face < 6; ++face, ++list)
+        *list += g_generatedFieldVolumeCount * 6;
+    *list = -1;
+    polygon = root->polygons + g_generatedFieldVolumeCount * 6;
+    for (face = 0; face < 6; ++face, ++planes, ++polygon) {
+        vertices = &root->vertices[polygon->vertexIndices[0]];
+        normals = &root->normals[polygon->normalIndex];
+        *planes = dc::sdk::njInnerProduct(vertices, normals);
     }
     root->metadata->polygonCount += 6;
     ++g_generatedFieldVolumeCount;
@@ -5153,24 +5823,6 @@ void flddClearAllGeneratedVolumes() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ToggleFlagOnFieldEntity(std::uint32_t name, std::int32_t enabled) {
-    return shenmue::s2::ToggleFlagOnFieldEntity(shenmue::shen_name(name), enabled);
-}
-#endif
 
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_IsWithinRadiusFromVector3PolyIntersectTest(const shenmue::Vector3 *position, float radius) {
-    return shenmue::s2::IsWithinRadiusFromVector3PolyIntersectTest(position, radius);
-}
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_FindNearestRayIntersection(
-    shenmue::Vector3 *output, const shenmue::Vector3 *destination, const shenmue::Vector3 *origin) {
-    return shenmue::s2::FindNearestRayIntersection(output, destination, origin);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_SetOccupancyForThisFieldSegment(
-    std::uint32_t name, const shenmue::Vector3 *position, std::int32_t yaw) {
-    return shenmue::s2::SetOccupancyForThisFieldSegment(shenmue::shen_name(name), position, yaw);
-}
-#endif
 #else
 #endif

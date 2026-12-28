@@ -15,6 +15,7 @@
 #include "s2/file_loader_dc.hpp"
 #include "s2/pak_dc.hpp"
 #include "s2/map_control_dc.hpp"
+#include "s2/event_character_control_dc.hpp"
 #include "s2/scene_state_dc.hpp"
 #include "s2/field_query_dc.hpp"
 #include "s2/field_collision_dc.hpp"
@@ -234,20 +235,16 @@ static const FightSmokeProfileNative fightSmokeProfiles[10] = {{0.01f, 0.02f, 0.
 
 static const std::uint8_t fightSmokePaletteIndices[15] = {7, 7, 7, 7, 7, 7, 8, 7, 8, 9, 8, 9, 1, 1, 1};
 
-static const float fightSmokeColours[10][4] = {{0, 0, 0, 0}, {0, 208, 208, 208}, {0, 80, 80, 80}, {0, 128, 128, 112}, {0, 96, 96, 96}, {0, 113, 107, 94},
-    {0, 113, 107, 94}, {0, 160, 160, 144}, {0, 128, 128, 112}, {0, 96, 96, 80}};
+static const float fightSmokeColours[11][4] = {{0, 0, 0, 0}, {0, 208, 208, 208}, {0, 80, 80, 80}, {0, 128, 128, 112}, {0, 96, 96, 96}, {0, 113, 107, 94},
+    {0, 113, 107, 94}, {0, 160, 160, 144}, {0, 128, 128, 112}, {0, 96, 96, 80}, {0, 240, 0, 0}};
 
 } // namespace
 
 FightEntry g_activeFightData[16];
 
-namespace {
-
-static const std::uint32_t fightMoveCategoryMasks[44] = {0, 8, 0x40, 0x10, 0x80, 0x30, 0x180, 0x800, 0x4000, 0x1800, 0xc000, 0x1800, 0xc000, 0x1b0, 0x1c00,
+extern const std::uint32_t fightMoveCategoryMasks[44] = {0, 8, 0x40, 0x10, 0x80, 0x30, 0x180, 0x800, 0x4000, 0x1800, 0xc000, 0x1800, 0xc000, 0x1b0, 0x1c00,
     0xe000, 2, 4, 0x202, 6, 0x202, 0xd800, 0x18, 0xc0, 0x1a, 0xc2, 0x38, 0x1c0, 0xd800, 0x4800, 0x1830, 0xc180, 0x42, 0xa, 0x2602, 0x4c, 0x5000, 0x8800, 0xd800,
     0x1b0, 0x1f8, 0xffffffffU, 0xfe02, 0x3fe};
-
-} // namespace
 
 #endif
 
@@ -260,7 +257,7 @@ void PrepareFightFieldNode(CharacterNode *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void PrepareFightFieldNode(CharacterNode *);
+void vfActorMotionNullsub(CharacterNode *);
 void EmitFightSmoke(std::uint8_t profile, FightActorRuntimePrefix *actor);
 void vfResetStageObjectSlot(VOBJ_t *object);
 void vfAttachActorStageObject(FightActorRuntimePrefix *actor);
@@ -507,8 +504,19 @@ float vfAccumEnemyGroundOffsetAndMask(const Vector3 *position, std::uint32_t *ne
         const FCMG_t &slot = g_pFightStage->enemySlots[index];
         if (!slot.character || slot.state != 3 || (slot.collisionFlags & 1U) == 0)
             continue;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         const float dx = position->x - slot.position.x, dz = position->z - slot.position.z;
         if (std::sqrt(dx * dx + dz * dz) < 0.7f) {
+#else
+        const std::int16_t yaw = GetCharacterWorldYaw(slot.character);
+        const float x = CalculateFixedSine(yaw) * 0.4f;
+        const float z = CalculateFixedCosine(yaw) * 0.4f;
+        float plusX = position->x - (slot.position.x + x), plusZ = position->z - (slot.position.z + z);
+        plusX = plusX * plusX + plusZ * plusZ;
+        float minusX = position->x - (slot.position.x - x), minusZ = position->z - (slot.position.z - z);
+        minusX = minusX * minusX + minusZ * minusZ;
+        if (plusX < 0.25f || minusX < 0.25f) {
+#endif
             offset += 0.15f;
             if (nearbyActors)
                 *nearbyActors |= 1U << index;
@@ -1056,22 +1064,19 @@ void EmitFightSmoke(std::uint8_t profile, FightActorRuntimePrefix *actor) {
     const FightSmokeProfileNative *const parameters = &fightSmokeProfiles[profile];
     if (g_pFightStage->smokeInitTask || GetWeatherPressure() > 0.1f)
         return;
-    FightSmokeSlot *slot = g_pFightStage->smoke->slots;
     FBSM_t *const smoke = g_pFightStage->smoke;
+    FightSmokeSlot *slot = smoke->slots;
     std::int32_t index = -1;
-    std::uint8_t i = 0;
-    if (slot->effect == -1)
-        index = 0;
-    else {
-    next:
-        ++slot;
-        if (++i > 8)
-            goto searched;
-        if (slot->effect != -1)
-            goto next;
-        index = i;
+    for (std::uint8_t i = 0; i <= 8; ++i, ++slot) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (slot->effect == -1) {
+#else
+        if (slot->effect == -1 && smoke->effects[i] != -1) {
+#endif
+            index = i;
+            break;
+        }
     }
-searched:
     if (index == -1)
         return;
     slot->effect = static_cast<std::int16_t>(smoke->effects[index]);
@@ -1088,7 +1093,9 @@ searched:
         character = actor->character;
     }
     GetCharacterWorldPosition(character, &position);
-    PrepareFightFieldNode(GetCharacterNode(character));
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    vfActorMotionNullsub(GetCharacterNode(character));
+#endif
     switch (profile) {
     case 0:
         velocity.x = *reinterpret_cast<float *>(reinterpret_cast<std::byte *>(fighter) + 0x264) * 0.03f;
@@ -2189,15 +2196,17 @@ void vfStageDefinitionAddHitbox(std::int32_t slot, std::uint32_t flags, std::uin
 
 // @verified - d
 void vfStageDefinitionAppendHitbox(std::int32_t slot, std::uint32_t flags, const FightStageObjectHitbox *record) {
-    FightStageObjectDefinition &definition = *g_fightStageObjectDefinitions[slot];
+    FightStageObjectDefinition *const definition = g_fightStageObjectDefinitions[slot];
     if (record->kind == 3) {
-        definition.flags &= ~6U;
-        definition.hitboxCount = 0;
+        definition->flags &= ~6U;
+        definition->hitboxCount = 0;
         return;
     }
-    definition.flags |= flags;
-    std::memcpy(definition.hitboxes + definition.hitboxCount, record, sizeof(*record));
-    definition.hitboxCount = static_cast<std::int32_t>(static_cast<std::uint32_t>(definition.hitboxCount) + 1U);
+    definition->flags |= flags;
+    FightStageObjectDefinition *const shifted =
+        reinterpret_cast<FightStageObjectDefinition *>(reinterpret_cast<std::byte *>(definition) + definition->hitboxCount * sizeof(*record));
+    shifted->hitboxes[0] = *record;
+    ++definition->hitboxCount;
     if (record->kind == 1) {
         float distance = record->radius + record->radius + 1.0f;
         distance *= distance;
@@ -4138,6 +4147,10 @@ namespace {
 
 void AdjustCooldownGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *, void *context) {
     std::uint32_t index;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T'))
+        return;
+#endif
     switch (controller) {
     case 5:
         index = 0;
@@ -4151,9 +4164,11 @@ void AdjustCooldownGroundTarget(std::uint32_t controller, Vector3 *position, Mot
     case 1:
         index = 3;
         break;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 2:
         index = 4;
         break;
+#endif
     case 3:
         index = 5;
         break;
@@ -4255,6 +4270,10 @@ namespace {
 void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, MotionWork *motion, void *context) {
     FightActorRuntimePrefix *const actor = static_cast<FightActorRuntimePrefix *>(context);
     int index;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T') || controller > 6)
+        return;
+#endif
     switch (controller) {
     case 5:
         index = 0;
@@ -4285,10 +4304,20 @@ void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, Motio
     int query = controller != 6 && controller != 0;
     if (actor->game->type == 8)
         query = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (query) {
         const float ground = vfFieldGetIntersection(actor, *position);
         actor->groundHeights[index] = ground + vfAccumEnemyGroundOffsetAndMask(position, &actor->nearbyGroundActors[index]);
     }
+#else
+    if (actor->hitStateFlags & 0x81d010U)
+        query = 1;
+    if (query) {
+        actor->groundHeights[index] = vfFieldGetIntersection(actor, *position);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[index] += vfAccumEnemyGroundOffsetAndMask(position, &actor->nearbyGroundActors[index]);
+    }
+#endif
     if (actor->game->type == 8)
         return;
     if (actor->hitStateFlags & 0x81d010U) {
@@ -4300,10 +4329,19 @@ void AdjustActiveGroundTarget(std::uint32_t controller, Vector3 *position, Motio
     case 5: {
         Vector3 otherFoot, pelvis;
         mtwkTransformWithoutIKEnabled(motion, &otherFoot, &pelvis);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         float ground = vfFieldGetIntersection(actor, otherFoot);
         actor->groundHeights[1] = ground + vfAccumEnemyGroundOffsetAndMask(&otherFoot, &actor->nearbyGroundActors[1]);
         ground = vfFieldGetIntersection(actor, actor->contactPosition);
         actor->groundHeights[2] = ground + vfAccumEnemyGroundOffsetAndMask(&actor->contactPosition, &actor->nearbyGroundActors[2]);
+#else
+        actor->groundHeights[1] = vfFieldGetIntersection(actor, otherFoot);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[1] += vfAccumEnemyGroundOffsetAndMask(&otherFoot, &actor->nearbyGroundActors[1]);
+        actor->groundHeights[2] = vfFieldGetIntersection(actor, actor->contactPosition);
+        if (static_cast<std::uint32_t>(actor->game->state) <= 3U || (actor->moveFlags & 0x20U))
+            actor->groundHeights[2] += vfAccumEnemyGroundOffsetAndMask(&actor->contactPosition, &actor->nearbyGroundActors[2]);
+#endif
         std::uint32_t primary = actor->groundHeights[0] >= actor->groundHeights[1];
         if (actor->motionFlags & 0x100U) {
             if (!primary && (category & 0x1c00U))
@@ -4494,8 +4532,9 @@ float flddGetIntersectionFor(Character *character, Vector3 &position) {
     if (std::fabs(position.y) < 0.00000011920929f)
         position.y = 0.0f;
     Vector3 probe;
+    float *y = &position.y;
     probe.x = position.x;
-    probe.y = position.y + 1.0f;
+    probe.y = *y + 1.0f;
     probe.z = position.z;
     float height = flddFindIntersectionBy(probe);
     if (character)
@@ -4527,6 +4566,7 @@ float flddGetIntersectionFor(Character *character, Vector3 &position) {
 float flddFindIntersectionBy(const Vector3 &position) {
     flddToggleFlag(2);
     float height = FindFieldIntersectionHeight(&position);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T')) {
         if (height < 111.0f)
             height = 111.0f;
@@ -4537,6 +4577,30 @@ float flddFindIntersectionBy(const Vector3 &position) {
         height = playerPosition.y;
     }
     return height;
+#else
+    if (g_currentMap == SHEN_NAME4('Q', 'L', 'B', 'T')) {
+        if (height < 111.0f) {
+            FightRuntimePrefix *game = 0;
+            HLib::Task *const task = HLib::FindNextTaskInQueueByIndexWithDepth(9, 1);
+            if (task)
+                game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task));
+            if (game && game->type == 8) {
+                height = 111.0f;
+                goto done;
+            }
+            goto player;
+        }
+        goto done;
+    } else if (static_cast<std::uint32_t>(height) == 0x80000000U || height < -10.0f) {
+    player:
+        const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        Vector3 playerPosition;
+        GetCharacterWorldPosition(control->ryo, &playerPosition);
+        height = playerPosition.y;
+    }
+done:
+    return height;
+#endif
 }
 
 #else
@@ -4571,74 +4635,9 @@ float flddFindIntersectionBy(const Vector3 &position) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_AllocateVOBJ(std::int32_t slot, std::int8_t index) {
-    shenmue::s2::AllocateVOBJ(slot, index);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetMotion(std::int32_t slot, std::uint32_t name, std::int32_t tracks,
-    const shenmue::s2::ObjectMotionNode *nodes, std::int32_t step, std::int32_t firstFrame, std::int32_t lastFrame, std::uint32_t sound) {
-    shenmue::s2::vfStageDefinitionSetMotion(slot, shenmue::shen_name(name), tracks, nodes, step, firstFrame, lastFrame, sound);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionAddHitbox(
-    std::int32_t slot, std::uint32_t flags, std::uint16_t kindAndState, float x, float y, float z, float radius) {
-    shenmue::s2::vfStageDefinitionAddHitbox(slot, flags, kindAndState, x, y, z, radius);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_ToggleVOBJArrayIndex(
-    std::int32_t slot, std::int8_t hitDamage, std::int8_t guardState, std::int16_t hitParameter, std::uint32_t hitSound) {
-    shenmue::s2::ToggleVOBJArrayIndex(slot, hitDamage, guardState, hitParameter, hitSound);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetHitResponse(std::int32_t slot, std::uint32_t groundSound,
-    std::uint32_t launchSound, std::uint32_t flags, std::int32_t launchYaw, std::int32_t rotationSpeed, float coefficient, float groundOffset) {
-    shenmue::s2::vfStageDefinitionSetHitResponse(slot, groundSound, launchSound, flags, launchYaw, rotationSpeed, coefficient, groundOffset);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionSetAttachment(
-    std::int32_t slot, std::uint8_t bone, float x, float y, float z, std::int32_t rotationX, std::int32_t rotationY, std::int32_t rotationZ) {
-    shenmue::s2::vfStageDefinitionSetAttachment(slot, bone, x, y, z, rotationX, rotationY, rotationZ);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageDefinitionAddContactMask(std::int32_t slot, std::uint32_t flags) {
-    shenmue::s2::vfStageDefinitionAddContactMask(slot, flags);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfAllocateVOBJ(std::int32_t slot, shenmue::s2::Character *character, std::int32_t definition) {
-    shenmue::s2::vfAllocateVOBJ(slot, character, definition);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectSetBrokenModel(
-    std::int32_t slot, shenmue::s2::Character *character, std::uint32_t flags) {
-    shenmue::s2::vfStageObjectSetBrokenModel(slot, character, flags);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignPosXYZ(std::int32_t slot, float x, float y, float z) {
-    shenmue::s2::vfStageObjectAssignPosXYZ(slot, x, y, z);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignRotXYZ(std::int32_t slot, std::uint16_t x, std::uint16_t y, std::uint16_t z) {
-    shenmue::s2::vfStageObjectAssignRotXYZ(slot, x, y, z);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignMotFlags(std::int32_t slot, std::uint32_t flags) {
-    shenmue::s2::vfStageObjectAssignMotFlags(slot, flags);
-}
 
 extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignMotFlagsAlternative(std::int32_t slot, std::uint32_t flags) {
     shenmue::s2::g_fightStageObjects[slot]->object.motionFlags |= flags;
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfInitializeStageObjectHitboxes() {
-    shenmue::s2::vfInitializeStageObjectHitboxes();
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectReset(std::int32_t slot, shenmue::s2::Character *character) {
-    shenmue::s2::vfStageObjectReset(slot, character);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfStageObjectAssignVelocityXYZ(std::int32_t slot, float x, float y, float z) {
-    shenmue::s2::vfStageObjectAssignVelocityXYZ(slot, x, y, z);
 }
 
 namespace shenmue {
@@ -4670,6 +4669,7 @@ void vfSelectDefaultReactionAndGuardAnims(FightActorRuntimePrefix *actor) {
     static const std::uint16_t weakIndices[3] = {322, 296, 298};
     static const std::uint16_t indices[3] = {0, 16, 20};
     std::uint8_t index;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (actor->game->type == 2 && actor->contactDistances[StageValue<std::int8_t>(actor, 1)] < 4.0f) {
         static const std::uint16_t animations[3] = {152, 118, 119};
         std::uint16_t *const reactions = reinterpret_cast<std::uint16_t *>(reinterpret_cast<std::uint8_t *>(actor) + 0x9b6);
@@ -4677,6 +4677,7 @@ void vfSelectDefaultReactionAndGuardAnims(FightActorRuntimePrefix *actor) {
             reactions[index] = animations[index];
         return;
     }
+#endif
     const std::uint16_t *row = indices;
     if (!StageValue<std::uint16_t>(actor, 2)) {
         if (vfCompareFightGuardLevels(actor, actor->actor) > 0) {
@@ -4741,9 +4742,19 @@ void vfPrepareEnemySlotMotion(FCMG_t *slot) {
     slot->savedRootMode = mtwkGetTrackedRootMode(motion);
     mtwkSetRequestedRootMode(motion, 2);
     slot->savedConstraintAngle = mtwkGetConstraintAngle(motion);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     mtwkSetConstraintAngle(motion, 0x1000);
     slot->savedProjectionAngle = mtwkGetProjectionAngle(motion, 0);
     mtwkSetProjectionAngle(motion, 0xb8d8, 0);
+#else
+    mtwkSetConstraintAngle(motion, 0x800);
+    slot->savedProjectionAngle = mtwkGetProjectionAngle(motion, 0);
+    mtwkSetProjectionAngle(motion, 0x2aaa, 0);
+    if (!IsFightStageFlag2Set())
+        cpamSetFlag(character, 1);
+    *reinterpret_cast<std::uint32_t *>(&slot->retained2c[0xc]) = mtwkSetExtraFlag(motion, 55, 1);
+    mtwkSetExtraFlag(motion, 55, 0);
+#endif
     for (std::int32_t index = 0; index < 7; ++index) {
         const std::int32_t selector = fightMotionSelectors[index];
         slot->savedMotionCallbacks[index] = mtwkGetTargetCallback(motion, selector);
@@ -4751,6 +4762,43 @@ void vfPrepareEnemySlotMotion(FCMG_t *slot) {
     }
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfRestoreEnemySlotMotion(FCMG_t *slot) {
+    Character *const character = slot->character;
+    MotionWork *const motion = slot->motion;
+    const std::uint32_t flags = slot->savedControlFlags;
+    if (flags & 4U) {
+        SetCharacterCollisionEnabled(character, 1);
+        if (g_pFightStage->battleFlags & 0x8000U)
+            EV_SetCharaControllerFlags(
+                scenGetCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, character), 3, 0);
+    }
+    if (!(flags & 8U))
+        SetCharacterMotionEnabled(character, 0);
+    if (!(flags & 0x20U))
+        mtwkSetExtraFlag(motion, 6, 2);
+    if (flags & 0x80U)
+        cpamSetFlag(character, 1);
+    else
+        cpamSetFlag(character, 0);
+    mtwkSetSpeed(motion, slot->savedMotionScale, static_cast<MotionRegion>(0));
+    if (slot->retained21 & 2U)
+        SetCharacterUnknownFlag(character, 1);
+    mtwkSetRequestedRootMode(motion, slot->savedRootMode);
+    mtwkSetConstraintAngle(motion, slot->savedConstraintAngle);
+    mtwkSetProjectionAngle(motion, slot->savedProjectionAngle, 0);
+    if (*reinterpret_cast<const std::uint32_t *>(&slot->retained2c[0xc]))
+        mtwkSetExtraFlag(motion, 55, 0);
+    else
+        mtwkSetExtraFlag(motion, 55, 2);
+    for (std::int32_t index = 0; index < 7; ++index) {
+        const std::int32_t selector = fightMotionSelectors[index];
+        mtwkAssignTargetCallback(motion, slot->savedMotionCallbacks[index], selector);
+        mtwkAssignTargetParameter(motion, slot->savedMotionParameters[index], selector);
+    }
+    mtwkSetExtraFlag(motion, 1, 2);
+}
+#else
 void vfRestoreEnemySlotMotion(FCMG_t *slot) {
     Character *const character = slot->character;
     MotionWork *const motion = slot->motion;
@@ -4778,6 +4826,7 @@ void vfRestoreEnemySlotMotion(FCMG_t *slot) {
         mtwkAssignTargetParameter(motion, slot->savedMotionParameters[index], selector);
     }
 }
+#endif
 
 namespace {
 // @verified - d
@@ -4835,7 +4884,9 @@ bool ReactToDead(FightRuntimePrefix *game, FCMG_t *slot) {
     mtwkSetExtraFlag(motion, 3, 2);
     formation->character = slot->character;
     std::int16_t yaw;
-    if (game->playerSlot != -1 && !formation->activationState) {
+    if (game->playerSlot == -1)
+        yaw = formation->spawnWords[1];
+    else if (!formation->activationState) {
         const FightActorRuntimePrefix *const player = game->actors[game->playerSlot];
         const float playerX = player->position.x;
         const float playerZ = player->position.z;
@@ -4874,6 +4925,7 @@ std::int32_t vfFightStageZeroNullsub() {
 static std::int32_t vfIsGeneratorClearOfEnemies(float x, float z);
 
 void vfAssignWaveSpawnFromGenerator(FRMG_t *formation, float x, float z) {
+    FGEN_t *generator;
     std::uint8_t primary, outward;
     float primaryDistance, outwardDistance;
     outward = primary = 99;
@@ -4883,11 +4935,11 @@ void vfAssignWaveSpawnFromGenerator(FRMG_t *formation, float x, float z) {
     const float centerZ = z - g_pFightStage->battleCenter.z;
     const float distanceFromCenter = NativeSqrt(centerX * centerX + centerZ * centerZ);
     for (std::uint8_t index = 0; index < g_FGEN_count; ++index) {
-        FGEN_t *const generator = &g_pFightStage->generators[index];
+        generator = &g_pFightStage->generators[index];
         if (generator->enabled == 1 && generator->other == 0) {
             const float dx = x - generator->position.x;
             const float dz = z - generator->position.z;
-            const float distance = NativeSqrt(dx * dx + dz * dz);
+            const float distance = std::sqrt(dx * dx + dz * dz);
             if (distance > 8.0f) {
                 if (useCenterBias) {
                     const float gx = generator->position.x - g_pFightStage->battleCenter.x;
@@ -4912,16 +4964,17 @@ void vfAssignWaveSpawnFromGenerator(FRMG_t *formation, float x, float z) {
     if (primary == 99)
         primary = outward;
     if (primary != 99) {
-        const FGEN_t &selected = g_pFightStage->generators[primary];
-        formation->spawnPosition.x = selected.position.x;
-        formation->spawnPosition.y = selected.position.y;
-        formation->spawnPosition.z = selected.position.z;
+        generator = &g_pFightStage->generators[primary];
+        formation->spawnPosition.x = generator->position.x;
+        formation->spawnPosition.y = generator->position.y;
+        formation->spawnPosition.z = generator->position.z;
     }
 }
 
 static std::int32_t vfIsGeneratorClearOfEnemies(float x, float z) {
     for (std::uint8_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        Character *character = g_pFightStage->enemySlots[index].character;
+        FCMG_t *slot = &g_pFightStage->enemySlots[index];
+        Character *character = slot->character;
         if (character) {
             Vector3 position;
             GetCharacterWorldPosition(character, &position);
@@ -5056,17 +5109,26 @@ float FightAuthoredFixed(const std::byte *data, std::uint32_t offset) {
     const std::uint32_t value = (static_cast<std::uint32_t>(FightAuthoredWord(data, offset)) << 16) | FightAuthoredWord(data, offset + 2);
     return static_cast<float>(static_cast<std::int32_t>(value)) * 0.0000152587890625f;
 }
+struct FightPhaseWork {
+    std::uint8_t retained00[7];
+    std::uint8_t phase;
+};
+
+// @verified - d
 const std::byte *FightPhaseProfile(FightActorRuntimePrefix *actor) {
-    const std::byte *const profile = actor->motionParameters + 0x1a;
-    std::uint8_t phase = StageValue<std::uint8_t>(actor, 0x780);
-    std::uint8_t &selected = phase;
-    if (selected > 2)
-        selected = 2;
-    return profile + selected * 9;
+    FightPhaseWork work;
+    const std::byte *profile = actor->motionParameters + 0x1a;
+    std::uint8_t &phase = work.phase;
+    phase = StageValue<std::uint8_t>(actor, 0x780);
+    if (phase > 2)
+        phase = 2;
+    profile += work.phase * 9;
+    return profile;
 }
 struct FightPhaseState {
     std::uint8_t active, current, remaining, reversed, steps[16];
 };
+} // namespace
 
 // @verified - d
 void SelectFightPhase(std::uint8_t *phase) {
@@ -5076,6 +5138,8 @@ void SelectFightPhase(std::uint8_t *phase) {
     std::int32_t random = dc::sdk::RandomInt();
     phase[2] = random % (phase[1] + 1);
 }
+
+namespace {
 // @verified - d
 void InitializeFightPhase(std::uint8_t *phase, std::uint8_t value) {
     if (!value) {
@@ -5199,6 +5263,47 @@ std::uint8_t vfSelectOpponentSlotByPriority(FightRuntimePrefix *game, std::uint8
     return selected;
 }
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void vfCaptureGroundForCooldown(FightRuntimePrefix *game, FightActorRuntimePrefix *actor) {
+    FCMG_t *const slot = game->enemySlots[StageValue<std::int8_t>(actor, 0)];
+    if (game->type != 8 && !(g_pFightStage->battleFlags & 0x800U)) {
+        if (actor->groundHeights[2] < actor->groundHeights[3] - 0.15f)
+            actor->groundHeights[2] = actor->groundHeights[3] - 0.15f;
+        const float lower = actor->groundHeights[2] - 0.1f;
+        if (lower > actor->groundHeights[3])
+            actor->groundHeights[3] = lower;
+        if (lower > actor->groundHeights[5])
+            actor->groundHeights[5] = lower;
+        if (lower > actor->groundHeights[6])
+            actor->groundHeights[6] = lower;
+        const float foot = actor->groundHeights[2] - 0.15f;
+        if (foot > actor->groundHeights[0])
+            actor->groundHeights[0] = foot;
+        if (foot > actor->groundHeights[1])
+            actor->groundHeights[1] = foot;
+    }
+    if (game->type == 8) {
+        if (StageValue<std::uint16_t>(actor, 0x3ec) & 0x400U)
+            actor->groundHeights[0] = actor->groundHeights[2];
+        if (StageValue<std::uint16_t>(actor, 0x3ec) & 0x2000U)
+            actor->groundHeights[1] = actor->groundHeights[2];
+    }
+    std::uint32_t masks = 0;
+    for (std::int32_t index = 0; index < 7; ++index) {
+        (&StageValue<float>(actor, 0x8e4))[index] = -10000.0f;
+        slot->stackLayerOffsets[index] = actor->groundHeights[index];
+        if (std::fabs(slot->position.y - slot->stackLayerOffsets[index]) > 0.001f)
+            slot->groundCorrectionEnabled[index] = 1;
+        else
+            slot->groundCorrectionEnabled[index] = 0;
+        (&StageValue<std::uint32_t>(slot, 0x50))[index] = (&StageValue<std::uint32_t>(actor, 0x8c0))[index];
+        masks |= (&StageValue<std::uint32_t>(actor, 0x8c0))[index];
+    }
+    (&slot->collisionFlags)[1] = masks;
+    mtwkRegisterCooldownTargetCallbacks(actor->motion, slot);
+}
+#endif
+
 // @verified - d
 bool vfTransitionEnemySlotToCooldown(FightRuntimePrefix *game, FCMG_t *slot) {
     const std::uint8_t state = slot->state, team = slot->counterGroup;
@@ -5214,6 +5319,7 @@ bool vfTransitionEnemySlotToCooldown(FightRuntimePrefix *game, FCMG_t *slot) {
         break;
     case 2: {
         FightActorRuntimePrefix *const actor = slot->fighter;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::uint32_t masks = 0;
         for (std::uint8_t index = 0; index < 7; ++index) {
             slot->stackLayerOffsets[index] = actor->groundHeights[index];
@@ -5226,6 +5332,9 @@ bool vfTransitionEnemySlotToCooldown(FightRuntimePrefix *game, FCMG_t *slot) {
         }
         (&slot->collisionFlags)[1] = masks;
         mtwkRegisterCooldownTargetCallbacks(motion, slot);
+#else
+        vfCaptureGroundForCooldown(game, actor);
+#endif
         StageValue<std::uint16_t>(slot, 0xac) = slot->fighter->facingAngleDelta;
         slot->quadrant = static_cast<std::int8_t>(slot->fighter->retained946[0x9a5 - 0x946]);
         for (std::uint8_t index = 0; index < 7; ++index)
@@ -5441,6 +5550,23 @@ void UpdateDefeatAndRespawn(FightRuntimePrefix *game) {
         if (!game->characters[index])
             continue;
         FightActorRuntimePrefix *const actor = game->actors[index];
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if ((actor->moveFlags & 0x24U) == 0x20U && mtwkSetRegionFlag(actor->motion, 0x41, 1, static_cast<MotionRegion>(0))) {
+            FCMG_t *const slot = game->enemySlots[index];
+            vfTransitionEnemySlotToCooldown(game, slot);
+            UpdateEnemySlotCooldownsForDefeat(game);
+            ActivateBlockedFormations(game, slot);
+        }
+        if (std::fabs(actor->hp) < 0.00000011920929f && !(actor->moveFlags & 0x20U)) {
+            actor->moveFlags |= 0x20U;
+            if (g_pFightStage->battleFlags & 0x40000U) {
+                if (StageValue<std::int8_t>(actor, 0) == game->playerSlot)
+                    vfAddRoundResults(0, 1);
+                else
+                    vfAddRoundResults(1, 0);
+            }
+        }
+#else
         if (std::fabs(actor->hp) < 0.00000011920929f && !(actor->moveFlags & 0x20U)) {
             actor->moveFlags |= 0x20U;
             if (g_pFightStage->battleFlags & 0x8000U) {
@@ -5456,6 +5582,7 @@ void UpdateDefeatAndRespawn(FightRuntimePrefix *game) {
         vfTransitionEnemySlotToCooldown(game, slot);
         UpdateEnemySlotCooldownsForDefeat(game);
         ActivateBlockedFormations(game, slot);
+#endif
     }
 }
 
@@ -5485,11 +5612,13 @@ void vfUpdateEnemySlotFormationAndYaw(FightRuntimePrefix *) {
         FCMG_t &slot = g_pFightStage->enemySlots[index];
         if (slot.character && slot.group && slot.state == 3 && (slot.collisionFlags & 1U) != 0 &&
             mtwkSetRegionFlag(slot.motion, 0x41, 1, static_cast<MotionRegion>(0)) && !mtwkIsMotionNonLooping(slot.motion, 0)) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (slot.collisionFlags & 0x200U) {
                 slot.position.y -= 0.5f;
                 SetCharacterWorldPosition(slot.character, &slot.position);
                 slot.collisionFlags &= ~0x200U;
             }
+#endif
             std::uint16_t animation;
             if (slot.collisionFlags & 0x20U)
                 animation = 453;
@@ -5506,7 +5635,8 @@ void vfUpdateEnemySlotFormationAndYaw(FightRuntimePrefix *) {
                 mtwkSetRegionFlag(slot.motion, 0x45, 2, static_cast<MotionRegion>(0));
             std::int16_t &yaw = StageValue<std::int16_t>(&slot, 0xac);
             if (yaw) {
-                SetCharacterWorldYaw(slot.character, GetCharacterWorldYaw(slot.character) + yaw);
+                const std::int16_t current = GetCharacterWorldYaw(slot.character);
+                SetCharacterWorldYaw(slot.character, static_cast<std::int16_t>(current + yaw));
                 yaw = 0;
             }
         }
@@ -5548,8 +5678,13 @@ void UpdateEnemySlotActivation(FightRuntimePrefix *game) {
         forced = false;
         if (group->waveFlags & 1U)
             forced = active < 4;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (!forced && (game->type == 1 || game->type == 5) && !(group->selectFlags & 0xa0U) && active < 4)
             forced = true;
+#else
+        if (!forced && game->type == 1 && !(group->selectFlags & 0xa0U) && active < 4)
+            forced = true;
+#endif
         if (!forced && game->playerSlot != -1) {
             float radius;
             if (group->waveFlags & 8U)
@@ -5595,7 +5730,7 @@ void UpdateEnemySlotActivation(FightRuntimePrefix *game) {
 #define FIGHT_FIELD(T, owner, offset) (*reinterpret_cast<T *>(reinterpret_cast<std::byte *>(owner) + (offset)))
 void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     FightRuntimePrefix *game;
-    FightActorRuntimePrefix *opponent, *paired;
+    FightActorRuntimePrefix *opponent, *paired, *other;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t withinTen, nearOpponent;
 #else
@@ -5627,14 +5762,13 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
 #endif
     nearOpponent = game->state != 3;
     for (index = 0; index < 6; ++index) {
-        FightActorRuntimePrefix *other;
         float length = 0;
         if (!game->characters[index])
             actor->contactDistances[index] = length;
         else {
             other = game->actors[index];
             const float dx = position.x - other->contactPosition.x, dz = position.z - other->contactPosition.z;
-            length = shenmue::NativeSqrt(dx * dx + dz * dz);
+            length = std::sqrt(dx * dx + dz * dz);
             actor->contactDistances[index] = length;
             if (game->slotTeams[index] != team) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -5648,7 +5782,8 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     }
     if (nearOpponent == 1)
         ground |= 4U;
-    distance = actor->contactDistances[pairedIndex];
+    const float *distances = actor->contactDistances;
+    distance = distances[pairedIndex];
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (FIGHT_FIELD(std::int8_t, game, 0x22c) == 1 && !FIGHT_FIELD(std::uint16_t, actor, 2) && !withinTen) {
         vfTryFightDialogue(game, 7);
@@ -5656,12 +5791,12 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     }
 #endif
     for (index = 0; index < 6; ++index) {
-        std::uint32_t angle = 0;
-        if (game->characters[index]) {
-            FightActorRuntimePrefix *const other = game->actors[index];
-            angle = dc::sdk::ArcTan2Fixed(position.x - other->contactPosition.x, position.z - other->contactPosition.z);
+        if (!game->characters[index])
+            actor->actorFacingAngles[index] = 0;
+        else {
+            other = game->actors[index];
+            actor->actorFacingAngles[index] = dc::sdk::ArcTan2Fixed(position.x - other->contactPosition.x, position.z - other->contactPosition.z);
         }
-        actor->actorFacingAngles[index] = angle;
     }
     selfAngle = static_cast<std::int16_t>(actor->temporaryFacingAngle);
     selfAngle -= actor->actorFacingAngles[pairedIndex];
@@ -5669,9 +5804,11 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     delta.x = FIGHT_FIELD(float, actor, 0x4c) - FIGHT_FIELD(float, opponent, 0x4c);
     delta.z = FIGHT_FIELD(float, actor, 0x54) - FIGHT_FIELD(float, opponent, 0x54);
     vfRotateFightVector(-static_cast<std::int16_t>(opponent->facingAngle), &delta, &FIGHT_FIELD(Vector3, actor, 0x58));
-    if ((actor->actorFacingAngles[action] - static_cast<std::int16_t>(actor->temporaryFacingAngle) + 0x4000) & 0x8000U)
+    std::int32_t facing = actor->actorFacingAngles[action] - static_cast<std::int16_t>(actor->temporaryFacingAngle);
+    if ((facing + 0x4000) & 0x8000U)
         ground |= 1U;
-    if (!((actor->actorFacingAngles[action] - static_cast<std::int16_t>(opponent->temporaryFacingAngle) + 0x4000) & 0x8000U))
+    facing = actor->actorFacingAngles[action] - static_cast<std::int16_t>(opponent->temporaryFacingAngle);
+    if (!((facing + 0x4000) & 0x8000U))
         ground |= 2U;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((actor->moveFlags & 0x40000000U) && !(selfHit & 0x10U) && (opponentHit & 0x8d8110U) == 0x10000U && !(opponent->moveFlags & 0x20U) &&
@@ -5679,13 +5816,14 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         static_cast<std::int16_t>(otherAngle ^ 0x8000) <= 0x1ffe && !(distance > 3.0f) && (FIGHT_FIELD(std::uint8_t, paired, 0x39d) & 1U))
         reaction |= 0x40U;
 #endif
-    std::int32_t guardEligible = 1;
+    std::int32_t guardEligible;
     if (paired->hitStateFlags & 0x4000U) {
         if (paired->activeMotionFlags & 0x100000U)
             guardEligible = 1;
         else
             guardEligible = 0;
-    }
+    } else
+        guardEligible = 1;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((actor->moveFlags & 0x40000000U) && !(selfHit & 0x8dc100U) && !(actor->activeMotionFlags & 0x800020U) && !(pairedHit & 0x8d8110U) &&
         !(paired->activeMotionFlags & 0x800020U) && paired->hp > 0 && guardEligible && FIGHT_FIELD(std::uint16_t, paired, 2) != 1 &&
@@ -5695,11 +5833,13 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     if ((actor->moveFlags & 0x40000000U) && !(actor->stateFlags & 0x80U) && !(paired->stateFlags & 0x80U) && !(selfHit & 0x8dc100U) &&
         !(actor->activeMotionFlags & 0x800000U) && !(pairedHit & 0x8d8110U) && !(paired->activeMotionFlags & 0x800020U) &&
         !(__builtin_fabsf(actor->hp) < 0.00000011920929f) && !(__builtin_fabsf(paired->hp) < 0.00000011920929f) && guardEligible &&
-        FIGHT_FIELD(std::int16_t, paired, 2) != 1 && !(FIGHT_FIELD(const std::byte *, paired, 0x30)[25] & 2U) &&
+        FIGHT_FIELD(std::uint16_t, paired, 2) != 1 && !(FIGHT_FIELD(const std::byte *, paired, 0x30)[25] & 2U) &&
         (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 59 && (FIGHT_FIELD(std::uint16_t, paired, 0x42c) & 0xfffU) != 58 &&
         actor->game->elapsedFrames != 0) {
 #endif
-        if (static_cast<std::uint16_t>((selfAngle ^ 0x8000) + 0x1ffe) <= 0x3ffc && static_cast<std::uint16_t>((otherAngle ^ 0x8000) + 0x1ffe) <= 0x3ffc &&
+        const std::int32_t selfBackAngle = selfAngle ^ 0x8000;
+        const std::int32_t otherBackAngle = otherAngle ^ 0x8000;
+        if (static_cast<std::uint16_t>(selfBackAngle + 0x1ffe) <= 0x3ffc && static_cast<std::uint16_t>(otherBackAngle + 0x1ffe) <= 0x3ffc &&
             !(selfHit & 0x10U) && !(distance > FIGHT_FIELD(float, actor, 0x414)))
             reaction |= 2U;
         else if (static_cast<std::uint16_t>(selfAngle + 0x1ffe) <= 0x3ffc) {
@@ -5729,22 +5869,22 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
             }
         }
     }
-    std::int32_t opponentGuard;
+    std::uint32_t mask;
     if (opponent->moveFlags & 0x20000000U)
-        opponentGuard = 1;
+        mask = 1;
     else if (opponentHit & 0x8100U)
-        opponentGuard = 0;
+        mask = 0;
     else if (opponentHit & 0x10000U)
-        opponentGuard = 1;
+        mask = 1;
     else if (!(opponentHit & 0x4000U))
-        opponentGuard = 0;
+        mask = 0;
     else if (!(opponentHit & 0x10U))
-        opponentGuard = 1;
+        mask = 1;
     else
-        opponentGuard = !FIGHT_FIELD(std::int16_t, actor, 0x3be);
-    if (opponentGuard == 1)
+        mask = !FIGHT_FIELD(std::int16_t, actor, 0x3be);
+    if (mask == 1)
         ground |= 0x20U;
-    std::uint32_t mask = 0;
+    mask = 0;
     if ((actor->moveFlags & 0x40000000U) && (pairedHit & 0x102U) == 0x102U && static_cast<std::uint16_t>(selfAngle + 0x1554) <= 0x2aa8 &&
         (static_cast<std::int16_t>(otherAngle ^ 0x8000) >= -0x1554 && static_cast<std::int16_t>(otherAngle ^ 0x8000) <= 0x1554
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -5761,10 +5901,11 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
         mask &= FIGHT_FIELD(std::uint32_t, opponent, 0x2c8);
     }
     actor->hitFlags = mask;
-    std::int32_t hasPriority = 1;
     if ((FIGHT_FIELD(std::uint32_t, actor, 0x360) & 1U) == 0)
-        hasPriority = (FIGHT_FIELD(std::uint32_t, actor, 0x360) = FIGHT_FIELD(std::uint32_t, paired, 0x2f8)) != 0;
-    if (hasPriority == 1 && static_cast<float>(FIGHT_FIELD(std::uint16_t, paired, 0x306)) < opponent->animationTime) {
+        mask = (FIGHT_FIELD(std::uint32_t, actor, 0x360) = FIGHT_FIELD(std::uint32_t, paired, 0x2f8)) != 0;
+    else
+        mask = 1;
+    if (mask == 1 && opponent->animationTime > static_cast<float>(FIGHT_FIELD(std::uint16_t, paired, 0x306))) {
         FIGHT_FIELD(std::uint32_t, actor, 0x360) = 0;
         FIGHT_FIELD(std::uint32_t, paired, 0x2f8) = 0;
     }
@@ -5779,7 +5920,8 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     std::uint32_t difference = selfHit ^ opponentHit;
     if (difference & 0x200000U)
         difference = 0x40;
-    if ((actor->moveFlags ^ opponent->moveFlags ^ difference) & 0x40U)
+    const std::uint32_t flags = actor->moveFlags ^ opponent->moveFlags ^ difference;
+    if (flags & 0x40U)
         ground |= 0x10U;
     if (!(FIGHT_FIELD(float, actor, 0x3ac) > 2.5f))
         reaction |= 0x100U;
@@ -5788,7 +5930,7 @@ void vfUpdateContactSlotsAndGroundFlags(FightActorRuntimePrefix *actor) {
     actor->groundContactFlags = ground;
     actor->reactionFlags = reaction;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if ((actor->moveFlags & 0x40000000U) && FIGHT_FIELD(std::uint8_t, actor, 0x32b) == 14)
+    if ((actor->moveFlags & 0x40000000U) && FIGHT_FIELD(std::int8_t, actor, 0x32b) == 14)
         vfDidCrossFightFrame(actor, static_cast<float>(FIGHT_FIELD(std::uint16_t, actor, 0x292)) - FIGHT_FIELD(float, actor, 0x26c));
 #endif
 }
@@ -5838,11 +5980,16 @@ std::uint32_t FightFootFacingAngle(const Vector3 *basis) {
 }
 
 // @verified - d
+inline float FightMotionHeight(FightActorRuntimePrefix *actor, std::int32_t offset) {
+    return StageValue<float>(&StageValue<float>(actor, 0x78), offset);
+}
+
+// @verified - d
 float MinimumFightMotionHeight(FightActorRuntimePrefix *actor) {
     float minimum = 32000;
     for (std::int8_t index = 0; index < 10; ++index) {
-        if ((&StageValue<float>(actor, 0x78))[index * 3] < minimum)
-            minimum = (&StageValue<float>(actor, 0x78))[index * 3];
+        if (FightMotionHeight(actor, index * 12) < minimum)
+            minimum = FightMotionHeight(actor, index * 12);
     }
     return minimum;
 }
@@ -6009,6 +6156,7 @@ void vfUpdateHitFacingAndKnockback(FightActorRuntimePrefix *actor) {
     else
         actor->moveFlags &= ~0x400U;
     FIGHT_FIELD(float, actor, 0x398) = MinimumFightMotionHeight(actor);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint8_t type = game->type;
     if (type == 5)
         type = 1;
@@ -6021,6 +6169,17 @@ void vfUpdateHitFacingAndKnockback(FightActorRuntimePrefix *actor) {
         FIGHT_FIELD(float, actor, 0x3b0) = FightIntersectionDistance(actor, angle + 0x8000, 10);
         FIGHT_FIELD(std::uint16_t, actor, 0x182) = g_vfIntersectionTagSource;
     }
+#else
+    if (game->type != 1 || FIGHT_FIELD(std::int8_t, actor, 0) == actor->game->playerSlot) {
+        angle = static_cast<std::int16_t>(actor->temporaryFacingAngle);
+        FIGHT_FIELD(float, actor, 0x3b4) = FightIntersectionDistance(actor, angle + 0x3000, 4);
+        FIGHT_FIELD(float, actor, 0x3b8) = FightIntersectionDistance(actor, angle + 0xd000, 4);
+        FIGHT_FIELD(float, actor, 0x3ac) = FightIntersectionDistance(actor, angle, 4);
+        FIGHT_FIELD(std::uint16_t, actor, 0x180) = g_vfIntersectionTagSource;
+        FIGHT_FIELD(float, actor, 0x3b0) = FightIntersectionDistance(actor, angle + 0x8000, 4);
+        FIGHT_FIELD(std::uint16_t, actor, 0x182) = g_vfIntersectionTagSource;
+    }
+#endif
     angle = camCtrlGetNextRotY();
     halfTurn = static_cast<std::int16_t>(actor->temporaryFacingAngle) - angle;
     if (halfTurn & 0x8000U)
@@ -6096,12 +6255,25 @@ bool vfgGameInfoEntry(HLib::Task *source, HLib::Task *target) {
 void vfg_Callback_GameInfoEntry_callback(void *parameter) {
     FightRuntimePrefix *const game = static_cast<FightRuntimePrefix *>(parameter);
     std::uint8_t index;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState)
+        return;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     for (index = 0; index < 6; ++index) {
         if (!game->characters[index])
             continue;
         vfUpdateHitFacingAndKnockback(game->actors[index]);
         vfUpdateContactSlotsAndGroundFlags(game->actors[index]);
     }
+#else
+    for (index = 0; index < 6; ++index)
+        if (game->characters[index])
+            vfUpdateHitFacingAndKnockback(game->actors[index]);
+    for (index = 0; index < 6; ++index)
+        if (game->characters[index])
+            vfUpdateContactSlotsAndGroundFlags(game->actors[index]);
+#endif
     for (index = 0; index < 6; ++index)
         if (game->characters[index])
             vfSelectDefaultReactionAndGuardAnims(game->actors[index]);

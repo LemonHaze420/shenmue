@@ -219,7 +219,7 @@ void InitializeSakuraEffects();
 void SetParticleEffectBirthRate(std::int32_t type, std::uint32_t index, float fraction);
 void SetSmokeEffectRadialMotion(std::uint32_t index, float velocity, float decay);
 void SetFireAlpha(std::uint32_t index, float alpha);
-FireInstance *SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position);
+void SetFirePosition(std::uint32_t index, std::int32_t instance, const Vector3 *position);
 void SetFireInstanceAlpha(std::uint32_t index, std::int32_t instance, float alpha);
 void SetFireInstanceSize(std::uint32_t index, std::int32_t instance, float width, float height);
 void SetFirePalette(std::uint32_t index, const std::uint16_t *palette);

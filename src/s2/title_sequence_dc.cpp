@@ -52,7 +52,7 @@ const TitleSceneEntry TITLE_SCENES_DEBUG[35] = {
     {2, {'W', 'K', '0', '0'}, 1},
     {2, {'W', 'S', '0', '0'}, 1},
     {3, {'Q', 'D', 'T', 'B'}, 0},
-#if SHENMUE_IS_DC
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {3, {'S', 'T', 'E', 'P'}, 0},
     {3, {'T', 'G', 'L', 'B'}, 0},
 #else
@@ -241,7 +241,32 @@ const TitleSceneEntry TITLE_SCENES_MOVIE[9] = {
     {255, {0, 0, 0, 0}, 0},
 };
 
-const TitleSceneEntry *const TITLE_SCENE_TABLES[9] = {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+const TitleSceneEntry TITLE_SCENES_EXTRAS[20] = {
+    {4, {'O', 'M', 'A', 'K'}, 0},
+    {4, {'W', 'E', 'G', '0'}, 1},
+    {4, {'Q', '3', '0', '0'}, 98},
+    {4, {'W', 'E', 'M', '1'}, 1},
+    {4, {'W', 'R', 'S', '2'}, 1},
+    {4, {'A', 'K', 'S', '1'}, 1},
+    {4, {'A', 'K', 'S', '0'}, 1},
+    {4, {'A', 'R', 'A', '0'}, 1},
+    {4, {'A', 'B', '0', '0'}, 1},
+    {4, {'Q', 'S', 'F', 'A'}, 1},
+    {4, {'Q', 'T', 'B', '1'}, 1},
+    {4, {'Q', '1', '0', '0'}, 1},
+    {4, {'Q', 'S', 'F', 'D'}, 1},
+    {4, {'Q', 'S', 'F', 'C'}, 1},
+    {4, {'Q', 'S', 'F', 'B'}, 1},
+    {4, {'Q', 'G', 'B', 'T'}, 2},
+    {4, {'Q', 'J', 'B', 'T'}, 2},
+    {4, {'Q', 'L', 'B', 'T'}, 2},
+    {4, {'Q', 'K', 'B', 'T'}, 3},
+    {255, {0, 0, 0, 0}, 0},
+};
+#endif
+
+const TitleSceneEntry *const TITLE_SCENE_TABLES[] = {
     TITLE_SCENES_DEBUG,
     TITLE_SCENES_SCENE1,
     TITLE_SCENES_SCENE2,
@@ -251,12 +276,12 @@ const TitleSceneEntry *const TITLE_SCENE_TABLES[9] = {
     TITLE_SCENES_EVENT2,
     TITLE_SCENES_EVENT3,
     TITLE_SCENES_MOVIE,
-#if !SHENMUE_IS_DC
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     TITLE_SCENES_EXTRAS,
 #endif
 };
 
-TitleSceneGroup TITLE_SCENE_GROUPS[11] = {
+TitleSceneGroup TITLE_SCENE_GROUPS[] = {
     {0, {0, 0, 0}, TITLE_SCENES_DEBUG},
     {0, {0, 0, 0}, TITLE_SCENES_SCENE1},
     {0, {0, 0, 0}, TITLE_SCENES_SCENE2},
@@ -266,13 +291,10 @@ TitleSceneGroup TITLE_SCENE_GROUPS[11] = {
     {0, {0, 0, 0}, TITLE_SCENES_EVENT2},
     {0, {0, 0, 0}, TITLE_SCENES_EVENT3},
     {0, {0, 0, 0}, TITLE_SCENES_MOVIE},
-#if SHENMUE_IS_DC
-    {0, {0, 0, 0}, reinterpret_cast<const TitleSceneEntry *>(static_cast<std::uintptr_t>(-1))},
-    {},
-#else
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     {0, {0, 0, 0}, TITLE_SCENES_EXTRAS},
-    {0, {0, 0, 0}, reinterpret_cast<const TitleSceneEntry *>(static_cast<std::uintptr_t>(-1))},
 #endif
+    {0, {0, 0, 0}, reinterpret_cast<const TitleSceneEntry *>(static_cast<std::uintptr_t>(-1))},
 };
 
 std::int16_t titleSelectedAct = -1;
@@ -329,24 +351,34 @@ void CheckTitleDebugInput(void *data) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DebugTitleControl(void *) {
     const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    const std::int32_t lastAct = 2, lastActLimit = 3, otherLimit = 5;
+#else
+    const std::int32_t lastAct = 3, lastActLimit = 8, otherLimit = 7;
+#endif
     if (buttons & 0xc0U) {
         titleCurrentCoreModule = buttons & 0x40U ? titleCurrentCoreModule - 1 : titleCurrentCoreModule + 1;
-        if (g_loadedActNumber == 3) {
+        if (g_loadedActNumber == lastAct) {
             if (titleCurrentCoreModule < 0)
-                titleCurrentCoreModule = 8;
-            else if (titleCurrentCoreModule > 8)
+                titleCurrentCoreModule = lastActLimit;
+            else if (titleCurrentCoreModule > lastActLimit)
                 titleCurrentCoreModule = 0;
         } else {
             if (titleCurrentCoreModule < 0)
-                titleCurrentCoreModule = 7;
-            else if (titleCurrentCoreModule > 7)
+                titleCurrentCoreModule = otherLimit;
+            else if (titleCurrentCoreModule > otherLimit)
                 titleCurrentCoreModule = 0;
         }
     }
     if (titleDebugModules[titleCurrentCoreModule].control)
         (*titleDebugModules[titleCurrentCoreModule].control)();
     SetDebugScreenTextPosition(14, 21);
+#if defined(SHENMUE_TARGET_S2_DC_US)
+    static const char format[] = "%s";
+    shenmue_s2_event_DebugLogToScreen(&format[0], titleDebugModules[titleCurrentCoreModule].name);
+#else
     shenmue_s2_event_DebugLogToScreen("%s", titleDebugModules[titleCurrentCoreModule].name);
+#endif
     if ((buttons & 0x800U) && (*titleDebugModules[titleCurrentCoreModule].initialize)())
         BeginTitleModule(titleDebugModules[titleCurrentCoreModule].module, 1);
 }

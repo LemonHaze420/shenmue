@@ -17,6 +17,28 @@ struct EventOverlaySlot {
     std::uint32_t reserved0c;
 };
 #if SHENMUE_S2_GCC295
+inline void SetEventInterruptMask(std::uint32_t level) {
+    std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
+    asm volatile("stc sr,%0" : "=r"(status));
+#endif
+    status = (status & ~0xf0U) | level;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
+    asm volatile("ldc %0,sr" : : "r"(status));
+#endif
+}
+
+inline void PrepareEventExecution() {
+    SetEventInterruptMask(0xe0U);
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    SetEventInterruptMask(0);
+}
+
 typedef char EventOverlaySlotSizeCheck[sizeof(EventOverlaySlot) == 0x10 ? 1 : -1];
 #else
 static_assert(sizeof(EventOverlaySlot) == 0x10);

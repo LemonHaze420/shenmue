@@ -2,6 +2,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#include "platform/dc/am2_vector.hpp"
 #include "s2/character_draw_tasks_dc.hpp"
 #include "s2/scene_state_dc.hpp"
 #include "s2/event_matrix_dc.hpp"
@@ -109,31 +110,6 @@ float g_motionVertexLinkDistance = 12.0f;
 float g_motionVertexLinkDistance = 144.0f;
 #endif
 #endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-float mtwkSetVertexLinkDistance(float distance) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    const float previous = g_motionVertexLinkDistance;
-    g_motionVertexLinkDistance = distance;
-#else
-    const float previous = NativeSqrt(g_motionVertexLinkDistance);
-    g_motionVertexLinkDistance = distance * distance;
-#endif
-    return previous;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-float mtwkGetVertexLinkDistance() {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    return g_motionVertexLinkDistance;
-#else
-    return NativeSqrt(g_motionVertexLinkDistance);
-#endif
-}
-#endif
-
-
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
@@ -1237,70 +1213,8 @@ CharacterCoreCallback charaAssignDummyCore(Character *character) {
 #endif
 
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 void mtwkDrawCharacterCore(Character *character) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    MotionWork *work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
-    IKRig &rig = reinterpret_cast<MotionWorkBindings *>(work)->rig;
-    g_characterSkinBoneSources[0] = &rig.chest.upperChestWorld;
-    g_characterSkinBoneSources[1] = &rig.rightArm.shoulderWorld;
-    g_characterSkinBoneSources[2] = &rig.rightArm.upperArmWorld;
-    g_characterSkinBoneSources[3] = &rig.leftArm.shoulderWorld;
-    g_characterSkinBoneSources[4] = &rig.leftArm.upperArmWorld;
-    g_characterSkinBoneSources[5] = &rig.rightArm.wristWorld;
-    g_characterSkinBoneSources[6] = &rig.leftArm.wristWorld;
-    Vector3 root;
-    Vector3 position;
-    Vector3i rotation;
-    if (g_motionDrawOverridesEnabled) {
-        mtwkGetBonePosition(work, static_cast<MotionBoneId>(0), &root);
-        Matrix4x4::TransformPoint(root, root);
-        const float distance = Vector3::CalcMagnitude(root);
-        if (g_motionVertexLinkDistance > distance && 0.0f > root.z)
-            g_characterVertexBlendEnabled = 1;
-        else
-            g_characterVertexBlendEnabled = 0;
-    }
-    g_motionDrawOverrideFlags = mtwkGetCustomOverrideFlags(work);
-    MT7Node *const model = character->model;
-    if (model) {
-        const CharacterUpdateCallback callback = GetMotionCallback(character);
-        do {
-            PrepareClothForDraw(character);
-        } while (0);
-        UpdateClothNodeTree(model);
-        UpdateCharacterOsage(model, character);
-        if (IsCharacterMirroredForDraw(character)) {
-            if (g_loadingFlag)
-                BindMotionControllerMatricesToModelNodes(work, model);
-            callback(model, character->alpha);
-            DrawMotionParts(character, work);
-            mtwkBindMirroredControllerMatricesToModelNodes(work, model);
-            work->sequenceFlags &= ~MSF_ModelMatricesBound;
-            dc::sdk::SetMirroredModelDrawMode(1);
-            callback(model, 1.0f);
-            dc::sdk::SetMirroredModelDrawMode(0);
-            BindMotionControllerMatricesToModelNodes(work, model);
-        } else {
-            work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
-            if (work->drawOverrideData) {
-                GetCharacterWorldPosition(character, &position);
-                GetCharacterWorldRotation(character, &rotation);
-                matrix_stack::Matrix4x4_Push();
-                Matrix4x4::preTranslate(position.x, position.y, position.z);
-                Matrix4x4::SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
-                const float alpha = character->alpha;
-                DrawCharacterMatrixFrames(model, alpha, reinterpret_cast<const Matrix4x4 *>(work->drawOverrideData));
-                PopCurrentMatrix(1);
-            } else {
-                callback(model, character->alpha);
-                DrawMotionParts(character, work);
-            }
-        }
-    }
-    if (g_motionDrawOverridesEnabled)
-        g_characterVertexBlendEnabled = 1;
-    g_motionDrawOverrideFlags = 0;
-#else
 #if SHENMUE_IS_DC
     MotionWork *const motionWork = charFindMotionwork(character);
 #else
@@ -1401,11 +1315,8 @@ void mtwkDrawCharacterCore(Character *character) {
         if (g_motionDrawOverridesEnabled)
             g_motionDeformationEnabled = 1;
     }
-#endif
 }
 
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 namespace {
 
 // @verified - p

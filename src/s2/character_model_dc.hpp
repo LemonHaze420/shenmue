@@ -18,7 +18,7 @@ extern const Matrix4x4 *g_characterSkinBoneSources[7];
 #if SHENMUE_DC_HOST
 enum { kCharacterSkinMatrixCount = 8, kCharacterSkinMatrixFirst = 0 };
 #else
-enum { kCharacterSkinMatrixCount = 7, kCharacterSkinMatrixFirst = 1 };
+enum { kCharacterSkinMatrixCount = 5, kCharacterSkinMatrixFirst = 1 };
 #endif
 extern Matrix4x4 g_characterSkinBoneMatrices[kCharacterSkinMatrixCount];
 struct MT7LinkedVertexData {

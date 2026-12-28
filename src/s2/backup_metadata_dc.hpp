@@ -61,7 +61,8 @@ static const std::uint32_t kGameSaveVersion = 100;
 #endif
 static const std::uint32_t kImportedSaveVersion = 230;
 #endif
-static const char *kGameSaveFilenames[4] = {"SHENMUE2_001", "SHENMUE2_002", "SHENMUE2_003", "SHENMUE2_SYS"};
+extern const char *kGameSaveFilenames[4];
+extern const char kImportedSaveFilename[];
 static const std::uint32_t kGameSaveSlotFlags[4] = {0x200, 0x400, 0x800, 0x100};
 extern GameSaveMetadataBuffer g_gameSaveMetadataBuffer;
 extern ImportedSaveMetadataBuffer g_importedSaveMetadataBuffer;

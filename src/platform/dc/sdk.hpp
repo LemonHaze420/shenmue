@@ -22,6 +22,10 @@ struct MoveShadowSettings;
 } // namespace shenmue::s1
 
 namespace shenmue {
+namespace s2 {
+struct PaletteSlot;
+}
+
 namespace dc {
 namespace sdk {
 
@@ -31,7 +35,7 @@ typedef void (* SHENMUE_DC_PTR32 Callback)();
 using Callback = void (*)();
 #endif
 
-#if SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if SHENMUE_IS_S2
 void ScaleFogIntensity(float intensity);
 #else
 void ScaleFogIntensity(float *table, float intensity);
@@ -54,6 +58,7 @@ SHENMUE_SDK_CONSTANT std::size_t kGraphicsWorkspaceStackCells = kGraphicsWorkspa
 SHENMUE_SDK_CONSTANT std::size_t kLightCount = SHENMUE_IS_S2 ? 16 : 32;
 SHENMUE_SDK_CONSTANT std::size_t kTextureSlots = SHENMUE_IS_S2 || SHENMUE_IS_S1 ? 0x280 : 0x600;
 SHENMUE_SDK_CONSTANT std::uint32_t kVibrationDeviceFunctionIndex = 8;
+SHENMUE_SDK_CONSTANT std::size_t kPaletteShadowWords = 0x400;
 #if SHENMUE_S2_GCC295
 SHENMUE_SDK_CONSTANT std::int32_t kSystemDisplayModes[21] = {
 #else
@@ -61,7 +66,7 @@ SHENMUE_SDK_CONSTANT std::int32_t kSystemDisplayModes[21]{
 #endif
     0x31, 0x00, 0x04, 0x10, 0x14, 0x20, 0x28, 0x24, 0x30, 0x38, 0x34, 0x02, 0x06, 0x12, 0x16, 0x22, 0x2a, 0x26, 0x32, 0x3a, 0x36};
 #if SHENMUE_S2_GCC295
-SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 6.28318500518798828125f;
+SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 6.28318548202514648f;
 #else
 SHENMUE_SDK_CONSTANT float kFixedAngleTurnRadians = 0x1.921fb4p+2f;
 #endif
@@ -163,8 +168,12 @@ extern "C" std::int32_t kmfGetInternalSystemMetrics(std::uint32_t *metrics);
 extern "C" std::uint32_t g_systemConfiguration[kSystemConfigurationWords] asm("__nj_SystemConfigStruct_");
 #if SHENMUE_DC_HOST
 extern "C" std::uint32_t * SHENMUE_DC_PTR32 g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
+extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t size);
+extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
 #elif SHENMUE_IS_S2
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("_kmiCurrentVertexBuff");
+extern "C" void *kmyMemCopy(void *destination, const void *source, std::uint32_t size);
+extern "C" void memcpy8(void *destination, const void *source, std::uint32_t size);
 #else
 extern "C" std::uint32_t *g_sdkVertexBufferPointers asm("__nj_vertex_buffer_");
 #endif
@@ -172,6 +181,44 @@ extern "C" std::uint32_t g_sdkTextureMemoryBytes asm("__nj_texture_memory_size")
 extern "C" std::uint32_t * SHENMUE_DC_PTR32 g_sdkUserVertexBuffer asm("__nj_usr_vertex_buffer_ptr_");
 extern "C" std::uint32_t g_sdkUserVertexBufferBytes asm("__nj_usr_vertex_buffer_size_");
 
+#if SHENMUE_IS_S2
+struct GraphicsState {
+    std::uint8_t paletteDirty;
+    std::uint8_t paletteMode;
+    std::uint8_t unknown02[2];
+    std::int16_t paletteSlotCount;
+    std::int16_t workspaceDepth;
+    std::uint8_t unknown08[4];
+    std::uint32_t lightingMode;
+    void (*lightShader)();
+    void (*lightTransform)();
+    s2::PaletteSlot *paletteSlots;
+    float nearClip;
+    float farClip;
+    float inverseNearClip;
+    float modelScale;
+    std::byte *workspaceFront;
+    std::byte *workspaceFrontSaved;
+    std::byte *workspaceFrontBase;
+    std::byte *workspaceBack;
+    std::byte *workspaceBackSaved;
+    std::byte *workspaceBackBase;
+#if SHENMUE_S2_GCC295 || SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
+    std::int32_t unknown44;
+#endif
+#if SHENMUE_KIND != SHENMUE_KIND_GAMEJAM
+    std::uint32_t *vertexListCursors[5];
+    std::uint8_t unknown5C[4];
+    std::uint32_t stripParameters;
+#endif
+};
+
+extern GraphicsState g_graphicsState;
+extern std::uint32_t g_paletteShadow[kPaletteShadowWords];
+extern "C" void SetPaletteData(std::int32_t offset, const void *data, std::int32_t count);
+extern std::byte *g_graphicsWorkspaceBackStack[kGraphicsWorkspaceStackDepth];
+extern std::byte *g_graphicsWorkspaceFrontStack[kGraphicsWorkspaceStackDepth];
+#else
 extern std::int16_t g_graphicsWorkspaceDepth;
 extern std::byte *g_graphicsWorkspaceStack[kGraphicsWorkspaceStackCells];
 extern std::byte *g_graphicsWorkspaceFront;
@@ -180,6 +227,7 @@ extern std::byte *g_graphicsWorkspaceFrontBase;
 extern std::byte *g_graphicsWorkspaceBack;
 extern std::byte *g_graphicsWorkspaceBackSaved;
 extern std::byte *g_graphicsWorkspaceBackBase;
+#endif
 extern std::uint32_t g_lightRecords[kLightCount][kLightRecordWords];
 extern std::uint32_t g_lightMaskByMode[2];
 extern std::uint32_t g_enabledLightMask;
@@ -187,7 +235,23 @@ extern std::uint32_t g_lightProcessingEnabled;
 enum ModelLightingMode { Single, Multiple };
 extern ModelLightingMode g_modelLightingMode;
 extern Vector4 g_ambientLight;
+#if SHENMUE_IS_S2
+extern std::int32_t g_suspendedLightEnabled[kLightCount];
+extern Vector4 g_suspendedLightColours[kLightCount];
+extern const Vector4 kSuspendedLightColour;
+extern const Vector3 kLightViewDirection;
+extern Vector3 g_lightViewDirection;
+extern std::int32_t g_lightSpecularEnabled;
+#endif
+#if SHENMUE_IS_S2
+#if SHENMUE_DC_HOST
+static float &g_modelScale = g_graphicsState.modelScale;
+#else
+extern "C" float g_modelScale asm("_nl_model_scale");
+#endif
+#else
 extern float g_modelScale;
+#endif
 extern float g_inverseModelScale;
 extern std::uint32_t g_reflectedLightingEnabled;
 extern Vector3 g_reflectorLocalDirection;
@@ -196,20 +260,28 @@ extern Vector3 g_reflectorViewDirection;
 extern float g_reflectedLightIntensity;
 extern std::uint32_t g_vertexBufferBaselines[kVertexListCount];
 extern std::uint32_t g_systemMetrics[kSystemMetricsWords];
+#if SHENMUE_S2_GCC295
+extern std::uint32_t g_renderSubmissionActive;
+#else
 extern volatile std::uint32_t g_renderSubmissionActive;
+#endif
 extern std::uint32_t g_punchThroughBufferBytes;
 extern std::uint32_t g_printFlags;
 #if SHENMUE_IS_S2
+extern std::uint32_t g_userClipMode;
 extern std::uint32_t g_modifierVolumeMode;
 extern std::int32_t g_modifierVolumeListControl;
 extern std::int32_t g_printCharacterWidth;
 extern std::int32_t g_printCharacterHeight;
+void InitializeCheapShadow(std::int32_t intensity);
+void SetCheapShadowIntensity(std::int32_t intensity);
 void SetModifierVolumeMode(std::uint32_t mode);
+std::int32_t GetModifierVolumeMode();
 void SetModifierVolumeListControl(std::int32_t control);
+std::int32_t GetModifierVolumeListControl();
 void SetPrintCharacterSize(std::int32_t width, std::int32_t height);
 #endif
 extern std::int32_t g_modelTextureIds[kTextureSlots];
-extern std::uint32_t g_polygonContextMode;
 extern std::uint32_t g_modelTextureIdBase;
 
 struct ModelPolygonContext {
@@ -256,24 +328,55 @@ void SetLightIntensity(std::uint32_t index, float intensity);
 void SetLightProcessingEnabled(std::uint32_t enabled);
 void SetLightType(std::uint32_t index, std::uint32_t type);
 void SetLightEnabled(std::uint32_t index, std::int32_t enabled);
+#if SHENMUE_IS_S2
+void SuspendLights();
+void ResumeLights();
+void GetAmbientLight(Vector4 *colour);
+void SetAmbientLightValue(const Vector4 *colour);
+#endif
 void SetLightPosition(std::uint32_t index, float x, float y, float z);
 void SetLightDirection(std::uint32_t index, float x, float y, float z);
 void SetLightRange(std::uint32_t index, float range);
 void SetLightFalloff(std::uint32_t index, float falloff);
 void SetLightAngle(std::uint32_t index, std::int32_t angle);
+#if SHENMUE_IS_S2
+void SetLightAngleSinCos(std::uint32_t index, float sine, float cosine);
+void SetLightAngleCosine(std::uint32_t index, float cosine);
+void TransformLightRecords();
+void TransformSingleLightRecord();
+#endif
 void CommitLightState();
 void TransformLightState();
 void EnableReflectedLighting(const Vector3 *direction, float intensity);
 void DisableReflectedLighting();
 void SetPunchThroughBufferSize(std::uint32_t bytes);
+#if SHENMUE_IS_S2
+void SetVertexBufferSizes(std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier);
+#else
 void SetVertexBufferSizes(
     std::int32_t opaque, std::int32_t opaqueModifier, std::int32_t transparent, std::int32_t transparentModifier, std::int32_t punchThrough);
+#endif
+#if SHENMUE_IS_S2
+void SetFogTableColour(std::uint32_t colour);
+void SetFogVertexColour(std::uint32_t colour);
+void SetFogTable(float *table);
+void SetPolygonContextCulling(std::uint32_t mode);
+void SetCullingRegister(float value);
+#endif
 void SetBorderColour(std::uint32_t colour);
 void InitializePrint(void *texture);
 void EnablePrint();
+#if SHENMUE_IS_S2
+void DisablePrint();
+std::uint32_t ReadTimerCounter();
+std::uint32_t GetTimerCounterDifference(std::uint32_t start, std::uint32_t end);
+#endif
 void SetPrintSize(std::uint16_t size) asm("_njPrintSize");
 void RegisterWeatherTaskCallback(Callback callback);
 void InitializeGraphicsWorkspace(std::byte *begin, std::byte *end);
+#if SHENMUE_IS_S2
+void RestoreGraphicsWorkspace();
+#endif
 void InitializationNullsub();
 void InitializeMatrixConstantsNullsub();
 void InitializeTransformConstants() asm("_shenmue_dc_matrix_identity");
@@ -298,20 +401,32 @@ float RandomFloat();
 void SeedRandom(std::uint32_t seed);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float TruncateFloat(float value);
+float RoundAwayFromZero(float value);
 #endif
 float SinFixed(std::int32_t angle);
 #if SHENMUE_IS_S2
 float SinRadians(float angle);
 float CosRadians(float angle);
+float TanRadians(float angle);
 #endif
 float CosFixed(std::int32_t angle);
 float TanFixed(std::int32_t angle);
+#if SHENMUE_IS_S2
+float CosecantFixed(std::int32_t angle);
+float SecantFixed(std::int32_t angle);
+float SinhFixed(std::int32_t angle);
+float SignedSquareRoot(float value);
+#endif
 float InverseSqrt(float value);
 std::uint32_t ArcTanFixed(float value);
 std::uint32_t ArcTan2Fixed(float y, float x);
 std::uint32_t ArcSinFixed(float value);
 void PrintText(std::int32_t x, std::int32_t y, const char *text);
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet) asm("_pdTmrAlarm");
+#else
 std::int32_t StartVibration(std::uint32_t port, const std::uint8_t *packet);
+#endif
 void PurgeDataCache(void *memory, std::uint32_t blocks);
 }
 }

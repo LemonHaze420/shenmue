@@ -56,11 +56,11 @@ struct HandGripProbe {
 };
 SHENMUE_HAND_LAYOUT(sizeof(HandGripProbeDefinition) == 12);
 SHENMUE_HAND_LAYOUT(sizeof(HandGripProbe) == 16);
-SHENMUE_HAND_CONSTANT HandGripProbeDefinition handGripProbes[10] SHENMUE_HAND_INITIALIZER{{69, 70, 0.29660001397132874f, 0.00570000009611249f},
+SHENMUE_HAND_CONSTANT HandGripProbeDefinition handGripProbes[11] SHENMUE_HAND_INITIALIZER{{69, 70, 0.29660001397132874f, 0.00570000009611249f},
     {69, 70, 1.0f, 0.010599999688565731f}, {59, 60, 0.25529998540878296f, 0.00930000003427267f}, {59, 60, 1.0f, 0.01140000019222498f},
     {45, 46, 0.2854999899864197f, 0.009100000374019146f}, {45, 46, 1.0f, 0.01209999993443489f}, {37, 38, 0.0f, 0.009700000286102295f},
     {37, 38, 0.800000011920929f, 0.010599999688565731f}, {29, 30, 0.30730000138282776f, 0.00989999994635582f},
-    {29, 30, 0.8456000089645386f, 0.010999999940395355f}};
+    {29, 30, 0.8456000089645386f, 0.010999999940395355f}, {-1, -1, 0.0f, 0.0f}};
 SHENMUE_HAND_CONSTANT std::int16_t handGripJointGroups[72] SHENMUE_HAND_INITIALIZER{-1, 4, 4, 4, 4, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, 4,
     4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, -1, -1, -1, -1, -1, -1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1};
 struct HandCubicKeyframe {
@@ -190,6 +190,7 @@ extern void *handCalculationWork, *handProbeWork;
 extern CharacterHandComponent *g_temporaryHNDL, *g_temporaryHNDR;
 extern std::int32_t gripDisabled;
 void InitializeHandPoseNullsub();
+void ColdMapInitializationNullsub();
 void InitializeHandWork();
 void *LoadHandPoseBank(std::int32_t act, shen_name area, const char *filename);
 std::int32_t ReleaseHandPoseBank(void *data);
@@ -207,7 +208,9 @@ void PublishHandJointMatrix(std::int32_t joint);
 void StageHandJoint(std::int32_t publishMatrices);
 void BuildHandPoseMatrices(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices, std::int32_t publishMatrices);
 void HMT_HandCalcSkin(HandPoseState *state, Matrix4x4 *matrices);
-const HandSkinRemapHeader *NormalizeHandSkinVertices(HandSkinVertex *vertices, const HandSkinNormalHeader *header) asm("_shenmue_dc_hand_skin_normals");
+#if SHENMUE_DC_HOST
+const HandSkinRemapHeader *NormalizeHandSkinVertices(HandSkinVertex *vertices, const HandSkinNormalHeader *header);
+#endif
 CharacterHandComponent *AllocateHNDL(Character *character);
 CharacterHandComponent *AllocateHNDR(Character *character);
 void ResetCharacterHandComponent(CharacterHandComponent &hand);
@@ -230,21 +233,6 @@ SHENMUE_HAND_LAYOUT(offsetof(HandIKConfig, jointAngles) == 0x20);
 SHENMUE_HAND_LAYOUT(offsetof(HandIKConfig, localTargetOffset) == 0x40);
 SHENMUE_HAND_LAYOUT(offsetof(HandIKConfig, path) == 0x94);
 SHENMUE_HAND_LAYOUT(offsetof(HandIKConfig, rotationTransform) == 0x160);
-static const float searchHandJointTables[4][2][8] = {{{0, -1.0471975803375244f, -0.6981317400932312f, 0, 1.7453293800354004f, 0, 0, 0},
-                                                         {0, -1.0471975803375244f, 0.6981317400932312f, 0, 1.7453293800354004f, 0, 0, 0}},
-    {{0, -0.7853981852531433f, -0.3490658700466156f, 0, 1.5707963705062866f, 0.7853981852531433f, 0, 0},
-        {0, -0.7853981852531433f, 0.3490658700466156f, 0, 1.5707963705062866f, -0.7853981852531433f, 0, 0}},
-    {{0, -0.8726646900177002f, -0.6981317400932312f, 0.7853981852531433f, 1.7453293800354004f, -0.5235987901687622f, 0, 0},
-        {0, -0.8726646900177002f, 0.6981317400932312f, -0.7853981852531433f, 1.7453293800354004f, 0.5235987901687622f, 0, 0}},
-    {{-0.3490658700466156f, -0.3490658700466156f, -0.6981317400932312f, -1.3962634801864624f, 1.7453293800354004f, 0, 0, 0},
-        {0.3490658700466156f, -0.3490658700466156f, 0.6981317400932312f, 1.3962634801864624f, 1.7453293800354004f, 0, 0, 0}}};
-static const float searchHandJointLimits[2][8][2] = {
-    {{-.8726646900177002f, .8726646900177002f}, {-1.7453293800354004f, 1.7453293800354004f}, {-1.2217305898666382f, .3490658700466156f},
-        {-1.5707963705062866f, 1.5707963705062866f}, {0, 2.967059850692749f}, {-2.094395160675049f, 2.094395160675049f},
-        {-1.3962634801864624f, 1.3962634801864624f}, {-1.5707963705062866f, 1.5707963705062866f}},
-    {{-.8726646900177002f, .8726646900177002f}, {-1.7453293800354004f, 1.7453293800354004f}, {-.3490658700466156f, 1.2217305898666382f},
-        {-1.5707963705062866f, 1.5707963705062866f}, {0, 2.967059850692749f}, {-2.094395160675049f, 2.094395160675049f},
-        {-1.3962634801864624f, 1.3962634801864624f}, {-1.5707963705062866f, 1.5707963705062866f}}};
 extern HandIKConfig g_searchHandConfigurations[2];
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 enum HandIKMode { HandIK_Disabled, HandIK_PathFollow, HandIK_HoldTransform, HandIK_DeltaVector, HandIK_Unblended, HandIK_HandPose, HandIK_Unavailable };
@@ -290,8 +278,7 @@ void SetHighModelXYZ(Character *character, std::int32_t region, std::int32_t sid
 void SetHandRegionXYZWithFlags(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose, std::int8_t alphaPolicy);
 std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &hand);
 std::uint32_t hndlSetFlags(Character *character);
-SHENMUE_HAND_CONSTANT std::int16_t handCommandJointIds[19] SHENMUE_HAND_INITIALIZER{19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
-SHENMUE_HAND_CONSTANT std::int16_t handEndJointIds[20] SHENMUE_HAND_INITIALIZER{69, 67, 65, 59, 57, 55, 53, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23, -1};
+SHENMUE_HAND_CONSTANT std::int16_t handEndJointIds[19] SHENMUE_HAND_INITIALIZER{69, 67, 65, 59, 57, 55, 53, 45, 43, 41, 39, 37, 35, 33, 31, 29, 27, 25, 23};
 SHENMUE_HAND_CONSTANT std::uint32_t handPoseCommandRangeMask = 0xe000, handPoseCommandSignBit = 0x8000;
 void ParseHandPoseCommand(CharacterHandComponent &hand, std::byte *command, std::int16_t ticks);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

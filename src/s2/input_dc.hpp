@@ -60,7 +60,7 @@ SHENMUE_INPUT_DATA std::uintptr_t kPeripheralReceiveBegin = 0x0c019f20 | kPeriph
 SHENMUE_INPUT_DATA std::uintptr_t kPeripheralSendBegin = 0x0c01cfe0 | kPeripheralMemoryAlias;
 SHENMUE_INPUT_DATA std::uint32_t kPeripheralReceiveStride = 0x820;
 #define SHENMUE_PERIPHERAL_PORTS 0, 6, 12, 18, 1, 2
-static const std::int32_t kPeripheralPortMap[6] = {SHENMUE_PERIPHERAL_PORTS};
+static const std::int32_t kPeripheralPortMap[4] = {0, 6, 12, 18};
 
 struct KeyRepeatTaskData {
     std::uint32_t inputIndex;

@@ -172,10 +172,22 @@ bool EV_SetCharaControllerFlags(shen_name name, std::uint32_t selector, std::int
         break;
     case 2:
         mask = CCMF_EvaluateMotion;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (operation == 1)
+            mask |= 0xc0U;
+#endif
         break;
     case 3:
         mask = CCMF_VoxelSweep;
         break;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    case 12:
+        mask = 0x1000U;
+        break;
+    case 17:
+        mask = 0x20000U;
+        break;
+#endif
     }
     switch (operation) {
     case 0:
@@ -275,10 +287,11 @@ bool ExecMapEventSceneChange(MapEventTaskParameters *parameters, std::int32_t re
         for (; entry->eventId != -1; ++entry) {
             if (entry->eventId != region)
                 continue;
-            if (!ryoNotBusy())
-                return false;
-            entry->callback(entry->argument);
-            return true;
+            if (ryoNotBusy()) {
+                entry->callback(entry->argument);
+                return true;
+            }
+            return false;
         }
     }
     for (const AreaTableEntry *area = g_areaTableEntries; area->area != UINT32_MAX; ++area) {
@@ -287,31 +300,38 @@ bool ExecMapEventSceneChange(MapEventTaskParameters *parameters, std::int32_t re
         for (const MapEventTransition *transition = area->transitions; transition->eventId != -1; ++transition) {
             if (transition->eventId != region)
                 continue;
-            if (!ryoNotBusy())
-                return false;
-            if (!RetainQronMapEventDestination(transition->areaId, region))
+            if (ryoNotBusy()) {
+                if (!RetainQronMapEventDestination(transition->areaId, region))
+                    return true;
+                SetPlayerControlEnabled(0);
+                shenToggleAreaFlags(2);
+                const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+                HLib::Task *const film = control->filmTask;
+                ScreenFilmColourRequest request;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+                request.durationFrames = 20;
+#elif defined(SHENMUE_TARGET_S2_DC_EU)
+                request.durationFrames = 37;
+#else
+                request.durationFrames = 31;
+#endif
+                request.start[0] = 0;
+                request.start[1] = 0;
+                request.start[2] = 0;
+                request.start[3] = 0;
+                request.target[0] = 255;
+                request.target[1] = 0;
+                request.target[2] = 0;
+                request.target[3] = 0;
+                WaitForNextTask(film, request, 0);
+                HLib::EnqueueTaskWithoutParameter(Exec_MapEventSceneChange_Callback, 3, 2, static_cast<std::int32_t>(TASK_EVFO));
+                g_newAreaId = transition->areaId;
+                g_newEntryId = transition->entryId;
+                g_newScenarioFlags = transition->scenarioFlags;
+                spmFadeOut(0);
                 return true;
-            SetPlayerControlEnabled(0);
-            shenToggleAreaFlags(2);
-            const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            HLib::Task *const film = control->filmTask;
-            ScreenFilmColourRequest request;
-            request.durationFrames = 20;
-            request.start[0] = 0;
-            request.start[1] = 0;
-            request.start[2] = 0;
-            request.start[3] = 0;
-            request.target[0] = 255;
-            request.target[1] = 0;
-            request.target[2] = 0;
-            request.target[3] = 0;
-            WaitForNextTask(film, request, 0);
-            HLib::EnqueueTaskWithoutParameter(Exec_MapEventSceneChange_Callback, 3, 2, static_cast<std::int32_t>(TASK_EVFO));
-            g_newAreaId = transition->areaId;
-            g_newEntryId = transition->entryId;
-            g_newScenarioFlags = transition->scenarioFlags;
-            spmFadeOut(0);
-            return true;
+            }
+            return false;
         }
     }
     return true;
@@ -491,41 +511,6 @@ std::uint32_t SetScenarioCharacterFlag40(shen_name name, std::int32_t enabled) {
 
 extern "C" {
 
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCurrentControlInput(std::int32_t selector) {
-    return shenmue::s2::GetCurrentControlInput(selector);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_EV_SetCharaControllerFlags(std::uint32_t name, std::uint32_t selector, std::int32_t operation) {
-    return shenmue::s2::EV_SetCharaControllerFlags(shenmue::shen_name(name), selector, operation);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetCharacterMapEventRegionEnabled(std::uint32_t name, std::uint32_t region, std::uint32_t enabled) {
-    shenmue::s2::SetCharacterMapEventRegionEnabled(shenmue::shen_name(name), region, enabled);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_IsCharacterMapEventRegionEnabled(std::uint32_t name, std::uint32_t region) {
-    return shenmue::s2::IsCharacterMapEventRegionEnabled(shenmue::shen_name(name), region);
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCharacterMapEventRegion(std::uint32_t name) {
-    return shenmue::s2::GetCharacterMapEventRegion(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetMapEventCallbacks(const shenmue::s2::MapEventCallbackEntry *callbacks) {
-    shenmue::s2::SetMapEventCallbacks(callbacks);
-}
-
-float __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterRadius(std::uint32_t name, float radius) {
-    return shenmue::s2::SetScenarioCharacterRadius(shenmue::shen_name(name), radius);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_GetNpcBatchCountOverride() {
-    return shenmue::s2::GetNpcBatchCountOverride();
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_EV_SetMapLightingPlacementEnabled(std::int32_t index, std::int32_t enabled) {
-    return shenmue::s2::EV_SetMapLightingPlacementEnabled(index, enabled);
-}
 }
 
 #endif

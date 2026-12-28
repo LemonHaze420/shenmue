@@ -23,17 +23,7 @@ SHENMUE_STARTUP_DATA_LAYOUT(sizeof(AreaTableEntry) == 0x1c);
 SHENMUE_STARTUP_DATA_LAYOUT(offsetof(AreaTableEntry, transitions) == 4);
 SHENMUE_STARTUP_DATA_LAYOUT(offsetof(AreaTableEntry, startupMode) == 8);
 SHENMUE_STARTUP_DATA_LAYOUT(offsetof(AreaTableEntry, startupPayload) == 0x0c);
-inline AreaTableEntry InitialAreaTableEntry() {
-    AreaTableEntry entry;
-    entry.area = UINT32_MAX;
-    entry.transitions = 0;
-    entry.startupMode = 0;
-    for (std::size_t index = 0; index < sizeof(entry.startupPayload); ++index)
-        entry.startupPayload[index] = 0;
-    return entry;
-}
 using ::shenmue::shen_name;
-#define initialAreaTableEntry InitialAreaTableEntry()
 #define DISC_NUMBER_STORAGE shen_name(SHEN_NAME4('D', 'I', 'S', 'C'))
 #define AREA_TABLE_STORAGE shen_name(SHEN_NAME4('A', 'R', 'E', 'A'))
 #define RENDER_PROFILE_STORAGE shen_name(SHEN_NAME4('S', 'Y', 'S', 'P'))

@@ -23,6 +23,10 @@ namespace s2 {
 
 SampleProgramState *SelectSampleProgram(SampleProgramState *first);
 
+static const char soundBankExtension[] = ".snd";
+extern const char soundSequenceExtension[] = ".sbt";
+extern const char soundSystemDirectory[] = "MISC";
+
 // @verified - d
 void sndSaveSceneState() {
     std::strcpy(g_savedSoundMapName, GetCurrentBgm());
@@ -130,7 +134,7 @@ void shenAssignSoundProgramByPtr(const SoundDataHeader *data) {
 void LoadSoundBankForAct(std::int32_t act, std::uint32_t bank, const char *filename) {
     char directory[40];
     if (act < 0)
-        std::memcpy(directory, "MISC", 5);
+        std::memcpy(directory, &soundSystemDirectory[0], 5);
     else
         std::sprintf(directory, "SCENE/%02d/SOUND", static_cast<int>(act));
     if (filename && CompareCharacterTableTokens("FREE", filename) != 0)
@@ -171,6 +175,10 @@ bool ProcessAicaCommand(std::uint32_t command, std::int32_t value) {
 
 // @verified - d
 bool LoadSoundProgram(const char *name, std::uint32_t sceneIndex, std::int32_t act) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!name[0])
+        return false;
+#endif
     if (sceneIndex == 0xffffffffU)
         return ProcessAicaCommand(0x1200a0, 0);
     const SoundSequenceHeader *const header = FindSbt(name);
@@ -186,7 +194,7 @@ bool LoadSoundProgram(const char *name, std::uint32_t sceneIndex, std::int32_t a
         char filename[16];
         std::strncpy(filename, record->bankName, 8);
         filename[8] = '\0';
-        std::strcat(filename, ".snd");
+        std::strcat(filename, &soundBankExtension[0]);
         LoadSoundBankForAct(act, record->bank, filename);
         if (g_soundBankLoadStates[record->bank] < 0) {
             g_selectedSoundProgram = 0;
@@ -244,7 +252,7 @@ void ConfigureSoundMap(const SoundMapRecord *record, std::int32_t act) {
     for (bank = 0; bank < 8; ++bank) {
         if (record->banks[bank].filename[0]) {
             if (static_cast<std::uint32_t>(record->banks[bank].filename[0]) != '@') {
-                if (std::strstr(record->banks[bank].filename, ".sbt")) {
+                if (std::strstr(record->banks[bank].filename, &soundSequenceExtension[0])) {
                     const SoundSequenceHeader *const sequence = FindSbt(record->banks[bank].filename);
                     if (sequence) {
                         std::strcpy(g_currentSoundSequenceName, record->banks[bank].filename);
@@ -252,7 +260,7 @@ void ConfigureSoundMap(const SoundMapRecord *record, std::int32_t act) {
                             if (sequence->bankNames[index][0]) {
                                 std::strncpy(filename, sequence->bankNames[index], 8);
                                 filename[8] = '\0';
-                                std::strcat(filename, ".snd");
+                                std::strcat(filename, &soundBankExtension[0]);
                                 LoadSoundBankForAct(act, index, filename);
                             }
                         }
@@ -305,12 +313,14 @@ bool shenAssignActiveSmp(const char *name) {
 
 // @verified - d
 bool LoadTitleSoundData() {
+    static const char titleSoundData[] = "tit_snd.bin";
+    static const char titleSampleProgram[] = "0002S000.smp";
     const SoundDataHeader *const data =
-        reinterpret_cast<const SoundDataHeader *>(shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), "tit_snd.bin", TITLE_SOUND_DATA_TASK));
+        reinterpret_cast<const SoundDataHeader *>(shenLoadFile(Filepath_Gen(FilepathGenMode::MiscDirectory), &titleSoundData[0], TITLE_SOUND_DATA_TASK));
     if (!data)
         return false;
     shenAssignSoundProgramByPtr(data);
-    if (!shenAssignActiveSmp("0002S000.smp"))
+    if (!shenAssignActiveSmp(&titleSampleProgram[0]))
         return false;
     return true;
 }
@@ -320,7 +330,8 @@ void LoadTitleSoundProgram(std::int32_t sceneIndex) {
     std::uint32_t scene = 0xffffffffU;
     if (sceneIndex >= 0)
         scene = 0;
-    LoadSoundProgramAnyScene("0002S000.sbt", scene);
+    static const char titleSoundSequence[] = "0002S000.sbt";
+    LoadSoundProgramAnyScene(&titleSoundSequence[0], scene);
 }
 
 } // namespace s2

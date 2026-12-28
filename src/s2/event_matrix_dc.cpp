@@ -6,6 +6,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 namespace shenmue {
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
@@ -15,10 +16,10 @@ void Matrix4x4::MultiplyWithPrePassMatrix(const Matrix4x4 *matrix) {
     matrix_stack::LoadMatrix(&product);
 }
 
-} // namespace shenmue
+#endif
 
-namespace shenmue {
 namespace s2 {
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 
 // @verified - d
 void SetCurrentMatrixTranslation(const Vector3 *translation) {
@@ -63,6 +64,7 @@ void MultiplyCurrentMatrixFromRight(const Matrix4x4 *matrix) {
         matrix_stack::TransformVector4(&current.rows[row], &product.rows[row]);
     matrix_stack::LoadMatrix(&product);
 }
+#endif
 
 // @verified - d
 float FixedAngleSin(std::uint16_t angle) {
@@ -101,9 +103,21 @@ void Matrix4x4_BuildAndApplyRotationMatrix(const Vector3 &axis, float sine, floa
     const float xs = x * sine, ys = y * sine, zs = z * sine;
     float xx = x * x, yy = y * y, zz = z * z;
     const float inverseX = 1.0f - xx, inverseY = 1.0f - yy, inverseZ = 1.0f - zz;
+#if SHENMUE_DC_HOST
+    xx = shenmue::host_math::Fmac(inverseX, cosine, xx);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(xx) : "f"(inverseX), "f"(cosine) : "fr0");
+#endif
+#if SHENMUE_DC_HOST
+    yy = shenmue::host_math::Fmac(inverseY, cosine, yy);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(yy) : "f"(inverseY), "f"(cosine) : "fr0");
+#endif
+#if SHENMUE_DC_HOST
+    zz = shenmue::host_math::Fmac(inverseZ, cosine, zz);
+#else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(zz) : "f"(inverseZ), "f"(cosine) : "fr0");
+#endif
     const Matrix4x4 rotation = {{
         {SHEN_FIELD(x) xx, SHEN_FIELD(y) xy + zs, SHEN_FIELD(z) zx - ys, SHEN_FIELD(w) 0.0f},
         {SHEN_FIELD(x) xy - zs, SHEN_FIELD(y) yy, SHEN_FIELD(z) yz + xs, SHEN_FIELD(w) 0.0f},
@@ -125,22 +139,10 @@ void Matrix4x4_ApplyAngleRotationToVector(const Vector3 &axis, std::uint16_t ang
 }
 #endif
 
-// @verified - d
-bool PopCurrentMatrix(std::int32_t count) {
-    if (count <= 0)
-        count = 1;
-    const bool available = matrix_stack::g_matrixStack.top.info.index >= count;
-    Matrix4x4::Pop(count);
-    return available;
-}
-
 } } // namespace shenmue::s2
 
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_Matrix4x4_ScaleXYZ(float x, float y, float z) {
-    shenmue::Matrix4x4::Scale(x, y, z);
-}
 }
 
 #endif

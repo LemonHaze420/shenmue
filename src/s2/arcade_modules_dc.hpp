@@ -25,11 +25,19 @@ typedef char NativeArcadeSessionFlagsCheck[offsetof(NativeArcadeSession, flags) 
 struct NativeHangOnBuffers {
     std::uint32_t * SHENMUE_DC_PTR32 shared;
     std::uint32_t * SHENMUE_DC_PTR32 configuration;
+    std::uint32_t retained08;
+    std::uint32_t retained0c;
+    const std::uint32_t *frameCallback;
 };
-typedef char NativeHangOnBuffersSizeCheck[sizeof(NativeHangOnBuffers) == 8 ? 1 : -1];
+typedef char NativeHangOnBuffersSizeCheck[sizeof(NativeHangOnBuffers) == 0x14 ? 1 : -1];
 
-static const std::uintptr_t kHangOnExecutionRegion = 0x0c400000;
-static const std::uintptr_t kHangOnProgramRegion = 0x0c600000;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const std::uintptr_t kArcadeRam = 0x8c000000;
+#else
+static const std::uintptr_t kArcadeRam = 0x0c000000;
+#endif
+static const std::uintptr_t kHangOnExecutionRegion = kArcadeRam + 0x400000;
+static const std::uintptr_t kHangOnProgramRegion = kArcadeRam + 0x600000;
 #define ARCADE_HANGON_STORAGE shen_name(SHEN_NAME4('H', 'A', 'N', 'G'))
 
 extern NativeArcadeSession g_arcadeSession;
@@ -45,15 +53,45 @@ struct NativeArcadeRanking {
     char initials[4];
     std::uint8_t retained08[2];
 };
-struct NativeArcadeWork {
+template <typename Ranking> struct NativeArcadeWorkLayout {
     std::uint8_t retained00[8];
     std::int32_t credits;
     std::uint8_t retained0c[4];
     std::int32_t creditsUsed;
     std::uint8_t lastScoreBcd[4];
     std::uint8_t retained18[4];
-    NativeArcadeRanking rankings[20];
+    Ranking rankings[20];
 };
+typedef NativeArcadeWorkLayout<NativeArcadeRanking> NativeArcadeWork;
+
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+typedef NativeArcadeRanking NativeLongArcadeRanking;
+typedef NativeArcadeWork NativeLongArcadeWork;
+#else
+struct NativeLongArcadeRanking {
+    std::uint8_t scoreBcd[4];
+    char initials[4];
+    std::uint8_t extra[6];
+};
+typedef NativeArcadeWorkLayout<NativeLongArcadeRanking> NativeLongArcadeWork;
+extern const NativeLongArcadeRanking kOutRunDefaultRankings[20];
+extern const NativeLongArcadeRanking kAfterBurnerDefaultRankings[20];
+
+union ArcadeRankingExtra {
+    std::uint32_t value;
+    std::uint16_t low;
+    std::uint8_t bytes[4];
+};
+
+std::uint32_t ReadOutRunRankingExtra(const std::uint8_t *source);
+void WriteOutRunRankingExtra(std::uint32_t value, std::uint8_t *destination);
+std::uint32_t ReadOutRunSharedExtra(const std::uint8_t *source);
+void WriteOutRunSharedExtra(std::uint32_t value, std::uint8_t *destination);
+
+typedef char NativeLongArcadeRankingSizeCheck[sizeof(NativeLongArcadeRanking) == 14 ? 1 : -1];
+typedef char NativeLongArcadeWorkSizeCheck[sizeof(NativeLongArcadeWork) == 0x134 ? 1 : -1];
+typedef char NativeLongArcadeWorkRankingCheck[offsetof(NativeLongArcadeWork, rankings) == 0x1c ? 1 : -1];
+#endif
 struct NativeArcadeArchiveHeader {
     std::uint8_t retained00[12];
     std::uint32_t entriesOffset;
@@ -68,8 +106,8 @@ typedef char NativeArcadeWorkSizeCheck[sizeof(NativeArcadeWork) == 0xe4 ? 1 : -1
 typedef char NativeArcadeWorkRankingCheck[offsetof(NativeArcadeWork, rankings) == 0x1c ? 1 : -1];
 typedef char NativeArcadeArchiveHeaderSizeCheck[sizeof(NativeArcadeArchiveHeader) == 0x10 ? 1 : -1];
 typedef char NativeArcadeArchiveEntrySizeCheck[sizeof(NativeArcadeArchiveEntry) == 0x14 ? 1 : -1];
-static const std::uintptr_t kArcadeExecutionRegion = 0x0c400000;
-static const std::uintptr_t kArcadeProgramRegion = 0x0c410000;
+static const std::uintptr_t kArcadeExecutionRegion = kArcadeRam + 0x400000;
+static const std::uintptr_t kArcadeProgramRegion = kArcadeRam + 0x410000;
 static const std::size_t kArcadeHostImportCount = 74;
 
 static const std::uint8_t kSpaceHarrierModuleDefaultRankings[20][10] = {
@@ -94,6 +132,7 @@ static const std::uint8_t kSpaceHarrierModuleDefaultRankings[20][10] = {
     {0x01, 0x28, 0x20, 0x50, 0x4a, 0x4e, 0x43, 0x20, 0x00, 0x00},
     {0x00, 0x78, 0x70, 0x10, 0x48, 0x4f, 0x53, 0x20, 0x00, 0x00},
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::uint8_t kOutRunModuleDefaultRankings[20][10] = {
     {0x09, 0x87, 0x64, 0x30, 0x59, 0x4b, 0x42, 0x20, 0x00, 0x00},
     {0x09, 0x78, 0x85, 0x90, 0x4b, 0x4f, 0x4b, 0x20, 0x00, 0x00},
@@ -116,16 +155,7 @@ static const std::uint8_t kOutRunModuleDefaultRankings[20][10] = {
     {0x01, 0x28, 0x20, 0x50, 0x4a, 0x4e, 0x43, 0x20, 0x00, 0x00},
     {0x00, 0x78, 0x70, 0x10, 0x48, 0x4f, 0x53, 0x20, 0x00, 0x00},
 };
-
-static const std::uint8_t kAfterBurnerModuleDefaultRankings[70] = {
-    0x01, 0x00, 0x00, 0x00, 'K', 'A', 'N', ' ', 0x00, 0x00,
-    0x00, 0x90, 0x00, 0x00, 'Y', 'U', '.', ' ', 0x00, 0x00,
-    0x00, 0x80, 0x00, 0x00, 'K', 'A', 'W', ' ', 0x00, 0x00,
-    0x00, 0x70, 0x00, 0x00, 'B', 'I', 'N', ' ', 0x00, 0x00,
-    0x00, 0x60, 0x00, 0x00, 'T', 'U', 'D', ' ', 0x00, 0x00,
-    0x00, 0x50, 0x00, 0x00, 'N', 'A', 'G', ' ', 0x00, 0x00,
-    0x00, 0x40, 0x00, 0x00, 'A', 'S', 'O', ' ', 0x00, 0x00,
-};
+#endif
 #endif
 
 } } // namespace shenmue::s2

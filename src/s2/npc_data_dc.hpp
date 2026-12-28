@@ -84,7 +84,7 @@ struct NpcAreaProfile {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::uint32_t motionMode;
 #else
-    std::uint8_t motionMode;
+    std::int8_t motionMode;
     std::int8_t actMask;
     std::uint16_t visibilityFlags;
 #endif
@@ -234,7 +234,8 @@ struct NpcRouteStateContextPrefix {
     std::byte retained12c[4];
     MotionWork * SHENMUE_DC_PTR32 motionWork;
 #else
-    std::uint16_t motion, stuckCounter, arrivalYaw, arrivalState;
+    std::uint16_t motion, stuckCounter;
+    std::int32_t arrivalYaw;
     Vector3 targetOrigin, sceneTarget, targetPosition;
 #endif
     float motionScale;
@@ -372,8 +373,8 @@ struct NpcRouteLiveEntry {
     std::uint8_t scheduleProgress, retained309, liveState, retained30b, previousLiveState, specialMotionPhase, streamRouteChangeKind;
     std::int8_t fadeCounter, routeQueryState, pendingRouteQueryState;
     std::byte retained312[1];
-    std::int8_t eyeControlProfile;
-    std::int16_t routeEyeMode;
+    std::int8_t eyeControlProfile, routeEyeMode;
+    std::byte retained2eb[1];
     std::int16_t currentAreaPoint, pendingAreaPoint, animationFrame;
     std::uint16_t streamRetryTicks;
     std::int8_t retained31c, loadHumanResult;
@@ -446,6 +447,7 @@ SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeFlags) == 0x7c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, phase) == 0x84);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, routeConnections) == 0x21c);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, motionStep) == 0xcc);
+SHENMUE_NPC_LAYOUT(offsetof(NpcRouteStateContextPrefix, arrivalYaw) == 0xf4);
 SHENMUE_NPC_LAYOUT(sizeof(NpcRouteLiveEntry) == 0x3b8);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, stateContext) == 0x20);
 SHENMUE_NPC_LAYOUT(offsetof(NpcRouteLiveEntry, flags) == 0x2d8);
@@ -669,14 +671,19 @@ void BindNpcRouteMotionWork(NpcRouteStateContextPrefix *context, shen_name name,
 void BindNpcRouteAppliedMovement(NpcRouteStateContextPrefix *context, shen_name name);
 std::int32_t npcLoadHuman(shen_name packageName, shen_name characterName, std::uint32_t flags);
 void SetNpcRouteMotionState(NpcRouteStateContextPrefix *context, shen_name name, std::int32_t operation);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BindNpcRouteCharacter(NpcRouteLiveEntry *entry);
+#else
+void BindNpcRouteCharacter(NpcRouteLiveEntry *entry, std::int32_t rebinding);
+void RebindNpcRouteCharacters();
+#endif
 std::int32_t RequestNpcStreamLoad(NpcRouteLiveEntry *entry);
 std::int32_t EV_ForceLoadNpc(shen_name name);
 std::int32_t EV_npcLockUnlock(shen_name name);
 void ResumeNpcMotionAfterUnlock(NpcRouteLiveEntry *entry);
 void ResumeNpcScheduleMotion(NpcRouteLiveEntry *entry);
 std::uint16_t SelectNpcWalkingMotion(const Character *character);
-std::uint16_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
+std::int32_t SelectNpcProfileMotion(Character *character, std::int32_t age, std::int32_t sex, std::int32_t profile);
 std::uint32_t IsNpcRouteActive(shen_name name);
 bool IsNpcRouteContextMoving(const NpcRouteStateContextPrefix *context);
 bool IsNpcRouteMoving(shen_name name);

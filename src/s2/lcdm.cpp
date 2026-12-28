@@ -76,6 +76,20 @@ void InitializeLcdmTaskData() {
     g_lcdmTaskData->height = 32;
     g_lcdmTaskData->images[0] = FindLcdmImageData(resource, "SHENMUE ");
     g_lcdmTaskData->images[1] = FindLcdmImageData(resource, "PK      ");
+#if SHENMUE_TARGET_S2_DC_EU
+    g_lcdmTaskData->images[2] = FindLcdmImageData(resource, "SAVE_E  ");
+    g_lcdmTaskData->images[3] = FindLcdmImageData(resource, "SAVE_F  ");
+    g_lcdmTaskData->images[4] = FindLcdmImageData(resource, "SAVE_G  ");
+    g_lcdmTaskData->images[5] = FindLcdmImageData(resource, "SAVE_S  ");
+    g_lcdmTaskData->images[6] = FindLcdmImageData(resource, "OK_E    ");
+    g_lcdmTaskData->images[7] = FindLcdmImageData(resource, "OK_F    ");
+    g_lcdmTaskData->images[8] = FindLcdmImageData(resource, "OK_G    ");
+    g_lcdmTaskData->images[9] = FindLcdmImageData(resource, "OK_S    ");
+    g_lcdmTaskData->images[10] = FindLcdmImageData(resource, "NG_E    ");
+    g_lcdmTaskData->images[11] = FindLcdmImageData(resource, "NG_F    ");
+    g_lcdmTaskData->images[12] = FindLcdmImageData(resource, "NG_G    ");
+    g_lcdmTaskData->images[13] = FindLcdmImageData(resource, "NG_S    ");
+#else
     g_lcdmTaskData->images[2] = FindLcdmImageData(resource, "LOAD_JP ");
     g_lcdmTaskData->images[3] = FindLcdmImageData(resource, "LOAD_US ");
     g_lcdmTaskData->images[4] = FindLcdmImageData(resource, "SAVE_JP ");
@@ -88,6 +102,7 @@ void InitializeLcdmTaskData() {
     g_lcdmTaskData->images[11] = FindLcdmImageData(resource, "RSM_US  ");
     g_lcdmTaskData->images[12] = FindLcdmImageData(resource, "RSM_OK  ");
     g_lcdmTaskData->images[13] = FindLcdmImageData(resource, "RSM_NG  ");
+#endif
     g_lcdmTaskData->images[16] = FindLcdmImageData(resource, "BT_START");
     g_lcdmTaskData->images[17] = FindLcdmImageData(resource, "BT_COUNT");
     g_lcdmTaskData->images[18] = FindLcdmImageData(resource, "BT_END  ");
@@ -239,20 +254,20 @@ void LcdmCallback(void *) {
 
 // @verified - d
 std::int32_t initlcdTask() {
+    g_lcdmTaskData = 0;
+    g_lcdmTask = HLib::EnqueueTaskWithParameter(LcdmCallback, 2, 2, sizeof(LcdmTaskData), LCD_MEMORY_STORAGE);
     do {
-        g_lcdmTaskData = 0;
-        g_lcdmTask = HLib::EnqueueTaskWithParameter(LcdmCallback, 2, 2, sizeof(LcdmTaskData), LCD_MEMORY_STORAGE);
+        if (!g_lcdmTask)
+            return 0;
     } while (0);
-    if (g_lcdmTask) {
-        g_lcdmTaskData = static_cast<LcdmTaskData *>(HLib::GetTaskParameter(g_lcdmTask));
-        InitializeLcdmTaskData();
-        if (g_lcdmTaskData->resource) {
-            LcdmInit(0);
-            return 1;
-        }
+    g_lcdmTaskData = static_cast<LcdmTaskData *>(HLib::GetTaskParameter(g_lcdmTask));
+    InitializeLcdmTaskData();
+    if (!g_lcdmTaskData->resource) {
         ShutdownLcdmTask();
+        return 0;
     }
-    return 0;
+    LcdmInit(0);
+    return 1;
 }
 
 // @verified - d

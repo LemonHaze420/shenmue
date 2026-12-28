@@ -36,6 +36,9 @@ struct PawnSetReference {
 struct PawnSetRecord {
     char label[24];
     std::int32_t itemCount;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+    std::int16_t items[0];
+#endif
 };
 
 struct PawnItemPrice {

@@ -160,9 +160,6 @@ struct SampleProgramState {
     std::int32_t duckVolume SHENMUE_SAMPLE_DEFAULT;
     std::int32_t duckDelay SHENMUE_SAMPLE_DEFAULT;
     SampleProgramRecord * SHENMUE_DC_PTR32 records SHENMUE_SAMPLE_DEFAULT;
-#if SHENMUE_S2_GCC295
-    SampleProgramState() : executing(0), command(0), count(0), bank(0), duckVolume(0), duckDelay(0), records(0) {}
-#endif
 };
 
 #if SHENMUE_S2_GCC295

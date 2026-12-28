@@ -8,12 +8,20 @@ extern LegacyIconSprite moveAndTelopSprite;
 extern std::uint16_t g_moveUiClockAndNavigationHold;
 extern std::uint32_t wazamakiLegacyState;
 extern std::int8_t moveDefinitionCounts[4];
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::int8_t *initialMoveProficiencies[4];
+std::int32_t FindInheritedMove(std::int32_t category, std::int32_t id);
+#endif
 std::uint32_t IsWazamakiInactive();
 bool UpdateWazamakiMenu();
 void CloseWazamakiMenu();
 void QueueWazamakiTask();
 std::int16_t SetMoveLearningEntry(std::uint8_t mode, std::uint8_t category, std::int16_t move, std::int16_t value);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#else
+std::int32_t SetNewEwzoTypeForMoveLearned(std::int8_t mode, std::int16_t category, std::int16_t move);
+#endif
 std::int32_t GetMoveProficiency(std::uint8_t category, std::uint8_t move);
 void AddMoveProficiencyUsage(std::uint8_t category, std::int16_t move, std::int16_t amount);
 extern std::int16_t g_fightMoveTrainingGains[3][40];

@@ -69,6 +69,7 @@ std::uint32_t ChooseRestingPlayerMotion(PlayerMovementState *state, PlayerMotion
     return animation;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void ResetPlayerMovementController(PlayerMovementState *state) {
     MotionWork *const work = state->motion;
@@ -86,6 +87,35 @@ void ResetPlayerMovementController(PlayerMovementState *state) {
     if (request.mirrored)
         mtwkSetRegionFlag(work, 69, 0, static_cast<MotionRegion>(0));
 }
+#else
+void ResetPlayerMovementController(PlayerMovementState *state, std::int32_t retain) {
+    MotionWork *const work = state->motion;
+    if (!work)
+        return;
+    state->firstScale = 1.0f;
+    state->secondScale = 1.0f;
+    state->verticalMotionScale = 1.0f;
+    state->rootYawOffset = 0;
+    state->motionTransitionParameter = 0;
+    state->motionStartFrame = 0.0f;
+    mtwkSetTimeRelated(work, 1, 0, 0xf002U);
+    mtwkSetTimeRelated(work, 1, 1, 0xf005U);
+    mtwkSetTimeRelated(work, 1, 4, 0xf006U);
+    if (retain)
+        return;
+    player_detail::PlayerMotionRequest request;
+    const std::uint32_t animation = ChooseRestingPlayerMotion(state, reinterpret_cast<PlayerMotionSelection *>(&request));
+    mtwkSetSpeed(work, 1.0f, static_cast<MotionRegion>(0));
+    mtwkSetRigScale(work, 1.0f);
+    if (mtwkGetAnimationId(work, static_cast<MotionRegion>(0)) == animation)
+        return;
+    mtwkSetRequestedRootMode(work, 1);
+    mtwkSetFrameTime(work, 20, static_cast<MotionRegion>(0));
+    mtwkRequestMotion(work, animation, static_cast<MotionRegion>(0));
+    if (request.mirrored)
+        mtwkSetRegionFlag(work, 69, 0, static_cast<MotionRegion>(0));
+}
+#endif
 
 } // namespace s2
 } // namespace shenmue

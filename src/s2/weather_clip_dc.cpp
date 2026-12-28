@@ -30,7 +30,9 @@ WeatherClipSet weatherClipSets[2];
 
 namespace event_runtime_detail {
 ScenarioWindowRecord *scenarioWindowRecord = 0;
+#if !SHENMUE_S2_GCC295
 ScenarioWindowRecord **g_pSCNW = 0;
+#endif
 } // namespace event_runtime_detail
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -185,7 +187,11 @@ const WeatherClipEntry *SelectWeatherClipEntry(const WeatherClipSet &set) {
             const float dx = entry->center.x - g_weatherClipCameraPosition.x;
             const float dz = entry->center.z - g_weatherClipCameraPosition.z;
             float score = dz * dz;
+#if SHENMUE_DC_HOST
+            score = ::fmaf(dx, dx, score);
+#else
             __asm__("fmac fr0,%1,%0" : "+f"(score) : "f"(dx), "w"(dx));
+#endif
             if (distance > score) {
                 distance = score;
                 selected = entry;
@@ -351,7 +357,16 @@ ScenarioWindowRecord *AllocateSCNW(HLib::Task *task) {
     record->retained08 = 0;
     record->task = task;
     event_runtime_detail::scenarioWindowRecord = record;
+#if SHENMUE_S2_GCC295
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    const std::uintptr_t windowSlot = 0x0c0201f4;
+#else
+    const std::uintptr_t windowSlot = 0x8c0201f4;
+#endif
+    *reinterpret_cast<ScenarioWindowRecord ***>(windowSlot) = &event_runtime_detail::scenarioWindowRecord;
+#else
     event_runtime_detail::g_pSCNW = &event_runtime_detail::scenarioWindowRecord;
+#endif
     return record;
 }
 

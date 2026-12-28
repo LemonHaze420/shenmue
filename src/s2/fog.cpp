@@ -246,11 +246,12 @@ static MapInfoChunk *FogFindChunk(std::uint32_t name, MapInfoChunk *chunk) {
     return chunk;
 }
 
+// @verified - d
 void ApplyFogDefinition(void *definition) {
     MapInfoChunk *const first = static_cast<MapInfoChunk *>(definition);
-    const float *parameters = reinterpret_cast<const float *>(FogFindChunk(SHEN_NAME4('F', 'O', 'G', ' '), first));
-    parameters += 2;
-    FogFindChunk(SHEN_NAME4('B', 'A', 'C', 'K'), first);
+    MapInfoChunk *chunk = FogFindChunk(SHEN_NAME4('F', 'O', 'G', ' '), first);
+    const float *const parameters = reinterpret_cast<const float *>(chunk) + 2;
+    chunk = FogFindChunk(SHEN_NAME4('B', 'A', 'C', 'K'), first);
     SetFogRed(parameters[0]);
     SetFogGreen(parameters[1]);
     SetFogBlue(parameters[2]);
@@ -746,13 +747,9 @@ void ReinitFogTasks(std::int32_t enabled) {
 // @verified - d
 void UpdateFogParameters() {
     if (g_fogState.enabled == 1) {
-        njSetFogColor(g_fogState.colour);
+        dc::sdk::SetFogTableColour(g_fogState.colour);
         dc::sdk::ComputeFogAttenuation(g_fogIntensityTable, -g_fogState.nearDistance, -g_fogState.farDistance);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        dc::sdk::ScaleFogIntensity(g_fogIntensityTable, g_fogState.intensity);
-#else
         dc::sdk::ScaleFogIntensity(g_fogState.intensity);
-#endif
     }
 }
 

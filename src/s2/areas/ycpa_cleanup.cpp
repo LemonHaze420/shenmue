@@ -1,7 +1,7 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/author.hpp"
 #include "s2/battle_qte.hpp"
@@ -28,7 +28,7 @@
 namespace shenmue::s2::areas {
 namespace {
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_CHASE_CLEANUP)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_CHASE_CLEANUP)
 static __inline__ int YcpaEveningDestination(void) {
     if (FTBL.EV_GetShenmueFlag(1021))
         return 0;
@@ -36,7 +36,7 @@ static __inline__ int YcpaEveningDestination(void) {
         return 1;
     return 2;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t EveningDestination() {
     if (EV_GetShenmueFlag(0x3fd))
         return 0;
@@ -44,7 +44,7 @@ std::int32_t EveningDestination() {
 }
 #endif
 
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void QueueEveningArea(bool rewindMorning) {
     constexpr shen_name areas[]{SHEN_NAME(QA11), SHEN_NAME(Q100), SHEN_NAME(QE01)};
     constexpr std::int32_t times[]{19, 0, 19, 30, 20, 0};
@@ -60,14 +60,14 @@ void QueueEveningArea(bool rewindMorning) {
 }
 #endif
 
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void RestorePlayer(shen_name parent, const Vector3 &position, float yaw) {
     EVT_AT_SetPos(YCPA_RYO, parent, position, 0);
     EVT_AT_SetAngY(YCPA_RYO, parent, yaw, 0);
 }
 #endif
 
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void CommitChaseOutcome() {
     std::int32_t flag = -1;
     switch (ycpaEvent) {
@@ -127,11 +127,11 @@ void CommitChaseOutcome() {
         SetAuthorStateFlag(flag, 1);
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaStopChaseCallback(void *) {
     CommitChaseOutcome();
     HLib::SetupTaskDelay(30);
@@ -140,11 +140,14 @@ void YcpaStopChaseCallback(void *) {
 #endif
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_CHASE_CLEANUP)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_CHASE_CLEANUP)
 void YcpaEndChaseCallback(void *data) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     DateTime dateTime;
+#endif
     YcpaWork *work = data;
-#if !defined(YCPA_GAMEJAM_SUB)
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    int timeLimit = 5;
 #endif
     EVT_MV_CancelAllMoveMain();
 #if !defined(YCPA_GAMEJAM_SUB)
@@ -152,19 +155,31 @@ void YcpaEndChaseCallback(void *data) {
     FTBL.EV_authSceneCtrl(-10);
 #endif
     FTBL.SelectCharacterFacialNode(FTBL.ctrlGetCharaByName(YCPA_RYO), 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (FTBL.DoesScenarioCharacterExist(YCPA_REN))
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(YCPA_REN));
+    if (FTBL.DoesScenarioCharacterExist(YCPA_YUA))
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(YCPA_YUA));
+    FTBL.qteBattleUtil(5, 0, 0, 0, 0);
+#endif
     ET_AT_KillWork(work->characters);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     do {
+#endif
         FTBL.SetScenarioCharacterKillMode(YCPA_BASE, 1);
         FTBL.SetScenarioCharacterKillMode(YCPA_RYOB, 1);
         FTBL.SetScenarioCharacterKillMode(YCPA_YUAB, 1);
         FTBL.SetScenarioCharacterKillMode(YCPA_RENB, 1);
         FTBL.SetScenarioCharacterKillMode(SHEN_NAME4('D', 'U', 'M', '_'), 1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     } while (0);
+#endif
     EventDebugUnregister(3);
     FTBL.scenFreeEvent("YCPA.EV3");
     FTBL.EV_FreeAuthorPak(0, "0235");
     FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if !defined(YCPA_GAMEJAM_SUB)
     FTBL.npcSetCycleTimeLimitExpiry(SHEN_NAME4('c', 'y', 'l', 'f'), 20);
     FTBL.EV_SetPlayerFlag(12, 1900, 0);
@@ -187,11 +202,84 @@ void YcpaEndChaseCallback(void *data) {
         return;
     }
 #endif
+#else
+    FTBL.EV_ControlPackageResources(0, 6, "YCPAMAIN", 0, 0);
+    switch (ycpaSavedEvent) {
+    case 9:
+        timeLimit = 11;
+        break;
+    case 3:
+    case 4:
+    case 11:
+        timeLimit = 15;
+        break;
+    case 6:
+    case 100:
+        timeLimit = 10;
+        break;
+    case 101:
+        timeLimit = 17;
+        break;
+    case 103:
+        timeLimit = 12;
+        break;
+    case 7:
+    case 8:
+    case 105:
+        timeLimit = 5;
+        break;
+    case 102:
+    case 104:
+    case 106:
+    default:
+        timeLimit = 20;
+        break;
+    }
+    FTBL.npcSetCycleTimeLimitExpiry(SHEN_NAME4('c', 'y', 'l', 'f'), (short)timeLimit);
+    FTBL.DebugLogToFileRemoved("=========================\n");
+    FTBL.DebugLogToFileRemoved("    SetTimeLimit %d\n", timeLimit);
+    FTBL.DebugLogToFileRemoved("=========================\n");
+    FTBL.EV_SetPlayerFlag(12, 1900, 0);
+    FTBL.EV_SetPlayerFlag(12, 2068, 0);
+    if (g_currentMap == SHEN_NAME4('Q', '1', '0', '0')) {
+        FTBL.EV_SetPlayerFlag(12, 1233, 1);
+        FTBL.SetFightModeFlags(128);
+    }
+    if (ycpaSavedEvent == 106)
+        FTBL.EV_stepSetFlags(0x3d0, 0);
+    if (ycpaSavedEvent == 13 || ycpaSavedEvent == 14) {
+        DateTime dateTime;
+        shen_name areas[3] = {SHEN_NAME4('Q', 'A', '1', '1'), SHEN_NAME4('Q', '1', '0', '0'), SHEN_NAME4('Q', 'E', '0', '1')};
+        int times[6] = {19, 0, 19, 30, 20, 0};
+        int destination;
+        FTBL.SetPlayerControlEnabled(0);
+        FTBL.EV_stepSetFlags(0x2a8, 0);
+        if (FTBL.EV_GetShenmueFlag(0x3fd))
+            destination = 0;
+        else if (FTBL.EV_GetShenmueFlag(0x3fe))
+            destination = 1;
+        else
+            destination = 2;
+        FTBL.GetCurrentDateTime(&dateTime);
+        if (dateTime.hour < 8)
+            --dateTime.day;
+        dateTime.hour = times[destination * 2];
+        dateTime.minute = times[destination * 2 + 1];
+        FTBL.Shenmue_SetCurrentDateTimeTo(&dateTime);
+        FTBL.EV_scenQueueLoad(g_actNumber, areas[destination], 0);
+        goto done;
+    }
+#endif
     if (ycpaSavedEvent == 4 && work->finished) {
         FTBL.SetPlayerControlEnabled(0);
         FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('Q', '1', '0', '0'), 8);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         return;
+#else
+        goto done;
+#endif
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if !defined(YCPA_GAMEJAM_SUB)
     if (ycpaSavedEvent == 9 && work->finished) {
         EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 293, 100, 76.6f, 0);
@@ -207,8 +295,24 @@ void YcpaEndChaseCallback(void *data) {
         return;
     }
 #endif
+#else
+
+    if (ycpaSavedEvent == 9 && work->finished) {
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 293, 100, 76.6f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 180, 0);
+        FTBL.LoadCutsceneAndSoundProgramForArea();
+        FTBL.EV_spmBeginSampleExecute(0);
+        FTBL.EV_NPC_NewLoadSw_0(1);
+        if (g_currentMap == SHEN_NAME4('Q', '1', '0', '0') || FTBL.EV_GetScreenFilmIsNotShowing())
+            goto done;
+        FTBL.SetScreenFilmFade(60, 255, 0, 0, 0, 0, 0, 0, 0);
+        goto done;
+    }
+
+#endif
     switch (ycpaSavedEvent) {
     case 3:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
         do {
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 255.7f, 121.6f, 204.2f, 0);
@@ -220,14 +324,23 @@ void YcpaEndChaseCallback(void *data) {
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 270, 0);
         } while (0);
 #endif
+#else
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 269.1f, 121.6f, 203.5f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 270, 0);
+#endif
         break;
     case 4:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         do {
+#endif
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 177.9f, 100, 135.8f, 0);
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 67.5f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         } while (0);
+#endif
         break;
     case 6:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
         do {
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 193.5f, 100, 99.9f, 0);
@@ -239,8 +352,13 @@ void YcpaEndChaseCallback(void *data) {
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 320, 0);
         } while (0);
 #endif
+#else
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 194.7f, 100, 99.4f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 320, 0);
+#endif
         break;
     case 7:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
         do {
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 278.6f, 100, 88.6f, 0);
@@ -252,7 +370,12 @@ void YcpaEndChaseCallback(void *data) {
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 247.5f, 0);
         } while (0);
 #endif
+#else
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 278.3f, 100, 90.5f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 247.5f, 0);
+#endif
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if !defined(YCPA_GAMEJAM_SUB)
     case 8:
         do {
@@ -261,7 +384,14 @@ void YcpaEndChaseCallback(void *data) {
         } while (0);
         break;
 #endif
+#else
+    case 8:
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 282.6f, 100, 107.8f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, 0);
+        break;
+#endif
     case 9:
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
         do {
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 291.5f, 100, 74.5f, 0);
@@ -273,31 +403,61 @@ void YcpaEndChaseCallback(void *data) {
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, 0);
         } while (0);
 #endif
+#else
+        EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 291.5f, 100, 76.2f, 0);
+        EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, 0);
+#endif
         break;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
     case 10:
 #else
     case 11:
 #endif
         do {
+#else
+    case 11:
+#endif
             EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 296.1f, 100, 102, 0);
             EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 180, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         } while (0);
+#endif
         break;
     }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (ycpaSavedEvent > 99)
+#else
+    FTBL.ExecuteCleanupFuncForAreaWithCachedScene();
+    if (ycpaEvent < 100)
+        FTBL.EV_spmBeginSampleExecute(0);
+    else
+#endif
         EVT_AT_SetAngY(YCPA_RYO, YCPA_RYO, 180, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.LoadCutsceneAndSoundProgramForArea();
 #if !defined(YCPA_GAMEJAM_SUB)
     FTBL.EV_spmBeginSampleExecute(0);
 #endif
+#endif
     FTBL.EV_NPC_NewLoadSw_0(1);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if !defined(YCPA_GAMEJAM_SUB)
     if (g_currentMap != SHEN_NAME4('Q', '1', '0', '0') && !FTBL.EV_GetScreenFilmIsNotShowing())
 #endif
+#else
+
+    if (g_currentMap != SHEN_NAME4('Q', '1', '0', '0') && !FTBL.EV_GetScreenFilmIsNotShowing()) {
+#endif
         FTBL.SetScreenFilmFade(60, 255, 0, 0, 0, 0, 0, 0, 0);
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+
+done:
+    FTBL.SetSoundListenerUsesCamera(0);
+}
+#endif
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaEndChaseCallback(void *data) {
     YcpaWork &work = *static_cast<YcpaWork *>(data);
     for (std::int32_t index = 0; index < 20; ++index)
@@ -420,16 +580,33 @@ void YcpaEndChaseCallback(void *data) {
 #endif
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_ADVICE_CLEANUP)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_ADVICE_CLEANUP)
 void YcpaEndAdviceCallback(void *unused) {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.camCtrlSetFovTransitionTo(1);
+    FTBL.camCtrlSetState(0);
+    FTBL.SetScenarioCharacterKillMode(YCPA_BASE, 1);
+    FTBL.SetScenarioCharacterKillMode(SHEN_NAME4('D', 'U', 'M', '_'), 1);
+    FTBL.SetScenarioCharacterKillMode(YCPA_YUAB, 1);
+    FTBL.SetScenarioCharacterKillMode(YCPA_RENB, 1);
+    FTBL.npcSetAreaName(SHEN_NAME4('a', 'r', 'e', 'a'), 0, 0, 0);
+    FTBL.npcFree(YCPA_REN);
+    FTBL.npcLockUnlock(YCPA_REN);
+#endif
     FTBL.HLib_MarkCurrentTaskForCleanup();
     EventDebugUnregister(3);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("YCPASUB.EV3");
     FTBL.EV_ControlPackageResources(0, 6, "YCPASUB", 0, 0);
+#else
+    FTBL.scenFreeEvent("YCPA.EV3");
+    FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+    FTBL.EV_FreeAuthorPak(0, "0235");
+#endif
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.SetPlayerControlEnabled(1);
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaEndAdviceCallback(void *) {
     using enum CameraState;
     camCtrlSetFovTransitionTo(true);
@@ -449,7 +626,7 @@ void YcpaEndAdviceCallback(void *) {
 #endif
 
 
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaChangeAreaAfterAdvice(void *) {
     using enum CameraState;
     camCtrlSetState(Init);
@@ -470,7 +647,45 @@ void YcpaChangeAreaAfterAdvice(void *) {
     QueueEveningArea(false);
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace shenmue::s2::areas
+#endif
+
+#if defined(SHENMUE_EVENT_OVERLAY) && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_ADVICE_CLEANUP)
+void YcpaChangeAreaAfterAdvice(void *unused) {
+    shen_name areas[3] = {SHEN_NAME4('Q', 'A', '1', '1'), SHEN_NAME4('Q', '1', '0', '0'), SHEN_NAME4('Q', 'E', '0', '1')};
+    DateTime dateTime;
+    int times[6] = {19, 0, 19, 30, 20, 0};
+    int destination;
+    FTBL.camCtrlSetState(0);
+    FTBL.spmFadeOut(0);
+    FTBL.npcSetAreaName(SHEN_NAME4('a', 'r', 'e', 'a'), 0, 0, 0);
+    FTBL.SetScenarioCharacterKillMode(YCPA_BASE, 1);
+    FTBL.SetScenarioCharacterKillMode(SHEN_NAME4('D', 'U', 'M', '_'), 1);
+    FTBL.SetScenarioCharacterKillMode(YCPA_YUAB, 1);
+    FTBL.SetScenarioCharacterKillMode(YCPA_RENB, 1);
+    FTBL.EV_SetPlayerFlag(12, 1900, 0);
+    FTBL.EV_SetPlayerFlag(12, 2068, 0);
+    FTBL.npcFree(YCPA_REN);
+    FTBL.npcLockUnlock(YCPA_REN);
+    FTBL.HLib_MarkCurrentTaskForCleanup();
+    EventDebugUnregister(3);
+    FTBL.scenFreeEvent("YCPA.EV3");
+    FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+    FTBL.EV_FreeAuthorPak(0, "0235");
+    FTBL.EV_NPC_NewLoadSw_0(1);
+    if (FTBL.EV_GetShenmueFlag(0x3fd))
+        destination = 0;
+    else if (FTBL.EV_GetShenmueFlag(0x3fe))
+        destination = 1;
+    else
+        destination = 2;
+    FTBL.EV_stepSetFlags(0x2a8, 0);
+    FTBL.GetCurrentDateTime(&dateTime);
+    dateTime.hour = times[destination * 2];
+    dateTime.minute = times[destination * 2 + 1];
+    FTBL.Shenmue_SetCurrentDateTimeTo(&dateTime);
+    FTBL.EV_scenQueueLoad(g_actNumber, areas[destination], 0);
+}
 #endif

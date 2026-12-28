@@ -262,7 +262,11 @@ static const std::uint8_t collectionPageDimensions[3][2] = {{5, 11}, {3, 4}, {2,
 
 static const std::uint32_t collectionItemBanks[3] = {1, 6, 2};
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const float collectionOpenPositions[3] = {60.0f, 60.0f, 220.0f};
+#else
+static const float collectionOpenPositions[3] = {80.0f, 60.0f, 180.0f};
+#endif
 
 static const std::uint8_t collectionHelpTopics[3] = {0x3d, 0x3d, 0x31};
 
@@ -339,15 +343,16 @@ static void DrawLegacyCollectionWindow(LegacyCollectionWindow &window) {
         columns = 1;
     if (rows <= 0)
         rows = 1;
-    const volatile float x = window.x;
+    const float x = window.x;
     float y = window.y;
     const float left = x + 11.0f;
     DrawLegacyWindowBackground(left + 4.0f, 4.0f + y, static_cast<float>(columns * 40), static_cast<float>(rows * 40 + 48), depth - 1.0f, 1024);
     DrawLegacyWindowEdges(left, y + 27.0f, rows, columns, depth, 1024);
     const float tileInset = 24.0f;
     float labelX = left + tileInset;
+    const float tileY = y + tileInset;
     const float tileDepth = depth - 2.0f;
-    DrawLegacyWindowTiles(labelX, y + tileInset, columns, rows, tileDepth, 1024);
+    DrawLegacyWindowTiles(labelX, tileY, columns, rows, tileDepth, 1024);
     DrawLegacyWindowHorizontal(x, y, columns, 1, 0, depth, 1024);
     y += static_cast<float>(rows * 40 + 8);
     DrawLegacyWindowHorizontal(x, y, columns, 0, 0, depth, 1024);
@@ -524,6 +529,9 @@ void InitializeLegacyCollectionMenu() {
     collectionWork->window = &collectionWindow;
     collectionWork->count = 0;
     collectionWork->firstItem = collectionWork->selectedItem = -1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    collectionWork->flags = 0;
+#endif
     collectionPosition.x = -672.0f;
     collectionPosition.y = 214.0f;
     collectionPosition.velocity = 1.0f;
@@ -571,8 +579,19 @@ void InitializeLegacyCollectionMenu() {
 std::int32_t CloseLegacyCollectionMenu(std::int32_t force) {
     if (!IsLegacyCollectionMenuOpen() || !force)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetLegacyCollectionLabel();
     InitializeLegacyCollectionMenu();
+#else
+    CloseItemLookInputSlot(1);
+    if (collectionWork->flags & 4U)
+        EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
+    collectionWork->flags &= ~4U;
+    ResetLegacyCollectionLabel();
+    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+    InitializeLegacyCollectionMenu();
+    icsToggleIconState(2, 0);
+#endif
     return 1;
 }
 
@@ -609,17 +628,42 @@ static std::int32_t IsLegacyCollectionMenuOpen() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t OpenLegacyCollectionMenu(std::int32_t mode) {
     const std::int8_t index = static_cast<std::int8_t>(mode);
     collectionWork->phase = 0;
     if (index <= 2) {
         if ((collectionWork->count = static_cast<std::int32_t>(RefreshItemSelectorInventory(collectionItemBanks[index]))) != 0) {
             EV_ResetFreeTalkFlags();
-            if (!LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L')))
-                return 0;
+            if (LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'))) {
+                collectionWork->mode = index;
+                collectionWork->phase = 1;
+                collectionWork->flags = 0;
+                icsToggleIconState(2, 1);
+                collectionWork->window->row = collectionWork->window->column = 0;
+                collectionWork->window->rows = static_cast<std::int8_t>(collectionPageDimensions[collectionWork->mode][0]);
+                collectionWork->window->columns = static_cast<std::int8_t>(collectionPageDimensions[collectionWork->mode][1]);
+                if (collectionWork->count > collectionWork->window->rows * collectionWork->window->columns)
+                    collectionWork->flags |= 2U;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+#else
+std::int32_t OpenLegacyCollectionMenu(std::int32_t mode) {
+    const std::int8_t index = static_cast<std::int8_t>(mode);
+    collectionWork->phase = 0;
+    collectionWork->flags = 0;
+    if (index <= 2) {
+        if ((collectionWork->count = static_cast<std::int32_t>(RefreshItemSelectorInventory(collectionItemBanks[index]))) != 0) {
+            collectionWork->previousNpcLoad = GetNpcNewLoadState();
+            EV_ResetFreeTalkFlags();
+            EV_NPC_NewLoadSw(0);
+            collectionWork->flags = 4;
             collectionWork->mode = index;
-            collectionWork->phase = 1;
-            collectionWork->flags = 0;
+            collectionWork->phase = 9;
             icsToggleIconState(2, 1);
             collectionWork->window->row = collectionWork->window->column = 0;
             collectionWork->window->rows = static_cast<std::int8_t>(collectionPageDimensions[collectionWork->mode][0]);
@@ -631,6 +675,7 @@ std::int32_t OpenLegacyCollectionMenu(std::int32_t mode) {
     }
     return 0;
 }
+#endif
 
 #else
 
@@ -694,7 +739,20 @@ std::uint8_t UpdateLegacyCollectionMenu() {
     switch (work->phase) {
     case 0:
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 9:
+        collectionWork->phase = 10;
+        break;
+    case 10:
+        collectionWork->phase = 1;
+        break;
+#endif
     case 1:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+        EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
+        collectionWork->flags &= ~4U;
+#endif
         collectionWork->phase = 2;
         collectionWork->page = 0;
         UpdateLegacyCollectionPageCount(*collectionWork);
@@ -873,7 +931,11 @@ static void UpdateLegacyCollectionInput() {
         if (actions & 0x400U) {
             collectionWork->flags &= ~1U;
             collectionWork->phase = 4;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             OpenItemLook(work->selectedItem);
+#else
+            OpenSelectedItemLook(work->selectedItem, 1);
+#endif
             ExecuteAicaCommand(0x500ab, 0, 0);
         }
     } else if (collectionWork->flags & 2U) {
@@ -920,7 +982,7 @@ static void CompleteLegacyCollection() {
     EV_EventSetUpHelpIcon_0(work->previousHelpTopic, work->previousHelpMode);
     CheckHelpIcon(33, 0, CheckHelpIconOp_Set);
     icsToggleIconState(2, 0);
-    ReleaseLegacyCollectionSprites(SHEN_NAME(ICCL));
+    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
 }
 
 #endif
@@ -993,17 +1055,16 @@ static void ResetLegacyCollectionLabel() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 static void SelectLegacyCollectionItem(LegacyCollectionWork &work) {
     const LegacyCollectionWindow &window = *work.window;
-    const std::int32_t mode = work.mode;
-    volatile std::int32_t first = collectionPageDimensions[mode][1] * work.page;
-    first = first * collectionPageDimensions[mode][0];
-    const std::int32_t row = window.row * window.columns;
-    std::int32_t selected = first;
-    selected += row;
+    std::int32_t first = work.page * collectionPageDimensions[work.mode][1];
+    first = collectionPageDimensions[work.mode][0] * first;
+    std::int32_t selected;
+    selected = first + window.row * window.columns;
     selected += window.column;
     std::int32_t visible = 0;
-    const volatile std::uint32_t bank = collectionItemBanks[mode];
+    const std::uint32_t bank = collectionItemBanks[work.mode];
     const std::int32_t count = static_cast<std::int32_t>(GetMaxItemsForItemType(bank));
     const std::uint8_t *stock = collectionStocks[work.mode];
     work.firstItem = work.selectedItem = -1;

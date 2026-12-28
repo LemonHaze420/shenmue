@@ -8,6 +8,10 @@
 namespace shenmue {
 namespace s2 {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t plymSetPlacementRootTarget(const Vector3 *position, std::int16_t yaw);
+#endif
+
 // @verified - d
 bool plymIsSearchable() {
     const PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -74,6 +78,87 @@ std::uint32_t SetPlayerSpecialMode(std::int32_t mode) {
     return 0;
 }
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::uint32_t SetPlayerGameFlags(std::uint32_t mode, void *parameter) {
+    std::uint32_t result = 0;
+    std::uint32_t mask = 0;
+    PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    PlayerModelState *const model = runtime->model;
+    void *const request = parameter;
+    if (!model)
+        return 0;
+    switch (mode) {
+    case 0:
+        SetPlayerControlEnabled(1);
+        plymEndSpecialMode(-1);
+        break;
+    case 2:
+        mask = 4;
+        break;
+    case 4:
+        mask = 0x20;
+        break;
+    case 5:
+        mask = 0x4000000;
+        break;
+    case 6:
+        mask = 0x1000000;
+        break;
+    case 7:
+        mask = 0x20000000;
+        break;
+    case 8:
+        mask = 0x2000000;
+        break;
+    case 9:
+        mask = 0x40000000;
+        break;
+    case 22:
+        mask = 0x400000;
+        break;
+    case 23:
+        model->secondaryInteractionDistanceLimit = *static_cast<float *>(parameter);
+        break;
+    case 24:
+        *static_cast<float *>(parameter) = model->secondaryInteractionDistanceLimit;
+        break;
+    case 25:
+        mask = 0x1000;
+        break;
+    case 30:
+        shenToggleAreaFlags(0);
+        parameter = reinterpret_cast<void *>(2U);
+        break;
+    case 31:
+        shenToggleAreaFlags(1);
+        parameter = reinterpret_cast<void *>(2U);
+        break;
+    case 32:
+        result = GetPlayerAreaControlState();
+        parameter = reinterpret_cast<void *>(2U);
+        break;
+    case 33:
+        result = plymSetPlacementRootTarget(*static_cast<const Vector3 **>(request), *reinterpret_cast<std::int16_t *>(static_cast<std::byte *>(request) + 4));
+        parameter = reinterpret_cast<void *>(2U);
+        break;
+    case 64:
+        mask = 0x200000;
+        break;
+    }
+    switch (reinterpret_cast<std::intptr_t>(parameter)) {
+    case 0:
+        runtime->flags &= ~mask;
+        break;
+    case 1:
+        runtime->flags |= mask;
+        break;
+    case -1:
+        result = (runtime->flags & mask) != 0;
+        break;
+    }
+    return result;
+}
+#else
 // @verified - d
 std::uint32_t SetPlayerGameFlags(std::uint32_t mode, void *parameter) {
     std::uint32_t result = 0;
@@ -140,6 +225,7 @@ std::uint32_t SetPlayerGameFlags(std::uint32_t mode, void *parameter) {
     }
     return result;
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t EV_setHoldStatesFlagsEx(std::uint32_t mode) {

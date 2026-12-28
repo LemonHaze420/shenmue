@@ -9,6 +9,7 @@
 #include "s2/field_depth_dc.hpp"
 #include "s2/lighting_dc.hpp"
 #include "s2/model_render_dc.hpp"
+#include "s2/search_dc.hpp"
 
 namespace shenmue {
 namespace s2 {
@@ -49,9 +50,11 @@ void DrawPropObjectHierarchy(const MT7Node *node) {
 
 std::int32_t IsCharacterMirrorEnabled();
 
-// @verified - d
 void DrawPropObjectCallback(void *) {
     Vector3 position;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float radius;
+#endif
     const std::int32_t vertexColourType = dc::sdk::GetMT7VertexColourType();
     MT7Node *node = GetPropRoot();
     if (!node)
@@ -74,7 +77,30 @@ void DrawPropObjectCallback(void *) {
     node = node->child;
     position.x = position.y = position.z = 0.0f;
     for (; node; node = node->sibling) {
-        if (camCtrlIsSphereVisible(node->position, kPropObjectRadius) && camCtrlIsModelDepthVisible(position, *node, kPropDepthRadius)) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        matrix_stack::Matrix4x4_Push(0);
+        const float minimum = (GetModelMarker(node) & 0xffU) == 't' ? 5.0f : kPropObjectRadius;
+        radius = minimum;
+        const Vector3 *centre;
+        if (node->mesh) {
+            Matrix4x4::preTranslate(node->position.x, node->position.y, node->position.z);
+            Matrix4x4::SetViewMatrixFromEuler(node->rotation.x, node->rotation.y, node->rotation.z);
+            const MT7MeshHeader *const mesh = reinterpret_cast<const MT7MeshHeader *>(node->mesh);
+            centre = &mesh->centre;
+            radius = mesh->radius;
+            if (minimum > radius)
+                radius = minimum;
+        } else {
+            centre = &node->position;
+        }
+        if (!camCtrlIsSphereVisible(*centre, radius))
+            radius = -1.0f;
+        PopCurrentMatrix(1);
+        const std::int32_t visible = radius > 0.0f;
+#else
+        const std::int32_t visible = camCtrlIsSphereVisible(node->position, kPropObjectRadius);
+#endif
+        if (visible && camCtrlIsModelDepthVisible(position, *node, kPropDepthRadius)) {
             MT7Node *const sibling = node->sibling;
             node->sibling = 0;
             matrix_stack::Matrix4x4_Push(0);
@@ -91,7 +117,12 @@ void DrawPropObjectCallback(void *) {
         node = GetPropRoot()->child;
         position.x = position.y = position.z = 0.0f;
         for (; node; node = node->sibling) {
-            if (camCtrlIsSphereVisible(node->position, kPropObjectRadius) && camCtrlIsModelDepthVisible(position, *node, kPropDepthRadius)) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            radius = (GetModelMarker(node) & 0xffU) == 't' ? 5.0f : kPropObjectRadius;
+#else
+            const float radius = kPropObjectRadius;
+#endif
+            if (camCtrlIsSphereVisible(node->position, radius) && camCtrlIsModelDepthVisible(position, *node, kPropDepthRadius)) {
                 MT7Node *const sibling = node->sibling;
                 node->sibling = 0;
                 matrix_stack::Matrix4x4_Push(0);

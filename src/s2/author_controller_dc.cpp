@@ -407,6 +407,11 @@ AuthSmokeState g_authorSmoke;
 
 AuthParticleState g_authorParticles;
 
+static const char emptyAuthorSubtitle[] = "";
+static const char shenLeafTexture[] = "SHENLEAF.pvr";
+static const char redLeafTexture[] = "REDLEAF.pvr";
+static const char greenLeafTexture[] = "GRENLEAF.pvr";
+
 std::int32_t g_authorSavedCharacterCount;
 
 AuthSavedCharacter g_authorSavedCharacters[AUTHOR_SAVED_CHARACTER_COUNT];
@@ -551,7 +556,7 @@ HLib::Task *ScenarioTaskEntry_Enqueue(std::int8_t nextFunctionIndex) {
     scenario->windowTextState.columnCount = 46;
     scenario->windowTextState.rowCount = 2;
     scenario->windowTextState.scenarioStateFlags = 2;
-    std::strcpy(scenario->subtitleText, "");
+    std::memcpy(scenario->subtitleText, emptyAuthorSubtitle, sizeof(emptyAuthorSubtitle));
     AttachWindowCallback(scenario->windowDialog, SCNF_Handler, &scenario->windowTextState);
     return task;
 }
@@ -697,6 +702,10 @@ std::uint32_t GetScenarioTextControlCode(std::uint32_t mode, std::uint16_t chara
         character = StripWindowCharacterHighBits(character);
     if (character == kScenarioTextEscape || character == kScenarioTextColourMode1 || character == kScenarioTextColourMode0)
         return character;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (character == kScenarioTextColourMode3)
+        return character;
+#endif
     return 0;
 }
 
@@ -706,6 +715,7 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
     ScenarioTextDecoder *const decoder = &state->decoder;
     std::int32_t column, row;
     do {
+        ScenarioTextDecoder *const textDecoder = decoder;
         if (state->decoder.currentCharacter) {
             GetWindowWritePosition(window, &column, &row);
             if (column == state->columnCount - 2) {
@@ -718,6 +728,10 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
             if (current.currentCharacterWidth == 2) {
                 if (IsScenarioTextLineBreak(current.legacyEncodingMode, current.currentCharacter)) {
                     GetWindowWritePosition(window, &column, &row);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+                    if (row && !column)
+                        continue;
+#endif
                     AdvanceWindowLine(window);
                     continue;
                 }
@@ -762,13 +776,23 @@ void SCNF_RenderWindowText(WindowSlot *window, ScenarioWindowTextState *state) {
                         continue;
                     state->scenarioStateFlags |= SSF_TextComplete;
                     return;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                case kScenarioTextColourMode3:
+                    if (escape != kScenarioTextEscape) {
+                        escape = 0;
+                        break;
+                    }
+                    SetWindowColourMode(window, 3);
+                    escape = 0;
+                    continue;
+#endif
                 default:
                     escape = control;
                     break;
                 }
             }
         }
-        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, decoder->legacyEncodingMode)) & 0x8000U)
+        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, textDecoder->legacyEncodingMode)) & 0x8000U)
             return;
     } while (AdvanceScenarioTextDecoder(state->decoder));
     state->scenarioStateFlags |= SSF_TextComplete;
@@ -780,6 +804,7 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
     ScenarioTextDecoder *const decoder = &state->decoder;
     std::int32_t column, row;
     do {
+        ScenarioTextDecoder *const textDecoder = decoder;
         if (state->decoder.currentCharacter) {
             GetWindowWritePosition(window, &column, &row);
             if (column == state->columnCount - 2) {
@@ -792,6 +817,10 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
             if (current.currentCharacterWidth == 2) {
                 if (IsScenarioTextLineBreak(current.legacyEncodingMode, current.currentCharacter)) {
                     GetWindowWritePosition(window, &column, &row);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+                    if (row && !column)
+                        continue;
+#endif
                     AdvanceWindowLine(window);
                     continue;
                 }
@@ -836,13 +865,23 @@ static void SCNF_RenderWindowTextAlternate(WindowSlot *window, ScenarioWindowTex
                         continue;
                     state->scenarioStateFlags |= SSF_TextComplete;
                     return;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+                case kScenarioTextColourMode3:
+                    if (escape != kScenarioTextEscape) {
+                        escape = 0;
+                        break;
+                    }
+                    SetWindowColourMode(window, 3);
+                    escape = 0;
+                    continue;
+#endif
                 default:
                     escape = control;
                     break;
                 }
             }
         }
-        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, decoder->legacyEncodingMode)) & 0x8000U)
+        if (static_cast<std::uint32_t>(WriteWindowCharacter(window, state->decoder.currentCharacter, textDecoder->legacyEncodingMode)) & 0x8000U)
             return;
     } while (AdvanceScenarioTextDecoder(state->decoder));
     state->scenarioStateFlags |= SSF_TextComplete;
@@ -961,7 +1000,7 @@ void scenDestroySubtitles(HLib::Task *task) {
     ScenarioWindowTextState *const state = &scenario->windowTextState;
     state->scenarioStateFlags = SSF_InactiveMask;
     HideWindowSlot(dialog);
-    std::strcpy(reinterpret_cast<char *>(state + 1), "");
+    std::memcpy(reinterpret_cast<char *>(state + 1), emptyAuthorSubtitle, sizeof(emptyAuthorSubtitle));
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2112,36 +2151,16 @@ static void UpdateAuthorMotionCutState(AuthorController *control) {
     std::int32_t crossed = 0;
     if (g_authorCameraKeysRemaining > 1) {
         const std::int32_t frame = control->currentFrame;
-        std::uint32_t currentTime, nextTime;
-        {
-            const float seconds = static_cast<float>(frame) / 30.0f;
-            std::memcpy(&currentTime, &seconds, sizeof(currentTime));
-        }
-        {
-            const float seconds = static_cast<float>(frame + 1) / 30.0f;
-            std::memcpy(&nextTime, &seconds, sizeof(nextTime));
-        }
-        float current, next;
-        std::memcpy(&current, &currentTime, sizeof(current));
-        current -= 0.016666668f;
-        std::memcpy(&currentTime, &current, sizeof(currentTime));
-        std::memcpy(&next, &nextTime, sizeof(next));
-        next -= 0.016666668f;
-        std::memcpy(&nextTime, &next, sizeof(nextTime));
+        float times[2];
+        times[0] = static_cast<float>(frame) / 30.0f;
+        times[1] = static_cast<float>(frame + 1) / 30.0f;
+        times[0] -= 0.016666668f;
+        times[1] -= 0.016666668f;
         const float *cursor = g_authorCameraKeyCursor;
-        float key = *cursor;
-        if (current > key) {
-            std::memcpy(&next, &nextTime, sizeof(next));
-            do {
-                if (next > cursor[1] && cursor[1] != key)
-                    crossed = 1;
-                --g_authorCameraKeysRemaining;
-                ++cursor;
-                if (g_authorCameraKeysRemaining < 2)
-                    break;
-                key = *cursor;
-                std::memcpy(&current, &currentTime, sizeof(current));
-            } while (current > key);
+        for (; g_authorCameraKeysRemaining > 1 && times[0] > cursor[0]; ++cursor) {
+            if (times[1] > cursor[1] && cursor[0] != cursor[1])
+                crossed = 1;
+            --g_authorCameraKeysRemaining;
         }
         g_authorCameraKeyCursor = cursor;
     }
@@ -2953,7 +2972,7 @@ const AuthDynamicCommand *AuthorDynamicFallingParticles(const AuthDynamicCommand
         case 1:
             particles->count = AUTH_VALUE(std::int16_t, command, 12);
             if (!particles->state) {
-                static const char *fallingLeafTextures[3] = {"GRENLEAF.pvr", "REDLEAF.pvr", "SHENLEAF.pvr"};
+                static const char *fallingLeafTextures[3] = {greenLeafTexture, redLeafTexture, shenLeafTexture};
                 particles->effect = CreateFallingParticleEffect(&particles->position, &particles->spawnVolume, particles->count, particles->birthRate, 0,
                     "misc", fallingLeafTextures[particles->texture], particles->floorHeight);
                 SetParticleEffectSize(3, particles->effect, particles->width, particles->height);
@@ -3406,7 +3425,11 @@ void RestoreAuthCharacterStates() {
                     enabled = 0;
                     if (state.flags & AuthRestoreRightHand)
                         enabled = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     mhndSetPrimaryRotation(hand, 0, 0, 0);
+#else
+                    SetHandPrimaryRotation(hand, 0, 0, 0);
+#endif
                     SetCharacterHandRegionEnabled(hand, enabled, 0, 1);
                 }
                 hand = AllocateHNDL(character);
@@ -3414,7 +3437,11 @@ void RestoreAuthCharacterStates() {
                     enabled = 0;
                     if (state.flags & AuthRestoreLeftHand)
                         enabled = 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                     mhndSetPrimaryRotation(hand, 0, 0, 0);
+#else
+                    SetHandPrimaryRotation(hand, 0, 0, 0);
+#endif
                     SetCharacterHandRegionEnabled(hand, enabled, 0, 1);
                 }
                 if (state.flags & AuthRestoreLowQualityHands)

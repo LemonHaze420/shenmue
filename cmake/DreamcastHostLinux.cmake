@@ -86,20 +86,7 @@ function(shenmue_host_object relative mode)
 endfunction()
 shenmue_host_options()
 
-file(READ "${_host_tools}/sources.json" _host_sources)
-string(JSON _host_source_count LENGTH "${_host_sources}")
-math(EXPR _host_last_source "${_host_source_count} - 1")
-foreach(index RANGE ${_host_last_source})
-  string(JSON source GET "${_host_sources}" ${index})
-  shenmue_host_object("${source}" resident)
-endforeach()
-if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
-  shenmue_host_object(src/s2/hiki_model.cpp resident)
-endif()
-foreach(source IN ITEMS system.cpp tables.cpp math/am2_math.cpp math/math_sdk.cpp math/mt7_packets.cpp
-    render/sdk.cpp audio/aica.cpp audio/aica_stream.cpp audio/native_audio.cpp)
-  shenmue_host_object("src/platform/dc/host/${source}" resident)
-endforeach()
+shenmue_s2_resident_objects()
 set(_host_resident_objects ${_host_objects})
 foreach(source IN ITEMS main.cpp linux.cpp door_header.c events/event_loader.cpp render/gpu.cpp render/pvr.cpp
     render/shadow.cpp render/bump.cpp audio/backend.cpp audio/adxt.cpp audio/ahx.cpp
@@ -132,7 +119,7 @@ set(_host_aliases "${_host_build}/aliases.ld")
 add_custom_command(OUTPUT "${_host_aliases}"
   COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/linux_aliases.py" --nm "${SHENMUE_HOST_NM}" --cxxfilt "${SHENMUE_HOST_CXXFILT}"
     --output "${_host_aliases}" ${_host_resident_objects}
-  DEPENDS ${_host_resident_objects} "${_host_tools}/linux_aliases.py"
+  DEPENDS ${_host_resident_objects} "${_host_tools}/linux_aliases.py" "${_host_tools}/names.rsp"
   VERBATIM)
 add_custom_target(gamejam_native_aliases DEPENDS "${_host_aliases}")
 

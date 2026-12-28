@@ -182,12 +182,14 @@ std::uint32_t g_combatCameraFlags;
 CameraRuntime g_cameraStorage;
 CameraRuntime *g_cameraControl = &g_cameraStorage;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-CameraPreset g_cameraCachedPresets[3];
+CameraPreset g_cameraCachedPresets[2];
 #else
-CameraPreset g_cameraCachedPresets[3] = {};
+CameraPreset g_cameraCachedPresets[2] = {};
 #endif
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 FieldDepthScale fieldDepthScale = {};
 FieldDepthSavedScale fieldDepthSavedScale = {};
+#endif
 std::uint32_t EV_camCtrlToggleCombatCamera(std::uint32_t mask, std::int32_t action);
 static float FightCameraLength(const Vector3 &value);
 static void ScaleFightCameraVector(Vector3 &value, float length);
@@ -512,9 +514,17 @@ void camCtrlHandleStates(CameraRuntime &camera) {
         camera.flags |= 0x80U;
     switch (camera.state) {
     case 0:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         camCtrlSwitchColiPhase(camera);
         break;
     case 27:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         camCtrlSetCamSnapAngY(camera);
         break;
     case 6:
@@ -553,8 +563,14 @@ void camCtrlHandleStates(CameraRuntime &camera) {
         camCtrlHandleQueuedSpline();
         break;
     case 7:
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+        if (!g_renderCallbackState)
+            break;
+#endif
         UpdateConversationCamera();
-        SetConversationCameraEnabled(-1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        camCtrlHoldConversationShot(-1);
+#endif
         break;
     case 10:
         camera.flags |= 0x400U;
@@ -592,29 +608,33 @@ float GenerateOscillationForCamera(std::int32_t phase) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const volatile float cameraDefaultMaximumScale = 0.08399999886751175f;
-static const volatile std::int32_t cameraDefaultMaximumSpeed = 8;
-static const volatile float cameraDefaultMinimumScale = 0.09399999678134918f;
-static const volatile std::int32_t cameraDefaultMinimumSpeed = 6;
-static const volatile float cameraMediumMaximumScale = 0.227f;
-static const volatile std::int32_t cameraMediumMaximumSpeed = 21;
-static const volatile float cameraMediumMinimumScale = 0.212f;
-static const volatile std::int32_t cameraMediumMinimumSpeed = 16;
-static const volatile float cameraNearTargetMaximumScale = 0.001f;
-static const volatile std::int32_t cameraNearTargetMaximumSpeed = 6;
-static const volatile float cameraNearTargetMinimumScale = 0.002f;
-static const volatile std::int32_t cameraNearTargetMinimumSpeed = 4;
-static const volatile float cameraMinimumMotionScale = 0.0f;
-static const volatile float cameraMediumMotionScale = 0.125f;
-static const volatile float cameraMaximumMotionScale = 0.5f;
-static const volatile float cameraNearTargetDistance = 0.5f;
+static float cameraDefaultMaximumScale = 0.08399999886751175f;
+static std::int32_t cameraDefaultMaximumSpeed = 8;
+static float cameraDefaultMinimumScale = 0.09399999678134918f;
+static std::int32_t cameraDefaultMinimumSpeed = 6;
+static float cameraMediumMaximumScale = 0.227f;
+static std::int32_t cameraMediumMaximumSpeed = 21;
+static float cameraMediumMinimumScale = 0.212f;
+static std::int32_t cameraMediumMinimumSpeed = 16;
+static float cameraNearTargetMaximumScale = 0.001f;
+static std::int32_t cameraNearTargetMaximumSpeed = 6;
+static float cameraNearTargetMinimumScale = 0.002f;
+static std::int32_t cameraNearTargetMinimumSpeed = 4;
+static float cameraMinimumMotionScale = 0.0f;
+static float cameraMediumMotionScale = 0.125f;
+static float cameraMaximumMotionScale = 0.5f;
+static float cameraNearTargetDistance = 0.5f;
 
 void camCtrlSmoothMotion(CameraRuntime &camera) {
     if (!(camera.flags & CameraSmoothMotion))
         return;
     const float eyeMagnitude = Vector3::CalcMagnitude(camera.motionVector);
     const float targetMagnitude = Vector3::CalcMagnitude(camera.adjustedMotionVector);
-    const float magnitude = eyeMagnitude > targetMagnitude ? eyeMagnitude : targetMagnitude;
+    float magnitude;
+    if (eyeMagnitude > targetMagnitude)
+        magnitude = eyeMagnitude;
+    else
+        magnitude = targetMagnitude;
     float minimumScale = 0.0f;
     float maximumScale = minimumScale;
     std::int32_t minimumSpeed = 0, maximumSpeed = 0;
@@ -623,40 +643,26 @@ void camCtrlSmoothMotion(CameraRuntime &camera) {
         minimumSpeed = cameraDefaultMinimumSpeed;
         maximumScale = cameraDefaultMaximumScale;
         minimumScale = cameraDefaultMinimumScale;
-    } else {
-        float span = cameraMediumMotionScale;
-        if (magnitude < span) {
-            const float mediumMaximum = cameraMediumMaximumScale;
-            const float defaultMaximum = cameraDefaultMaximumScale;
-            const float minimumMotion = cameraMinimumMotionScale;
-            span -= minimumMotion;
-            const float offset = magnitude - minimumMotion;
-            maximumScale = ((mediumMaximum - defaultMaximum) / span) * offset + defaultMaximum;
-            const float mediumMinimum = cameraMediumMinimumScale;
-            const float defaultMinimum = cameraDefaultMinimumScale;
-            minimumScale = ((mediumMinimum - defaultMinimum) / span) * offset + defaultMinimum;
-            const std::int32_t mediumMaxSpeed = cameraMediumMaximumSpeed;
-            const std::int32_t defaultMaxSpeed = cameraDefaultMaximumSpeed;
-            maximumSpeed = static_cast<std::int32_t>((static_cast<float>(mediumMaxSpeed - defaultMaxSpeed) / span) * offset + defaultMaxSpeed);
-            const std::int32_t mediumMinSpeed = cameraMediumMinimumSpeed;
-            const std::int32_t defaultMinSpeed = cameraDefaultMinimumSpeed;
-            minimumSpeed = static_cast<std::int32_t>((static_cast<float>(mediumMinSpeed - defaultMinSpeed) / span) * offset + defaultMinSpeed);
-        } else {
-            span = cameraMaximumMotionScale;
-            if (magnitude < span) {
-                const float mediumMaximum = cameraMediumMaximumScale;
-                const float mediumMotion = cameraMediumMotionScale;
-                span -= mediumMotion;
-                const float offset = magnitude - mediumMotion;
-                maximumScale = (-mediumMaximum / span) * offset + mediumMaximum;
-                const float mediumMinimum = cameraMediumMinimumScale;
-                minimumScale = (-mediumMinimum / span) * offset + mediumMinimum;
-                const std::int32_t mediumMaxSpeed = cameraMediumMaximumSpeed;
-                maximumSpeed = static_cast<std::int32_t>((static_cast<float>(-mediumMaxSpeed) / span) * offset + mediumMaxSpeed);
-                const std::int32_t mediumMinSpeed = cameraMediumMinimumSpeed;
-                minimumSpeed = static_cast<std::int32_t>((static_cast<float>(-mediumMinSpeed) / span) * offset + mediumMinSpeed);
-            }
-        }
+    } else if (magnitude < cameraMediumMotionScale) {
+        float slope = (cameraMediumMaximumScale - cameraDefaultMaximumScale) / (cameraMediumMotionScale - cameraMinimumMotionScale);
+        maximumScale = slope * (magnitude - cameraMinimumMotionScale) + cameraDefaultMaximumScale;
+        slope = (cameraMediumMinimumScale - cameraDefaultMinimumScale) / (cameraMediumMotionScale - cameraMinimumMotionScale);
+        minimumScale = slope * (magnitude - cameraMinimumMotionScale) + cameraDefaultMinimumScale;
+        slope = static_cast<float>(cameraMediumMaximumSpeed - cameraDefaultMaximumSpeed) /
+                (cameraMediumMotionScale - cameraMinimumMotionScale);
+        maximumSpeed = static_cast<std::int32_t>(slope * (magnitude - cameraMinimumMotionScale) + cameraDefaultMaximumSpeed);
+        slope = static_cast<float>(cameraMediumMinimumSpeed - cameraDefaultMinimumSpeed) /
+                (cameraMediumMotionScale - cameraMinimumMotionScale);
+        minimumSpeed = static_cast<std::int32_t>(slope * (magnitude - cameraMinimumMotionScale) + cameraDefaultMinimumSpeed);
+    } else if (magnitude < cameraMaximumMotionScale) {
+        float slope = -cameraMediumMaximumScale / (cameraMaximumMotionScale - cameraMediumMotionScale);
+        maximumScale = slope * (magnitude - cameraMediumMotionScale) + cameraMediumMaximumScale;
+        slope = -cameraMediumMinimumScale / (cameraMaximumMotionScale - cameraMediumMotionScale);
+        minimumScale = slope * (magnitude - cameraMediumMotionScale) + cameraMediumMinimumScale;
+        slope = static_cast<float>(-cameraMediumMaximumSpeed) / (cameraMaximumMotionScale - cameraMediumMotionScale);
+        maximumSpeed = static_cast<std::int32_t>(slope * (magnitude - cameraMediumMotionScale) + cameraMediumMaximumSpeed);
+        slope = static_cast<float>(-cameraMediumMinimumSpeed) / (cameraMaximumMotionScale - cameraMediumMotionScale);
+        minimumSpeed = static_cast<std::int32_t>(slope * (magnitude - cameraMediumMotionScale) + cameraMediumMinimumSpeed);
     }
     if (GetEuclideanDistance(&camera.nextPosition, &camera.targetPosition) < cameraNearTargetDistance) {
         maximumSpeed = cameraNearTargetMaximumSpeed;
@@ -1097,9 +1103,11 @@ void camCtrlSetNextRollWrapper(std::int32_t roll) {
 Vector3s *camCtrlGetRot(Vector3s *rotation) {
     CameraRuntime *const camera = g_cameraControl;
     if (rotation) {
-        rotation->x = camera->nextRotation.x;
-        rotation->y = camera->nextRotation.y;
-        rotation->z = camera->nextRotation.z;
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.x;
+        rotation = reinterpret_cast<Vector3s *>(reinterpret_cast<std::int16_t *>(rotation) + 1);
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.y;
+        rotation = reinterpret_cast<Vector3s *>(reinterpret_cast<std::int16_t *>(rotation) + 1);
+        *reinterpret_cast<std::int16_t *>(rotation) = camera->nextRotation.z;
     }
     return &camera->nextRotation;
 }
@@ -1234,6 +1242,7 @@ Matrix4x4 *camCtrlGetProjectionMatrix(Matrix4x4 *output) {
     return &g_cameraControl->projectionMatrix;
 }
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void shenSetDepthScale(float farDistance, float nearDistance, float npcRadius, float horizontalTangent, float verticalTangent) {
     fieldDepthScale.farDistance = farDistance;
@@ -1348,6 +1357,7 @@ bool ScreenVisCheck(const Vector3 &position, float radius, float depth) {
     const float vertical = fieldDepthScale.verticalTangent * extent + radius;
     return !(transformed.y > vertical) && transformed.y > -vertical;
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d

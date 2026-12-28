@@ -354,7 +354,13 @@ void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTim
 
 void mtwkSetEnvironmentEnabled(MotionWork *work, std::uint32_t enabled);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void RankNpcStreamEntry(NpcRouteLiveEntry *entry);
+#else
+Vector3 npcStreamCameraPosition;
+
+void RankNpcStreamEntry(NpcRouteLiveEntry *entry, std::uint8_t *slot);
+#endif
 
 extern std::int32_t npcScheduleSimulationActive, npcSimulationSinglePass, npcSimulationTime, npcSimulationStop;
 
@@ -374,7 +380,11 @@ std::int32_t TickNpcSpecialMotion(NpcRouteLiveEntry *entry);
 
 void UpdateNpcMotionAttachments(NpcRouteLiveEntry *entry);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#else
+std::int32_t BeginNpcAreaRoute(NpcRouteLiveEntry *entry, std::int32_t currentTime);
+#endif
 
 std::int32_t TickNpcAreaRouteState(NpcRouteLiveEntry *entry);
 
@@ -399,7 +409,6 @@ void TickNpcTimedMotion(NpcRouteLiveEntry *entry);
 std::int32_t UpdateNpcViewVisibility(NpcRouteLiveEntry *entry);
 void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTime);
 void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position);
-void RankNpcStreamEntry(NpcRouteLiveEntry *entry);
 void TickNpcRouteSlices(std::int32_t currentTime);
 #else
 namespace npc_package_detail {
@@ -420,14 +429,7 @@ std::int64_t npcAdvanceTime(std::int32_t hour, std::int32_t minute);
 void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int32_t skipAuthoredSeed);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t npcGetCurrentTimeSimState() {
-    return npcCurrentTimeSimState;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t npcGetCurrentTimeSimState() {
     return static_cast<std::uint32_t>(npcCurrentTimeSimState);
@@ -435,15 +437,7 @@ std::int64_t npcGetCurrentTimeSimState() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t npcSetCurrentTimeSimStateEnabled() {
-    npcCurrentTimeSimState = 1;
-    return 1;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t npcSetCurrentTimeSimStateEnabled() {
     npcCurrentTimeSimState = 1;
@@ -464,15 +458,7 @@ std::int64_t npcResetDateTimeIfNeeded() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t ResetCurrentTimeSimState() {
-    npcCurrentTimeSimState = 0;
-    return 0;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t ResetCurrentTimeSimState() {
     npcCurrentTimeSimState = 0;
@@ -481,28 +467,7 @@ std::int64_t ResetCurrentTimeSimState() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void TickNpcTimedMotion(NpcRouteLiveEntry *entry) {
-    if (entry->timedMotionHandle && entry->timedMotionHandle->character && TickTimedNodeMotion(&entry->timedMotionHandle->animation) == 1) {
-        NpcTimedMotionSlotPrefix *const slot = entry->timedMotionHandle;
-        InitializeTimedNodeMotion(
-            &slot->animation, slot->character->model, reinterpret_cast<const TimedNodeMotionHeader *>(MOTN_GetDataForAnimId(slot->motion)));
-    }
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
-    SimulateNpcScheduleTime((npcSavedDateTime.hour * 3600 + npcSavedDateTime.minute * 60) * 2, (hour * 3600 + minute * 60) * 2, 0);
-    ResetCurrentTimeSimState();
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int64_t npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
     const std::int64_t result = npcGetCurrentTimeSimState();
@@ -568,397 +533,11 @@ void BuildRouteTimeWindow(std::int32_t startTick, std::int32_t endTick, std::int
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
-void TickNpcRouteSlices(std::int32_t currentTime) {
-    NpcRouteLiveEntry *entry = reinterpret_cast<NpcRouteLiveEntry *>(npcEntryStorage);
-    for (std::int32_t index = 0; index < npcRouteEntryCount; ++index, ++entry) {
-        if (entry->flags & 0x100000U)
-            continue;
-        const std::int32_t slice = index * 5 / npcRouteEntryCount;
-        if (entry->flags & 0x4000000U)
-            npcSlotFlags[index] |= 2U;
-        if (npcSlotFlags[index] || npcCrowdPhase == slice)
-            InterpretNpcScheduleEntry(entry, currentTime);
-        if (npcCrowdPhase == slice)
-            RankNpcStreamEntry(entry);
-    }
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-void InterpretNpcScheduleEntry(NpcRouteLiveEntry *entry, std::int32_t currentTime) {
-    Vector3 probe;
-    Vector3 point;
-    Vector3 position;
-    Vector3i rotation;
-    if (entry->flags & 8U) {
-        if ((&entry->stateContext)->routeFlags & 0x10U) {
-            MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            entry->node = scenFindChara(control->scenarioTask, entry->name);
-            if (entry->node) {
-                entry->motionWork = charFindMotionwork(entry->node);
-                npcSlotFlags[entry->poolIndex] |= 1U;
-            } else
-                npcSlotFlags[entry->poolIndex] &= ~1U;
-            if (!npcSlotFlags[entry->poolIndex])
-                (&entry->stateContext)->routeFlags |= 0x10000U;
-            else
-                (&entry->stateContext)->routeFlags &= ~0x10000U;
-            TickNpcRouteStateContext(&entry->stateContext);
-        }
-        if ((entry->flags & 0x80U) && static_cast<std::int8_t>(entry->liveState) == 2)
-            TickNpcSpecialMotion(entry);
-        UpdateNpcMotionAttachments(entry);
-        return;
-    }
-    if (npcGetCurrentTimeSimState())
-        return;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    entry->previousPosition = entry->localPosition;
-#endif
-    if (!(entry->flags & 0x10U)) {
-        if (entry->nextTimedCommand && currentTime >= entry->nextTimedCommandTime && (entry->flags & 0x20000U)) {
-            entry->currentCommand = entry->nextTimedCommand;
-            entry->scheduleProgress = 1;
-            entry->waitDuration = 0;
-        }
-        ProcessNpcDeferredBranches(entry, currentTime);
-        switch (static_cast<std::int8_t>(entry->scheduleProgress)) {
-        case 0:
-            PrimeNpcInterpreter(entry);
-        case 1:
-            if (PollNpcStateCallback(entry) != 1) {
-                std::int32_t result;
-                do {
-                    result = ExecuteNpcScheduleOpcode(entry, currentTime);
-                    if (result == 2) {
-                        result = 0;
-                        npcSimulationStop = 1;
-                    }
-                    ProcessNpcDeferredBranches(entry, currentTime);
-                } while (result);
-            }
-            break;
-        case 2:
-            if (currentTime - entry->waitStartTime >= entry->waitDuration) {
-                entry->waitDuration = 0;
-                entry->scheduleProgress = 1;
-            }
-            break;
-        case 3:
-        case 4:
-            break;
-        }
-    }
-    switch (static_cast<std::int8_t>(entry->liveState)) {
-    case 0:
-        break;
-    #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 13:
-        TickNpcSpecialMotion(entry);
-        if (!CheckNpcSpecialMotionTarget(entry->name, ctrlGetRootNode()) || ((&entry->stateContext)->flags & 1U) == 0) {
-            StopNpcFollowingMotion(entry->name);
-            break;
-        }
-    #endif
-    case 1:
-        if (!npcSlotFlags[entry->poolIndex])
-            (&entry->stateContext)->routeFlags |= 0x10000U;
-        else
-            (&entry->stateContext)->routeFlags &= ~0x10000U;
-        if (!TickNpcRouteStateContext(&entry->stateContext))
-            break;
-        if (entry->node)
-            mtwkSetSpeed(entry->motionWork, entry->motionSpeed, LowerBody);
-        entry->currentAreaPoint = entry->pendingAreaPoint;
-        if (*reinterpret_cast<const std::uint32_t *>(entry->currentCommand) == 0x2aU) {
-            if (reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[3])
-                EV_SetPlayerFlag(PlayerFlagWriteMode_Internal, reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[1],
-                    reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[2]);
-            else
-                stepUpdateFlagUtil(
-                    reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[1], reinterpret_cast<const std::uint32_t *>(entry->currentCommand)[2]);
-            entry->currentCommand += 16;
-        }
-        if (GetNpcAreaPointRouteState(entry->currentAreaPoint))
-            BeginNpcAreaRoute(entry, currentTime);
-        else {
-            entry->scheduleProgress = 1;
-            entry->liveState = 0;
-        }
-        UpdateNpcRouteQueryState(entry, 0);
-        break;
-    case 2:
-        TickNpcSpecialMotion(entry);
-        break;
-    case 3:
-        if (entry->flags & 0x400U)
-            TickNpcTimedMotion(entry);
-        break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 7:
-        probe = entry->localPosition;
-        probe.y += 1.0f;
-        if (!camCtrlIsInsideDepthScaledRect(probe, 1.0f)) {
-            probe = entry->localPosition;
-            Vector3i &savedRotation = reinterpret_cast<Vector3i &>(point);
-            savedRotation.x = entry->rotation.x;
-            savedRotation.y = entry->rotation.y;
-            savedRotation.z = entry->rotation.z;
-            entry->localPosition = entry->alternatePosition;
-            entry->rotation.x = entry->alternateRotation.x;
-            entry->rotation.y = entry->alternateRotation.y;
-            entry->rotation.z = entry->alternateRotation.z;
-            entry->alternatePosition = probe;
-            entry->alternateRotation.x = savedRotation.x;
-            entry->alternateRotation.y = savedRotation.y;
-            entry->alternateRotation.z = savedRotation.z;
-            if (entry->node) {
-                SetCharacterWorldPosition(entry->node, &entry->localPosition);
-                charaSetWorldRot(entry->node, entry->rotation);
-            }
-        }
-        break;
-    case 11:
-        entry->liveState = 12;
-        break;
-    case 12: {
-        if (!entry->node || !npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)] || mtwkSetRegionFlag(entry->motionWork, 0x44, 1, LowerBody))
-            break;
-        SampleNativeMotionRoot(
-            npcMotionClipFallbackAnimations[static_cast<std::int8_t>(entry->retained324)], charGetMotionRigType(entry->node), entry->animationFrame, &point);
-        GetCharacterWorldPosition(entry->node, &position);
-        GetCharacterWorldRotation(entry->node, &rotation);
-        matrix_stack::PushUnitMatrix();
-        Matrix4x4::SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
-        Matrix4x4::TransformPoint(point, point);
-        PopCurrentMatrix(1);
-        position.x -= point.x;
-        position.z -= point.z;
-        SetCharacterWorldPosition(entry->node, &position);
-        entry->liveState = 8;
-    }
-#endif
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 8:
-#else
-    case 7:
-#endif
-        if (!npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)])
-            break;
-        entry->animationFrame = ++entry->animationFrame >= static_cast<std::int32_t>(npcMotionClipFrameCounts[static_cast<std::int8_t>(entry->retained324)]) ?
-            0 :
-            entry->animationFrame;
-        if (entry->node) {
-            point = entry->localPosition;
-            EV_SetCharDisplay(entry->node, CVM_MotionworkDisplayCheck, camCtrlIsInsideDepthScaledRect(point, GetCharacterDisplayRadius(entry->node)));
-            Matrix4x4::TransformPoint(point, point);
-            do {
-                float *view = &entry->node->viewPosition.x;
-                const float *source = &point.x;
-                *view++ = *source++;
-                *view++ = *source++;
-                *view = *source;
-            } while (0);
-            const float distance = Vector3::CalcMagnitude(point);
-            if (distance < 1.0e-5f)
-                entry->node->drawDistance = 0.0f;
-            else
-                entry->node->drawDistance = distance;
-            mtwkSetDrawOverrideData(entry->motionWork,
-                npcMotionClipFrames[static_cast<std::int8_t>(entry->retained324)] +
-                    npcMotionClipBoneCounts[static_cast<std::int8_t>(entry->retained324)] * entry->animationFrame);
-        }
-        break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 9:
-#else
-    case 8:
-#endif
-        TickNpcAreaRouteState(entry);
-        if (entry->routeMotionState == 23) {
-            entry->scheduleProgress = 1;
-            entry->liveState = 0;
-            npcSlotFlags[entry->poolIndex] &= ~4U;
-        }
-        break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 15:
-#else
-    case 11:
-#endif
-        if (entry->node && mtwkSetRegionFlag(entry->motionWork, 0x41, 1, LowerBody))
-            mtwkRequestMotion(entry->motionWork,
-                entry->currentMotionId = SelectNpcProfileMotion(entry->node, static_cast<std::int8_t>(entry->scriptRecord[5]),
-                    static_cast<std::int8_t>(entry->scriptRecord[4]), static_cast<std::int8_t>(entry->scriptRecord[8])),
-                LowerBody);
-        break;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case 14:
-#else
-    case 10:
-#endif
-        if (entry->node) {
-            if (currentTime == (currentTime / 60) * 60)
-                mtwkRequestMotion(entry->motionWork, entry->scriptRecord[4] ? 0x807b : 0x8039, RightArm);
-            else if (mtwkSetRegionFlag(entry->motionWork, 0x41, 1, LowerBody))
-                mtwkRequestRegionDetach(entry->motionWork, LowerBody);
-        }
-        break;
-    }
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (entry->attachedCharacter && entry->node) {
-        MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-        Character *const target = scenFindChara(control->scenarioTask, entry->attachedCharacter);
-        if (target) {
-            GetCharacterWorldPosition(target, &position);
-            GetCharacterWorldRotation(target, &rotation);
-            matrix_stack::PushUnitMatrix();
-            Matrix4x4::preTranslate(position.x, position.y, position.z);
-            Matrix4x4::SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
-            Matrix4x4::preTranslate(entry->attachmentOffset.x, entry->attachmentOffset.y, entry->attachmentOffset.z);
-            matrix_stack::GetTranslation(&position);
-            PopCurrentMatrix(1);
-            SetCharacterWorldPosition(entry->node, &position);
-            rotation.y += entry->attachmentYaw;
-            entry->localPosition = position;
-            charaSetWorldRot(entry->node, rotation);
-        }
-    }
-#endif
-    if (((&entry->stateContext)->routeFlags & 0x400U) && !(entry->flags & 7U)) {
-        if (NpcRouteConditionsChanged(entry) == 1) {
-            if (entry->stateContext.otherName)
-                ReleaseDoor(entry->stateContext.otherName, entry->stateContext.scriptOwner);
-            ClearNpcAreaRouteForEntry(entry);
-            InitializeNpcInterpreterState(entry, -1);
-        }
-        (&entry->stateContext)->routeFlags &= ~0x400U;
-    }
-    UpdateNpcMotionAttachments(entry);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    UpdateNpcViewVisibility(entry);
-#else
-    npcViewVisibilityCallback(entry);
-#endif
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void SetNpcRouteScenePosition(NpcRouteStateContextPrefix *context, shen_name name, const Vector3 *position) {
-    if (!context) {
-        NpcRouteLiveEntry *const entry = FindNpcRouteEntry(name);
-        if (!entry)
-            return;
-        context = &entry->stateContext;
-    }
-    context->scenePosition = *position;
-    context->localPosition = context->scenePosition;
-    context->localPosition.x += npcRouteOrigin.x;
-    context->localPosition.z += npcRouteOrigin.z;
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void RankNpcStreamEntry(NpcRouteLiveEntry *entry) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    *reinterpret_cast<float *>(entry->retained364) = entry->streamSortKey;
-#endif
-    Vector3 point;
-    if (std::fabs(entry->localPosition.y) < FLT_EPSILON) {
-        camCtrlGetNextCamPos(&point);
-        am2Vector3SubtractInPlace(&point, &entry->localPosition);
-        point.y = 0.0f;
-    } else
-        Matrix4x4::TransformPoint(entry->localPosition, point);
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    point.x += point.x;
-#endif
-    point.z += 4.5f;
-    entry->streamSortKey = Vector3::CalcMagnitude(point);
-    point.z += npcStreamThrottleWithBias;
-    entry->streamSortKey += Vector3::CalcMagnitude(point);
-    if (entry->streamSortKey < 50.0f)
-        npcSlotFlags[entry->poolIndex] |= 2U;
-    else
-        npcSlotFlags[entry->poolIndex] &= ~2U;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (*reinterpret_cast<float *>(entry->retained36c) > FLT_EPSILON) {
-        entry->streamSortKey -= *reinterpret_cast<float *>(entry->retained36c);
-        if (entry->streamSortKey < 0.0f)
-            entry->streamSortKey = 0.0f;
-    } else if (*reinterpret_cast<float *>(entry->retained36c) < -FLT_EPSILON)
-        entry->streamSortKey -= *reinterpret_cast<float *>(entry->retained36c);
-    if (entry->flags & 0x10000U) {
-        entry->streamSortKey -= 2.0f;
-        if (entry->streamSortKey < 0.0f)
-            entry->streamSortKey = 0.0f;
-    }
-#else
-    if (entry->streamDistanceBias != 0.0f) {
-        entry->streamSortKey -= entry->streamDistanceBias;
-        if (entry->streamSortKey < 0.0f)
-            entry->streamSortKey = 0.0f;
-    }
-#endif
-    if (entry->flags & 0x200U)
-        entry->streamSortKey = 0.0f;
-    else
-        entry->streamSortKey += 0.0099999998f;
-    NpcRouteLiveEntry *insertion = entry;
-    if (!entry->previous) {
-        while (insertion->next && insertion->next->streamSortKey < entry->streamSortKey)
-            insertion = insertion->next;
-    } else if (entry->streamSortKey < entry->previous->streamSortKey) {
-        while (insertion->previous) {
-            insertion = insertion->previous;
-            if (!(insertion->streamSortKey > entry->streamSortKey))
-                break;
-        }
-    } else if (!entry->next) {
-        while (insertion->previous) {
-            insertion = insertion->previous;
-            if (!(insertion->streamSortKey > entry->streamSortKey))
-                break;
-        }
-    } else if (entry->next->streamSortKey < entry->streamSortKey) {
-        while (insertion->next && insertion->next->streamSortKey < entry->streamSortKey)
-            insertion = insertion->next;
-    }
-    if (insertion == entry || insertion->next == entry)
-        return;
-    if (entry->previous)
-        entry->previous->next = entry->next;
-    else
-        npcCrowdHead = entry->next;
-    if (entry->next)
-        entry->next->previous = entry->previous;
-    entry->next = insertion->next;
-    entry->previous = insertion;
-    if (entry->next)
-        entry->next->previous = entry;
-    if (entry->previous)
-        entry->previous->next = entry;
-}
-
-#endif
 
 } // namespace s2
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_npcAdvanceTime(std::int32_t hour, std::int32_t minute) {
-    shenmue::s2::npcAdvanceTime(hour, minute);
-}
 #else
 #endif

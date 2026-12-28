@@ -3,6 +3,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/conversation_dc.hpp"
+#include "s2/door_state_dc.hpp"
 #include "platform/dc/aica.hpp"
 #include "s2/camera_dc.hpp"
 #include "s2/field_event_dc.hpp"
@@ -78,9 +79,6 @@ extern "C" {
 std::int32_t syCfgInit(void *buffer);
 std::int32_t syCfgExit();
 std::int32_t syCfgGetSoundMode(std::int32_t *mode);
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-std::int32_t syCfgGetLanguage(std::int32_t *language);
-#endif
 std::int32_t syCfgSetSoundMode(std::int32_t mode);
 }
 #include "s2/math.hpp"
@@ -160,7 +158,7 @@ const SoundSequenceHeader *FindSbt(const char *name);
 void ResetBankVolumeFades();
 void ConfigureSoundMap(const SoundMapRecord *record, std::int32_t act);
 const char *g_soundDefinitionProgramName = 0;
-std::int32_t g_soundDefinitionSceneIndex = -1;
+std::int32_t g_soundDefinitionSceneIndex = 0;
 std::int32_t cvsHasValidConverseData(const ConversationBuffer *buffer);
 char g_soundBankNames[8][16] = {};
 std::uint32_t g_soundBankAllocations[8] = {};
@@ -875,6 +873,9 @@ SampleProgramPool g_sampleProgramStorage[4] = {
     {SHEN_FIELD(records) sampleRecords + 25, SHEN_FIELD(capacity) 60, SHEN_FIELD(bank) - 1},
 };
 
+extern const char soundSequenceExtension[];
+extern const char soundSystemDirectory[];
+
 std::int32_t g_pendingSoundSceneIndex = -1;
 std::int32_t g_soundMusicCommandEnabled = 1;
 float GetWeatherPressure();
@@ -908,7 +909,7 @@ const char *FindSoundMapSequenceName(const char *name) {
     if (!record)
         return 0;
     for (std::int32_t bank = 0; bank < 8; ++bank) {
-        if (std::strstr(record->banks[bank].filename, ".sbt"))
+        if (std::strstr(record->banks[bank].filename, soundSequenceExtension))
             return record->banks[bank].filename;
     }
     return 0;
@@ -928,12 +929,8 @@ void RestoreMaterialSoundHandles(std::int32_t mode) {
     for (std::int32_t index = 16; index >= 0; --index) {
         if (g_materialSoundHandles[index].active) {
             if (mode) {
-                std::int32_t active;
-                do {
-                    active = g_materialSoundHandles[index].active = 1;
-                } while (0);
-                if (mode > active) {
-                    ExecuteAicaCommand(0xa5, index, active);
+                if ((g_materialSoundHandles[index].active = 1) < mode) {
+                    ExecuteAicaCommand(0xa5, index, (g_materialSoundHandles + index)->active);
                     ExecuteAicaCommand(0x10a5, index, g_materialSoundHandles[index].volume);
                     ExecuteAicaCommand(0x20a5, index, g_materialSoundHandles[index].control);
                 }
@@ -1080,7 +1077,10 @@ void SNDD_Reader(const MapInfoChunk *chunk, std::int32_t, std::int32_t entry) {
             g_soundDefinitionProgramName = name;
         } else if (operation == 5) {
             operation = *cursor++;
-            g_soundDefinitionSceneIndex = operation;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (!g_doorQueuedAuthor)
+#endif
+                g_soundDefinitionSceneIndex = operation;
         }
     next:
         operation = *cursor++;
@@ -1213,6 +1213,11 @@ std::int32_t ExecuteAicaBankCommand(std::uint32_t command, std::uint32_t bank, s
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_BeginPrimarySampleExecution(std::uint32_t disabled);
+extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_BeginSecondarySampleExecution(std::uint32_t disabled);
+#endif
+
 // @verified - d
 void EV_spmBeginSampleExecute(std::int32_t) {
     const SoundMapExtendedRecord *const extended = reinterpret_cast<const SoundMapExtendedRecord *>(FindSoundRecord(SOUND_MAP_RECORD, GetCurrentBgm()));
@@ -1229,6 +1234,10 @@ void EV_spmBeginSampleExecute(std::int32_t) {
             g_soundBankFades[bank].step = 0.0f;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    shenmue_s2_event_BeginPrimarySampleExecution(0);
+    shenmue_s2_event_BeginSecondarySampleExecution(0);
+#endif
 }
 
 
@@ -1320,13 +1329,15 @@ void LoadSoundBankData(const char *directory, const char *filename, std::uint32_
         std::size_t totalFree;
         std::size_t largestBlock;
         std::size_t otherFree;
-        HLib::AnalyzeFreeHeap(&totalFree, &largestBlock, &otherFree);
-        const std::uint32_t bytes = shenOpenFile(directory, filename);
+        HLib::AnalyzeFreeList(&totalFree, &largestBlock, &otherFree);
+        std::uint32_t bytes = shenOpenFile(directory, filename);
         if (bytes <= largestBlock) {
             if (!LoadWholeSoundBank(directory, filename, static_cast<std::int32_t>(bank)))
                 g_soundBankLoadStates[bank] = -2;
-        } else if (!LoadStreamedSoundBank(directory, filename, static_cast<std::int32_t>(bank), largestBlock & 0xfffff800U)) {
-            g_soundBankLoadStates[bank] = -2;
+        } else {
+            bytes = largestBlock & 0xfffff800U;
+            if (!LoadStreamedSoundBank(directory, filename, static_cast<std::int32_t>(bank), bytes))
+                g_soundBankLoadStates[bank] = -2;
         }
         std::strcpy(g_soundBankNames[bank], filename);
     }
@@ -1512,7 +1523,8 @@ void InitAica() {
     for (index = 0; index < 8; ++index)
         SetSoundBankAllocation(index, kInitialAicaBankAllocations[index]);
     sndClearSceneState();
-    LoadSoundBankData("MISC", "system1.snd", 0);
+    static const char systemSoundBank[] = "system1.snd";
+    LoadSoundBankData(&soundSystemDirectory[0], &systemSoundBank[0], 0);
     ExecuteAicaCommand(0xa8, 0, 0);
     SetSystemAudioOutputMode(GetSystemAudioOutputMode());
 }
@@ -1528,7 +1540,8 @@ void FinishAica() {
 void SetSoundBankAllocation(std::int32_t bank, std::uint32_t bytes) {
     if (bytes) {
         SOND_UploadBank(kEmptyAicaBank, bank, bytes);
-        std::memcpy(g_soundBankNames[bank], ".", 2);
+        static const char emptyBankName[] = ".";
+        std::memcpy(g_soundBankNames[bank], &emptyBankName[0], 2);
     }
     g_soundBankAllocations[bank] = bytes;
 }
@@ -1536,7 +1549,8 @@ void SetSoundBankAllocation(std::int32_t bank, std::uint32_t bytes) {
 
 // @verified - d
 std::int32_t LoadAicaDriver() {
-    void *const driver = shenLoadFile("MISC", "AICADRV.BIN", AICA_DRIVER_STORAGE);
+    static const char aicaDriverName[] = "AICADRV.BIN";
+    void *const driver = shenLoadFile(&soundSystemDirectory[0], &aicaDriverName[0], AICA_DRIVER_STORAGE);
     const std::int16_t result = static_cast<std::int16_t>(SOND_InitializeAicaDriver(reinterpret_cast<const std::uint32_t *>(driver), 0));
     HLib::FreeTaskData(driver);
     return result;
@@ -3139,12 +3153,14 @@ void SoundProgramControl_Callback(void *) {
             g_soundDebugSelection += direction;
             if (g_soundDebugSelection < 0)
                 g_soundDebugSelection = 0;
-            SoundDebugDisplayNullsub(SelectSampleProgram(g_samplePrograms), "BGM AMB", &g_soundDebugSelection);
+            static const char musicDebugLabel[] = "BGM AMB";
+            SoundDebugDisplayNullsub(SelectSampleProgram(g_samplePrograms), &musicDebugLabel[0], &g_soundDebugSelection);
         } else if (g_soundDebugMode == 2) {
             g_soundDebugSecondarySelection += direction;
             if (g_soundDebugSecondarySelection < 0)
                 g_soundDebugSecondarySelection = 0;
-            SoundDebugDisplayNullsub(SelectSampleProgram(g_secondarySamplePrograms), "SE AMB", &g_soundDebugSecondarySelection);
+            static const char effectDebugLabel[] = "SE AMB";
+            SoundDebugDisplayNullsub(SelectSampleProgram(g_secondarySamplePrograms), &effectDebugLabel[0], &g_soundDebugSecondarySelection);
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -3615,37 +3631,6 @@ void EVT_AT_FadeBGM(std::int32_t frames, std::int32_t mode, std::int32_t delay) 
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-std::int32_t g_systemLanguage;
-
-void InitializeSystemLanguage() {
-    void *const configuration = HLib::AllocateTaskData(0x4000, SHEN_NAME4('B', 'R', 'O', 'M'));
-    syCfgInit(configuration);
-    syCfgGetLanguage(&g_systemLanguage);
-    syCfgExit();
-    HLib::FreeTaskData(configuration);
-}
-
-std::int32_t GetGameLanguage() {
-    std::int32_t language = 0;
-    switch (g_systemLanguage) {
-    case 2:
-        language = 1;
-        break;
-    case 3:
-        language = 2;
-        break;
-    case 4:
-        language = 3;
-        break;
-    }
-    return language;
-}
-#endif
-
-#endif
-
 } // namespace s2
 
 } // namespace shenmue
@@ -3653,31 +3638,5 @@ std::int32_t GetGameLanguage() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace shenmue
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_PlayFootstepForNode(std::uint32_t flags, shenmue::s2::Character *character) {
-    return shenmue::s2::PlayFootstepForNode(flags, character);
-}
 
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_Shenmue_Execute3DSoundCommand(
-    std::uint32_t flags, const shenmue::Vector3 *position, float minimumDistance, float fadeDistance) {
-    return shenmue::s2::Execute3DSoundCommand(flags, position, minimumDistance, fadeDistance);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_Loop3DSoundEffect(std::uint32_t flags) {
-    return shenmue::s2::Loop3DSoundEffect(flags);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ExecuteAicaCommand_Wrapper(
-    shenmue::s2::SoundEffectHandle *handle, std::uint32_t command, std::int32_t value) {
-    return shenmue::s2::ExecuteMaterialSoundHandleCommand(handle, command, value);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_StopMaterialSoundEffect(shenmue::s2::SoundEffectHandle *handle) {
-    return shenmue::s2::FreeMaterialSoundHandle(handle);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_UpdateMaterialSoundEffectPosition(
-    shenmue::s2::SoundEffectHandle *handle, const shenmue::Vector3 *position, float minimumDistance, float fadeDistance, std::int32_t controlValue) {
-    return shenmue::s2::UpdateMaterialSoundEffectPosition(handle, position, minimumDistance, fadeDistance, controlValue);
-}
 #endif

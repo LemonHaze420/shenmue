@@ -28,12 +28,14 @@ INV_LAYOUT(offsetof(InventoryItemDefinition, label) == 0xc);
 INV_LAYOUT(offsetof(InventoryItemDefinition, flags) == 0x10);
 extern const std::int32_t inventoryItemCounts[6];
 extern const std::int32_t itemTypeByThousands[10];
-extern const InventoryItemDefinition keyItems[42];
+extern "C" {
+extern const InventoryItemDefinition keyItems[];
 extern const InventoryItemDefinition capsuleToys[275];
 extern const InventoryItemDefinition photos[18];
 extern const InventoryItemDefinition mapItems[26];
 extern const InventoryItemDefinition moveItems[26];
 extern const InventoryItemDefinition pawnItems[12];
+}
 extern const InventoryItemDefinition *const itemBanks[6];
 
 struct InventoryItemState {

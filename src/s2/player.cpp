@@ -9,6 +9,9 @@
 #include "s2/camera_state_query_dc.hpp"
 #include "s2/map_control_dc.hpp"
 #include "s2/scene_state_dc.hpp"
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #include <cmath>
 #include <cstring>
 #endif
@@ -77,56 +80,44 @@ std::int16_t movingFrames{}, stationaryFrames{}, turningFrames{};
 
 // @verified - d
 void UpdatePlayerDisplayAlpha(PlayerModelState &state) {
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::uint32_t restore = state.padFlags & 0x8000U;
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-    using enum CameraState;
-    const bool useSavedAlpha = (state.padFlags & 0x8000U) != 0;
-#endif
     state.padFlags &= ~0x8000U;
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    if (!(state.flags & 0x4000000U))
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
-    if ((state.flags & 0x04000000U) == 0 || !state.characterNode)
-#endif
+    if (!(state.flags & 0x04000000U))
         return;
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::int32_t cameraState = camCtrlGetState();
     float alpha = state.character->alpha;
     if (cameraState == 22 && restore)
         alpha = state.savedDisplayAlpha;
     if (cameraState == 24 && restore)
         alpha = state.savedDisplayAlpha;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!cameraState) {
         if (alpha < 1.0f) {
-            alpha = ((1.0f - alpha) * (0.09000000357627869f) + (alpha));
-            if (alpha > 0.9800000190734863f)
+            alpha += (1.0f - alpha) * 0.09f;
+            if (alpha > 0.98f)
                 alpha = 1.0f;
+        }
+        if (restore)
+            alpha = state.savedDisplayAlpha;
+    }
+#else
+    if (!cameraState && restore)
+        alpha = state.savedDisplayAlpha;
+    alpha = (alpha < 0.0f ? 0.0f : alpha) < 1.0f ? (alpha < 0.0f ? 0.0f : alpha) : 1.0f;
 #endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+    state.character->alpha = alpha;
+#else
+    using enum CameraState;
+    const bool useSavedAlpha = (state.padFlags & 0x8000U) != 0;
+    state.padFlags &= ~0x8000U;
+    if ((state.flags & 0x04000000U) == 0 || !state.characterNode)
+        return;
     float alpha = state.characterNode->alpha;
     const CameraState cameraState = g_cameraControl ? g_cameraControl->state : Init;
     if ((cameraState == LookAround || cameraState == LockedOn || cameraState == Init) && useSavedAlpha) {
         alpha = state.field7c4;
-#endif
-        }
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        if (restore)
-            alpha = state.savedDisplayAlpha;
     }
-    state.character->alpha = alpha;
-#endif
-
-#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     modelSetCharaAlpha(state.characterNode, std::clamp(alpha, 0.0f, 1.0f));
 #endif
 }
@@ -171,19 +162,16 @@ void InitializePlayerModelState(PlayerModelState &state) {
     reinterpret_cast<std::byte *>(&state)[offsetof(PlayerModelState, specialModeCounter)] = static_cast<std::byte>(0);
     state.specialModeTargetId = 0;
     *reinterpret_cast<std::uint16_t *>(&state.specialModeOrbitPhase) = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float *minimum = &state.specialModeOrbitMinimum;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float orbitMaximum = 0.5f;
-#else
-    float orbitMaximum = 0.75f;
-#endif
     float *maximum = &state.specialModeOrbitMaximum;
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     *minimum = 0.0f;
-#else
-    *minimum = 0.25f;
-#endif
     *maximum = orbitMaximum;
+#else
+    state.specialModeOrbitMinimum = 0.25f;
+    state.specialModeOrbitMaximum = 0.75f;
+#endif
     state.searchRegionKey = 0;
     state.regionInteractionState = 0;
     state.turnaroundFrames = 0;
@@ -236,7 +224,11 @@ void PlayerModelUpdate(Character *character, void *payload) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     PlayerModelState *const state = static_cast<PlayerModelState *>(payload);
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+    if (!g_renderCallbackState || (runtime->flags & 0x8000U) == 0)
+#else
     if ((runtime->flags & 0x8000U) == 0)
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -443,6 +435,9 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
         return -1;
     PlayerModelState *const state = static_cast<PlayerModelState *>(
         AllocateModelComponent(character, SHEN_NAME4('P', 'L', 'Y', 'M'), sizeof(PlayerModelState), player_detail::PlayerModelUpdate));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint32_t attachedFlag = 0x100U;
+#endif
     std::uint32_t flags = runtime->flags;
     std::uint32_t modelFlags = 0x8035U;
     runtime->model = state;
@@ -453,13 +448,20 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
     flags |= 0x10000008U;
     flags |= 0x800000U;
     flags &= ~0x40000U;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    flags &= ~0x400000U;
+#endif
     flags |= 0x20000U;
     runtime->flags = flags;
     player_detail::InitializePlayerModelState(*state);
     state->character = character;
     state->secondaryCharacter = character;
     state->yaw = static_cast<std::int16_t>(GetCharacterWorldYaw(character));
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    state->flags |= attachedFlag;
+#else
     state->flags |= 0x100U;
+#endif
     state->flags |= 0x20U;
     if (runtime->flags & 0x10U)
         state->flags |= 0x10U;
@@ -475,8 +477,17 @@ std::int32_t AttachPlayerModelInternal(Character *character) {
         runtime->savedHeldStateFlags = g_pendingPlayerPersistentStatePointer->playerStateFlags;
         runtime->scheduledCallbackMinute = static_cast<std::int16_t>(g_pendingPlayerPersistentStatePointer->callbackValue);
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if (runtime->field08 & 0x10) {
+        if (runtime->field08 & 0x20)
+            plymScheduleCycleFlagCallback(runtime->scheduledCallbackMinute);
+        else
+            plymScheduleOneShotFlagCallback(runtime->scheduledCallbackMinute);
+    }
+#else
     if (runtime->field08 & 0x10)
         plymScheduleCycleFlagCallback(runtime->scheduledCallbackMinute);
+#endif
     return 0;
 }
 

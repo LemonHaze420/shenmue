@@ -27,6 +27,7 @@
 #include "auto_test.hpp"
 #include "s2/title_sprite_dc.hpp"
 #include "platform/dc/sdk.hpp"
+#include "platform/dc/mt7.hpp"
 #include "s2/hlib.hpp"
 #include "s2/title_dc.hpp"
 #include "s2/title_save_dc.hpp"
@@ -78,6 +79,16 @@ std::int32_t buLoadFile(std::int32_t port, const char *filename, void *data, std
 
 namespace shenmue {
 namespace s2 {
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const std::int32_t areaSpriteFileCount = 3;
+#endif
+#endif
+
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_EVENT_OVERLAY)
+const std::int32_t moneyIconIncrements[8] = {10000000, 1000000, 100000, 10000, 1000, 100, 10, 1};
+#endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
@@ -604,34 +615,47 @@ std::int32_t GetStraightItemWindowShape(std::int32_t cell, std::int32_t columns)
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawLegacyWindowHorizontal(float x, float y, std::int32_t columns, std::int32_t edgeType, std::int32_t flipped, float depth, std::int32_t flags) {
     float cursor = x + 3.0f;
+    const float top = y;
     const ItemWindowShape shapeForCell = itemWindowShapes[edgeType];
     const float verticalOffset = itemWindowEdgeOffsets[flipped];
-    const float edgeDepth = depth + ((flags & 0x1000) ? 0.001f : 1.0f);
+    float edgeDepth;
+    if (flags & 0x1000)
+        edgeDepth = depth + 0.001f;
+    else
+        edgeDepth = depth + 1.0f;
     for (std::int32_t index = 0; index <= columns; ++index) {
-        const std::int32_t cell = edgeType && flipped ? columns - index : index;
-        const std::int32_t shape = shapeForCell(cell, columns);
-        LegacyIconSprite sprite = itemWindowEdges[shape];
-        sprite.depth = depth;
-        const float halfWidth = static_cast<float>(sprite.width) * 0.5f;
+        std::int32_t shape;
+        if (edgeType && flipped)
+            shape = shapeForCell(columns - index, columns);
+        else
+            shape = shapeForCell(index, columns);
+        const char *row = 0;
+        row += shape * sizeof(LegacyIconSprite);
+        std::uint32_t edges = reinterpret_cast<std::uint32_t>(itemWindowEdges);
+        LegacyIconSprite edge = *reinterpret_cast<const LegacyIconSprite *>(row + edges);
+        LegacyIconSprite *const sprite = &edge;
+        sprite->depth = depth;
+        const float halfWidth = static_cast<float>(sprite->width) * 0.5f;
         cursor += halfWidth;
-        sprite.y = y;
-        sprite.x = cursor;
-        sprite.flags = static_cast<std::uint16_t>(flags);
+        sprite->y = top;
+        sprite->x = cursor;
+        sprite->flags = static_cast<std::uint16_t>(flags);
         if (edgeType) {
             if (flipped)
-                sprite.flags = static_cast<std::uint16_t>(flags | 0x300);
+                sprite->flags = static_cast<std::uint16_t>(flags | 0x300);
             if (shape == 0 || shape == 2)
-                sprite.y += verticalOffset;
+                sprite->y += verticalOffset;
         } else if (index == 0) {
-            sprite.flags |= 0x300U;
+            sprite->flags |= 0x300U;
         }
-        if (index == 0 || index == columns) {
-            sprite.depth = edgeDepth;
-            sprite.x = index == 0 ? cursor + 3.0f : cursor - 3.0f;
+        if (index != 0 && index != columns) {
+            sprite->x = cursor;
         } else {
-            sprite.x = cursor;
+            sprite->depth = edgeDepth;
+            const float edgeX = index == 0 ? cursor + 3.0f : cursor - 3.0f;
+            sprite->x = edgeX;
         }
-        PrepareDrawWithMode(sprite);
+        PrepareDrawWithMode(*sprite);
         cursor += halfWidth;
     }
 }
@@ -763,9 +787,10 @@ bool LoadLegacyCollectionSprites(shen_name owner) {
     }
     if (g_commonIconTextures[9] >= 0)
         return true;
-    void *const texture = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "COM_CL.SPR", SHEN_NAME(ICCL));
+    static const char collectionSpriteFile[] = "COM_CL.SPR";
+    void *const texture = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &collectionSpriteFile[0], SHEN_NAME(ICCL));
     if (texture) {
-        const std::uint32_t bytes = shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "COM_CL.SPR");
+        const std::uint32_t bytes = shenOpenFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &collectionSpriteFile[0]);
         if (bytes) {
             ReadTitleSpriteTextures(texture, bytes, &g_commonIconTextures[9]);
             result = true;
@@ -1188,10 +1213,11 @@ void ReleaseTempTextures() {
 
 std::int32_t FindBorrowedSpriteSlot(std::int32_t slot);
 
-const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+TempTextureWork *GetBorrowedSpriteTexture(std::int32_t index, std::int32_t texture) {
     TempTextureWork *work = &titleCommonTempWork;
     const BorrowedLegacySpriteSlot *slot = 0;
+    if (!work)
+        return 0;
     const std::int32_t found = FindBorrowedSpriteSlot(index);
     if (found >= 0)
         slot = &borrowedSpriteSlots[found];
@@ -1200,18 +1226,17 @@ const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t
         work->height = 0;
         work->texture = -1;
         work->flags = 0;
-        return *work;
+        return work;
     }
     const std::int32_t offset = static_cast<std::int32_t>(static_cast<std::uint32_t>(texture) * 4U);
-    const std::uint16_t *const rectangles = slot->rectangles;
+    const std::uint16_t *const rect = slot->rectangles + offset;
     if (slot->texture >= 0) {
-        const std::uint16_t *const rect = rectangles + offset;
         work->width = rect[2];
         work->height = rect[3];
         work->texture = slot->texture;
-        work->uv[0] = rectangles[offset] * slot->inverseWidth;
+        work->uv[0] = rect[0] * slot->inverseWidth;
         work->uv[1] = 1.0f - ((rect[1] + rect[3]) * slot->inverseHeight);
-        work->uv[2] = (rectangles[offset] + rect[2]) * slot->inverseWidth;
+        work->uv[2] = (rect[0] + rect[2]) * slot->inverseWidth;
         work->uv[3] = 1.0f - (rect[1] * slot->inverseHeight);
         work->flags = TTF_Loaded | TTF_Region;
     } else {
@@ -1220,28 +1245,7 @@ const TempTextureWork &GetBorrowedSpriteTexture(std::int32_t index, std::int32_t
         work->texture = -1;
         work->flags = 0;
     }
-    return *work;
-#else
-    const std::int32_t found = FindBorrowedSpriteSlot(index);
-    const BorrowedLegacySpriteSlot *slot = found >= 0 ? &borrowedSpriteSlots[found] : SPRITE_NULL;
-    if (!slot || slot->texture < 0) {
-        titleCommonTempWork.width = 0;
-        titleCommonTempWork.height = 0;
-        titleCommonTempWork.texture = -1;
-        titleCommonTempWork.flags = 0;
-        return titleCommonTempWork;
-    }
-    const std::uint16_t *const rect = slot->rectangles + texture * 4;
-    titleCommonTempWork.width = rect[2];
-    titleCommonTempWork.height = rect[3];
-    titleCommonTempWork.texture = slot->texture;
-    titleCommonTempWork.uv[0] = rect[0] * slot->inverseWidth;
-    titleCommonTempWork.uv[1] = 1.0f - ((rect[1] + rect[3]) * slot->inverseHeight);
-    titleCommonTempWork.uv[2] = (rect[0] + rect[2]) * slot->inverseWidth;
-    titleCommonTempWork.uv[3] = 1.0f - (rect[1] * slot->inverseHeight);
-    titleCommonTempWork.flags = TTF_Loaded | TTF_Region;
-    return titleCommonTempWork;
-#endif
+    return work;
 }
 
 #endif
@@ -1256,7 +1260,7 @@ const TempTextureWork &GetTempSpriteTexture(std::int32_t index, std::int32_t tex
 #else
     if (index > 31) {
 #endif
-        work = const_cast<TempTextureWork *>(&GetBorrowedSpriteTexture(index, texture));
+        work = GetBorrowedSpriteTexture(index, texture);
         if (work->flags & TTF_Loaded)
             return *work;
     }
@@ -1517,15 +1521,22 @@ void InitializeLegacyQuantitySprites() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
+void DrawOpaquePolygon(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawTranslucentPolygon(std::int32_t count, const NJS_POLYGON_VTX *vertices);
+void DrawOpaqueTextureH(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::uint32_t texture);
+void DrawTranslucentTextureH(std::int32_t count, const NJS_TEXTUREH_VTX *vertices, std::uint32_t texture);
+std::uint32_t legacySpriteBlendModes[2][2] = {{8, 6}, {8, 10}};
+
 void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
-#if SHENMUE_DC_HOST
-#else
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    depth = 1.0f / depth;
-#endif
-#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     NJS_POLYGON_VTX vertices[4];
     vertices[0].z = vertices[1].z = vertices[2].z = vertices[3].z = depth;
@@ -1560,9 +1571,12 @@ void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
         {SHEN_FIELD(x) packet.quad.corners[6], SHEN_FIELD(y) packet.quad.corners[7], SHEN_FIELD(z) depth, SHEN_FIELD(col) colours[3]},
     };
 #endif
-    njFogDisable();
-    njDrawPolygon(vertices, 4, (packet.quad.flags & 0x400U) != 0);
-    njFogEnable();
+    dc::sdk::SetMT7PolygonFogMode(2);
+    if (packet.quad.flags & 0x400U)
+        DrawTranslucentPolygon(4, vertices);
+    else
+        DrawOpaquePolygon(4, vertices);
+    dc::sdk::SetMT7PolygonFogMode(0);
 }
 
 #endif
@@ -1570,17 +1584,17 @@ void DrawLegacyColourPacket(const LegacySpritePacket &packet, float depth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 void SubmitLegacyTexturePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    float vertices[28];
-    vertices[2] = vertices[9] = vertices[16] = vertices[23] = depth;
-    vertices[0] = packet.quad.corners[0];
-    vertices[1] = packet.quad.corners[1];
-    vertices[7] = packet.quad.corners[2];
-    vertices[8] = packet.quad.corners[3];
-    vertices[14] = packet.quad.corners[4];
-    vertices[15] = packet.quad.corners[5];
-    vertices[21] = packet.quad.corners[6];
-    vertices[22] = packet.quad.corners[7];
+    texture += dc::sdk::g_modelTextureIdBase;
+    NJS_TEXTUREH_VTX vertices[4];
+    vertices[0].z = vertices[1].z = vertices[2].z = vertices[3].z = depth;
+    vertices[0].x = packet.quad.corners[0];
+    vertices[0].y = packet.quad.corners[1];
+    vertices[1].x = packet.quad.corners[2];
+    vertices[1].y = packet.quad.corners[3];
+    vertices[2].x = packet.quad.corners[4];
+    vertices[2].y = packet.quad.corners[5];
+    vertices[3].x = packet.quad.corners[6];
+    vertices[3].y = packet.quad.corners[7];
     float u0, u1, v0, v1;
     if (packet.quad.flags & 0x100U) {
         u0 = packet.uv[2];
@@ -1596,60 +1610,59 @@ void SubmitLegacyTexturePacket(const LegacySpritePacket &packet, std::uint32_t t
         v0 = packet.uv[3];
         v1 = packet.uv[1];
     }
-    vertices[3] = u0;
-    vertices[4] = v0;
-    vertices[10] = u1;
-    vertices[11] = v0;
-    vertices[17] = u0;
-    vertices[18] = v1;
-    vertices[24] = u1;
-    vertices[25] = v1;
+    vertices[0].u = u0;
+    vertices[0].v = v0;
+    vertices[1].u = u1;
+    vertices[1].v = v0;
+    vertices[2].u = u0;
+    vertices[2].v = v1;
+    vertices[3].u = u1;
+    vertices[3].v = v1;
     if (packet.quad.flags & 8U) {
-        vertices[5] = SPRITE_BITS(float, packet.colour);
-        SPRITE_MEMCPY(&vertices[12], SPRITE_DATA(packet.reservedColour), sizeof(float));
-        SPRITE_MEMCPY(&vertices[19], SPRITE_DATA(packet.reservedColour) + 4, sizeof(float));
-        SPRITE_MEMCPY(&vertices[26], SPRITE_DATA(packet.reservedColour) + 8, sizeof(float));
+        vertices[0].bcol = packet.colour;
+        vertices[1].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[0];
+        vertices[2].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[1];
+        vertices[3].bcol = reinterpret_cast<const std::uint32_t *>(packet.reservedColour)[2];
     } else {
-        const float colour = SPRITE_BITS(float, packet.colour);
-        vertices[5] = colour;
-        vertices[12] = colour;
-        vertices[19] = colour;
-        vertices[26] = colour;
+        const std::uint32_t colour = packet.colour;
+        vertices[0].bcol = colour;
+        vertices[1].bcol = colour;
+        vertices[2].bcol = colour;
+        vertices[3].bcol = colour;
     }
     if (packet.quad.flags & 0x20U) {
-        vertices[6] = SPRITE_BITS(float, packet.secondaryColour);
-        SPRITE_MEMCPY(&vertices[13], SPRITE_DATA(packet.reservedUv), sizeof(float));
-        SPRITE_MEMCPY(&vertices[20], SPRITE_DATA(packet.reservedUv) + 4, sizeof(float));
-        SPRITE_MEMCPY(&vertices[27], SPRITE_DATA(packet.reservedUv) + 8, sizeof(float));
+        vertices[0].ocol = packet.secondaryColour;
+        vertices[1].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[0];
+        vertices[2].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[1];
+        vertices[3].ocol = reinterpret_cast<const std::uint32_t *>(packet.reservedUv)[2];
     } else {
-        const float colour = SPRITE_BITS(float, packet.secondaryColour);
-        vertices[6] = colour;
-        vertices[13] = colour;
-        vertices[20] = colour;
-        vertices[27] = colour;
+        const std::uint32_t colour = packet.secondaryColour;
+        vertices[0].ocol = colour;
+        vertices[1].ocol = colour;
+        vertices[2].ocol = colour;
+        vertices[3].ocol = colour;
     }
-#else
-    const float u0 = packet.uv[(packet.quad.flags & 0x100U) ? 2 : 0];
-    const float u1 = packet.uv[(packet.quad.flags & 0x100U) ? 0 : 2];
-    const float v0 = packet.uv[(packet.quad.flags & 0x200U) ? 1 : 3];
-    const float v1 = packet.uv[(packet.quad.flags & 0x200U) ? 3 : 1];
-    std::uint32_t colours[4] SPRITE_INIT{packet.colour, packet.colour, packet.colour, packet.colour};
-    std::uint32_t offsets[4] SPRITE_INIT{packet.secondaryColour, packet.secondaryColour, packet.secondaryColour, packet.secondaryColour};
-    if (packet.quad.flags & 8U)
-        SPRITE_MEMCPY(colours + 1, SPRITE_DATA(packet.reservedColour), 12);
-    if (packet.quad.flags & 0x20U)
-        SPRITE_MEMCPY(offsets + 1, SPRITE_DATA(packet.reservedUv), 12);
-    const SPRITE_ARRAY(float, vertices, 28)
-        SPRITE_INIT{packet.quad.corners[0], packet.quad.corners[1], depth, u0, v0, SPRITE_BITS(float, colours[0]), SPRITE_BITS(float, offsets[0]),
-            packet.quad.corners[2], packet.quad.corners[3], depth, u1, v0, SPRITE_BITS(float, colours[1]), SPRITE_BITS(float, offsets[1]),
-            packet.quad.corners[4], packet.quad.corners[5], depth, u0, v1, SPRITE_BITS(float, colours[2]), SPRITE_BITS(float, offsets[2]),
-            packet.quad.corners[6], packet.quad.corners[7], depth, u1, v1, SPRITE_BITS(float, colours[3]), SPRITE_BITS(float, offsets[3])};
-#endif
-    dc::sdk::SubmitScreenTextureStrip(
-        SPRITE_DATA(vertices), static_cast<std::int32_t>(texture), packet.quad.flags, static_cast<std::int32_t>(packet.reservedTail));
+    dc::sdk::SetMT7PolygonFogMode(2);
+    KMBLENDINGMODE source, destination;
+    if (packet.quad.flags & 0x800U) {
+        dc::sdk::GetSpriteBlend(&source, &destination);
+        dc::sdk::SetSpriteBlend(static_cast<KMBLENDINGMODE>(legacySpriteBlendModes[packet.reservedTail][0]),
+            static_cast<KMBLENDINGMODE>(legacySpriteBlendModes[packet.reservedTail][1]));
+    }
+    if (packet.quad.flags & 0x400U)
+        DrawTranslucentTextureH(4, vertices, texture);
+    else
+        DrawOpaqueTextureH(4, vertices, texture);
+    if (packet.quad.flags & 0x800U)
+        dc::sdk::SetSpriteBlend(source, destination);
+    dc::sdk::SetMT7PolygonFogMode(0);
 }
 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth) {
+#if SHENMUE_TARGET_S2_DC_EU
+    if (!g_renderCallbackState)
+        return;
+#endif
     if (!(packet.quad.flags & 0x1000U))
         depth = ConvertLegacyScreenDepth(depth);
     SubmitLegacyTexturePacket(packet, texture, depth);
@@ -2065,8 +2078,16 @@ void PrepareDrawSimple(const LegacyIconSprite &sprite, std::uint32_t colour) {
     packet.reservedTail = 0;
     std::int32_t x;
     std::int32_t y;
+#if SHENMUE_DC_HOST
+    x = static_cast<std::int32_t>(sprite.x);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(x) : "f"(sprite.x) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    y = static_cast<std::int32_t>(sprite.y);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(y) : "f"(sprite.y) : "fpul");
+#endif
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(sprite.alignment), x, y, sprite.width, sprite.height, sprite.scaleX, sprite.scaleY,
         SPRITE_BITS(std::int32_t, sprite.rotation));
     for (std::int32_t index = 0; index < 4; ++index)
@@ -2214,8 +2235,16 @@ void PrepareDrawTextureWithMode(const LegacyIconSprite &sprite) {
 #else
     std::int32_t x;
     std::int32_t y;
+#if SHENMUE_DC_HOST
+    x = static_cast<std::int32_t>(sprite.x);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(x) : "f"(sprite.x) : "fpul");
+#endif
+#if SHENMUE_DC_HOST
+    y = static_cast<std::int32_t>(sprite.y);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(y) : "f"(sprite.y) : "fpul");
+#endif
     TransformScreenSpace(packet.quad, static_cast<ScreenAlignment>(sprite.alignment), x, y, sprite.width, sprite.height, sprite.scaleX, sprite.scaleY,
         SPRITE_BITS(std::int32_t, sprite.rotation));
 #endif
@@ -2852,10 +2881,37 @@ float ConvertLegacyScreenDepth(float depth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void LoadAreaSpriteImages() {
     if (AllocateTempSprites(2) == 1)
         BindTempSprite(2, 0, 37, titleFileSelectRectangles);
 }
+#else
+void LoadAreaSpriteImages() {
+    static const char imageFile[] = "T_IMG.SPR";
+    static const char areaFile[] = "T_AREA.SPR";
+    static const char localAreaFile[] = "T_LAREA.SPR";
+    titleActiveSaveSelection->imageTask = 0;
+    titleActiveSaveSelection->imageSprite = -1;
+    titleActiveSaveSelection->field38 = -1;
+    void *allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &imageFile[0], SHEN_NAME(TTFL));
+    if (allocation) {
+        titleActiveSaveSelection->imageTask = allocation;
+        titleActiveSaveSelection->imageSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+        titleActiveSaveSelection->field38 = -1;
+    }
+    allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &areaFile[0], SHEN_NAME(NVTT));
+    if (allocation) {
+        titleActiveSaveSelection->areaTask = allocation;
+        titleActiveSaveSelection->areaSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+    }
+    allocation = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &localAreaFile[0], SHEN_NAME(NVTX));
+    if (allocation) {
+        titleActiveSaveSelection->localAreaTask = allocation;
+        titleActiveSaveSelection->localAreaSprite = LoadAndFindTEXN_Wrapper(static_cast<TextureChunk *>(allocation));
+    }
+}
+#endif
 
 void DrawFileSelectFrame() {
     DrawTempSpriteSlot(0x25001bU, (160U << 16U) | 59U, 1.2f, 0);
@@ -2867,13 +2923,21 @@ void DrawFileSelectFrame() {
 
 std::int32_t TitleSaveLoadAction(std::uint32_t flags) {
     std::int32_t action;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((flags & 1U) == 0)
         action = 12;
     else
         action = flags & 0x90U ? 15 : 13;
+#else
+    if ((flags & 1U) == 0)
+        action = 11;
+    else
+        action = flags & 0x90U ? 14 : 12;
+#endif
     return action;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t TitleSaveWriteAction(std::uint32_t flags) {
     std::int32_t action;
     if ((flags & 1U) == 0)
@@ -2897,6 +2961,29 @@ std::int32_t TitleSaveOverwriteAction(std::uint32_t flags) {
     }
     return 28;
 }
+#else
+std::int32_t TitleSaveWriteAction(std::uint32_t flags) {
+    if ((flags & 1U) == 0)
+        return 16;
+    if (flags & 8U) {
+        titleActiveSaveSelection->result |= 5;
+        return 5;
+    }
+    return flags & 2U ? 17 : 18;
+}
+
+std::int32_t TitleSaveOverwriteAction(std::uint32_t flags) {
+    if ((flags & 1U) == 0)
+        return 26;
+    if (flags & 2U)
+        return 27;
+    if (flags & 0xe00U) {
+        titleActiveSaveSelection->result |= 4;
+        return 7;
+    }
+    return 31;
+}
+#endif
 
 #endif
 
@@ -2918,10 +3005,18 @@ BackupHotplugData *titleSaveBackupData = 0;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 BackupListenerNode *titleSaveBackupListener = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 TitleSaveStateRule titleSaveTransitionRules[20] = {{13, 13, -1, -1, 40}, {14, 14, 16, 16, 1}, {3, 4, 16, 16, 4}, {1, 3, 16, 16, 30}, {4, 4, 16, 16, 8},
     {20, 20, 22, 22, 5}, {15, 15, 22, 22, 11}, {15, 15, 22, 22, 7}, {21, 1, 22, 22, 9}, {15, 15, 22, 22, 10}, {1, 1, 22, 22, 8}, {15, 15, 23, 23, 8},
     {2, 5, 23, 23, 14}, {4, 4, 16, 16, 3}, {8, 8, 26, 26, 8}, {8, 8, 26, 26, 28}, {6, 6, 26, 26, 12}, {9, 7, 26, 26, 38}, {9, 7, 26, 26, 39},
     {26, 26, 26, 26, 32}};
+#else
+TitleSaveStateRule titleSaveTransitionRules[22] = {{12, 12, -1, -1, 40}, {13, 13, 15, 15, 1}, {3, 4, 15, 15, 4}, {1, 3, 15, 15, 30}, {4, 4, 15, 15, 8},
+    {19, 19, 21, 21, 5}, {14, 14, 21, 21, 11}, {14, 14, 21, 21, 7}, {20, 1, 21, 21, 9}, {14, 14, 21, 21, 10}, {1, 1, 21, 21, 8}, {14, 14, 22, 22, 8},
+    {23, 5, -1, -1, 14}, {4, 4, 15, -1, 3}, {8, 8, 25, 25, 8}, {8, 8, 25, 25, 28}, {8, 8, 25, 25, 12}, {28, 7, -1, -1, 38}, {7, 7, 25, 25, 39},
+    {8, 8, 25, -1, 32}, {8, 8, 25, 25, 12}, {32, 7, 25, 25, 33}};
+const std::int32_t titleSaveSlotStates[5] = {25, 8, 32, 28, 29};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -2938,7 +3033,7 @@ void TitleSaveSelectionResetNoOp() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ShowTitleLoadConfirmation() {
     std::uint8_t parameters[7];
     parameters[0] = 1;
@@ -2959,7 +3054,11 @@ std::int32_t GetTitleSaveBackupPort() {
 std::int32_t TitleFileSelectCanUseSave(const BackupSlotMetadata *metadata) {
     if (!metadata->saveKind)
         return false;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (GetTitleMenuAction() == 2)
+#else
+    if (!titleActiveSaveSelection->phase)
+#endif
         return reinterpret_cast<const std::uint8_t *>(metadata)[0x24] == 6;
     return true;
 }
@@ -2970,11 +3069,19 @@ std::int32_t TitleFileSelectCanUseSave(const BackupSlotMetadata *metadata) {
 void InitializeTitleFileSelectState() {
     titleSaveSelection.availableCount = 0;
     titleSaveSelection.selectedSlot = -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSaveSelection.retained03 = 0;
     TitleSaveSelectionResetNoOp();
     titleSaveSelection.result = -1;
+#else
+    titleSaveSelection.inherited = 0;
+#endif
     BackupSlotMetadata *metadata;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (GetTitleMenuAction() == 2)
+#else
+    if (!titleActiveSaveSelection->phase)
+#endif
         metadata = titleSaveBackupData->imported;
     else
         metadata = titleSaveBackupData->saves;
@@ -2994,6 +3101,10 @@ void InitializeTitleFileSelectState() {
             }
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    titleActiveSaveSelection->field38 = -1;
+    titleActiveSaveSelection->field3c = -1;
+#endif
 }
 #endif
 
@@ -3003,8 +3114,14 @@ void TitleSaveHotplugCallback(void *data) {
     titleSaveBackupData = static_cast<BackupHotplugData *>(data);
     const std::uint32_t flags = GetBackupInfo(GetTitleSaveBackupPort());
     InitializeTitleFileSelectState();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (titleSaveState > 11) {
         const TitleSaveStateRule &rule = titleSaveTransitionRules[titleSaveState - 12];
+#else
+    titleActiveSaveSelection->result &= 8;
+    if (titleSaveState > 10) {
+        const TitleSaveStateRule &rule = titleSaveTransitionRules[titleSaveState - 11];
+#endif
         if (flags & 1U) {
             if (rule.connectedState >= 0)
                 titleSaveState = rule.connectedState;
@@ -3014,7 +3131,76 @@ void TitleSaveHotplugCallback(void *data) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata, const std::int32_t *states, std::int32_t overwrite) {
+    const std::uint32_t flags = GetBackupInfo(0);
+    const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    const std::int8_t previous = titleActiveSaveSelection->selectedSlot;
+    if ((flags & 1U) == 0)
+        return states[0];
+    if (buttons & 0x200U) {
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        return states[1];
+    }
+    if (buttons & 0x2000U) {
+        do {
+            if (++titleActiveSaveSelection->selectedSlot > 2)
+                titleActiveSaveSelection->selectedSlot = 0;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    } else if (buttons & 0x1000U) {
+        do {
+            if (--titleActiveSaveSelection->selectedSlot < 0)
+                titleActiveSaveSelection->selectedSlot = 2;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    }
+    if (buttons & 0x400U) {
+        if (overwrite && titleActiveSaveSelection->slots[titleActiveSaveSelection->selectedSlot].flags & 2U) {
+            TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            return states[4];
+        }
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        return states[3];
+    }
+    if (previous != titleActiveSaveSelection->selectedSlot)
+        TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+    return titleSaveState;
+}
+
+static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
+    const std::uint32_t flags = GetBackupInfo(0);
+    std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    if ((flags & 1U) == 0)
+        return 22;
+    if (titleActiveSaveSelection->availableCount < 1)
+        buttons &= 0xcfffU;
+    if (g_inputBuffer[0].pressedPriority & 0x200U) {
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        titleActiveSaveSelection->result = 8;
+        return 14;
+    }
+    const std::int8_t previous = titleActiveSaveSelection->selectedSlot;
+    if (buttons & 0x2000U) {
+        do {
+            if (++titleActiveSaveSelection->selectedSlot > 2)
+                titleActiveSaveSelection->selectedSlot = 0;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    } else if (buttons & 0x1000U) {
+        do {
+            if (--titleActiveSaveSelection->selectedSlot < 0)
+                titleActiveSaveSelection->selectedSlot = 2;
+        } while (!TitleFileSelectCanUseSave(metadata + titleActiveSaveSelection->selectedSlot));
+    }
+    if (buttons & 0x400U) {
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        return 23;
+    }
+    if (previous != titleActiveSaveSelection->selectedSlot)
+        TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+    return titleSaveState;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata) {
     const std::uint32_t flags = GetBackupInfo(0);
     const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
@@ -3057,7 +3243,7 @@ static std::int32_t SelectTitleSaveSlot(BackupSlotMetadata *metadata) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
     const std::uint32_t flags = GetBackupInfo(0);
     std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
@@ -3101,7 +3287,7 @@ static std::int32_t SelectImportedTitleSaveSlot(BackupSlotMetadata *metadata) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void StartSelectedTitleSave() {
     if (titleSaveBackupData) {
         const BackupSlotMetadata &save = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot];
@@ -3116,7 +3302,7 @@ void StartSelectedTitleSave() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static void ImportTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
     if (!inherited)
         InitializeDefaultSaveData();
@@ -3124,25 +3310,126 @@ static void ImportTitleSaveData(std::int32_t inherited, const void *bank, std::i
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void ClearSavedAreaJumpLocationActive();
+void CaptureCurrentGameSave();
+void ResetTitleScenarioFlags();
+
+static void ChangeTitleSaveModule(void *) {
+    SystemModule module = SystemModule_Title;
+    switch (titleActiveSaveSelection->moduleMode) {
+    case 0:
+        g_actNumber = 4;
+        g_currentMap = TITLE_AREA_OMAK;
+        g_entryPoint = 0;
+        ClearSavedAreaJumpLocationActive();
+        module = SystemModule_Game;
+        break;
+    case 1:
+        SetSceneInfos(4, TITLE_AREA_OMAK, 0);
+        CaptureCurrentGameSave();
+        SetDiscChangeNumber(4);
+        module = SystemModule_Null24;
+        break;
+    case 2:
+        ApplyTitleMenuOptions(0);
+        ResetTitleScenarioFlags();
+        module = SystemModule_Game;
+        break;
+    case 3:
+        ApplyTitleMenuOptions(0);
+        ResetTitleScenarioFlags();
+        module = SystemModule_Null24;
+        break;
+    case 5:
+        SetSceneInfos(1, TITLE_AREA_0004, 0);
+        CaptureCurrentGameSave();
+        SetDiscChangeNumber(1);
+        module = SystemModule_Null24;
+        break;
+    case 4:
+        g_actNumber = 1;
+        g_currentMap = TITLE_AREA_0004;
+        g_entryPoint = 0;
+        ApplyTitleMenuOptions(1);
+        module = SystemModule_Game;
+        break;
+    }
+    LoadTitleSoundProgram_Wrapper(-1);
+    g_gamePauseState = 0;
+    TITLE_SAVE_AICA_COMMAND(0x1200a0, 5, 0);
+    ChangeSystemModule(module, 0);
+}
+
+static void BeginTitleSaveModule(TitleControlData *, std::int32_t mode) {
+    titleActiveSaveSelection->moduleMode = mode;
+    HLib::SetCurrentTaskTo(ChangeTitleSaveModule);
+    titleActiveSaveSelection->result = 0;
+    HLib::SetupTaskDelay(10);
+}
+
+static std::int32_t ImportTitleSaveData(std::int32_t inherited, const void *bank, std::int32_t slot) {
+    const std::int32_t result = InitializeNewGameFromSaveSlot();
+    if (result && inherited)
+        ImportTitleSaveSlot(bank, slot);
+    return result;
+}
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t ReadTitleInheritedSave(void *image) {
     const BackupFileHeader *const header = reinterpret_cast<const BackupFileHeader *>(static_cast<std::byte *>(image) + 0x680);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t result = WaitForBackupOperationPort0();
     if (!result)
         result = LoadImportedSaveFile(image);
+#else
+    std::int32_t result = LoadImportedSaveFile(image);
+#endif
     if (!result)
         result = WaitForBackupOperationPort0();
     if (!result && !ValidateBackupSaveImage(image))
         result = -6;
     if (!result && !ValidateImportedSaveHeader(header))
         result = -6;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetScenarioSaveRestoreState(result == 0);
+#endif
     return result;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static void SetTitleSaveDiscParameters(std::int32_t mode) {
+    if (!titleSaveBackupData)
+        return;
+    switch (mode) {
+    case 0:
+        titleSaveWarningParameters[5] = g_loadedActNumber;
+        titleSaveWarningParameters[6] = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
+        break;
+    case 1:
+        titleSaveWarningParameters[5] = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
+        titleSaveWarningParameters[6] = g_loadedActNumber;
+        break;
+    case 2:
+        titleSaveWarningParameters[5] = titleSaveWarningParameters[6] =
+            titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber;
+        break;
+    case 3:
+        titleSaveWarningParameters[5] = titleSaveWarningParameters[6] = g_loadedActNumber;
+        break;
+    }
+}
+
+static void ClearTitleSaveWarning() {
+    SetTitleWarningLogo(0, 0);
+    titleSaveWarningParameters[1] = 0;
+}
+#endif
+
 // @verified - d
 static std::int32_t UpdateTitleSaveChoice(std::uint8_t *choice, std::uint16_t buttons) {
     const std::uint8_t previous = *choice;
@@ -3157,11 +3444,16 @@ static std::int32_t UpdateTitleSaveChoice(std::uint8_t *choice, std::uint16_t bu
         result = 1;
     else if (previous != *choice)
         TITLE_SAVE_AICA_COMMAND(0x200ab, 0, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (result != -1)
+        ClearTitleSaveWarning();
+#endif
     return result;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void ControlTitleFileSelect(void *data) {
     TitleControlData *const control = static_cast<TitleControlData *>(data);
@@ -3292,6 +3584,239 @@ void ControlTitleFileSelect(void *data) {
         break;
     }
 }
+#else
+static std::int32_t LoadTitleOmakeSave(TitleControlData *control) {
+    if (!LoadGameFromSaveSlot(titleActiveSaveSelection->selectedSlot, 0))
+        return 30;
+    if (g_loadedActNumber == 4)
+        BeginTitleSaveModule(control, 0);
+    else
+        BeginTitleSaveModule(control, 1);
+    return 10;
+}
+
+static std::int32_t LoadTitleContinueSave(TitleControlData *control) {
+    if (LoadGameFromSaveSlot(titleActiveSaveSelection->selectedSlot, 1)) {
+        if (titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber != g_loadedActNumber)
+            return 32;
+        const BackupSlotMetadata &save = titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot];
+        titleActiveSaveSelection->result = 0;
+        g_actNumber = save.sceneNumber;
+        g_currentMap = save.mapName;
+        g_entryPoint = save.entryPoint;
+        BeginTitleSaveModule(control, 2);
+        return 10;
+    }
+    return 30;
+}
+
+static std::int32_t ControlTitleLoadConfirmation(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    std::int32_t state;
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0:
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        if (titleActiveSaveSelection->phase == 2)
+            state = LoadTitleOmakeSave(control);
+        else
+            state = LoadTitleContinueSave(control);
+        break;
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        state = 7;
+        break;
+    default:
+        SetTitleWarningLogo(38, titleSaveWarningParameters);
+        state = flags & 1U ? titleSaveState : 25;
+        break;
+    }
+    return state;
+}
+
+static std::int32_t ControlTitleDiscChange(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    SetTitleSaveDiscParameters(2);
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0:
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        SetDiscChangeNumber(titleSaveBackupData->saves[titleActiveSaveSelection->selectedSlot].discNumber);
+        BeginTitleSaveModule(control, 3);
+        return 10;
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        return 7;
+    default:
+        SetTitleWarningLogo(33, titleSaveWarningParameters);
+        return flags & 1U ? 32 : 25;
+    }
+}
+
+static std::int32_t ControlTitleImportConfirmation(TitleControlData *control, std::uint32_t flags, std::uint16_t buttons) {
+    LegacySpritePacket packet;
+    INIT_LEGACY_SPRITE_PACKET(packet);
+    packet.colour = 0x7f000000U;
+    AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(0), 0, 0, 640, 480);
+    packet.quad.flags |= 0x400U;
+    DrawLegacyColourPacket(packet, -1.5899999f);
+    std::int32_t state;
+    switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+    case 0: {
+        TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+        std::byte *const image = control->inheritedSaveBank;
+        const std::int32_t result = ReadTitleInheritedSave(image);
+        if (!result) {
+            if (ImportTitleSaveData(1, image, titleActiveSaveSelection->selectedSlot)) {
+                titleActiveSaveSelection->result = result;
+                if (g_loadedActNumber == 1)
+                    BeginTitleSaveModule(control, 4);
+                else
+                    BeginTitleSaveModule(control, 5);
+                state = 10;
+            } else
+                state = 24;
+        } else
+            state = 24;
+        break;
+    }
+    case 1:
+        TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+        state = 5;
+        break;
+    default:
+        SetTitleWarningLogo(14, titleSaveWarningParameters);
+        state = flags & 1U ? 23 : 22;
+        break;
+    }
+    return state;
+}
+
+static std::int32_t StartTitleNewGame(TitleControlData *control) {
+    if (!ImportTitleSaveData(0, control->inheritedSaveBank, titleActiveSaveSelection->selectedSlot))
+        return 4;
+    if (g_loadedActNumber == 1)
+        BeginTitleSaveModule(control, 4);
+    else
+        BeginTitleSaveModule(control, 5);
+    titleActiveSaveSelection->result = 0;
+    return 10;
+}
+
+void ControlTitleFileSelect(void *data) {
+    TitleControlData *const control = static_cast<TitleControlData *>(data);
+    const TitleSaveStateRule *rule = 0;
+    const std::uint16_t buttons = g_inputBuffer[0].pressedPriority;
+    const std::uint32_t flags = GetBackupInfo(0);
+    if (titleSaveState > 10)
+        rule = &titleSaveTransitionRules[titleSaveState - 11];
+    switch (titleSaveState) {
+    case 0:
+        titleSaveState = TitleSaveLoadAction(flags);
+        break;
+    case 1:
+        titleSaveState = TitleSaveWriteAction(flags);
+        break;
+    case 6:
+        titleSaveState = TitleSaveOverwriteAction(flags);
+        break;
+    case 3:
+        titleSaveState = StartTitleNewGame(control);
+        break;
+    case 4:
+    case 8:
+        HPLG_UnregisterCallback(titleSaveBackupListener);
+        titleSaveBackupListener = 0;
+        ExecuteTitleMenuCallback(control, 0);
+        break;
+    case 5:
+        titleSaveState = SelectImportedTitleSaveSlot(titleSaveBackupData->imported);
+        break;
+    case 7:
+        if (titleActiveSaveSelection->phase == 2)
+            titleSaveState = SelectTitleSaveSlot(titleSaveBackupData->saves, titleSaveSlotStates, 0);
+        else
+            titleSaveState = SelectTitleSaveSlot(titleSaveBackupData->saves, titleSaveSlotStates, 1);
+        break;
+    case 28:
+        titleSaveState = ControlTitleLoadConfirmation(control, flags, buttons);
+        break;
+    case 32:
+        titleSaveState = ControlTitleDiscChange(control, flags, buttons);
+        break;
+    case 23:
+        titleSaveState = ControlTitleImportConfirmation(control, flags, buttons);
+        break;
+    case 11:
+    case 12:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 20:
+    case 21:
+    case 22:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+    case 29:
+    case 30:
+    case 31:
+        SetTitleWarningLogo(rule->warning, 0);
+        if (buttons & 0x600U) {
+            titleSaveState = rule->nextState;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            ClearTitleSaveWarning();
+        }
+        break;
+    case 13:
+    case 19:
+        switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+        case 0:
+            titleSaveState = rule->nextState;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            break;
+        case 1:
+            titleSaveState = rule->alternateState;
+            TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            break;
+        default:
+            SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);
+            break;
+        }
+        break;
+    case 14:
+        switch (UpdateTitleSaveChoice(titleSaveWarningParameters + 1, buttons)) {
+        case 0:
+            titleSaveState = 1;
+            TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+            break;
+        case 1:
+            if ((buttons & 0x600U) == 0x200U) {
+                titleSaveState = 4;
+                TITLE_SAVE_AICA_COMMAND(0x800ab, 0, 0);
+            } else {
+                TITLE_SAVE_AICA_COMMAND(0x900ab, 0, 0);
+                titleSaveState = StartTitleNewGame(control);
+            }
+            break;
+        default:
+            SetTitleWarningLogo(rule->warning, titleSaveWarningParameters);
+            break;
+        }
+        break;
+    }
+}
+#endif
 #endif
 
 } // namespace s2

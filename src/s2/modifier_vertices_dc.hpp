@@ -6,6 +6,7 @@
 
 namespace shenmue { namespace dc { namespace sdk {
 void SetVectorLength(Vector3 *output, const Vector3 *source, float length);
+std::int32_t CalcReversedTriangleNormal(const Vector3 *first, const Vector3 *second, const Vector3 *third, Vector3 *normal);
 } } }
 
 namespace shenmue { namespace s2 {

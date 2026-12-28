@@ -240,8 +240,9 @@ void StopConversationStream(ConversationStream &stream);
 
 void ExpandFreeTalkRecord(const std::byte *source, ScenarioFreeTalkCharacter *record);
 
-static PartyCompanionTransition s_partyCompanionTransition;
+static PartyCompanionTransition s_partyCompanionTransition = {};
 PartyCompanionTransition *g_pPartyCompanionTransition = &s_partyCompanionTransition;
+extern const char partyDistanceFormat[8] = "D:%f\n";
 
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static shen_name s_partyDoorNames[4] = {SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('S', 'I', 'N', '_'), SHEN_NAME4('J', 'O', 'P', '_'), 0};
@@ -278,7 +279,7 @@ struct MotnAnimationHeader;
 const MotnAnimationHeader *MOTN_GetDataForAnimId(std::uint16_t animationId);
 #endif
 
-static ProcGenInfo s_procGenInfo;
+static ProcGenInfo s_procGenInfo = {};
 ProcGenInfo *g_pProcGenInfos = &s_procGenInfo;
 
 std::int32_t mazeFindPartitionDirection(std::int32_t sourcePartition, std::int32_t sourceElement, std::int32_t targetPartition, std::int32_t targetElement,
@@ -354,7 +355,10 @@ std::int32_t RecordPartyPlayerTrail(PartyCompanion &party, const Vector3 &positi
             append = 1;
     }
     if (append) {
-        party.trail[party.trailWriteIndex] = position;
+        const std::int32_t index = party.trailWriteIndex;
+        const std::size_t offset = index * sizeof(Vector3);
+        std::byte *base = reinterpret_cast<std::byte *>(&party);
+        *reinterpret_cast<Vector3 *>(base + offset + offsetof(PartyCompanion, trail)) = position;
         if (++party.trailWriteIndex > 31)
             party.trailWriteIndex = 0;
         if (++party.trailCount > 32)
@@ -2121,27 +2125,19 @@ void UpdatePartyCharacterState(PartyCompanion &party) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t UpdatePartyCameraVisibility(PartyCompanion &party) {
     std::int32_t visible = 0;
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3 retained0, retained1;
-#endif
     Vector3 projected;
     float width;
     party.flags &= ~0x100U;
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::LoadMatrix(camCtrlGetProjectionMatrix(0));
     Matrix4x4::TransformPoint(party.position, projected);
-    Matrix4x4::Pop(1);
+    PopCurrentMatrix(1);
     if (projected.z < 0.0f) {
         width = -projected.z * camCtrlGetHalfVerticalFovTangent();
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        width = (width < 0.0f ? -width : width) + 0.44999999f;
-        if (width > (projected.x < 0.0f ? -projected.x : projected.x))
-            visible = 1;
-#else
         const float limit = (width < 0.0f ? -width : width) + 0.44999999f;
         if ((projected.x < 0.0f ? -projected.x : projected.x) < limit)
             visible = 1;
-#endif
     }
     if (visible)
         party.flags |= 0x100U;
@@ -2206,12 +2202,22 @@ void UpdatePartyPlayerProximity(PartyCompanion &party) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace model_component_detail
 std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *destination, const Vector3 *origin);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength);
+#endif
 #endif
 
 namespace model_component_detail {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right);
+#else
+float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right);
+#endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static const Vector3 *PartyTrailSample(const PartyCompanion &party, std::int32_t relative);
+#endif
 
 // @verified - d
 std::int32_t ResetPartyPlacementNearPlayer(PartyCompanion &party) {
@@ -2225,9 +2231,14 @@ std::int32_t ResetPartyPlacementNearPlayer(PartyCompanion &party) {
     yaw = playerGetRotY();
     player.y += 0.40000001f;
     position.y += 0.40000001f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int32_t blocked = FindFieldSegmentOffsetInWorld(&hit, &player, &position);
+#else
+    std::int32_t blocked = FindFieldSegmentOffsetInWorld(&hit, &player, &position);
+#endif
     player.y -= 0.40000001f;
     position.y -= 0.40000001f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!blocked && Vector3_PlanarSquaredDistance(position, player) < 900.0f) {
         if (((position.y - player.y) < 0.0f ? -(position.y - player.y) : (position.y - player.y)) < 5.0f)
             return 0;
@@ -2241,6 +2252,46 @@ std::int32_t ResetPartyPlacementNearPlayer(PartyCompanion &party) {
         angle = -0x2000;
         break;
     }
+#else
+    const float distance = Vector3_PlanarSquaredDistance(position, player);
+    if (blocked) {
+        if (((position.y - player.y) < 0.0f ? -(position.y - player.y) : (position.y - player.y)) < 2.0f && distance < 100.0f) {
+            Vector3 playerBone, partyBone;
+            charaGetMotWorldPos(ctrlGetRootNode(), 6, &playerBone);
+            charaGetMotWorldPos(party.character, 6, &partyBone);
+            if (!TestFieldWorldSegment(&playerBone, &partyBone))
+                return -3;
+        }
+    } else if (distance < 900.0f) {
+        if (((position.y - player.y) < 0.0f ? -(position.y - player.y) : (position.y - player.y)) < 5.0f)
+            return -1;
+    }
+    position.y += 0.40000001f;
+    if (party.mode == 1) {
+        const Vector3 *point;
+        for (std::int32_t relative = 0; relative < party.trailCount && (point = PartyTrailSample(party, relative + 1)) != 0; ++relative) {
+            Vector3 sample;
+            sample.x = point->x;
+            sample.y = point->y + 0.40000001f;
+            sample.z = point->z;
+            blocked = TestFieldWorldSegment(&sample, &position);
+            if (!blocked)
+                return -2;
+        }
+    }
+    position.y -= 0.40000001f;
+    switch (party.mode) {
+    case 1:
+    default:
+        angle = -0x6000;
+        offset.z = -1.25f;
+        break;
+    case 2:
+        angle = -0x2000;
+        offset.z = -1.5f;
+        break;
+    }
+#endif
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&player);
     Matrix4x4::RotateAroundY_Wrapper(yaw + angle);
@@ -2265,13 +2316,28 @@ std::int32_t ResetPartyPlacementNearPlayer(PartyCompanion &party) {
     }
     SetCharacterWorldPosition(party.character, &position);
     SetCharacterWorldYaw(party.character, heading);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     party.character->alpha = 0.0099999998f;
+#else
+    party.position = position;
+    party.yaw = heading;
+    SetCharacterPositionDeltaApplied(party.character, 1);
+    toggleCCMflagsByAmt(party.character, 0x200000U);
+    if (party.motionWork)
+        ConfigurePartyMotion(party);
+    party.character->alpha = 0.0099999998f;
+    if (party.motionWork)
+        mtwkSetRegionFlag(party.motionWork, 71, 0, LowerBody);
+#endif
     return 1;
 }
 
 
 // @verified - d
-static float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+static
+#endif
+float Vector3_PlanarSquaredDistance(const Vector3 &left, const Vector3 &right) {
     const float x = left.x - right.x, z = left.z - right.z;
     if (std::fabs(x) < FLT_EPSILON && std::fabs(z) < FLT_EPSILON)
         return 0.0f;
@@ -2462,14 +2528,71 @@ static void PreparePartyFollowPlacement(PartyCompanion &party) {
         placement->position = party.requestedPosition;
         placement->targetYaw = party.requestedPositionYaw;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!TestFieldWorldSegment(&player, &position))
         return;
     previous = target;
     const Vector3 *point;
+#else
+    if (!(party.flags & 0x80000U))
+        party.selectedTrailIndex = -1;
+    if (party.flags & 0x80000U) {
+        const Vector3 *point;
+        const std::int32_t count = PartyTrailCount(party);
+        std::int32_t nearestParty = -1, nearestTarget = -1;
+        float best = FLT_MAX;
+        for (std::int32_t index = 0; index < count && (point = PartyTrailSample(party, index + 1)); ++index) {
+            const float distance = Vector3_PlanarSquaredDistance(placement->position, *point);
+            if (best > distance) {
+                best = distance;
+                nearestTarget = index;
+            }
+        }
+        best = FLT_MAX;
+        for (std::int32_t index = 0; index < count && (point = PartyTrailSample(party, index + 1)); ++index) {
+            const float distance = Vector3_PlanarSquaredDistance(position, *point);
+            if (best > distance) {
+                best = distance;
+                nearestParty = index;
+            }
+        }
+        if (party.selectedTrailIndex >= 0) {
+            const std::int32_t retained = PartyTrailRelative(party, party.selectedTrailIndex + 1);
+            if (retained < nearestParty)
+                nearestParty = retained;
+        }
+        if (nearestParty > nearestTarget && nearestParty > 0) {
+            float minimum;
+            if (party.runBlend < 0.5f)
+                minimum = 1.1f;
+            else
+                minimum = 1.6500001f;
+            for (std::int32_t index = nearestParty; index >= nearestTarget && (point = PartyTrailSample(party, index + 1)); --index) {
+                const float distance = Vector3_PlanarSquaredDistance(position, *point);
+                if (!(minimum * minimum > distance)) {
+                    placement->next = trail;
+                    trail->position = *point;
+                    break;
+                }
+            }
+        }
+        party.selectedTrailIndex = PartyTrailIndex(party, nearestParty + 1);
+        if (placement->next)
+            return;
+    }
+    flddToggleFlag(0x100);
+    if (!TestFieldWorldSegment(&player, &position))
+        return;
+    previous = target;
+    const Vector3 *point;
+#endif
     for (std::int32_t index = 0; index < party.trailCount && (point = PartyTrailSample(party, index + 1)); ++index) {
         sample.x = point->x;
         sample.y = point->y + 0.40000001f;
         sample.z = point->z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        flddToggleFlag(0x100);
+#endif
         if (!TestFieldWorldSegment(&sample, &position)) {
             chosen = sample;
             if (Vector3_ComputeSquaredDistance(sample, position) < 4.0f) {
@@ -2689,10 +2812,12 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
         direction = local.x < 0.0f ? 0x4000U : 0x8000U;
     if (party.obstacleDistance > 3.0f)
         return;
-    if (direction & 0x4000U)
-        side = 1.0f;
-    if (direction & 0x8000U)
-        side = -1.0f;
+    do {
+        if (direction & 0x4000U)
+            side = 1.0f;
+        if (direction & 0x8000U)
+            side = -1.0f;
+    } while (0);
     matrix_stack::PushUnitMatrix();
     matrix_stack::TranslateVector(&party.position);
     Matrix4x4::RotateAroundY_Wrapper(placement.characterBearingYaw);
@@ -2706,6 +2831,13 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
         Matrix4x4::preTranslate(-side, 0.0f, -party.obstacleDistance);
         matrix_stack::GetTranslation(&avoidance.position);
         PopCurrentMatrix(1);
+        if (direction & 0x4000U) {
+            direction &= ~0x4000U;
+            direction |= 0x8000U;
+        } else {
+            direction &= ~0x8000U;
+            direction |= 0x4000U;
+        }
     }
     avoidance.targetYaw = placement.targetYaw;
     placement.next = &avoidance;
@@ -2716,18 +2848,29 @@ static void SelectPartyAvoidancePlacement(PartyCompanion &party) {
 // @verified - d
 static void UpdatePartyStairController(PartyCompanion &party) {
     PlayerMovementState &movement = *party.movement;
-    std::int32_t steps;
+    std::int32_t steps, direction;
     Vector3 anchor, position, local, probe, right, left;
     std::int32_t yaw;
     float height;
-    steps = movement.stepDirection = 0;
+    steps = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float edge = 0.0f;
+#endif
+    do {
+        direction = 0;
+    } while (0);
+    movement.stepDirection = direction;
     GetCharacterWorldPosition(party.character, &position);
     probe = position;
     probe.y += 1.5f;
     height = FindFieldIntersectionHeight(&probe);
     if (probe.y - height < 3.4199998f) {
         probe.y = height;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         steps = flddQueryStairOrigin(&probe, &anchor, &yaw);
+#else
+        steps = flddQueryStairRadius(&probe, &anchor, &yaw, &edge);
+#endif
     }
     if (!steps) {
         matrix_stack::PushUnitMatrix();
@@ -2740,7 +2883,11 @@ static void UpdatePartyStairController(PartyCompanion &party) {
         height = FindFieldIntersectionHeight(&probe);
         if (probe.y - height < 3.4199998f) {
             probe.y = height;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             steps = flddQueryStairOrigin(&probe, &anchor, &yaw);
+#else
+            steps = flddQueryStairRadius(&probe, &anchor, &yaw, &edge);
+#endif
         }
         if (!steps) {
             matrix_stack::PushUnitMatrix();
@@ -2753,7 +2900,11 @@ static void UpdatePartyStairController(PartyCompanion &party) {
             height = FindFieldIntersectionHeight(&probe);
             if (probe.y - height < 3.4199998f) {
                 probe.y = height;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 steps = flddQueryStairOrigin(&probe, &anchor, &yaw);
+#else
+                steps = flddQueryStairRadius(&probe, &anchor, &yaw, &edge);
+#endif
             }
         }
     }
@@ -2763,21 +2914,38 @@ static void UpdatePartyStairController(PartyCompanion &party) {
             movement.targetHeightScale = static_cast<std::int8_t>(steps);
             movement.targetWorldPosition = anchor;
             movement.targetWorldYaw = static_cast<std::int16_t>(yaw);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            movement.targetStairEdgeLength = edge;
+#endif
             movement.cachedCharacterControlFlags = flags;
         } else if (movement.targetWorldPosition.y != anchor.y) {
             movement.targetHeightScale = static_cast<std::int8_t>(steps);
             movement.targetWorldPosition = anchor;
             movement.targetWorldYaw = static_cast<std::int16_t>(yaw);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            movement.targetStairEdgeLength = edge;
+#endif
         }
         movement.flags |= 8U;
         flags &= 0xffffffbdU;
         flags |= 0x900U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!party.motionState && party.requestedAction <= 1U)
+            flags |= 0x42U;
+#endif
         AssignCharacterControlFlags(party.character, flags);
     } else {
         if (movement.flags & 8U)
             AssignCharacterControlFlags(party.character, movement.cachedCharacterControlFlags);
         movement.flags &= ~8U;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (movement.flags & 8U) {
+        const float margin = GetCharacterCollisionCapsuleMargin(party.character);
+        if (!HasScenarioCharacterControl() && margin >= 0.32499999f)
+            SetCharacterCollisionCapsuleMargin(party.character, 0.32499999f);
+    }
+#endif
     mtwkGetControllerTargetPosition(party.motionWork, 6, right);
     mtwkGetControllerTargetPosition(party.motionWork, 5, left);
     matrix_stack::PushUnitMatrix();
@@ -2804,7 +2972,7 @@ static void UpdatePartyStairController(PartyCompanion &party) {
     local.z = -local.z;
     movement.stepDirection = 0;
     if (steps > 0) {
-        std::int32_t difference, direction;
+        std::int32_t difference;
         if ((static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw) < 0 ?
                     -static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw) :
                     static_cast<std::int16_t>(mtwkGetEntityYaw(party.motionWork) - movement.targetWorldYaw)) > 0x4000) {
@@ -2836,7 +3004,11 @@ static void UpdatePartyStairController(PartyCompanion &party) {
 static void UpdatePartyMotionController(PartyCompanion &party) {
     const PartyPlacementNode &placement = *party.selectedPlacement;
     PlayerMovementState &movement = *party.movement;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     Vector3 position, target, local, world, direction;
+#else
+    Vector3 position, target, local, world;
+#endif
     std::int32_t animation;
     GetCharacterWorldPosition(party.character, &position);
     UpdatePartyStairController(party);
@@ -2862,6 +3034,9 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
             party.motionState = 4;
             break;
         case 13: {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            Vector3 direction;
+#endif
             am2Vector3Subtract(&direction, plymUpdatePlayerSearchLocation(0), &party.separationTarget);
             std::int32_t yaw = Vector3_GetFixedYaw(&direction);
             if (party.movement->flags & 8U)
@@ -2874,21 +3049,34 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
         case 1:
         case 14:
             if (party.idleFrames > 150) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 NpcRouteLiveEntry *const entry = FindNpcRouteEntry(party.name);
                 if (entry) {
                     const std::int8_t *const profile = reinterpret_cast<const std::int8_t *>(entry->scriptRecord);
-                    const std::uint16_t idle = SelectNpcProfileMotion(entry->node, profile[5], profile[4], profile[8]);
+                    const std::int32_t idle = SelectNpcProfileMotion(entry->node, profile[5], profile[4], profile[8]);
                     if (mtwkGetAnimationId(movement.motion, LowerBody) != idle) {
                         mtwkSetRequestedRootMode(movement.motion, 1);
                         mtwkSetFrameTime(movement.motion, 20, LowerBody);
                         mtwkRequestMotion(movement.motion, idle, LowerBody);
                     }
                 }
+#else
+                const std::int32_t idle = PartyIdleMotion(party);
+                if (mtwkGetAnimationId(movement.motion, LowerBody) != idle) {
+                    mtwkSetRequestedRootMode(movement.motion, 1);
+                    mtwkSetFrameTime(movement.motion, 20, LowerBody);
+                    mtwkRequestMotion(movement.motion, idle, LowerBody);
+                }
+#endif
             }
             break;
         default:
             break;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!party.motionState && (movement.flags & 8U) && movement.stepDirection)
+            movement.flags |= 0x20000U;
+#endif
         break;
     case 1:
         if (movement.stepDirection) {
@@ -2901,8 +3089,13 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
         if (party.runBlend < 0.5f) {
             if (mtwkCopyTransition(party.motionWork, 0, 0, 15, 0))
                 mtwkCopyTransition(party.motionWork, 0, 0, 14, 0);
-        } else if (!mtwkCopyTransition(party.motionWork, 0, 0, 15, 0))
-            mtwkCopyTransition(party.motionWork, 0, 0, 8, 0);
+        } else {
+            if (!mtwkCopyTransition(party.motionWork, 0, 0, 15, 0))
+                mtwkCopyTransition(party.motionWork, 0, 0, 8, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            movement.firstScale = party.speedScale;
+#endif
+        }
         switch (party.requestedAction) {
         case 1:
         case 13:
@@ -3003,6 +3196,12 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
                 PopCurrentMatrix(1);
                 local.y = movement.groundedStepIndex * 0.22499999f;
                 local.z = -(movement.groundedStepIndex * 0.30000001f - 0.15000001f);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                if (local.x > 0.0f)
+                    local.x = -GetCharacterCollisionRadius(party.character);
+                if (local.x < -movement.targetStairEdgeLength)
+                    local.x = -movement.targetStairEdgeLength + GetCharacterCollisionRadius(party.character);
+#endif
                 matrix_stack::PushUnitMatrix();
                 matrix_stack::TranslateVector(&movement.targetWorldPosition);
                 Matrix4x4::RotateAroundY_Wrapper(movement.targetWorldYaw);
@@ -3017,6 +3216,11 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
             }
             break;
         case 1:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            if (party.requestedAction == 1)
+                party.motionState = 3;
+            else
+#endif
             if (mtwkCopyTransition(party.motionWork, 0, 0, 3, 0))
                 party.motionPhase = 0;
             else if (!mtwkSetExtraFlag(party.motionWork, 58, 1)) {
@@ -3034,7 +3238,11 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
                 if ((movement.playerMotionFlags & 2U) && (movement.playerMotionFlags & 1U)) {
                     mtwkSetRequestedRootMode(movement.motion, 1);
                     mtwkSetFrameTime(movement.motion, 20, LowerBody);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     mtwkRequestMotion(movement.motion, GetNpcRestingMotion(party.character), LowerBody);
+#else
+                    mtwkRequestMotion(movement.motion, PartyIdleMotion(party), LowerBody);
+#endif
                     movement.flags |= 0x20000U;
                     party.motionState = 1;
                     if (party.requestedAction == 1)
@@ -3044,6 +3252,7 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
                 movement.flags |= 0x20000U;
             break;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (movement.flags & 0x20000U) {
             movement.flags &= ~0x20000U;
             matrix_stack::PushUnitMatrix();
@@ -3060,11 +3269,35 @@ static void UpdatePartyMotionController(PartyCompanion &party) {
             PopCurrentMatrix(1);
             SetCharacterWorldPosition(party.character, &world);
         }
+#endif
         break;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (movement.flags & 0x20000U) {
+        Vector3 stepLocal, stepWorld;
+        movement.flags &= ~0x20000U;
+        matrix_stack::PushUnitMatrix();
+        Matrix4x4::RotateAroundY_Wrapper(-movement.targetWorldYaw);
+        matrix_stack::TranslateInverseVector(&movement.targetWorldPosition);
+        Matrix4x4::TransformPoint(party.position, stepLocal);
+        PopCurrentMatrix(1);
+        stepLocal.y = movement.groundedStepIndex * 0.22499999f;
+        stepLocal.z = -(movement.groundedStepIndex * 0.30000001f - 0.15000001f);
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::TranslateVector(&movement.targetWorldPosition);
+        Matrix4x4::RotateAroundY_Wrapper(movement.targetWorldYaw);
+        Matrix4x4::TransformPoint(stepLocal, stepWorld);
+        PopCurrentMatrix(1);
+        SetCharacterWorldPosition(party.character, &stepWorld);
+    }
+#endif
     ++party.stateFrames;
     if (static_cast<std::int8_t>(party.motionState) != previousState)
         party.stateFrames = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    mtwkSetSpeed(party.motionWork, movement.secondScale * movement.firstScale, LowerBody);
+    movement.previousFirstScale = movement.firstScale;
+#endif
 }
 
 
@@ -3105,16 +3338,10 @@ static std::int32_t RelocatePartyAlongTrail(PartyCompanion &party) {
         Matrix4x4::TransformPoint(sample, local);
         PopCurrentMatrix(1);
         if (local.z < 0.0f) {
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             width = -local.z * camCtrlGetHalfVerticalFovTangent();
             const float limit = (width < 0.0f ? -width : width) + 0.44999999f;
             if ((local.x < 0.0f ? -local.x : local.x) < limit)
                 continue;
-#else
-            width = -local.z * camCtrlGetHalfVerticalFovTangent();
-            if ((width < 0.0f ? -width : width) + 0.44999999f > (local.x < 0.0f ? -local.x : local.x))
-                continue;
-#endif
         }
         relocated = 1;
         break;
@@ -3170,7 +3397,14 @@ static std::int32_t RelocatePartyAcrossQronFloor(PartyCompanion &party) {
         probe.y += 0.5f;
         floor = FindFieldIntersectionHeight(&probe);
         probe.y = point->y;
-        if (floor == -FLT_MAX || (probe.y = floor, height = point->y - floor, height > 1.8f)) {
+        if (floor != -FLT_MAX) {
+            probe.y = floor;
+            height = point->y - floor;
+            if (height > 1.8f) {
+                relocated = 1;
+                break;
+            }
+        } else {
             relocated = 1;
             break;
         }
@@ -3184,7 +3418,6 @@ static std::int32_t RelocatePartyAcrossQronFloor(PartyCompanion &party) {
         if (party.motionWork)
             mtwkSetRegionFlag(party.motionWork, 71, 0, LowerBody);
 #endif
-        return relocated;
     }
     return relocated;
 }
@@ -3194,11 +3427,20 @@ static std::int32_t RelocatePartyAcrossQronFloor(PartyCompanion &party) {
 
 // @verified - d
 static std::int32_t FindPartySeparationTarget(PartyCompanion &party) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PlayerMovementState *const movement = party.movement;
     Vector3 player, local, first, second, firstTarget, secondTarget, hit, back;
     Matrix4x4 playerFrame;
     Vector3 origin, probe, stairOrigin;
     std::int32_t stairYaw, yaw, delta, firstStairs, secondStairs, ret;
+#else
+    std::int32_t ret;
+    PlayerMovementState *const movement = party.movement;
+    Vector3 player, local, first, second, firstTarget, secondTarget, hit, back;
+    Matrix4x4 playerFrame;
+    Vector3 origin, probe, stairOrigin;
+    std::int32_t stairYaw, yaw, delta, firstStairs, secondStairs;
+#endif
     std::int16_t angle;
     float radius, width;
     if (!ctrlGetRootNode())
@@ -3218,6 +3460,7 @@ static std::int32_t FindPartySeparationTarget(PartyCompanion &party) {
     width = radius * 2.0f;
     if (PARTY_FABS(local.x) > width * 0.94999999f)
         return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (local.z < 0.0f) {
         ret = 0;
         width = radius * 2.0f;
@@ -3237,6 +3480,43 @@ static std::int32_t FindPartySeparationTarget(PartyCompanion &party) {
     }
     if (!ret)
         return 0;
+#else
+    if (local.z < 0.0f) {
+        ret = 0;
+        width = radius * 2.0f;
+        if (PARTY_FABS(local.z) < 1.5f) {
+            if (PARTY_FABS(local.x) > 0.25f) {
+                first = local;
+                first.x = width;
+                second = local;
+                second.x = -width;
+                ret = 1;
+            } else if (((party.movement->flags & 8U) || plymIsLookAllowed(32)) && !(party.playerOverlapFrames % 150)) {
+                first = local;
+                first.x = width;
+                second = local;
+                second.x = -width;
+                ret = 1;
+            }
+        }
+    } else {
+        ret = 1;
+        first = local;
+        first.x = width;
+        second = local;
+        second.x = -width;
+    }
+    const float distance = Vector3_PlanarSquaredDistance(player, party.position);
+    if (width * 0.94999999f * (width * 0.94999999f) > distance) {
+        first = local;
+        first.x = width;
+        second = local;
+        second.x = -width;
+        ret = 1;
+    }
+    if (!ret)
+        return 0;
+#endif
     if (!(party.movement->flags & 8U)) {
         matrix_stack::PushUnitMatrix();
         matrix_stack::TranslateVector(&player);
@@ -3274,12 +3554,22 @@ static std::int32_t FindPartySeparationTarget(PartyCompanion &party) {
         delta = static_cast<std::int16_t>(movement->targetWorldYaw - yaw);
         if ((delta < 0 ? -delta : delta) > 0x3fff)
             angle = movement->targetWorldYaw + 0x8000;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         first.x = 0.5f;
         first.y = 0.40000001f;
         first.z = 0.0f;
         second.x = -0.5f;
         second.y = 0.40000001f;
         second.z = 0.0f;
+#else
+        width = 0.30000001f;
+        first.x = width;
+        first.y = 0.0f;
+        first.z = 0.0f;
+        second.x = -width;
+        second.y = 0.0f;
+        second.z = 0.0f;
+#endif
         matrix_stack::PushUnitMatrix();
         matrix_stack::TranslateVector(&origin);
         Matrix4x4::RotateAroundY_Wrapper(angle);
@@ -3298,6 +3588,24 @@ static std::int32_t FindPartySeparationTarget(PartyCompanion &party) {
             am2Vector3Add(&second, &hit, &back);
         }
         RaycastInWorldGrid(&secondTarget, &second, radius);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        matrix_stack::PushUnitMatrix();
+        Matrix4x4::RotateAroundY_Wrapper(-movement->targetWorldYaw);
+        matrix_stack::TranslateInverseVector(&movement->targetWorldPosition);
+        Matrix4x4::TransformPoint(firstTarget, firstTarget);
+        Matrix4x4::TransformPoint(secondTarget, secondTarget);
+        PopCurrentMatrix(1);
+        firstTarget.y = movement->groundedStepIndex * 0.22499999f;
+        firstTarget.z = -(movement->groundedStepIndex * 0.30000001f - 0.15000001f);
+        secondTarget.y = movement->groundedStepIndex * 0.22499999f;
+        secondTarget.z = -(movement->groundedStepIndex * 0.30000001f - 0.15000001f);
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::TranslateVector(&movement->targetWorldPosition);
+        Matrix4x4::RotateAroundY_Wrapper(movement->targetWorldYaw);
+        Matrix4x4::TransformPoint(firstTarget, firstTarget);
+        Matrix4x4::TransformPoint(secondTarget, secondTarget);
+        PopCurrentMatrix(1);
+#endif
         matrix_stack::Matrix4x4_Push(0);
         matrix_stack::LoadMatrix(&playerFrame);
         Matrix4x4::TransformPoint(firstTarget, first);
@@ -3379,7 +3687,11 @@ static void UpdatePartyFollowBehavior(PartyCompanion &party) {
     party.requestedAction = 0;
     if ((party.flags & 0x40U) && static_cast<std::int8_t>(party.behaviorState) != 7) {
         party.behaviorState = 7;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         party.motionState = 0;
+#else
+        party.requestedAction = 1;
+#endif
     }
     if ((placement.flags & 8U) && RelocatePartyAlongTrail(party)) {
         party.behaviorState = 0;
@@ -3411,6 +3723,19 @@ static void UpdatePartyFollowBehavior(PartyCompanion &party) {
             party.requestedAction = 3;
             break;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (distance > 4.0f) {
+            const std::int16_t yaw = CopyHeading(party.position, player);
+            std::int32_t difference = static_cast<std::int16_t>(yaw - party.yaw);
+            if (difference < 0)
+                difference = -difference;
+            if (difference > 0x4000) {
+                party.requestedAction = 2;
+                party.requestedYaw = yaw;
+                break;
+            }
+        }
+#endif
         if (MatchAreaNamePattern(g_currentMap, SHEN_NAME(Q???)) && (GetQronCurrentFlags() & 1U)) {
             plymUpdatePlayerSearchLocation(&search);
             if (GetQronFloorAtPosition(search) != GetQronFloorAtPosition(party.position))
@@ -3445,10 +3770,26 @@ static void UpdatePartyFollowBehavior(PartyCompanion &party) {
             party.requestedAction = 1;
         if (current->distance < 0.55000001f && (height < 0.0f ? -height : height) < 1.8f)
             party.requestedAction = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (plymIsInterpolationActive() && !(party.flags & 0x100U)) {
+            party.speedScale = 1.2740761f;
+            if (distance > 225.0f)
+                party.speedScale *= 1.25f;
+            else if (distance > 100.0f)
+                party.speedScale *= 1.15f;
+            else if (distance > 25.0f)
+                party.speedScale *= 1.05f;
+            else
+                party.speedScale = 1.0f;
+        }
+#endif
         break;
     }
     case 6:
     case 7:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        party.requestedAction = 1;
+#endif
         if (!(party.flags & 0x40U))
             party.behaviorState = 0;
         break;
@@ -3479,7 +3820,12 @@ static void UpdatePartyGuideBehavior(PartyCompanion &party) {
     if (party.flags & 0x40000U) {
         if (placement.distance > 0.55000001f)
             party.flags &= ~0x40000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     } else if (!(placement.distance > 0.55000001f) && (placement.flags & 0x20U)) {
+#else
+    } else if (!(placement.distance > 0.55000001f) &&
+        ((placement.flags & 0x20U) || (!party.behaviorState && Vector3_PlanarSquaredDistance(party.position, party.routeGoal) < 0.30250001f))) {
+#endif
         party.flags |= 0x40000U;
     }
     party.requestedAction = 0;
@@ -4845,36 +5191,27 @@ std::int32_t SetPartyCompanionFlag2000(shen_name name, std::int32_t enabled) {
     std::int32_t previous = static_cast<std::int32_t>(party->flags) >> 13;
     previous &= 1;
     if (enabled) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        if (previous == 0) {
-            const volatile std::uint32_t &flags = party->flags;
-            party->flags = flags | 0x2000U;
-            if (mtwkSetExtraFlag(party->motionWork, 58, 1))
-                mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
-            TouchCameraMathWork(reinterpret_cast<void *>(name));
+        if (previous)
+            return previous;
+        party->flags |= 0x2000U;
+        if (mtwkSetExtraFlag(party->motionWork, 58, 1))
+            mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (static_cast<std::int8_t>(party->motionState) == 5 && party->doorId && party->doorPhase > 0) {
+            party->doorPhase = 0;
+            ReleaseDoor(party->doorId, ctrlGetScenarioCharaName(party->character));
         }
-        return previous;
-#else
-        if (!previous) {
-            party->flags |= 0x2000U;
-            if (mtwkSetExtraFlag(party->motionWork, 58, 1))
-                mtwkCopyTransition(party->motionWork, 0, party->yaw, 13, 0);
-            if (static_cast<std::int8_t>(party->motionState) == 5 && party->doorId && party->doorPhase > 0) {
-                party->doorPhase = 0;
-                ReleaseDoor(party->doorId, ctrlGetScenarioCharaName(party->character));
-            }
-            TouchCameraMathWork(reinterpret_cast<void *>(name));
-        }
-        return previous;
 #endif
+        TouchCameraMathWork(reinterpret_cast<void *>(name));
+    } else {
+        if (!previous)
+            return 0;
+        party->flags &= ~0x2000U;
+        party->behaviorState = 0;
+        party->motionState = 0;
+        party->motionPhase = 0;
+        TouchCameraMathWork(reinterpret_cast<void *>(name));
     }
-    if (!previous)
-        return 0;
-    party->flags &= ~0x2000U;
-    party->behaviorState = 0;
-    party->motionState = 0;
-    party->motionPhase = 0;
-    TouchCameraMathWork(reinterpret_cast<void *>(name));
     return previous;
 }
 

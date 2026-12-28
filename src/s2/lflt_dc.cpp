@@ -153,6 +153,21 @@ void FreeLFLT(WeatherFloat *value) {
 }
 
 // @verified - d
+std::int32_t AdvanceWeatherFloat(WeatherFloat *value) {
+    if (value->frame == value->frameCount)
+        return 0;
+    value->frame = static_cast<std::int32_t>(static_cast<std::uint32_t>(value->frame) + 1U);
+    if (value->frame == value->frameCount) {
+        value->current = value->target;
+        return 2;
+    }
+    value->current += value->step;
+    if (std::fabs(value->current) < 1.1920928955078125e-07f)
+        value->current = 0.0f;
+    return 1;
+}
+
+// @verified - d
 void lfltSetImmediate(WeatherFloat *value, float target) {
     value->target = target;
     value->current = target;
@@ -182,21 +197,6 @@ void BeginWeatherFloatTransition(WeatherFloat *value, float target, std::int32_t
     }
     value->frame = 0;
     value->frameCount = frames;
-}
-
-// @verified - d
-std::int32_t AdvanceWeatherFloat(WeatherFloat *value) {
-    if (value->frame == value->frameCount)
-        return 0;
-    value->frame = static_cast<std::int32_t>(static_cast<std::uint32_t>(value->frame) + 1U);
-    if (value->frame == value->frameCount) {
-        value->current = value->target;
-        return 2;
-    }
-    value->current += value->step;
-    if (std::fabs(value->current) < 1.1920928955078125e-07f)
-        value->current = 0.0f;
-    return 1;
 }
 
 // @verified - d
@@ -235,6 +235,66 @@ std::int32_t InterpolateWeatherInteger(std::int32_t first, std::int32_t second, 
             difference = 0.0f;
     }
     return static_cast<std::int32_t>(difference) + first;
+}
+
+// @verified - d
+float InterpolateWeatherValue(float first, float second, float blend) {
+    float difference = second - first;
+    if (std::fabs(difference) < 1.1920928955078125e-07f) {
+        difference = 0.0f;
+    } else {
+        difference *= blend;
+        if (std::fabs(difference) < 1.1920928955078125e-07f)
+            difference = 0.0f;
+    }
+    return difference + first;
+}
+
+// @verified - d
+std::uint32_t InterpolateWeatherColour(std::int32_t first, std::int32_t second, float blend) {
+    std::int32_t initial, alpha, red, green, blue;
+    float difference;
+    initial = (first >> 24) & 0xff;
+    difference = static_cast<float>(((second >> 24) & 0xff) - initial);
+    if (std::fabs(difference) < 1.1920928955078125e-07f) {
+        difference = 0.0f;
+    } else {
+        difference *= blend;
+        if (std::fabs(difference) < 1.1920928955078125e-07f)
+            difference = 0.0f;
+    }
+    alpha = static_cast<std::int32_t>(difference) + initial;
+    initial = (first >> 16) & 0xff;
+    difference = static_cast<float>(((second >> 16) & 0xff) - initial);
+    if (std::fabs(difference) < 1.1920928955078125e-07f) {
+        difference = 0.0f;
+    } else {
+        difference *= blend;
+        if (std::fabs(difference) < 1.1920928955078125e-07f)
+            difference = 0.0f;
+    }
+    red = static_cast<std::int32_t>(difference) + initial;
+    initial = (first >> 8) & 0xff;
+    difference = static_cast<float>(((second >> 8) & 0xff) - initial);
+    if (std::fabs(difference) < 1.1920928955078125e-07f) {
+        difference = 0.0f;
+    } else {
+        difference *= blend;
+        if (std::fabs(difference) < 1.1920928955078125e-07f)
+            difference = 0.0f;
+    }
+    green = static_cast<std::int32_t>(difference) + initial;
+    initial = first & 0xff;
+    difference = static_cast<float>((second & 0xff) - initial);
+    if (std::fabs(difference) < 1.1920928955078125e-07f) {
+        difference = 0.0f;
+    } else {
+        difference *= blend;
+        if (std::fabs(difference) < 1.1920928955078125e-07f)
+            difference = 0.0f;
+    }
+    blue = static_cast<std::int32_t>(difference) + initial;
+    return (alpha << 24) | (red << 16) | (green << 8) | blue;
 }
 
 Vector3 *InterpolateWeatherVector3(const Vector3 *first, const Vector3 *second, Vector3 *output, float blend) {

@@ -22,7 +22,11 @@ static const float characterShadowThreshold = 0.003000000026077032f;
 void *GetFixedShadowMesh(std::uint32_t index);
 // GameJam builds these from C (shadow_cast_dc.c)
 extern "C" {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 float GetCharacterShadowDistanceFade(const Vector3 *position, const Character *character);
+#else
+float GetCharacterShadowDistanceFade(const Vector3 *position, const Character *character, long extendedRange);
+#endif
 float ComputeShadowLightSource(const Vector3 *position, Vector3 *source, float strength, std::uint32_t lightIndex);
 void DrawProjectedCharacterShadow(CharacterUpdateCallback callback, const Vector3 *position, const Vector3i *rotation, const Vector3 *scale, float groundY,
     float strength, const MT7Node *sourceRoot, const MT7Node *shadowRoot, Character *character);

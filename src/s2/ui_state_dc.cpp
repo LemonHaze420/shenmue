@@ -146,6 +146,25 @@ void CloseMoneyIcon() {
 }
 #endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static inline void SetMoneyAnimationTarget(std::int32_t amount, std::int32_t mode) {
+    std::int32_t limit;
+    if (mode) {
+        moneyIconDrawMode = 2;
+        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.cash) + static_cast<std::uint32_t>(amount));
+        limit = 999999;
+    } else {
+        moneyIconDrawMode = 0;
+        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.segaCoins) + static_cast<std::uint32_t>(amount));
+        limit = 99999999;
+    }
+    if (moneyIconTarget > limit)
+        moneyIconTarget = limit;
+    else if (moneyIconTarget < 0)
+        moneyIconTarget = 0;
+}
+#endif
+
 // @verified - d
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -161,20 +180,7 @@ void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode) {
     else if (moneyIconTarget < 0)
         moneyIconTarget = 0;
 #else
-    std::int32_t limit;
-    if (mode) {
-        moneyIconDrawMode = 2;
-        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.cash) + static_cast<std::uint32_t>(amount));
-        limit = 999999;
-    } else {
-        moneyIconDrawMode = 0;
-        moneyIconTarget = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_nativePlayerStats.segaCoins) + static_cast<std::uint32_t>(amount));
-        limit = 99999999;
-    }
-    if (moneyIconTarget > limit)
-        moneyIconTarget = limit;
-    else if (moneyIconTarget < 0)
-        moneyIconTarget = 0;
+    SetMoneyAnimationTarget(amount, mode);
 #endif
     SetMoneyIconPhase(2);
     ToggleRenderIcons(UI_ICON(MoneyMessage), true);
@@ -182,16 +188,19 @@ void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode) {
     moneyIconFrames = 75.0f;
 }
 
-// @verified - d
 void SetMoneyRelatedUIElement_0(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags) {
     if (GetShouldRenderIcons(UI_ICON(Any)))
         return;
     moneyIconFlags = flags;
     moneyIconMaximum = maximum;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    moneyIconFrames = 10800.0f;
+#else
     if (duration)
         moneyIconFrames = static_cast<float>(duration);
     else
         moneyIconFrames = 10800.0f;
+#endif
     moneyIconStepAmount = step;
     if (moneyIconMaximum < 1)
         moneyIconMaximum = 1;
@@ -245,11 +254,20 @@ void vfResetMoveTrainingGains() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode, std::int32_t step) {
+#if SHENMUE_S2_GCC295
+    SetMoneyAnimationTarget(amount, mode);
+    SetMoneyIconPhase(2);
+    ToggleRenderIcons(UI_ICON(MoneyMessage), true);
+    moneyIconFlags = 0x54;
+    moneyIconFixedStep = step;
+    moneyIconFrames = 75.0f;
+#else
     SetPlayerCashOrMoney(amount, mode);
     if (!mode && moneyIconTarget > 999999)
         moneyIconTarget = 999999;
     moneyIconFlags = 0x54;
     moneyIconStepAmount = step;
+#endif
 }
 
 #endif

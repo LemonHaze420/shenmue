@@ -376,18 +376,17 @@ std::uint32_t GetModelNodeCountForClone(const MT7Node *node) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::uint32_t GetModelMdcCloneBlockSize(const MT7Node *node) {
-    std::uint32_t size = 0, count, words, block;
-    const std::byte *chunk;
-    const std::uint32_t *cursor;
+    std::uint32_t size = 0, words;
     if (static_cast<std::uint16_t>(node->id - 0x44U) < 2U) {
-        chunk = reinterpret_cast<const std::byte *>(node + 1);
+        std::uint32_t count;
+        const std::byte *chunk = reinterpret_cast<const std::byte *>(node + 1);
         if (*reinterpret_cast<const shen_name *>(chunk) == MODEL_HAND_CHUNK) {
             count = reinterpret_cast<const MT7NodeDataHeader *>(chunk)->size;
             chunk += count + 8;
-            size = count;
             size += 8;
+            size += count;
             count = reinterpret_cast<const std::uint32_t *>(chunk)[1] * 48;
             chunk += count + 8;
             size += 8;
@@ -400,6 +399,7 @@ std::uint32_t GetModelMdcCloneBlockSize(const MT7Node *node) {
             count *= 8;
             size += 20;
             size += count;
+            return size;
         } else if (*reinterpret_cast<const shen_name *>(chunk) == MODEL_CLOTH_CHUNK) {
             size += 8;
             count = reinterpret_cast<const MT7NodeDataHeader *>(chunk)->size;
@@ -421,105 +421,74 @@ std::uint32_t GetModelMdcCloneBlockSize(const MT7Node *node) {
             return 0;
         }
         return size;
-    }
-    if (node->id == 5 || node->id == 10) {
-        cursor = reinterpret_cast<const std::uint32_t *>(node + 1);
-        if (*cursor++ != MODEL_CLOTH_CHUNK)
-            return size;
-        cursor += 16;
-        count = *cursor++;
-        if (!count) {
+    } else if (node->id == 5 || node->id == 10) {
+        std::uint32_t count;
+        const std::uint32_t *cursor = reinterpret_cast<const std::uint32_t *>(node + 1);
+        if (*cursor == MODEL_CLOTH_CHUNK) {
             ++cursor;
-            words = 2;
-        } else {
-            cursor += count * 2;
-            words = count * 2 + 1;
-        }
-        size = (words + 17) * 4;
-        if (*cursor == MODEL_WEIGHT_CHUNK) {
-            ++cursor;
-            count = *cursor++;
-            block = count * 17;
-            size += 8;
-            cursor += block;
-            size += block * 4;
-            ++cursor;
-            count = *cursor++;
-            size += 8;
-            block = count * 48;
-            cursor = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<const std::byte *>(cursor) + block);
-            size += block;
-            ++cursor;
-            count = *cursor++;
-            ++cursor;
-            size += 12;
-            cursor += count / 4;
-            size += count;
-            count = cursor[1];
-            count *= 8;
-            size += 8;
-            size += count;
-            return size;
-        }
-        count = *cursor;
-    } else {
-        cursor = reinterpret_cast<const std::uint32_t *>(node) + 17;
-        cursor += 16;
-        count = *cursor++;
-        if (!count) {
-            ++cursor;
-            words = 2;
-        } else {
-            cursor += count * 2;
-            words = count * 2 + 1;
-        }
-        count = *cursor;
-    }
-    if (count)
-        size = count * 8 + 1;
-    else
-        size = 1;
-    return (words + size + 17) * 4;
-}
+            cursor += sizeof(Matrix4x4) / sizeof(*cursor);
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            count = *cursor++ & 0xffffU;
 #else
-// @verified - d
-std::uint32_t GetModelMdcCloneBlockSize(const MT7Node *node) {
-    const MT7ClothNodeData *const data = reinterpret_cast<const MT7ClothNodeData *>(node + 1);
-    const std::uint32_t *const words = reinterpret_cast<const std::uint32_t *>(data);
-    if (static_cast<std::uint16_t>(node->id - 0x44U) < 2U) {
-        if (data->header.type != MODEL_HAND_CHUNK && data->header.type != MODEL_CLOTH_CHUNK)
-            return 0;
-        const std::byte *const bytes = reinterpret_cast<const std::byte *>(data);
-        const std::uint32_t prefixBytes = data->header.size;
-        const std::uint32_t vertices = *reinterpret_cast<const std::uint32_t *>(bytes + prefixBytes + 0x0c);
-        const std::uint32_t vertexBytes = vertices * 0x30U;
-        const std::uint32_t meshOffset = prefixBytes + vertexBytes + 0x10U;
-        const std::uint32_t meshBytes = *reinterpret_cast<const std::uint32_t *>(bytes + meshOffset + 4);
-        if (data->header.type == MODEL_HAND_CHUNK) {
-            const std::uint32_t links = *reinterpret_cast<const std::uint32_t *>(bytes + meshOffset + meshBytes + 0x1c);
-            return prefixBytes + vertexBytes + meshBytes + 0x30U + links * 8U;
-        }
-        const std::uint32_t links = *reinterpret_cast<const std::uint32_t *>(bytes + meshOffset + meshBytes + 0x10);
-        return prefixBytes + vertexBytes + meshBytes + 0x24U + links * 8U;
-    }
-    const bool weighted = node->id == 5 || node->id == 10;
-    if (weighted && data->header.type != MODEL_CLOTH_CHUNK)
-        return 0;
-    const std::uint32_t count = data->linkCount;
-    const std::uint32_t prefixWords = count ? count * 2U + 1U : 2U;
-    const std::uint32_t *const table = words + (count ? 18U + count * 2U : 19U);
-    if (weighted && table[0] == MODEL_WEIGHT_CHUNK) {
-        const std::uint32_t weights = table[1];
-        const std::uint32_t vertices = table[weights * 17U + 3U];
-        const std::uint32_t *const mesh = table + weights * 17U + vertices * 12U + 5U;
-        const std::uint32_t meshBytes = *mesh;
-        const std::uint32_t links = *reinterpret_cast<const std::uint32_t *>(reinterpret_cast<const std::byte *>(mesh) + (meshBytes & ~3U) + 0x0c);
-        return (prefixWords + 17U) * 4U + weights * 0x44U + vertices * 0x30U + meshBytes + 0x24U + links * 8U;
-    }
-    const std::uint32_t links = table[0] ? table[0] * 8U + 1U : 1U;
-    return (prefixWords + links + 17U) * 4U;
-}
+            count = *cursor++;
 #endif
+            if (!count) {
+                ++cursor;
+                words = 2;
+            } else {
+                cursor += count * 2;
+                words = count * 2 + 1;
+            }
+            size = (words + 17) * 4;
+            if (*cursor == MODEL_WEIGHT_CHUNK) {
+                ++cursor;
+                count = *cursor++;
+                const std::uint32_t skip = count * (sizeof(MT7WeightBinding) / sizeof(*cursor));
+                size += 8;
+                cursor += skip;
+                size += skip * 4;
+                ++cursor;
+                const std::uint32_t vertexCount = *cursor++;
+                size += 8;
+                cursor = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<const MT7WeightedVertex *>(cursor) + vertexCount);
+                size += vertexCount * sizeof(MT7WeightedVertex);
+                ++cursor;
+                count = *cursor++;
+                ++cursor;
+                size += 12;
+                cursor += count / 4;
+                size += count;
+                const std::uint32_t links = cursor[1];
+                size += 8;
+                size += links * 8;
+            } else {
+                const std::uint32_t links = *cursor;
+                size = 1;
+                if (links)
+                    size = links * 8 + 1;
+                size = (words + 17 + size) * 4;
+            }
+        }
+    } else {
+        const std::uint32_t *header = reinterpret_cast<const std::uint32_t *>(node + 1) + 1;
+        const std::uint32_t *table = header + sizeof(Matrix4x4) / sizeof(*header);
+        words = *table++;
+        if (!words) {
+            ++table;
+            words = 2;
+        } else {
+            table += words * 2;
+            words = words * 2 + 1;
+        }
+        const std::uint32_t links = *table;
+        if (!links)
+            size = 1;
+        else
+            size = links * 8 + 1;
+        size = (words + 17 + size) * 4;
+    }
+    return size;
+}
 
 #else
 
@@ -1417,6 +1386,32 @@ std::int32_t SetMT7NodeTransformOverrideById(MT7Node *node, std::int16_t id, con
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+MT7Node *DetachHandcuffsChainLink(MT7Node *node) {
+    if (!node)
+        return 0;
+    MT7Node *previous = node;
+    for (;;) {
+        MT7Node *next;
+        if (node->sibling)
+            next = node->sibling;
+        else if (node->child)
+            next = node->child;
+        else
+            break;
+        previous = node;
+        node = next;
+    }
+    if (node == previous->child)
+        previous->child = 0;
+    else
+        previous->sibling = 0;
+    return node;
+}
+
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+
 // @verified - d
 void PrepareCharacterModelNodes(const MT7Node *node, const Matrix4x4 *parentMatrix) {
     if (node->sibling)
@@ -1514,7 +1509,11 @@ void DrawCharacterModelNodes(const MT7Node *node, float scale) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
+#if SHENMUE_S2_GCC295
+void imgmDrawModelNode(const MT7Node *node) {
+#else
 void imgmDrawModelNode(const MT7Node *node, float) {
+#endif
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     float nodeScale = g_modelDrawScale;
 #endif
@@ -2513,12 +2512,22 @@ void LoadMT7EmbeddedTextures(std::uint32_t *chunk) {
         const std::int32_t count = chunk[2];
         const std::uint32_t *offset = chunk + 3;
         const std::uint32_t *name = offset + count;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (std::int32_t index = 0; index < count; ++index) {
+#else
+        std::int32_t index = 0, next = 0;
+        while (next < count) {
+            const std::uint32_t entry = *offset;
+#endif
             std::intptr_t base = reinterpret_cast<std::intptr_t>(chunk);
             if (base < 0)
                 base += 3;
             base &= ~std::intptr_t(3);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::byte *const image = reinterpret_cast<const std::byte *>(base + *offset++);
+#else
+            const std::byte *const image = reinterpret_cast<const std::byte *>(base + entry);
+#endif
             NamedTextureRequest texture;
             texture.image.width = *reinterpret_cast<const std::int16_t *>(image + 0x18);
             texture.image.height = *reinterpret_cast<const std::int16_t *>(image + 0x1a);
@@ -2526,6 +2535,11 @@ void LoadMT7EmbeddedTextures(std::uint32_t *chunk) {
             texture.image.pixels = image + 0x1c;
             texture.index = LoadNamedTexture(&texture.image, name);
             name += 2;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            ++index;
+            ++offset;
+            next = index;
+#endif
         }
     }
 }
@@ -2563,6 +2577,7 @@ void BindMT7NodeTextures(MT7Node *node, MT7TextureBinding *textures) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void RelocateMT7Model(MT7ModelChunk *chunk) {
     const std::intptr_t base = reinterpret_cast<std::intptr_t>(chunk);
     const shen_name tag = chunk->name;
@@ -2580,13 +2595,16 @@ void RelocateMT7Model(MT7ModelChunk *chunk) {
     RelocateMT7Nodes(base, chunk->root);
     const std::uint32_t *name = reinterpret_cast<const std::uint32_t *>(reinterpret_cast<MT7TextureBinding *>(chunk + 1) + chunk->textureCount);
     const std::int32_t count = chunk->textureCount;
-    for (std::int32_t index = 0; index < count; ++index) {
+    std::int32_t index = 0, next = 0;
+    while (next < count) {
         textures[index].pixels = 0;
         const std::int32_t texture = FindNamedTextureIndex(name[0], name[1]);
         textures[index].texture = texture;
         if (texture < 0)
             textures[index].texture = 0;
+        ++index;
         name += 2;
+        next = index;
     }
     BindMT7NodeTextures(chunk->root, textures);
 }

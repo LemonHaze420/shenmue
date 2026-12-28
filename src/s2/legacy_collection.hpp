@@ -21,6 +21,9 @@ struct LegacyCollectionWork {
     std::int32_t count;
     LegacyCollectionWindow * SHENMUE_DC_PTR32 window;
     std::int32_t page;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t reserved20, previousNpcLoad;
+#endif
 };
 typedef char LegacyCollectionWindowSizeCheck[sizeof(LegacyCollectionWindow) == 0x14 ? 1 : -1];
 typedef char LegacyCollectionWindowLabelCheck[offsetof(LegacyCollectionWindow, labelTexture) == 0x10 ? 1 : -1];

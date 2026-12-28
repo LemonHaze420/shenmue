@@ -80,6 +80,27 @@ target_compile_definitions(shenmue_d3t PRIVATE SHENMUE_DC_HOST_RENDERER=1)
 foreach(_host_library shenmue_common shenmue_d3t)
   target_compile_options(${_host_library} PRIVATE "-Dstatic_assert(...)=" -D_ALLOW_KEYWORD_MACROS -Wno-keyword-macro -Wno-c++11-narrowing)
 endforeach()
+macro(shenmue_s2_resident_objects)
+  file(READ "${_host_tools}/sources.json" _host_sources)
+  string(JSON _host_source_count LENGTH "${_host_sources}")
+  math(EXPR _host_last_source "${_host_source_count} - 1")
+  foreach(index RANGE ${_host_last_source})
+    string(JSON source GET "${_host_sources}" ${index})
+    shenmue_host_object("${source}" resident)
+  endforeach()
+  if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+    shenmue_host_object(src/s2/hiki_model.cpp resident)
+    shenmue_host_object(src/s2/title_save_sprite_dc.c resident)
+    if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
+      shenmue_host_object(src/s2/pal_display_dc.cpp resident)
+    endif()
+  endif()
+  foreach(source IN ITEMS system.cpp tables.cpp math/am2_math.cpp math/math_sdk.cpp math/mt7_packets.cpp math/runtime.cpp
+      render/sdk.cpp audio/aica.cpp audio/aica_stream.cpp audio/native_audio.cpp)
+    shenmue_host_object("src/platform/dc/host/${source}" resident)
+  endforeach()
+endmacro()
+
 if(NOT WIN32)
   include(cmake/DreamcastHostLinux.cmake)
   return()
@@ -145,20 +166,7 @@ function(shenmue_host_object relative mode)
 endfunction()
 shenmue_host_options()
 
-file(READ "${_host_tools}/sources.json" _host_sources)
-string(JSON _host_source_count LENGTH "${_host_sources}")
-math(EXPR _host_last_source "${_host_source_count} - 1")
-foreach(index RANGE ${_host_last_source})
-  string(JSON source GET "${_host_sources}" ${index})
-  shenmue_host_object("${source}" resident)
-endforeach()
-if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
-  shenmue_host_object(src/s2/hiki_model.cpp resident)
-endif()
-foreach(source IN ITEMS system.cpp tables.cpp math/am2_math.cpp math/math_sdk.cpp math/mt7_packets.cpp
-    render/sdk.cpp audio/aica.cpp audio/aica_stream.cpp audio/native_audio.cpp)
-  shenmue_host_object("src/platform/dc/host/${source}" resident)
-endforeach()
+shenmue_s2_resident_objects()
 foreach(source IN ITEMS main.cpp windows.cpp door_header.c events/event_loader.cpp render/gpu.cpp render/pvr.cpp
     render/shadow.cpp render/autosort.cpp render/bump.cpp audio/backend.cpp audio/adxt.cpp audio/ahx.cpp
     services/files.cpp services/backup.cpp services/dma.cpp)
@@ -177,12 +185,15 @@ endif()
 set_target_properties(${_host_name} PROPERTIES LINKER_LANGUAGE CXX MSVC_RUNTIME_LIBRARY MultiThreaded)
 target_link_libraries(${_host_name} PRIVATE shenmue_common shenmue_d3t ZLIB::ZLIB Threads::Threads
   shenmue_gfx_standalone d3d11 dxgi d3dcompiler xinput9_1_0 user32 gdi32 shell32 advapi32 ole32 uuid)
-target_link_options(${_host_name} PRIVATE /LARGEADDRESSAWARE /DYNAMICBASE:NO /OPT:REF /INCREMENTAL:NO /MANIFEST:EMBED
+target_link_options(${_host_name} PRIVATE "@${_host_tools}/names.rsp" /LARGEADDRESSAWARE /DYNAMICBASE:NO /OPT:REF /INCREMENTAL:NO /MANIFEST:EMBED
   /EXPORT:FTBL=shenmue_s2_event_function_table,DATA /EXPORT:g_frameCounter=?g_frameCounter@s2@shenmue@@3IA,DATA
   /EXPORT:g_actNumber=?g_actNumber@s2@shenmue@@3HA,DATA /EXPORT:g_currentMap=?g_currentMap@s2@shenmue@@3IA,DATA
   /EXPORT:g_entryPoint=?g_entryPoint@s2@shenmue@@3HA,DATA /EXPORT:g_storyStep=?g_storyStep@s2@shenmue@@3HA,DATA
   /EXPORT:g_eventTaskFlags1=?g_eventTaskFlags1@s2@shenmue@@3IA,DATA /EXPORT:g_eventTaskFlags2=?g_eventTaskFlags2@s2@shenmue@@3IA,DATA
   /EXPORT:g_eventTaskFlags3=?g_eventTaskFlags3@s2@shenmue@@3IA,DATA)
+if(NOT SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  target_link_options(${_host_name} PRIVATE "/EXPORT:g_hotLoadModule=?g_movieBootStatus@s2@shenmue@@3IA,DATA")
+endif()
 add_dependencies(${_host_name} gamejam_native_shaders)
 get_target_property(_host_audio_type Microsoft::XAudio2Redist TYPE)
 if(_host_audio_type STREQUAL "SHARED_LIBRARY")

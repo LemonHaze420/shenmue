@@ -1,7 +1,7 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/character.hpp"
 #include "s2/debug.hpp"
@@ -12,10 +12,14 @@
 #include "s2/npc.hpp"
 namespace shenmue::s2::areas {
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 int YcpaPlaceDiscoveryLeft(void) {
     EVT_AT_SetPos(YCPA_YUA, YCPA_BASE, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetAngY(YCPA_YUA, YCPA_BASE, 0, 0);
+#else
+    EVT_AT_SetAng(YCPA_YUA, YCPA_BASE, 0, 0, 0, 0);
+#endif
     EVT_AT_SetPos(YCPA_RYO, YCPA_BASE, 0.5f, 0, 2.9f, 0);
     EVT_AT_SetAngY(YCPA_RYO, YCPA_BASE, 22.5f, 0);
     EVT_AT_SetPos(YCPA_REN, YCPA_BASE, -0.8f, 0, 3.8f, 0);
@@ -24,14 +28,26 @@ int YcpaPlaceDiscoveryLeft(void) {
 }
 int YcpaPlaceDiscoveryRight(void) {
     EVT_AT_SetPos(YCPA_YUA, YCPA_BASE, 0, 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetAngY(YCPA_YUA, YCPA_BASE, 0, 0);
+#else
+    EVT_AT_SetAng(YCPA_YUA, YCPA_BASE, 0, 0, 0, 0);
+#endif
     EVT_AT_SetPos(YCPA_RYO, YCPA_BASE, -0.5f, 0, 2.9f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetAngY(YCPA_RYO, YCPA_BASE, 22.5f, 0);
+#else
+    EVT_AT_SetAngY(YCPA_RYO, YCPA_BASE, -22.5f, 0);
+#endif
     EVT_AT_SetPos(YCPA_REN, YCPA_BASE, 0.8f, 0, 3.8f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetAngY(YCPA_REN, YCPA_BASE, 337.5f, 0);
+#else
+    EVT_AT_SetAngY(YCPA_REN, YCPA_BASE, 22.5f, 0);
+#endif
     return 1;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaPlaceDiscoveryActors(bool reverse) {
     EVT_AT_SetPos(YCPA_YUA, YCPA_BASE, Vector3{.x = 0, .y = 0, .z = 0}, 0);
     EVT_AT_SetAng_Enqueue(YCPA_YUA, YCPA_BASE, 0, 0, 0, 0);
@@ -43,24 +59,61 @@ void YcpaPlaceDiscoveryActors(bool reverse) {
 #endif
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 int YcpaDiscoverySightLinesClear(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     Vector3 points[3], intersection;
     int first, second;
+#else
+    Vector3 points[4];
+    Vector3i rotations[3];
+    Vector3 intersection;
+    Vector3 offset = {0, 0, 0.5f};
+    Vector3 translated;
+    int second, index;
+#endif
     FTBL.GetCharaPosition(YCPA_RYO, 0xffffffff, points + 0, 0x40000000);
     FTBL.GetCharaPosition(YCPA_REN, 0xffffffff, points + 1, 0x40000000);
     FTBL.GetCharaPosition(YCPA_YUA, 0xffffffff, points + 2, 0x40000000);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_RYO, rotations + 0, 0x40000000);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_REN, rotations + 1, 0x40000000);
+    FTBL.GetScenarioCharacterEulerAngles(YCPA_YUA, rotations + 2, 0x40000000);
+#endif
     points[0].y += 1;
     points[1].y += 1;
     points[2].y += 1;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     for (first = 0; first < 3; first++) {
         for (second = first + 1; second < 3; second++)
             if (FTBL.FindNearestRayIntersection(&intersection, points + first, points + second))
+#else
+    for (index = 0; index < 3; index++) {
+        translated = offset;
+        FTBL.ApplyScenarioTranslationAndRotation(points + index, rotations + index, &translated);
+        points[index] = translated;
+    }
+    translated.x = -0.75f;
+    translated.y = 1.9f;
+    translated.z = 5.5f;
+    rotations[0].x = 0;
+    rotations[0].y = 0;
+    rotations[0].z = 0;
+    FTBL.ApplyScenarioTranslationAndRotation(points + 3, rotations, &translated);
+    for (index = 0; index < 4; index++) {
+        for (second = index + 1; second < 4; second++) {
+            if (FTBL.FindNearestRayIntersection(&intersection, points + index, points + second))
+#endif
                 return 0;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+            if (FTBL.RaycastInWorldGrid(&intersection, points + index, 0.5f))
+                return 0;
+        }
+#endif
     }
     return 1;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 bool YcpaDiscoverySightLinesClear() {
     Vector3 points[4];
     Vector3i rotations[3];
@@ -93,7 +146,7 @@ bool YcpaDiscoverySightLinesClear() {
 #endif
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 void YcpaSetCharacterMidpoint(shen_name first, shen_name second) {
     Vector3 position, other;
     FTBL.GetCharaPosition(first, 0xffffffff, &position, 0x40000000);
@@ -103,7 +156,7 @@ void YcpaSetCharacterMidpoint(shen_name first, shen_name second) {
     position.z = (position.z + other.z) * 0.5f;
     FTBL.EV_AT_SetPos(SHEN_NAME4('D', 'U', 'M', '_'), 0x78000000, &position);
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 void YcpaSetCharacterMidpoint(shen_name first, shen_name second) {
     Vector3 position, other;
     EV_GetCharaPosition(first, CHARACTER_TRANSLATION_ROOT, &position, EventTransformFlags::World);
@@ -115,7 +168,7 @@ void YcpaSetCharacterMidpoint(shen_name first, shen_name second) {
 }
 #endif
 
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 bool YcpaSelectDiscoveryPlacement(bool followUp) {
     for (shen_name character : {YCPA_RYO, YCPA_REN, YCPA_YUA}) {
         SetHighModelXYZ(ctrlGetScenarioChara(character), 1, 0, 0);
@@ -166,7 +219,7 @@ bool YcpaSelectDiscoveryPlacement(bool followUp) {
     return reverse;
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 } // namespace shenmue::s2::areas
 #endif

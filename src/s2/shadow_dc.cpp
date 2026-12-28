@@ -7,6 +7,7 @@
 #include "s2/file_loader_dc.hpp"
 #include "s2/character_dc.hpp"
 #include "s2/hlib.hpp"
+#include "s2/hiki.hpp"
 #include "platform/dc/ninja.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "platform/dc/matrix.hpp"
@@ -254,8 +255,15 @@ std::int32_t g_shadowRenderingEnabled = 1;
 float g_shadowDistanceFadeWidth = 1.0f;
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 ShadowShapeCacheEntry g_shadowShapeCache[8];
+#else
+ShadowShapeCacheEntry g_shadowShapeCache[4];
+#endif
 std::int32_t g_shadowShapeCacheCount;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static std::byte shadowVertexMemory[97000];
+#endif
 ShadowShapeNode *g_shadowChestShape;
 ShadowShapeNode *g_shadowArmShape;
 ShadowDrawParameters g_shadowDrawParameters;
@@ -294,7 +302,25 @@ std::int32_t g_mazeAuxiliaryWord = 0;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_S2_GCC295
+struct MazeSettingRange {
+    std::int32_t value, minimum, maximum;
+    std::uint32_t flags;
+};
+
+MazeSettingRange g_mazeSettings[] = {
+    {0, 0, 12, 6},
+    {1, 0, 1, 0x301},   {1, 0, 1, 0x301},   {1, 0, 1, 0x301},  {1, 0, 1, 0x301},
+    {0, 0, 1, 0x301},   {0, 0, 5, 0x301},   {0, 0, 1, 0x301},  {1, 0, 1, 0x301},
+    {13, 0, 16, 0x301}, {50, 10, 80, 0x301}, {60, 10, 80, 0x301},
+    {0, 0, 3, 0x301},   {0, 0, 0, 0x301}
+};
+#endif
+
 std::int32_t g_mazeRetainedSetting = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t retainedMazeCount = 32;
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -325,7 +351,7 @@ WaterSurfaceCandidate waterCandidates[4];
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 Vector3 waterSurfacePositions[17][17], waterSurfaceQuery;
-float floatingSurfaceOriginX, floatingSurfaceOriginY, floatingSurfaceOriginZ;
+Vector3 floatingSurfaceOrigin;
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -356,6 +382,7 @@ std::int32_t g_shadowVolumesDisabled = 0;
 std::int32_t g_shadowStrengthLimit = 999;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t g_characterShadowStrength = -1;
+std::int32_t g_skipStrongestProjectedShadow = 0;
 #endif
 ShadowVolume *g_mapShadowVolumes[2] = {};
 ShadowModelCacheEntry g_shadowModelCache[10];
@@ -369,12 +396,20 @@ MT7Node *g_shadowSprite;
 void SetNaviTaskEnabled(std::int32_t enabled);
 #endif
 
+static const char chestShapeName[] = "SYD_MUNE";
+static const char shadowModelDirectory[] = "misc";
+
 // @verified - d
 void InitSYD() {
+    static const char armShapeName[] = "SYD_UDE0";
     g_shadowShapeCacheCount = 0;
-    g_shadowChestShape = LoadShadowShape("SYD_MUNE");
-    g_shadowArmShape = LoadShadowShape("SYD_UDE0");
+    g_shadowChestShape = LoadShadowShape(&chestShapeName[0]);
+    g_shadowArmShape = LoadShadowShape(&armShapeName[0]);
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::byte *const memory = shadowVertexMemory;
+#else
     std::byte *const memory = static_cast<std::byte *>(HLib::AllocateTaskData(97000, SHADOW_VERTEX_MEMORY));
+#endif
     g_shadowDrawParameters.flags = 0;
     g_shadowDrawParameters.vertexCapacity = 1000;
     g_shadowDrawParameters.clipCapacity = 1000;
@@ -577,8 +612,9 @@ void SetShadowPointLightMode(std::int32_t mode) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void MVTR_Reader() {
+    static const char volumeTag[] = "MVTR";
     MapInfoChunk *mapInfo = GetCurrentMapInfo();
-    std::int32_t *cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk("MVTR", mapInfo));
+    std::int32_t *cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk(&volumeTag[0], mapInfo));
     if (cursor)
         kmUseAnotherModifier(1);
     else
@@ -586,9 +622,11 @@ void MVTR_Reader() {
     SetShadowOpacityScale(0.5f);
     SetShadowPointLightMode(0);
     g_shadowParameter = 0.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t shapeCount = 0;
     std::int32_t placementCount = 0;
-    cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk("MPMV", mapInfo));
+    static const char placementTag[] = "MPMV";
+    cursor = reinterpret_cast<std::int32_t *>(FindNativeChunk(&placementTag[0], mapInfo));
     if (cursor)
         cursor += 2;
     while (cursor) {
@@ -629,6 +667,11 @@ void MVTR_Reader() {
     while (g_mapShadowPlacements[placementCount++].shapeIndex >= 0)
         ;
     HLib::EnqueueTaskWithoutParameter(MapModifierVolumeTask_Callback, 10, 0, MAP_MODIFIER_VOLUME_TASK);
+#else
+    g_skipStrongestProjectedShadow = 1;
+    if (g_currentMap == SHEN_NAME4('Q', 'F', '4', '0') || g_currentMap == SHEN_NAME4('Q', 'F', '3', '9'))
+        g_skipStrongestProjectedShadow = 0;
+#endif
 }
 #else
 void MVTR_Reader() {
@@ -719,20 +762,41 @@ void DrawCharacterShadowShape(MT7Node *model, ShadowShapeNode *shape) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *model, std::int32_t, Character *character) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float maximumLength = shadowVolumeMaximumLength;
     if (g_shadowVolumesDisabled || !g_shadowRenderingEnabled || !model || !character)
+#else
+    const float maximumLength = 5.4f;
+    if (g_shadowVolumesDisabled || !model || !character)
+#endif
         return;
     CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
-    if (!control || !control->mode)
-        return;
     std::int32_t lights[kCharacterLightCount];
     float weights[kCharacterLightCount];
     Vector3 direction, source;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const Vector4 black = {0.0f, 0.0f, 0.0f, 0.0f};
+#endif
+    if (!control || !control->mode)
+        return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_shadowDrawParameters.flags &= ~1U;
     float vertical = 0.0f;
+#endif
     camCtrlGetNextCamPos(&source);
     float measure = CalculatePlanarDistanceBetweenPoints(position, &source);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     float fade = GetShadowRange();
+#else
+    const float range = GetShadowRange();
+    float fade;
+    if (*reinterpret_cast<const std::uint8_t *>(control) & 0x10U)
+        fade = range * 3.0f;
+    else
+        fade = range;
+#endif
     fade -= measure;
     if (g_shadowDistanceFadeWidth < 0.01f)
         fade = 1.0f;
@@ -746,18 +810,39 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
     fade *= g_shadowOpacityScale * alpha;
     if (characterShadowThreshold > fade)
         return;
+    std::int32_t slot, shadowState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetCurrentActiveLight(1);
+    UpdateGlobalLighting(black);
+    for (slot = 0; slot < 16; ++slot)
+        SetSelectedLightEnabled(slot, 0);
+    PublishGlobalLighting();
+    source = *position;
+    source.y += 0.5f;
+    flddPushIntersectionFlag(32);
+    // Retail uses the shadow state for obstruction before computing the volume strength.
+    shadowState = FindFieldIntersectionHeight(&source) > position->y - 1.5f;
+#endif
     measure = 0.0f;
-    std::int32_t slot;
+    std::int32_t lightState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    lightState = -1;
+#endif
     for (slot = 0; slot < kCharacterLightCount && (lights[slot] = control->ids[slot]) >= 0; ++slot) {
         const float intensity = __builtin_sqrtf(control->intensities[slot]);
         weights[slot] = intensity * control->weights[slot];
         if (characterShadowThreshold > weights[slot])
             lights[slot] = -1;
-        else if (weights[slot] > measure)
+        else if (weights[slot] > measure) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            lightState = slot;
+#endif
             measure = weights[slot];
+        }
     }
     for (; slot < kCharacterLightCount; ++slot)
         lights[slot] = -1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PrepareCharacterShadowLighting();
     for (slot = 0; slot < kCharacterLightCount; ++slot) {
         if (weights[slot] < measure - 0.004f) {
@@ -766,12 +851,24 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
         }
     }
     RestoreCharacterShadowLighting();
-    std::int32_t strength = static_cast<std::int32_t>((1.0f - fade * measure) * 255.0f);
-    if (strength < 0)
-        strength = 0;
-    else if (strength > 254)
+#else
+    for (slot = 0; slot < kCharacterLightCount; ++slot) {
+        if (lights[slot] < 0 || (g_skipStrongestProjectedShadow && slot == lightState))
+            continue;
+        if (!shadowState)
+            DrawProjectedSharedCharacterShadow(position, lights[slot], groundY, character, fade * weights[slot]);
+        lights[slot] = -1;
+    }
+    g_shadowDrawParameters.flags &= ~1U;
+    float vertical = 0.0f;
+#endif
+    shadowState = static_cast<std::int32_t>((1.0f - fade * measure) * 255.0f);
+    if (shadowState < 0)
+        shadowState = 0;
+    else if (shadowState > 254)
         return;
-    std::int32_t drawValid;
+    // On retail, the strongest slot becomes the initial validity state for the first volume light.
+    // A point light below the receiver leaves that state unchanged.
     for (slot = 0; slot < kCharacterLightCount; ++slot) {
         if (lights[slot] < 0)
             continue;
@@ -785,7 +882,7 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
             g_shadowDrawParameters.lightDirection.y = -direction.y;
             g_shadowDrawParameters.lightDirection.z = -direction.z;
             g_shadowDrawParameters.flags &= ~1U;
-            drawValid = 1;
+            lightState = 1;
             break;
         case 3:
         case 4:
@@ -806,7 +903,7 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
                 g_shadowDrawParameters.lightDirection.x = direction.x;
                 g_shadowDrawParameters.lightDirection.y = direction.y;
                 g_shadowDrawParameters.lightDirection.z = direction.z;
-                drawValid = 1;
+                lightState = 1;
             } else {
                 am2Vector3NormalizeInPlace(&direction);
                 vertical = -direction.y;
@@ -815,147 +912,42 @@ void DrawObject_AssignShadow(const Vector3 *position, float groundY, MT7Node *mo
                 g_shadowDrawParameters.lightDirection.y = source.y;
                 g_shadowDrawParameters.lightDirection.z = source.z;
                 g_shadowDrawParameters.flags |= 1U;
-                drawValid = 1;
+                lightState = 1;
             }
             break;
         default:
-            drawValid = 0;
+            lightState = 0;
             break;
         }
-        if (!drawValid)
+        if (!lightState)
             continue;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        if (g_shadowStrengthLimit > strength) {
-            g_shadowStrengthLimit = strength;
-            g_shadowDrawParameters.shadowStrength = strength;
+        if (g_shadowStrengthLimit > shadowState) {
+            g_shadowStrengthLimit = shadowState;
+            g_shadowDrawParameters.shadowStrength = shadowState;
         } else {
-            strength = g_shadowStrengthLimit;
-            g_shadowDrawParameters.shadowStrength = strength;
+            shadowState = g_shadowStrengthLimit;
+            g_shadowDrawParameters.shadowStrength = shadowState;
         }
 #else
         if (g_characterShadowStrength < 0)
-            g_characterShadowStrength = strength;
+            g_characterShadowStrength = shadowState;
         else
-            strength = g_characterShadowStrength;
-        g_shadowDrawParameters.shadowStrength = strength;
+            shadowState = g_characterShadowStrength;
+        g_shadowDrawParameters.shadowStrength = shadowState;
 #endif
         matrix_stack::Matrix4x4_Push(0);
         if (vertical < 0.0f) {
             float length = shadowVolumeNominalHeight / -vertical;
-            if (length > shadowVolumeMaximumLength)
-                length = shadowVolumeMaximumLength;
+            if (length > maximumLength)
+                length = maximumLength;
             g_shadowDrawParameters.length = length;
         } else {
-            g_shadowDrawParameters.length = shadowVolumeMaximumLength;
+            g_shadowDrawParameters.length = maximumLength;
             Matrix4x4::preTranslate(0.0f, -0.7f, 0.0f);
         }
         DrawCharacterShadowShape(model, g_shadowChestShape);
         PopCurrentMatrix(1);
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void DrawShenmueEntity(void *parameter) {
-    Character *const character = static_cast<Character *>(parameter);
-    MT7Node *const model = character->model;
-    if (!model)
-        return;
-    MotionWork *const work = static_cast<MotionWork *>(charFindComp(character, CHARACTER_MOTION));
-    if (work->sequenceFlags & MSF_SearchHand)
-        return;
-    Vector3 position, offset, scale;
-    Vector3i rotation;
-    if (work->drawOverrideData)
-        GetCharacterWorldPosition(character, &position);
-    else
-        mtwkGetRootPosition(work, &position);
-    float ground;
-    if (!IsCharacterStoredShadowYEnabled(character)) {
-        Vector3 probe;
-        probe.x = position.x;
-        probe.y = position.y + 0.5f;
-        probe.z = position.z;
-        ground = FindFieldIntersectionHeight(&probe);
-        if (ground < -1000.0f)
-            ground = position.y;
-        else if (ground > position.y)
-            ground = position.y;
-    } else {
-        ground = GetCharacterShadowY(character);
-    }
-    do {
-        if (work->drawOverrideData) {
-            DrawCharacterShadowSprite(&position, ground, character);
-            return;
-        }
-    } while (0);
-    void *mesh;
-    switch (GetCharacterType(character)) {
-    case 2:
-        mesh = GetFixedShadowMesh(1);
-        GetCharacterShadowOffset(character, &offset);
-        GetCharacterShadowScale(character, &scale);
-        position.x += offset.x;
-        position.y += offset.y;
-        position.z += offset.z;
-        rotation.z = 0;
-        rotation.x = 0;
-        rotation.y = shenGetRotYFromNode(character) + GetCharacterShadowYaw(character);
-        DrawProjectedFixedShadow(&position, &rotation, &scale, ground, mesh, -1.0f, character);
-        break;
-    case 9:
-        mesh = GetFixedShadowMesh(1);
-        GetCharacterShadowOffset(character, &offset);
-        GetCharacterShadowScale(character, &scale);
-        position.x += offset.x;
-        position.y += offset.y;
-        position.z += offset.z;
-        rotation.z = 0;
-        rotation.x = 0;
-        rotation.y = shenGetRotYFromNode(character) + GetCharacterShadowYaw(character);
-        DrawProjectedFixedShadow(&position, &rotation, &scale, ground, mesh, 1.0f, character);
-        break;
-    case 3:
-        mesh = GetFixedShadowMesh(0);
-        GetCharacterShadowOffset(character, &offset);
-        GetCharacterShadowScale(character, &scale);
-        position.x += offset.x;
-        position.y += offset.y;
-        position.z += offset.z;
-        rotation.z = 0;
-        rotation.x = 0;
-        rotation.y = shenGetRotYFromNode(character) + GetCharacterShadowYaw(character);
-        DrawProjectedFixedShadow(&position, &rotation, &scale, ground, mesh, -1.0f, character);
-        break;
-    case 1:
-        DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, 1.0f, character);
-        break;
-    case 10:
-        DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, -1.0f, character);
-        break;
-    case 4:
-        DrawObject_AssignShadow(&position, ground, model, 0, character);
-        break;
-    case 5:
-        DrawObject_AssignShadow(&position, ground, model, 1, character);
-        break;
-    case 6:
-        DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, 0.5f, character);
-        break;
-    case 7:
-        DrawMotionCharacterShadow(&position, ground, model, model, -1.0f, character);
-        break;
-    case 8:
-        DrawMotionCharacterShadow(&position, ground, model, model, 1.0f, character);
-        break;
-    case 11:
-        DrawMotionCharacterShadow(&position, ground, model, model, -2.0f, character);
-        break;
-    case 0:
-    default:
-        DrawMotionCharacterShadow(&position, ground, model, character->shadowModel, -1.0f, character);
-        break;
     }
 }
 #endif
@@ -1492,15 +1484,22 @@ void PublishWaveMesh(WaveState *state, void *mesh) {
     for (row = 1; row < 7; ++row) {
         WaveMeshVertex *output;
         std::uint32_t *words;
+        std::int32_t column;
         packet += 8;
-        for (std::int32_t column = 0; column < 17; ++column) {
+        for (column = 0; column < 17;) {
             PUBLISH_WAVE_VERTEX(packet, vertices[row + 8][column]);
-            packet += 0x28;
+            do {
+                packet += 0x28;
+                ++column;
+            } while (0);
         }
         packet += 8;
-        for (std::int32_t column = 0; column < 17; ++column) {
+        for (column = 0; column < 17;) {
             PUBLISH_WAVE_VERTEX(packet, vertices[7 - row][16 - column]);
-            packet += 0x28;
+            do {
+                packet += 0x28;
+                ++column;
+            } while (0);
         }
     }
     for (row = 15; row < 17; ++row) {
@@ -1756,19 +1755,21 @@ void CollectWaterSurfaceCandidates(MT7Node *node) {
             Matrix4x4::TransformPoint(waterQueryPosition, local);
             PopCurrentMatrix(1);
             const float distance = am2Vector3Length(&local);
-            std::uint32_t positionX, positionY, positionZ;
-            std::memcpy(&positionX, &local.x, sizeof(positionX));
-            std::memcpy(&positionY, &local.y, sizeof(positionY));
-            std::memcpy(&positionZ, &local.z, sizeof(positionZ));
-            for (std::int32_t index = 0; index < 4; ++index) {
+            std::int32_t tail;
+            for (std::int32_t index = 0; index <= (tail = 3); ++index) {
                 if (distance < waterCandidates[index].distance) {
-                    for (std::int32_t tail = 3; index < tail; --tail)
-                        waterCandidates[tail] = waterCandidates[tail - 1];
-                    waterCandidates[index].distance = distance;
+                    while (index < tail) {
+                        std::uint32_t target = tail * sizeof(WaterSurfaceCandidate);
+                        std::uint32_t table = reinterpret_cast<std::uint32_t>(waterCandidates);
+                        --tail;
+                        std::uint32_t source = tail * sizeof(WaterSurfaceCandidate);
+                        *reinterpret_cast<WaterSurfaceCandidate *>(reinterpret_cast<char *>(table) + target) = *reinterpret_cast<WaterSurfaceCandidate *>(source + table);
+                    }
+                    do {
+                        waterCandidates[index].distance = distance;
+                    } while (0);
                     WaterSurfaceCandidate *candidate = &waterCandidates[index];
-                    std::memcpy(&candidate->position.x, &positionX, sizeof(positionX));
-                    std::memcpy(&candidate->position.y, &positionY, sizeof(positionY));
-                    std::memcpy(&candidate->position.z, &positionZ, sizeof(positionZ));
+                    candidate->position = local;
                     waterCandidates[index].node = node;
                     break;
                 }
@@ -1793,32 +1794,32 @@ void UpdateFloatingSurfaceNode(MT7Node *node) {
         sample0.z = -sine * floatingSurfaceSample0.x + cosine * floatingSurfaceSample0.z;
         sample0.x += node->position.x;
         sample0.z += node->position.z;
-        sample0.x -= floatingSurfaceOriginX;
-        sample0.z -= floatingSurfaceOriginZ;
+        sample0.x -= floatingSurfaceOrigin.x;
+        sample0.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample0;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample0.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample0.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         sample1.x = cosine * floatingSurfaceSample1.x + sine * floatingSurfaceSample1.z;
         sample1.z = -sine * floatingSurfaceSample1.x + cosine * floatingSurfaceSample1.z;
         sample1.x += node->position.x;
         sample1.z += node->position.z;
-        sample1.x -= floatingSurfaceOriginX;
-        sample1.z -= floatingSurfaceOriginZ;
+        sample1.x -= floatingSurfaceOrigin.x;
+        sample1.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample1;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample1.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample1.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         sample2.x = cosine * floatingSurfaceSample2.x + sine * floatingSurfaceSample2.z;
         sample2.z = -sine * floatingSurfaceSample2.x + cosine * floatingSurfaceSample2.z;
         sample2.x += node->position.x;
         sample2.z += node->position.z;
-        sample2.x -= floatingSurfaceOriginX;
-        sample2.z -= floatingSurfaceOriginZ;
+        sample2.x -= floatingSurfaceOrigin.x;
+        sample2.z -= floatingSurfaceOrigin.z;
         waterSurfaceQuery = sample2;
         waterSurfaceCell = -1;
         SampleWaterSurfaceHeight();
-        sample2.y = waterSurfaceQuery.y + floatingSurfaceOriginY;
+        sample2.y = waterSurfaceQuery.y + floatingSurfaceOrigin.y;
         if (floatingSurfaceNodeCount < 30) {
             const std::int16_t pitch = static_cast<std::int16_t>(
                 dc::sdk::ArcTan2Fixed((sample1.y + sample2.y) * 0.5f - sample0.y, floatingSurfaceSample0.z - floatingSurfaceSample1.z));
@@ -1876,9 +1877,9 @@ void UpdateFloatingSurfaceModels(std::int32_t surfaceSlot, const FloatingSurface
     MT7Node *const surface = GetMapModelRoot(surfaceSlot);
     ReadWaterSurfaceGrid(surface->child->mesh);
     for (const FloatingSurfaceBinding *binding = bindings; binding->slot >= 0; ++binding) {
-        floatingSurfaceOriginX = binding->origin.x;
-        floatingSurfaceOriginY = binding->origin.y;
-        floatingSurfaceOriginZ = binding->origin.z;
+        floatingSurfaceOrigin.x = binding->origin.x;
+        floatingSurfaceOrigin.y = binding->origin.y;
+        floatingSurfaceOrigin.z = binding->origin.z;
         floatingSurfaceNodeCount = 0;
         UpdateFloatingSurfaceNode(GetMapModelRoot(binding->slot));
     }
@@ -1892,6 +1893,7 @@ void InitializeDefaultCharacterShadow(Character *character) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void DrawMapModifierVolumes(void *) {
     g_shadowStrengthLimit = 255;
     if (g_shadowVolumesDisabled || !g_shadowRenderingEnabled || GetCurrentActiveLight() != 1 || GetSelectedLightKind(0) != 2)
@@ -1906,6 +1908,7 @@ void DrawMapModifierVolumes(void *) {
     Matrix4x4 transform;
     for (placementIndex = 0; g_mapShadowPlacements[placementIndex].shapeIndex >= 0; ++placementIndex) {
         matrix_stack::PushUnitMatrix();
+        const float *directionComponent = &direction.x;
         const float positionX = position.x = g_mapShadowPlacements[placementIndex].position.x;
         const float positionY = position.y = g_mapShadowPlacements[placementIndex].position.y;
         const float positionZ = position.z = g_mapShadowPlacements[placementIndex].position.z;
@@ -1917,7 +1920,8 @@ void DrawMapModifierVolumes(void *) {
         matrix_stack::GetPreviousMatrix(0);
         GetSelectedLightDirection(0, &direction);
         am2Vector3NormalizeInPlace(&direction);
-        const float worldY = direction.y;
+        ++directionComponent;
+        const float worldY = *directionComponent;
         Matrix4x4::Transform(direction, direction);
         g_shadowDrawParameters.lightDirection.x = -direction.x;
         g_shadowDrawParameters.lightDirection.y = -direction.y;
@@ -2096,22 +2100,26 @@ MT7Node *FindCachedShadowModel(const char *filename) {
 
 // @verified - d
 MT7Node *CreateShadowModel(const char *name) {
+    static const char sceneModelDirectory[] = "scene/%02d/model";
+    static const char mapModelDirectory[] = "scene/%02d/%c%c%c%c";
+    static const char characterModelDirectory[] = "/model/chara";
+    static const char modelFilename[] = "%s.MT7";
     char directory[64];
     char filename[16];
     std::int32_t skip;
     if (name[0] == '@') {
         skip = 1;
-        std::sprintf(directory, "scene/%02d/model", static_cast<int>(g_actNumber));
+        std::sprintf(directory, &sceneModelDirectory[0], static_cast<int>(g_actNumber));
     } else if (name[0] == '$') {
         skip = 1;
         const std::uint32_t map = static_cast<std::uint32_t>(g_currentMap);
-        std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(g_actNumber), static_cast<signed char>(map), static_cast<signed char>(map >> 8),
+        std::sprintf(directory, &mapModelDirectory[0], static_cast<int>(g_actNumber), static_cast<signed char>(map), static_cast<signed char>(map >> 8),
             static_cast<signed char>(static_cast<std::int32_t>(map << 8) >> 24), static_cast<signed char>(static_cast<std::int32_t>(map) >> 24));
     } else {
         skip = 0;
-        std::sprintf(directory, "/model/chara");
+        std::sprintf(directory, &characterModelDirectory[0]);
     }
-    std::sprintf(filename, "%s.MT7", name + skip);
+    std::sprintf(filename, &modelFilename[0], name + skip);
     MT7Node *model;
     if (GetPakLoadParams()) {
         model = LoadGameModel(pakLoadGetNext(), filename)->root;
@@ -2151,14 +2159,16 @@ void LoadShadowSprite() {
         for (std::int32_t character = 0; character < 16; ++character)
             entry->filename[character] = 0;
     }
-    void *const data = shenLoadFile("misc", "KAGE200G.MT7", SHADOW_SPRITE_MEMORY);
+    static const char shadowSpriteFile[] = "KAGE200G.MT7";
+    void *const data = shenLoadFile(&shadowModelDirectory[0], &shadowSpriteFile[0], SHADOW_SPRITE_MEMORY);
     g_shadowSprite = data ? ParseMT7ModelRoot(data, 0) : 0;
 }
 #endif
 
 // @verified - d
 void *LoadSYD() {
-    void *const source = shenLoadFile("misc", "SYD_S.MT7", SHARED_SHADOW_MEMORY);
+    static const char sharedShadowFile[] = "SYD_S.MT7";
+    void *const source = shenLoadFile(&shadowModelDirectory[0], &sharedShadowFile[0], SHARED_SHADOW_MEMORY);
     HLib::SetTaskDataMotionFlag(source);
     g_sydRoot = ParseMT7ModelRoot(source, 0);
     return source;
@@ -2180,8 +2190,10 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
     ShadowShapeHeader *data = 0;
     char directory[16];
     char filename[16];
-    std::sprintf(directory, "misc");
-    std::sprintf(filename, "%s.MVS", name);
+    static const char shapeDirectory[] = "misc";
+    static const char shapeFilename[] = "%s.MVS";
+    std::sprintf(directory, &shapeDirectory[0]);
+    std::sprintf(filename, &shapeFilename[0], name);
     std::int32_t count = g_shadowShapeCacheCount;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (count > 8)
@@ -2199,7 +2211,7 @@ ShadowShapeNode *LoadShadowShape(const char *name) {
         const std::int32_t quotient = g_shadowShapeCacheCount / 10;
         const char tens = static_cast<char>(quotient + '0');
         const char ones = static_cast<char>(g_shadowShapeCacheCount + '0' - quotient * 10);
-        data = static_cast<ShadowShapeHeader *>(!std::strcmp(name, "SYD_MUNE") ?
+        data = static_cast<ShadowShapeHeader *>(!std::strcmp(name, &chestShapeName[0]) ?
                 CopyColdArchiveSection(
                     6, false, static_cast<std::uint32_t>(ones) << 24 | static_cast<std::uint32_t>(static_cast<std::uint8_t>(tens)) << 16 | 'V' << 8 | 'M') :
                 shenLoadFile(directory, filename,
@@ -2320,7 +2332,7 @@ void UpdateFloatingSurfaceProjection(void *mesh, float refraction) {
     matrix_stack::GetMatrix(&nodeMatrix);
     packet += 6;
     matrix_stack::PushUnitMatrix();
-    reinterpret_cast<void (*)(float, float)>(PrepareShadowVolumeProjection)(0.0f, 0.0f);
+    PrepareShadowVolumeProjection(0.0f, 0.0f);
     matrix_stack::GetMatrix(&projection);
     for (;;) {
         std::uint32_t flags = *packet;
@@ -2410,8 +2422,34 @@ void UpdateFloatingSurfaceProjectionTree(MT7Node *node, float refraction) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-const float *GetWaveHeights() {
-    return &waveState.real[0][0];
+void InitializeHikiWaveHeights(std::uint32_t diffuse) {
+    std::uint32_t *vertex = reinterpret_cast<std::uint32_t *>(g_hikiWaveVertices);
+    std::int32_t row, column;
+    for (row = 0; row < 16; ++row) {
+        for (column = 0; column < 17; ++column) {
+            if (!row) {
+                *reinterpret_cast<float *>(vertex++) = waveState.real[row][column];
+                *vertex = diffuse;
+                vertex += 2;
+            }
+            *reinterpret_cast<float *>(vertex++) = waveState.real[row + 1][column];
+            *vertex = diffuse;
+            vertex += 2;
+        }
+    }
+
+    for (row = 0; row < 2; ++row) {
+        g_hikiWaveVertices[row + 32].diffuse = g_hikiWaveVertices[row].diffuse;
+        g_hikiWaveVertices[row + 32].specular = g_hikiWaveVertices[row].specular;
+    }
+    for (; row < 17; ++row) {
+        g_hikiWaveVertices[row * 17 + 16].diffuse = g_hikiWaveVertices[row * 17].diffuse;
+        g_hikiWaveVertices[row * 17 + 16].specular = g_hikiWaveVertices[row * 17].specular;
+    }
+    for (column = 0; column < 17; ++column) {
+        g_hikiWaveVertices[272 + column].diffuse = g_hikiWaveVertices[column * 2].diffuse;
+        g_hikiWaveVertices[272 + column].specular = g_hikiWaveVertices[column * 2].specular;
+    }
 }
 
 #endif

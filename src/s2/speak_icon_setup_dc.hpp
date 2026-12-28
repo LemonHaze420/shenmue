@@ -11,7 +11,11 @@ struct CtrlSpeakLabel {
     const char * SHENMUE_DC_PTR32 primary, * SHENMUE_DC_PTR32 alternate;
 };
 typedef char Layout_speak_icon_setup_dc_0[(sizeof(CtrlSpeakLabel) == 8) ? 1 : -1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int32_t CTRL_SPEAK_CHOICE_COUNT = 463;
+#else
+static const std::int32_t CTRL_SPEAK_CHOICE_COUNT = 481;
+#endif
 static const std::int32_t ctrlSpeakLabelBaseCharacters[2] = {4, 8}, ctrlSpeakLabelCharacterWidths[2] = {28, 14};
 extern std::int32_t ctrlSpeakMarkerGlyphIndex;
 extern std::int16_t ctrlSpeakChoiceIds[4], ctrlSpeakChoiceWidths[4];

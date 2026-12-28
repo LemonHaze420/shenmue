@@ -7,17 +7,6 @@ namespace shenmue {
 namespace s2 {
 
 // @verified - d
-std::uint32_t plymAddFlags(std::uint32_t flags) {
-    PlayerRuntimeState *const player = g_playerRuntimePointer;
-    PlayerModelState *const model = player->model;
-    const std::uint32_t previous = player->flags;
-    player->flags |= flags;
-    if (model)
-        *reinterpret_cast<std::uint32_t *>(model) |= flags;
-    return previous;
-}
-
-// @verified - d
 std::uint32_t plymRemoveFlags(std::uint32_t flags) {
     PlayerRuntimeState *const player = g_playerRuntimePointer;
     PlayerModelState *const model = player->model;
@@ -25,6 +14,17 @@ std::uint32_t plymRemoveFlags(std::uint32_t flags) {
     player->flags &= ~flags;
     if (model)
         *reinterpret_cast<std::uint32_t *>(model) &= ~flags;
+    return previous;
+}
+
+// @verified - d
+std::uint32_t plymAddFlags(std::uint32_t flags) {
+    PlayerRuntimeState *const player = g_playerRuntimePointer;
+    PlayerModelState *const model = player->model;
+    const std::uint32_t previous = player->flags;
+    player->flags |= flags;
+    if (model)
+        *reinterpret_cast<std::uint32_t *>(model) |= flags;
     return previous;
 }
 

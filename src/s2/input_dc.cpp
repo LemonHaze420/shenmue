@@ -98,12 +98,10 @@ void UpdateInputsFromInputDevices() {
             g_inputBuffer[index].rightStickX = static_cast<std::uint8_t>(peripheral->x2 - 0x80);
             g_inputBuffer[index].rightStickY = static_cast<std::uint8_t>(peripheral->y2 - 0x80);
         }
-        LegacyInputSlot *slots = g_inputBuffer;
-        slots[index].rawPressed = (g_inputBuffer[index].previousHeld ^ g_inputBuffer[index].held) & g_inputBuffer[index].held;
-        const std::int32_t pressed = static_cast<std::int16_t>(slots[index].rawPressed);
-        const std::int32_t priority = pressed & 0x606;
+        g_inputBuffer[index].rawPressed = (g_inputBuffer[index].previousHeld ^ g_inputBuffer[index].held) & g_inputBuffer[index].held;
+        const std::int32_t priority = static_cast<std::int16_t>(g_inputBuffer[index].rawPressed) & 0x606;
         if (priority) {
-            g_inputBuffer[index].pressedPriority = pressed & 0xf9f9U;
+            g_inputBuffer[index].pressedPriority = g_inputBuffer[index].rawPressed & 0xf9f9U;
             if (priority & 4U)
                 g_inputBuffer[index].pressedPriority |= 4U;
             else if (priority & 2U)
@@ -221,10 +219,5 @@ PeripheralInputSnapshot *GetControllerEventWork(std::uint8_t userIndex) {
 #undef SHENMUE_INPUT_PORT_DATA
 #undef SHENMUE_INPUT_DATA_BUFFER
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" shenmue::s2::PeripheralInputSnapshot *__attribute__((renesas)) shenmue_s2_event_GetControllerEventWork(std::uint32_t userIndex) {
-    return shenmue::s2::GetControllerEventWork(static_cast<std::uint8_t>(userIndex));
-}
-#endif
 
 #endif

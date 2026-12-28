@@ -3,7 +3,8 @@ param(
   [Alias('EventBuildDirectory')][string]$CompilerBuildDirectory = 'build/s2-dc-compiler',
   [string]$HostCompiler = $env:SHENMUE_EVENT_HOST_CC,
   [string]$ToolchainRoot = $env:SHENMUE_DC_TOOLCHAIN_ROOT,
-  [string]$SdkDirectory = $env:SHENMUE_DC_SDK_LIBRARY_DIR
+  [string]$SdkDirectory = $env:SHENMUE_DC_SDK_LIBRARY_DIR,
+  [string]$SysrofLibraries = $env:SHENMUE_DC_SYSROF_LIBRARIES
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,11 @@ function ConvertTo-WslPath([string]$path) {
 
 if (!$ToolchainRoot) { $ToolchainRoot = [Environment]::GetEnvironmentVariable('SHENMUE_DC_TOOLCHAIN_ROOT', 'User') }
 if (!$SdkDirectory) { $SdkDirectory = [Environment]::GetEnvironmentVariable('SHENMUE_DC_SDK_LIBRARY_DIR', 'User') }
+if (!$SysrofLibraries) { $SysrofLibraries = [Environment]::GetEnvironmentVariable('SHENMUE_DC_SYSROF_LIBRARIES', 'User') }
+if (!$SysrofLibraries) { throw 'Set SHENMUE_DC_SYSROF_LIBRARIES to cri_adxn593=<path>;naomi=<path>;nlobj=<path> using WSL paths' }
+foreach ($entry in $SysrofLibraries.Split(';')) {
+  if ($entry -match '^[^=]+=(.+)$') { Write-Host "::add-mask::$($Matches[1])" }
+}
 $hostRoot = $env:SHEN_ROOT
 if (!$hostRoot) { $hostRoot = [Environment]::GetEnvironmentVariable('SHEN_ROOT', 'User') }
 if (!$hostRoot) { throw 'SHEN_ROOT is not configured' }
@@ -50,7 +56,7 @@ $compilerArguments = @('-S', $source, '-B', $compiler, '-G', 'Unix Makefiles',
 if ($HostCompiler) { $compilerArguments += "-DSHENMUE_EVENT_HOST_CC=$HostCompiler" }
 & wsl.exe --exec cmake @compilerArguments
 if ($LASTEXITCODE -ne 0) { throw 'Resident compiler configuration failed' }
-& wsl.exe --exec cmake --build $compiler --target shenmue_event_gcc shenmue_event_newlib --parallel ([Environment]::ProcessorCount)
+& wsl.exe --exec cmake --build $compiler --target shenmue_event_gcc shenmue_event_newlib shenmue_event_runtime_gcc shenmue_event_newlib_190 --parallel ([Environment]::ProcessorCount)
 if ($LASTEXITCODE -ne 0) { throw 'Resident compiler build failed' }
 
 $sets = @(
@@ -75,7 +81,7 @@ $jobs = [Math]::Max(2, [int][Math]::Ceiling([Environment]::ProcessorCount / $set
 foreach ($set in $sets) {
   $target = $set.target
   $set.directory = (New-Item -ItemType Directory -Force (Join-Path $work $target)).FullName
-  $set.report = Join-Path $set.directory 'placed/image.json'
+  $set.report = Join-Path $set.directory 'matching/image.json'
   Remove-Item -LiteralPath (Join-Path $work "s2-$($set.name)-dc-match.svg") -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $set.report -Force -ErrorAction SilentlyContinue
   try {
@@ -88,9 +94,10 @@ foreach ($set in $sets) {
       "-DSHENMUE_DC_GCC2952_DIR=$compiler/event-gcc/src/shenmue_event_gcc-build/gcc",
       "-DSHENMUE_DC_GXX2952_SOURCE=$compiler/event-gcc/src/shenmue_event_gxx_source",
       "-DSHENMUE_DC_NEWLIB_SOURCE=$compiler/event-newlib/src/shenmue_event_newlib/newlib/libc",
-      "-DSHENMUE_DC_MATCH_REFERENCE=$reference", '-DSHENMUE_DC_DEBUG_FONT_SOURCE=')
+      "-DSHENMUE_EVENT_RUNTIME_TOOLCHAIN_CACHE=$compiler",
+      "-DSHENMUE_DC_SYSROF_LIBRARIES=$SysrofLibraries", "-DSHENMUE_DC_MATCH_REFERENCE=$reference")
     $configure = (@('cmake') + $arguments | ForEach-Object { ConvertTo-ShellWord $_ }) -join ' '
-    $compile = (@('cmake', '--build', $build, '--target', 'shenmue2_dc_placed', '--parallel', "$jobs") | ForEach-Object { ConvertTo-ShellWord $_ }) -join ' '
+    $compile = (@('cmake', '--build', $build, '--target', 'shenmue2_dc_report', '--parallel', "$jobs") | ForEach-Object { ConvertTo-ShellWord $_ }) -join ' '
     $script = "$configure > $(ConvertTo-ShellWord "$build/configure.log") 2>&1 || exit 2`n" +
       "$compile > $(ConvertTo-ShellWord "$build/build.log") 2>&1 || exit 3`n"
     [IO.File]::WriteAllText((Join-Path $set.directory 'match.sh'), $script, (New-Object Text.UTF8Encoding $false))
@@ -119,7 +126,7 @@ foreach ($set in $sets) {
       throw 'Executable build failed'
     }
     $data = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-    if (!$data.reference_backed -or $data.actual_size -ne $data.expected_size -or $data.masked_bytes -ne 0 -or !$data.game_functions.total) {
+    if (!$data.reference_sha256 -or $data.actual_size -ne $data.expected_size -or $data.masked_bytes -ne 0 -or !$data.game_functions.total) {
       throw 'Invalid executable comparison report'
     }
     $game = $data.game_functions

@@ -170,31 +170,6 @@ void MHND_Callback(Character *character, void *payload);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mhndSetPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z) {
-    if (hand->primaryNode) {
-        Vector3i rotation;
-        rotation.x = x;
-        rotation.y = y;
-        rotation.z = z;
-        SetHandPrimaryRotation(hand, rotation.x, rotation.y, rotation.z);
-    }
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mhndGetPrimaryRotation(const CharacterHandComponent *hand, Vector3i *rotation) {
-    if (!hand->primaryNode) {
-        rotation->z = 0;
-        rotation->y = 0;
-        rotation->x = 0;
-    } else
-        GetHandPrimaryNodeRotation(*hand, *rotation);
-}
-#endif
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 // @verified - d
 void mhndApplyRightHandPose(MT7Node *hand, const Vector3i *pose) {

@@ -44,6 +44,14 @@ std::int16_t CameraLerpAngle(std::int32_t target, std::int32_t base, float amoun
 namespace player_detail {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool IsMovementGateExemptState(const PlayerModelState &state);
+
+static inline void AdvanceLookAroundHold(PlayerModelState &state) {
+    if (++state.lookAroundHoldFrames > 10000)
+        state.lookAroundHoldFrames = 10000;
+}
+#endif
 static LegacyInputSlot playerInputSnapshot;
 
 struct PackedStickDirection {
@@ -124,9 +132,23 @@ void plymSampleInput(PlayerModelState &state) {
     if (IsPadControlEntryBound(GetMapPadControlEntry())) {
         state.padFlags |= 0x1000U;
         state.isLookAround = 0;
-    } else if (camCtrlGetState() == 22 && HasScenarioCharacterControl()) {
-        state.isLookAround = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        AdvanceLookAroundHold(state);
+#endif
+    } else {
+        if (camCtrlGetState() == 22 && HasScenarioCharacterControl())
+            state.isLookAround = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (state.isLookAround)
+            AdvanceLookAroundHold(state);
+        else
+            state.lookAroundHoldFrames = 0;
+#endif
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if ((state.flags & 2U) == 0)
+        state.lookAroundHoldFrames = 0;
+#endif
     playerInputSnapshot = *ctrlGetPadInputBuffer0(GetMapPadControlEntry());
     dc::InputSlot *input = &playerInputSnapshot;
     state.inputSnapshot = input;
@@ -234,7 +256,9 @@ void plymSampleInput(PlayerModelState &state) {
 
     const std::uint16_t held = input->held;
     reinterpret_cast<PackedStickDirection &>(state.packedDirection).x = 0;
-    reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = 0;
+    do {
+        reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = 0;
+    } while (0);
     if (!state.inputActive) {
         if (held & 0x1000U)
             reinterpret_cast<PackedStickDirection &>(state.packedDirection).y = -0x7f;
@@ -259,8 +283,17 @@ void plymSampleInput(PlayerModelState &state) {
         state.analogHistory0 = input->triggers[1];
         state.lookZoomScale = input->triggers[0];
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (camCtrlIsFlag21Set())
         state.analogHistory0 = 0;
+#else
+    if ((state.flags & 2U) == 0) {
+        state.analogHistory0 = 0;
+        state.lookZoomScale = 0;
+    }
+    if (camCtrlGetContextVal() && (state.flags & 0x40000000U) == 0)
+        state.analogHistory0 = 0;
+#endif
     if (state.padFlags & 0x1000U) {
         if (state.lookZoomScale < previousLookZoom)
             state.lookZoomScale = LerpInteger(state.lookZoomScale, previousLookZoom, 0.4f);
@@ -496,8 +529,21 @@ std::int32_t plymIsLookAllowed(std::uint32_t modes) {
     if (!model)
         return 0;
     const PlayerMovementState *movement = model->movementState;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!movement)
+        return allowed;
+    if ((modes & 1U) && movement->stationaryFrames > 0 && !movement->turningFrames)
+        allowed |= 1;
+    if ((modes & 0x10U) && (model->padFlags & 0x400000U))
+        allowed |= 1;
+    if ((modes & 0x20U) && (movement->flags & 8U))
+        allowed |= 1;
+    if ((modes & 0x40U) && (movement->flags & 8U) && (ccmGetFlags(model->character) & 0x800U))
+        allowed |= 1;
+#else
     if ((modes & 1U) && movement->stationaryFrames > 0)
         allowed = 1;
+#endif
     return allowed;
 }
 
@@ -642,6 +688,7 @@ bool IsLookMovingRootState(std::uint32_t rootYawState) {
 // @verified - d
 void plymUpdateLookAround(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const LegacyInputSlot *const input = state.inputSnapshot;
     std::int8_t x, y;
     std::int32_t directions;
@@ -870,6 +917,255 @@ void plymUpdateLookAround(PlayerModelState &state) {
     }
     if (!state.lookAroundState)
         state.padFlags &= ~0x10000U;
+#else
+    const LegacyInputSlot *const input = state.inputSnapshot;
+    std::int8_t x, y;
+    std::int32_t directions;
+    std::int16_t pitch, yaw;
+    std::int32_t request = 0, movementRequests = 0, publish = 0;
+    const std::int32_t camera = camCtrlGetState();
+    if (camCtrlGetState() == 24)
+        return;
+    if (!(state.flags & 2U))
+        return;
+    if (state.flags & 0x40000U)
+        return;
+    if (camera != 0 && camera != 22)
+        return;
+    directions = input->held & 0xf000U;
+    x = state.smoothedStickX;
+    y = state.smoothedStickY;
+    if ((x < 0 ? -x : x) < 8)
+        x = 0;
+    if ((y < 0 ? -y : y) < 8)
+        y = 0;
+    if ((state.padFlags & 0x4000U) && state.motionState != 9)
+        state.padFlags &= ~0x4000U;
+    if (static_cast<std::int8_t>(state.motionInputState) == 10 && (state.padFlags & 0x80000U))
+        directions &= 0xfffU;
+    if (state.authorTargetState == 1 && (state.padFlags & 0x80000U))
+        directions &= 0xfffU;
+    if (state.padFlags & 4U) {
+        request = 1;
+        state.padFlags |= 0x10000U;
+    } else if (state.padFlags & 8U) {
+        if (state.padFlags & 0x10000U) {
+            request = 1;
+        } else {
+            if (directions || x || y)
+                request = 1;
+            if ((state.flags & 8U) && state.lookAroundHoldFrames < 5)
+                request = 0;
+        }
+    } else if (!(state.flags & 8U)) {
+        if (x || y)
+            request = 2;
+        if (request)
+            directions &= 0xfffU;
+        if ((state.lookAroundState || camera == 22) && !(state.padFlags & 0x4000U))
+            state.lookBaseYaw = CameraLerpAngle(state.yaw, state.lookBaseYaw, 1.0f);
+        if (camCtrlIsLookAroundActive())
+            request = 0;
+    }
+    if (state.authorTargetState == 1 && (state.padFlags & 0x80000U)) {
+        if (request)
+            request = 2;
+        if (state.lookAroundState && !(state.padFlags & 0x4000U))
+            state.lookBaseYaw = CameraLerpAngle(state.yaw, state.lookBaseYaw, 0.2f);
+    }
+    if (state.flags & 0x80U)
+        request = 0;
+    if (!request && !(state.padFlags & 8U) &&
+        ((*reinterpret_cast<const std::uint32_t *>(&state.packedDirection) & 0xffffU) || static_cast<std::int8_t>(state.analogHistory0) < 0 ||
+            (state.analogHistory0 && state.analogHistory1)))
+        movementRequests = 1;
+    switch (static_cast<std::int8_t>(state.lookAroundState)) {
+    case 0:
+        if (!request)
+            break;
+        if (state.flags & 8U) {
+            if (state.motionState)
+                break;
+        } else if (request != 2 && state.motionState)
+            break;
+        state.lookAroundState = 1;
+        state.lookBaseYaw = state.yaw;
+        state.lookBasePitch = 0;
+        {
+            Vector3s rotation;
+            camCtrlGetRot(&rotation);
+            state.lookPitchDelta = rotation.x - state.lookBasePitch;
+            state.lookYawDelta = rotation.y - state.lookBaseYaw;
+        }
+        state.padFlags |= 0x10000U;
+    case 1:
+        if (camCtrlGetState() != 22) {
+            camCtrlSetState(22);
+            camCtrlSetInterpolationMode(7);
+            camCtrlSetInterpolationSpeed(0.3f);
+        }
+        state.lookAroundState = 2;
+        state.lookInputFlags = 0;
+        state.lookInputGraceFrames = 2;
+    case 2:
+        if (state.isLookAround)
+            break;
+        publish = 1;
+        if (static_cast<std::int8_t>(state.lookInputGraceFrames) > 0)
+            --state.lookInputGraceFrames;
+        if (directions && request && !IsMovementGateExemptState(state)) {
+            state.lookInputGraceFrames = 2;
+            pitch = state.lookPitchDelta;
+            yaw = state.lookYawDelta;
+            if (directions & 0x4000U)
+                yaw = static_cast<std::int16_t>(yaw + 409);
+            if (directions & 0x8000U)
+                yaw = static_cast<std::int16_t>(yaw - 409);
+            if (directions & 0x1000U)
+                pitch = static_cast<std::int16_t>(pitch + 273);
+            if (directions & 0x2000U)
+                pitch = static_cast<std::int16_t>(pitch - 273);
+            state.lookInputFlags = 1;
+            if (state.padFlags & 4U)
+                state.lookInputFlags = 5;
+            pitch = static_cast<std::int16_t>((pitch < -0x2000 ? -0x2000 : pitch) < 0x2000 ? (pitch < -0x2000 ? -0x2000 : pitch) : 0x2000);
+            state.lookPitchDelta = pitch;
+            state.lookYawDelta = yaw;
+        } else if ((x || y) && request) {
+            state.lookInputGraceFrames = 2;
+            if (static_cast<std::int8_t>(state.lookInputFlags) == 5) {
+                if (!IsMovementGateExemptState(state))
+                    state.lookInputGraceFrames = 0;
+            } else {
+                pitch = static_cast<std::int16_t>(static_cast<std::int32_t>(-(static_cast<float>(y) * 0.0078125f * 8192.0f)));
+                yaw = static_cast<std::int16_t>(static_cast<std::int32_t>(-(static_cast<float>(x) * 0.0078125f * 16384.0f)));
+                if (x || y) {
+                    state.lookInputFlags = 2;
+                    state.lookPitchDelta = CameraLerpAngle(pitch, state.lookPitchDelta, 0.06f);
+                    state.lookYawDelta = CameraLerpAngle(yaw, state.lookYawDelta, 0.06f);
+                }
+            }
+        } else if (state.lookInputFlags & 1U) {
+            if (!IsMovementGateExemptState(state))
+                state.lookInputGraceFrames = 0;
+        } else if (state.lookInputFlags & 2U) {
+            if (request)
+                state.lookInputGraceFrames = 2;
+            state.lookPitchDelta = CameraLerpAngle(0, state.lookPitchDelta, 0.06f);
+            state.lookYawDelta = CameraLerpAngle(0, state.lookYawDelta, 0.06f);
+        } else {
+            if (request)
+                state.lookInputGraceFrames = 2;
+            if (state.authorTargetState == 1 && (state.padFlags & 0x80000U)) {
+                state.lookPitchDelta = CameraLerpAngle(0, state.lookPitchDelta, 0.06f);
+                state.lookYawDelta = CameraLerpAngle(0, state.lookYawDelta, 0.06f);
+            }
+        }
+        if ((state.padFlags & 0x4000U) && state.motionState == 9) {
+            if (std::abs(static_cast<std::int32_t>(state.lookYawDelta)) > 910 || !movementRequests)
+                break;
+            ++movementRequests;
+            state.forcedYaw = static_cast<std::uint16_t>(state.lookBaseYaw + state.lookYawDelta);
+            break;
+        }
+        if (static_cast<std::int8_t>(state.lookInputGraceFrames) > 0)
+            break;
+        state.lookAroundState = 3;
+    case 3:
+        publish = 1;
+        state.lookAroundState = 0;
+        if ((state.lookInputFlags & 1U) && std::abs(static_cast<std::int32_t>(state.lookYawDelta)) > 546 && !IsMovementGateExemptState(state))
+            state.lookAroundState = 4;
+        if (!state.lookAroundState) {
+            if ((state.lookInputFlags & 1U) && movementRequests) {
+                ++movementRequests;
+                state.forcedYaw = static_cast<std::uint16_t>(state.lookBaseYaw + state.lookYawDelta);
+                break;
+            }
+            if (request)
+                state.lookAroundState = 1;
+            break;
+        }
+        state.lookBaseYaw = static_cast<std::int16_t>(state.lookBaseYaw + state.lookYawDelta);
+        state.lookYawDelta = 0;
+    case 4:
+        state.padFlags |= 0x4000U;
+        publish = 1;
+        if (movementRequests) {
+            ++movementRequests;
+            state.forcedYaw = static_cast<std::uint16_t>(state.lookBaseYaw + state.lookYawDelta);
+            break;
+        }
+        if (state.authorTargetState == 1 && (state.padFlags & 0x80000U))
+            state.lookAroundState = 0;
+        else if (state.motionState != 9) {
+            state.padFlags |= 0x1000000U;
+            state.forcedYaw = static_cast<std::uint16_t>(state.lookBaseYaw);
+            state.movementSelectionFlags |= 0x40000000U;
+        } else {
+            state.lookAroundState = 5;
+        }
+        break;
+    case 5:
+        state.padFlags |= 0x4000U;
+        publish = 1;
+        if (movementRequests) {
+            ++movementRequests;
+            state.forcedYaw = static_cast<std::uint16_t>(state.lookBaseYaw + state.lookYawDelta);
+            break;
+        }
+        if (state.motionState != 9)
+            state.lookAroundState = 0;
+        if (request)
+            state.lookAroundState = 1;
+        else {
+            state.lookPitchDelta = CameraLerpAngle(0, state.lookPitchDelta, 0.08f);
+            state.lookYawDelta = CameraLerpAngle(0, state.lookYawDelta, 0.08f);
+        }
+        break;
+    default:
+        break;
+    }
+    if (movementRequests > 1) {
+        state.lookAroundState = 0;
+        state.padFlags |= 0x200U;
+        state.padFlags |= 0x8000000U;
+        state.lookPitchDelta = 0;
+        state.lookYawDelta = 0;
+    }
+    if ((state.padFlags & 0x200U) && (state.movementSelectionFlags & 1U) == 0)
+        publish = 1;
+    if (camCtrlGetState() != 22 && state.lookAroundState)
+        state.lookAroundState = 0;
+    if (publish) {
+        yaw = static_cast<std::int16_t>(state.lookBaseYaw + state.lookYawDelta);
+        const std::int16_t lookPitch = static_cast<std::int16_t>(state.lookBasePitch + state.lookPitchDelta);
+        if (state.padFlags & 0x200U) {
+            yaw = static_cast<std::int16_t>(state.forcedYaw);
+            state.lookTargetMode = 10;
+            state.lookTargetFlags |= 1U;
+        } else if (state.motionState == 9) {
+            state.lookTargetMode = 5;
+        }
+        Vector3 head;
+        charaGetMotWorldPos(state.character, 6, &head);
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::TranslateVector(&head);
+        Matrix4x4::RotateAroundY_Wrapper(yaw);
+        Matrix4x4::RotateAroundX_Wrapper(lookPitch);
+        Matrix4x4::preTranslate(0.0f, 0.0f, -100.0f);
+        matrix_stack::GetTranslation(&state.lookAtPosition);
+        PopCurrentMatrix(1);
+        state.padFlags |= 0x100U;
+    }
+    if (!publish && !(state.padFlags & 0x10000U) && state.motionState == 2 && state.previousRootYawState == 9 && mtwkSetExtraFlag(state.motion, 59, 1)) {
+        state.padFlags |= 0x100U;
+        state.lookTargetMode = 0xffU;
+        state.lookTargetFlags |= 2U;
+    }
+    if (!state.lookAroundState)
+        state.padFlags &= ~0x10000U;
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1127,6 +1423,11 @@ finishState:
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t retainedInputFrames = 6;
+#else
+std::int32_t retainedInputFrames = 5;
+#endif
 std::int32_t rotationOnlyPullThreshold = 120;
 std::int32_t largeTurnInputFrames;
 #endif
@@ -1141,6 +1442,10 @@ void plymUpdateCameraInput(PlayerModelState &state) {
     state.movementBlendLimit = 1.0f;
     state.activeMovementMode = 0;
     state.padFlags &= ~0x1000000U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (!(state.flags & 2U) || state.activeFrameCount <= 1 || state.activeFrameCount <= 5)
+        return;
+#endif
     if (state.padFlags & 0x200U) {
         if (state.padFlags & 0x8000000U) {
             if (static_cast<std::uint32_t>(state.motionState - 1) <= 1U)
@@ -1205,7 +1510,11 @@ void plymUpdateCameraInput(PlayerModelState &state) {
     if (reinterpret_cast<const std::int8_t *>(&state.packedDirection)[1] == 127) {
         if (!reinterpret_cast<const std::int8_t *>(&state.packedDirection)[0]) {
             state.turnInput = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (state.buttonHoldFrames[1] > 4)
+#else
+            if (state.buttonHoldFrames[1] > 3)
+#endif
                 state.currentMovementMode = 6;
             return;
         }
@@ -1776,6 +2085,24 @@ void plymUpdateLookTarget(PlayerModelState &state) {
             mtwkUpdateWithPosition(state.motion, &state.lookAtPosition, 1);
         else
             mtwkUpdateWithPosition(state.motion, &state.lookAtPosition, 0);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (state.lookTargetFlags & 8U) {
+            Vector3 head, headTarget;
+            mtwkGetBonePosition(state.motion, 5, &head);
+            mtwkGetBonePosition(state.motion, 7, &headTarget);
+            const std::int32_t boneYaw = CopyHeading(head, headTarget);
+            const std::int32_t targetYaw = CopyHeading(head, state.lookAtPosition);
+            const std::int16_t angle = static_cast<std::int16_t>(targetYaw - boneYaw >= 0 ? targetYaw - boneYaw : boneYaw - targetYaw);
+            mtwkGetConstraintAngle(state.motion);
+            std::int32_t step = 32;
+            if (angle < 2730) {
+                mtwkSetConstraintAngle(state.motion, step);
+            } else if (angle <= 5460) {
+                step = static_cast<std::int16_t>(static_cast<std::int32_t>((angle - 2730) / 2730.0f * 448.0f + 32.0f));
+                mtwkSetConstraintAngle(state.motion, step);
+            }
+        }
+#endif
         if (static_cast<std::int8_t>(state.lookTargetMode) == 10)
             mtwkSetPelvisYawStep(state.motion, 0x2000);
     } else if (requested == -1) {
@@ -1809,8 +2136,14 @@ void plymUpdateLookTarget(PlayerModelState &state) {
 #endif
         }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     } else if (mtwkSetExtraFlag(state.motion, 59, 1)) {
+        mtwkUpdateWithPosition(state.motion, 0, 0x504);
+        mtwkUpdateWithPosition(state.motion, 0, 0);
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    } else if (mtwkSetExtraFlag(state.motion, 59, 1) && !plymIsAuthorTargetActive()) {
         mtwkUpdateWithPosition(state.motion, 0, 0x504);
         mtwkUpdateWithPosition(state.motion, 0, 0);
 #endif

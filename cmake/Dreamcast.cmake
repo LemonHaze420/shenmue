@@ -24,8 +24,6 @@ if(NOT SHENMUE_DC_GCC2952)
 endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(_s2_config_dir "${PROJECT_SOURCE_DIR}/config/${SHENMUE_DC_TARGET}")
-file(STRINGS "${_s2_config_dir}/config.yml" _s2_image_end REGEX "^  end: 0x[0-9a-f]+$")
-string(REGEX REPLACE "^  end: " "" _s2_image_end "${_s2_image_end}")
 
 shenmue_enhancement(SHEN_AUTO_TEST_ENABLED "Capture a fixed Press Start presentation" OFF)
 if(SHEN_AUTO_TEST_ENABLED)
@@ -60,18 +58,6 @@ add_library(shenmue_dc_zlib STATIC
 target_include_directories(shenmue_dc_zlib PUBLIC "${_dc_zlib_dir}")
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-if(SHENMUE_DC_MATCH_REFERENCE AND NOT SHENMUE_DC_DEBUG_FONT_SOURCE)
-  execute_process(COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/match_image.py"
-    --config "${_s2_config_dir}/config.yml" --reference "${SHENMUE_DC_MATCH_REFERENCE}"
-    --output-dir "${CMAKE_CURRENT_BINARY_DIR}/resources" --prepare-reference
-    RESULT_VARIABLE _s2_reference_result)
-  if(NOT _s2_reference_result EQUAL 0)
-    message(FATAL_ERROR "Cannot prepare the ${SHENMUE_DC_TARGET} reference resources")
-  endif()
-endif()
-if(NOT SHENMUE_DC_MATCHING)
-  message(FATAL_ERROR "SHENMUE_DC_MATCHING=OFF is not available for Shenmue II: am2_vector.S and mt7_*.S share XMTRX state and have no portable SH-4 bodies yet")
-endif()
 include("${CMAKE_CURRENT_LIST_DIR}/DreamcastS2.cmake")
 
 shenmue_enhancement(SHENMUE_DC_BUILD_HASH "Draw the source commit with the Dreamcast debug font" OFF)
@@ -81,7 +67,11 @@ foreach(_dc_target ${_shenmue_dc_core} ${_shenmue_dc_executable})
   target_compile_definitions(${_dc_target} PRIVATE SHENMUE_DC_BUILD_HASH=$<BOOL:${SHENMUE_DC_BUILD_HASH}>)
 endforeach()
 
-target_sources(${_shenmue_dc_core} PRIVATE src/platform/dc/stack_spline.cpp)
+if(SHENMUE_DC_GCC2952)
+  target_sources(${_shenmue_dc_core} PRIVATE src/platform/dc/stack_spline.S)
+else()
+  target_sources(${_shenmue_dc_core} PRIVATE src/platform/dc/stack_spline.cpp)
+endif()
 target_link_libraries(${_shenmue_dc_executable} PRIVATE shenmue_dc_zlib)
 
 set(SHENMUE_DC_SDK_LIBRARY_DIR "" CACHE PATH "External Katana SDK GNU archive directory")
@@ -95,7 +85,8 @@ set(_sdk_runtime_aliases)
 foreach(_runtime_function printf fprintf sprintf snprintf vprintf vfprintf vsprintf vsnprintf scanf fscanf sscanf vscanf vfscanf vsscanf
     acos acosf asin asinf atan atanf atan2 atan2f ceil ceilf cos cosf cosh coshf exp expf fabs fabsf floor floorf fmod fmodf
     frexp frexpf ldexp ldexpf log logf log10 log10f modf modff pow powf sin sinf sinh sinhf sqrt sqrtf tan tanf tanh tanhf)
-  if(NOT SHENMUE_DC_GCC2952 OR _runtime_function MATCHES "^(v?(f|s)?printf|snprintf|vsnprintf|v?(f|s)?scanf)$")
+  if(NOT SHENMUE_DC_GCC2952 OR _runtime_function MATCHES "^(v?(f|s)?printf|snprintf|vsnprintf|v?(f|s)?scanf)$"
+      OR (SHENMUE_DC_TARGET MATCHES "^S2_" AND _runtime_function MATCHES "^cosf?$"))
     list(APPEND _sdk_runtime_aliases --redefine-sym "_${_runtime_function}=_shenmue_sdk_${_runtime_function}")
   endif()
 endforeach()
@@ -119,49 +110,72 @@ add_dependencies(${_shenmue_dc_executable} shenmue_dc_sdk)
 target_include_directories(${_shenmue_dc_core} PUBLIC "${SHENMUE_DC_SDK_LIBRARY_DIR}/../Include")
 target_link_libraries(${_shenmue_dc_executable} PRIVATE "${SHENMUE_DC_SDK_LIBRARY_DIR}/syscalls.obj" -Wl,--start-group ${_sdk_archives} ${_dc_runtime_libraries} -Wl,--end-group)
 
-if(SHENMUE_DC_TARGET MATCHES "^S2_")
-set(SHENMUE_DC_SPLAT_ROOT "" CACHE PATH "Optional splat64 source checkout")
-set(_s2_link_tool "${PROJECT_SOURCE_DIR}/tools/dc/configure.py")
-set(_s2_sections "${CMAKE_CURRENT_BINARY_DIR}/s2-sections.ld")
-set(_s2_splat_args)
-if(SHENMUE_DC_SPLAT_ROOT)
-  list(APPEND _s2_splat_args --splat-root "${SHENMUE_DC_SPLAT_ROOT}")
-endif()
-add_custom_command(TARGET shenmue2_dc PRE_LINK
-  COMMAND "${Python3_EXECUTABLE}" "${_s2_link_tool}"
-    --config "${_s2_config_dir}/config.yml" --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
-    --sdk-dir "${_sdk_runtime_dir}" --syscalls "${SHENMUE_DC_SDK_LIBRARY_DIR}/syscalls.obj"
-    --library "$<TARGET_FILE:shenmue_dc_zlib>" --library "$<TARGET_FILE:shenmue_dc_gcc2952>"
-    --library "${SHENMUE_DC_TOOLCHAIN_ROOT}/sh4-elf/lib/libnosys.a" ${_s2_splat_args}
-  BYPRODUCTS "${_s2_sections}"
-  VERBATIM)
-set_property(TARGET shenmue2_dc APPEND PROPERTY LINK_DEPENDS
-  ${_sdk_archives} "$<TARGET_FILE:shenmue_dc_zlib>" "$<TARGET_FILE:shenmue_dc_gcc2952>"
-    "${SHENMUE_DC_TOOLCHAIN_ROOT}/sh4-elf/lib/libnosys.a" "${SHENMUE_DC_SDK_LIBRARY_DIR}/syscalls.obj"
-    "${_s2_config_dir}/config.yml" "${_s2_config_dir}/objects.txt" "${_s2_config_dir}/ctors.txt"
-    "${_s2_config_dir}/function_order.txt" "${_s2_config_dir}/data_order.txt" "${_s2_config_dir}/symbols.txt"
-    "${CMAKE_CURRENT_BINARY_DIR}/compile_commands.json" "${_s2_link_tool}"
-    "${PROJECT_SOURCE_DIR}/tools/dc/splat_ext/object.py"
-)
-add_dependencies(shenmue2_dc shenmue2_dc_core shenmue_dc_sdk shenmue_dc_zlib shenmue_dc_gcc2952)
-file(STRINGS "${_s2_config_dir}/placed/externals.txt" _s2_external_symbols)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_s2_config_dir}/placed/externals.txt")
-foreach(_s2_external IN LISTS _s2_external_symbols)
-  if(_s2_external MATCHES "^([^ ]+) = (0x[0-9a-f]+);$")
-    target_link_options(shenmue2_dc PRIVATE "-Wl,--defsym,${CMAKE_MATCH_1}=${CMAKE_MATCH_2}")
+function(shenmue_dc_link_members archive)
+  if(TARGET "${archive}")
+    set(name "${archive}")
+    set(archive "$<TARGET_FILE:${archive}>")
   else()
-    message(FATAL_ERROR "Invalid external symbol: ${_s2_external}")
+    get_filename_component(name "${archive}" NAME_WE)
   endif()
-endforeach()
+  set(directory "${CMAKE_CURRENT_BINARY_DIR}/sdk-runtime/${name}")
+  file(MAKE_DIRECTORY "${directory}")
+  set(objects ${ARGN})
+  list(TRANSFORM objects PREPEND "${directory}/")
+  add_custom_command(OUTPUT ${objects}
+    COMMAND "${CMAKE_AR}" x "${archive}" ${ARGN}
+    WORKING_DIRECTORY "${directory}"
+    DEPENDS "${archive}"
+    VERBATIM)
+  set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE)
+  target_sources(shenmue2_dc PRIVATE ${objects})
+endfunction()
+
+shenmue_dc_link_members("${_sdk_runtime_dir}/sysrof_nlobj.a"
+  nlobjcem.obj)
+shenmue_dc_link_members("${_sdk_runtime_dir}/sysrof_cri_adxn593.a"
+  adx_fini.obj gdci.obj lsc.obj lsc_crs.obj lsc_err.obj lsc_ini.obj lsc_svr.obj mw_rnaer.obj sg_cvfs.obj
+  adx_dcd.obj adx_errs.obj)
+shenmue_dc_link_members("${_sdk_runtime_dir}/libcri_adxs.a"
+  adx_rnas.obj.elf adx_sjd.obj.elf adx_amp.obj.elf adx_bsc.obj.elf adx_bsps.obj.elf adx_bwav.obj.elf
+  adx_crs.obj.elf adx_fcch.obj.elf adx_xpnd.obj.elf adx_baif.obj.elf adx_bau.obj.elf adx_dcd3.obj.elf
+  adx_qtbl.obj.elf)
+shenmue_dc_link_members("${_sdk_runtime_dir}/libsg_mw.a"
+  mw_rnacs.obj.elf sj_mem.obj.elf sj_rbf.obj.elf sj_uni.obj.elf sj_utl.obj.elf)
+shenmue_dc_link_members("${_sdk_runtime_dir}/sysrof_naomi.a"
+  memcpy32.obj nlltcalc2.obj nlltchke.obj nlmsta.obj nlfont.obj)
+if(SHENMUE_DC_TARGET STREQUAL "S2_JP_GAMEJAM")
+  set(_s2_shinobi_members gdDec_.obj.elf fmcrc_.obj.elf)
+else()
+  set(_s2_shinobi_members gdDec_.obj.elf)
+endif()
+shenmue_dc_link_members("${_sdk_runtime_dir}/libshinobi.a"
+  lcdasm_.obj.elf mpasm_.obj.elf vmsasm_.obj.elf syIntChkIsr_.obj.elf
+  ${_s2_shinobi_members})
+set(_s2_runtime_members
+  _fixunssfsi.c.obj _movstr_i4.S.obj _sdivsi3_i4.S.obj _udivsi3_i4.S.obj atoi.c.obj ctype.c.obj ctype_.c.obj
+  ef_fmod.c.obj ef_rem_pio2.c.obj kf_cos.c.obj kf_rem_pio2.c.obj kf_sin.c.obj memmove.c.obj s_lib_ver.c.obj s_matherr.c.obj wf_fmod.c.obj
+  sf_cos.c.obj sf_copysign.c.obj sf_floor.c.obj sf_frexp.c.obj sf_isnan.c.obj sf_scalbn.c.obj strrchr.c.obj strstr.c.obj
+  strncat.c.obj strtok.c.obj strtok_r.c.obj strtol.c.obj)
+if(SHENMUE_DC_TARGET STREQUAL "S2_EU")
+  list(APPEND _s2_runtime_members memchr.c.obj memcmp.c.obj memcpy.S.obj sprintf.c.obj
+    strcat.c.obj strchr.c.obj strcmp.S.obj strcpy.S.obj strlen.c.obj strncmp.c.obj strncpy.c.obj
+    vsprintf.c.obj vsprintf_190.c.obj)
+else()
+  list(APPEND _s2_runtime_members
+    memchr.c.obj memcmp.c.obj memcpy.c.obj memset.S.obj
+    sprintf.c.obj strcat.c.obj strchr.c.obj strcmp.c.obj strcpy.c.obj
+    strlen.c.obj strncmp.c.obj strncpy.c.obj vsprintf.c.obj)
+endif()
+shenmue_dc_link_members(shenmue_dc_gcc2952 ${_s2_runtime_members})
+shenmue_dc_link_members("${_sdk_runtime_dir}/libsh4nlfzn.a"
+  longjmp.obj.elf setjmp.obj.elf __divls.obj.elf __divlu.obj.elf __modls.obj.elf __modlu.obj.elf
+  __q_fmvn.obj.elf _errno.obj.elf)
+
 target_link_options(shenmue2_dc PRIVATE -Wl,-q)
-add_custom_target(shenmue2_dc_link)
-add_dependencies(shenmue2_dc_link shenmue2_dc)
+add_custom_target(shenmue2_dc_link DEPENDS shenmue2_dc)
 
 set(SHENMUE_DC_MATCH_REFERENCE "" CACHE FILEPATH "Unmodified GDI or 1ST_READ.BIN of SHENMUE_DC_TARGET for matching")
 if(SHENMUE_DC_MATCH_REFERENCE)
-  if(NOT EXISTS "${SHENMUE_DC_MATCH_REFERENCE}")
-    message(FATAL_ERROR "Missing reference: ${SHENMUE_DC_MATCH_REFERENCE}")
-  endif()
   find_program(SHENMUE_DC_OBJDIFF objdiff-cli HINTS "${CMAKE_CURRENT_BINARY_DIR}/tools")
   if(SHENMUE_DC_OBJDIFF)
     set(_s2_objdiff_args --objdiff "${SHENMUE_DC_OBJDIFF}")
@@ -175,16 +189,15 @@ if(SHENMUE_DC_MATCH_REFERENCE)
       --output-dir "${CMAKE_CURRENT_BINARY_DIR}/matching" ${_s2_objdiff_args}
     DEPENDS shenmue2_dc
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/matching/objdiff.json"
-      "${CMAKE_CURRENT_BINARY_DIR}/matching/report.json" "${CMAKE_CURRENT_BINARY_DIR}/matching/image.json"
+      "${CMAKE_CURRENT_BINARY_DIR}/matching/report.json"
     VERBATIM)
-  add_custom_target(shenmue2_dc_placed
-    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/place_image.py"
-      --config "${_s2_config_dir}/config.yml" --build-dir "${CMAKE_CURRENT_BINARY_DIR}"
-      --reference "${SHENMUE_DC_MATCH_REFERENCE}"
-      --binutils-prefix "${SHENMUE_DC_TOOLCHAIN_ROOT}/bin/sh4-elf-"
+  add_custom_target(shenmue2_dc_report
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/match_image.py"
+      --config "${_s2_config_dir}/config.yml" --reference "${SHENMUE_DC_MATCH_REFERENCE}"
+      --elf "$<TARGET_FILE:shenmue2_dc>" --candidate "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
+      --output-dir "${CMAKE_CURRENT_BINARY_DIR}/matching" --report-only
     DEPENDS shenmue2_dc
-    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/placed/1ST_READ.BIN"
-      "${CMAKE_CURRENT_BINARY_DIR}/placed/shenmue2_dc.elf" "${CMAKE_CURRENT_BINARY_DIR}/placed/image.json"
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/matching/image.json"
     VERBATIM)
-endif()
+  add_custom_target(shenmue2_dc_placed DEPENDS shenmue2_dc_report)
 endif()

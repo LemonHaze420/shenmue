@@ -19,9 +19,6 @@ namespace s2 {
 
 #define MEMORY_HIMG (::shenmue::shen_name(SHEN_NAME4('H', 'I', 'M', 'G')))
 enum ModelImageEntryFlag { MIEF_InUse = 1, MIEF_SelectionDirty = 2 };
-SHENMUE_IMAGE_COMPONENT_STRINGS modelImageAnimationTokens[] SHENMUE_IMAGE_COMPONENT_INITIALIZER{"Num", "Loop", "Wait", "Kind", SHENMUE_IMAGE_COMPONENT_NULL};
-SHENMUE_IMAGE_COMPONENT_STRINGS modelRigNames[] SHENMUE_IMAGE_COMPONENT_INITIALIZER{
-    "AKI", "BIG", "CHA", "DEB", "KKO", "GEN", "IWA", "JIJ", "KOD", "KOK", "OHS", "REN", "SYP", "YKI", "YUA", "SIN", "CAT", "YAG", "DOG", "PNW", "KCT"};
 struct ImageModuleComponent {
     HLib::Task * SHENMUE_DC_PTR32 manager;
     ModelManagerEntry * SHENMUE_DC_PTR32 * SHENMUE_DC_PTR32 entries;
@@ -79,7 +76,11 @@ void ClearCharacterFacialModel(Character *character);
 std::uint32_t CountImageModelFrames(const MT7Node *node);
 std::uint32_t AdvanceImageModelFrame(MT7Node *root, std::uint32_t flags);
 void DrawImageCharacterCore(Character *character);
+#if SHENMUE_S2_GCC295
+void imgmDrawModelNode(const MT7Node *node);
+#else
 void imgmDrawModelNode(const MT7Node *node, float alpha);
+#endif
 bool mtwkSetSequenceFlags(Character *character);
 MT7Node *CloneImageSelection(MT7Model *source, std::uint32_t child, std::int32_t group, std::uint32_t variant);
 void ReleaseMT7ModelNodeTreeClone(MT7Node *root);

@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/math/host_math.hpp"
+#endif
 #include "s2/weather_particles_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -15,7 +18,8 @@
 #include "s2/camera_dc.hpp"
 #include <cmath>
 #include "s2/hlib.hpp"
-#include "s2/field_collision_dc.hpp"
+#include "s2/field_event_dc.hpp"
+#include "s2/math.hpp"
 #include <cfloat>
 #include "s2/weather_instruction_dc.hpp"
 #include "shenmue.h"
@@ -45,6 +49,7 @@
 namespace shenmue {
 namespace s2 {
 
+void TransformIntersectionNormal(Vector3 *normal);
 void InitializeWeatherRainRenderState(WeatherParticleGroup *group, WeatherRainParticleUpdate update);
 void SpawnWeatherRainParticle_Direct(WeatherRainParticle *particle, WeatherParticleGroup *group);
 void SpawnWeatherRainParticle_Mode0(WeatherRainParticle *particle, WeatherParticleGroup *group);
@@ -84,11 +89,6 @@ inline bool WeatherPointInsideClipPlanes(const WeatherClipQuadPlanes &clip, cons
         (x - clip.x[3]) * clip.edgeX[2] - (z - clip.z[3]) * clip.edgeX[3] < 0.0f;
 }
 
-inline bool WeatherPointInsideClip(const WeatherClipQuadPlanes &clip, const Vector3 &position) {
-    if (position.y > clip.clipY1 || clip.clipY0 > position.y)
-        return false;
-    return WeatherPointInsideClipPlanes(clip, position);
-}
 #else
 bool WeatherPointInsideClipPlanes(const WeatherClipQuadPlanes &clip, const Vector3 &position) {
     for (std::size_t index = 0; index < 4; ++index) {
@@ -426,26 +426,36 @@ void ResetWeatherRainParticle_Mode0(WeatherRainParticle *particle) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void SpawnWeatherRainParticle_Mode1WCCP(WeatherRainParticle *particle, WeatherParticleGroup *group) {
+// The rain tests use the group's clip coordinates directly, including the edge coefficients in pairs.
+#define RAIN_CLIP_HEIGHT(clip, height) (!((clip).clipY1 < (height) || (clip).clipY0 > (height)))
+#define RAIN_CLIP_PLANES(clip, px, pz) \
+    ((clip).edgeZ[0] * ((px) - (clip).x[0]) - (clip).edgeZ[1] * ((pz) - (clip).z[0]) < 0.0f && \
+     (clip).edgeZ[2] * ((px) - (clip).x[1]) - (clip).edgeZ[3] * ((pz) - (clip).z[1]) < 0.0f && \
+     (clip).edgeX[0] * ((px) - (clip).x[2]) - (clip).edgeX[1] * ((pz) - (clip).z[2]) < 0.0f && \
+     (clip).edgeX[2] * ((px) - (clip).x[3]) - (clip).edgeX[3] * ((pz) - (clip).z[3]) < 0.0f)
+
+void SpawnWeatherRainParticle_Mode1WCCP(WeatherRainParticle *slot, WeatherParticleGroup *group) {
     if (group->rainCurrentCount <= 0)
         return;
     --group->rainCurrentCount;
     ++group->rainLiveCount;
-    particle->update = WeatherRainParticleUpdate_Mode1WCCP;
-    particle->position.x = dc::sdk::RandomFloat() * group->frustumSpan + group->boundsMinX;
+    WeatherRainParticle &particle = *slot;
+    particle.update = WeatherRainParticleUpdate_Mode1WCCP;
+    particle.position.x = dc::sdk::RandomFloat() * group->frustumSpan + group->boundsMinX;
     float random;
     random = dc::sdk::RandomFloat();
-    particle->position.y = group->boundsMaxY - ((group->rainVerticalSpan * 8.0f) * random);
-    particle->position.z = dc::sdk::RandomFloat() * group->frustumSpan + group->boundsMinZ;
+    particle.position.y = group->boundsMaxY - ((group->rainVerticalSpan * 8.0f) * random);
+    particle.position.z = dc::sdk::RandomFloat() * group->frustumSpan + group->boundsMinZ;
     random = dc::sdk::RandomFloat();
-    particle->drift.x = (random * group->driftVariance.x - group->driftVariance.x * 0.5f) + group->spawnDriftX;
+    particle.drift.x = (random * group->driftVariance.x - group->driftVariance.x * 0.5f) + group->spawnDriftX;
     random = dc::sdk::RandomFloat();
-    particle->drift.z = (random * group->driftVariance.z - group->driftVariance.z * 0.5f) + group->spawnDriftZ;
-    if (WeatherPointInsideClip(group->clipA, particle->position) || WeatherPointInsideClip(group->clipB, particle->position)) {
-        particle->flags = 0x40000000U;
-        particle->update = SpawnWeatherRainParticle_Mode1WCCP;
+    particle.drift.z = (random * group->driftVariance.z - group->driftVariance.z * 0.5f) + group->spawnDriftZ;
+    if ((RAIN_CLIP_HEIGHT(group->clipA, particle.position.y) && RAIN_CLIP_PLANES(group->clipA, particle.position.x, particle.position.z)) ||
+        (RAIN_CLIP_HEIGHT(group->clipB, particle.position.y) && RAIN_CLIP_PLANES(group->clipB, particle.position.x, particle.position.z))) {
+        particle.flags = 0x40000000U;
+        particle.update = SpawnWeatherRainParticle_Mode1WCCP;
     } else {
-        particle->flags = 0x80000000U;
+        particle.flags = 0x80000000U;
     }
 }
 #else
@@ -458,13 +468,21 @@ void SpawnWeatherRainParticle_Mode1WCCP(WeatherRainParticle *particle, WeatherPa
     particle->update = WeatherRainParticleUpdate_Mode1WCCP;
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     particle->position.y = group->boundsMaxY - ((group->rainVerticalSpan * 8.0f) * random);
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.z = position;
     random = dc::sdk::RandomFloat();
     particle->drift.x = (random * group->driftVariance.x - group->driftVariance.x * 0.5f) + group->spawnDriftX;
@@ -533,34 +551,43 @@ reset:
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void WeatherRainParticleUpdate_Mode1WCCP(WeatherRainParticle *particle, WeatherParticleGroup *group) {
-    if (group->boundsMinY > particle->position.y)
-        goto reset;
-    particle->position.x = (particle->drift.x + group->rainMotion.x) + particle->position.x;
-    particle->position.y += group->rainMotion.y;
-    particle->position.z = (particle->drift.z + group->rainMotion.z) + particle->position.z;
-    if (particle->position.x > group->boundsMaxX)
-        particle->position.x -= group->frustumSpan;
-    else if (particle->position.x < group->boundsMinX)
-        particle->position.x += group->frustumSpan;
-    else if (particle->position.z > group->boundsMaxZ)
-        particle->position.z -= group->frustumSpan;
-    else if (particle->position.z < group->boundsMinZ)
-        particle->position.z += group->frustumSpan;
-    if (WeatherPointInsideClip(group->clipA, particle->position)) {
+    if (!(group->boundsMinY > particle->position.y)) {
+        particle->position.x = (particle->drift.x + group->rainMotion.x) + particle->position.x;
+        particle->position.y += group->rainMotion.y;
+        particle->position.z = (particle->drift.z + group->rainMotion.z) + particle->position.z;
+        if (particle->position.x > group->boundsMaxX)
+            particle->position.x -= group->frustumSpan;
+        else if (particle->position.x < group->boundsMinX)
+            particle->position.x += group->frustumSpan;
+        else if (particle->position.z > group->boundsMaxZ)
+            particle->position.z -= group->frustumSpan;
+        else if (particle->position.z < group->boundsMinZ)
+            particle->position.z += group->frustumSpan;
+        if (RAIN_CLIP_HEIGHT(group->clipA, particle->position.y)) {
+            const float x = particle->position.x, z = particle->position.z;
+            if (RAIN_CLIP_PLANES(group->clipA, x, z)) {
+                particle->flags = 0x40000000U;
+                return;
+            }
+        }
+    } else {
         particle->flags = 0x40000000U;
+        particle->update = SpawnWeatherRainParticle_Mode1WCCP;
+        --group->rainLiveCount;
         return;
     }
-    if (WeatherPointInsideClip(group->clipB, particle->position)) {
-        particle->flags = 0x40000000U;
-        return;
+    if (RAIN_CLIP_HEIGHT(group->clipB, particle->position.y)) {
+        const float x = particle->position.x, z = particle->position.z;
+        if (RAIN_CLIP_PLANES(group->clipB, x, z)) {
+            particle->flags = 0x40000000U;
+            return;
+        }
     }
     particle->flags = 0x80000000U;
-    return;
-reset:
-    particle->flags = 0x40000000U;
-    particle->update = SpawnWeatherRainParticle_Mode1WCCP;
-    --group->rainLiveCount;
 }
+
+#undef RAIN_CLIP_HEIGHT
+#undef RAIN_CLIP_PLANES
 
 void RotateWeatherVectorXZ(float *outX, float *outZ, float x, float z, float sine, float cosine) {
     *outX = sine * z + cosine * x;
@@ -693,11 +720,46 @@ bool ProbeWeatherRippleGround(WeatherRippleParticle *particle) {
 }
 #endif
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+inline float FindWeatherRippleHeight(const WeatherRippleParticle *particle, Vector3 &query) {
+    query.x = particle->position.x;
+    query.y = weatherParticleGroundCameraPosition.y + 50.0f;
+    query.z = particle->position.z;
+    flddPushIntersectionFlag(8);
+    flddToggleFlag(0x20);
+    return FindFieldIntersectionHeight(&query);
+}
+
+inline void AlignWeatherRipple(WeatherRippleParticle *particle, const Vector3 &normal) {
+    particle->rotationPitch = -InverseFixedAtan2(normal.y, normal.z);
+    particle->rotationYaw = 0x4000 + InverseFixedAtan2(normal.y, normal.x);
+}
+
+inline void ReprobeWeatherRipple(WeatherRippleParticle *particle, WeatherParticleGroup *group,
+    WeatherRippleParticleUpdate update, WeatherRippleParticleUpdate spawn) {
+    if (group->rippleLiveCount < group->rippleCurrentCount) {
+        Vector3 query, normal;
+        const float height = FindWeatherRippleHeight(particle, query);
+        if (height > -FLT_MAX) {
+            TransformIntersectionNormal(&normal);
+            if (!((normal.y < 0.0f ? -normal.y : normal.y) < 0.92388f)) {
+                particle->position.y = 0.02f + height;
+                AlignWeatherRipple(particle, normal);
+                particle->update = update;
+                return;
+            }
+        }
+    }
+    --group->rippleLiveCount;
+    particle->update = spawn;
+}
+#endif
+
 } // namespace
 
-// @verified - d
 void SpawnWeatherRippleAtGround(WeatherRippleParticle *ripple, WeatherParticleGroup *group, WeatherRippleParticleUpdate update) {
     WeatherRippleParticle *const particle = ripple;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     Vector3 query;
     query.x = particle->position.x;
     query.y = weatherParticleGroundCameraPosition.y + 50.0f;
@@ -724,6 +786,17 @@ void SpawnWeatherRippleAtGround(WeatherRippleParticle *ripple, WeatherParticleGr
     const float height = FindFieldIntersectionHeight(&query);
     particle->position.y = 0.02f + height;
     particle->rotationPitch -= 0x4000;
+#else
+    Vector3 query, normal;
+    const float height = FindWeatherRippleHeight(particle, query);
+    if (!(height > -FLT_MAX))
+        return;
+    TransformIntersectionNormal(&normal);
+    if ((normal.y < 0.0f ? -normal.y : normal.y) < 0.92388f)
+        return;
+    particle->position.y = 0.02f + height;
+    AlignWeatherRipple(particle, normal);
+#endif
     ++group->rippleLiveCount;
     particle->update = update;
     particle->age = 0.5f;
@@ -758,11 +831,19 @@ void WeatherRippleParticleSpawn_Direct(WeatherRippleParticle *particle, WeatherP
         return;
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->frustumDistance, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumDistance), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->clipA.clipY1, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->clipA.clipY1), "w"(random));
+#endif
     particle->position.z = position;
     SpawnWeatherRippleAtGround(particle, group, WeatherRippleParticleUpdate_Direct);
 }
@@ -778,11 +859,19 @@ void WeatherRippleParticleSpawn_Mode0(WeatherRippleParticle *particle, WeatherPa
 #else
     float random = dc::sdk::RandomFloat();
     float position = group->boundsMinX;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.x = position;
     random = dc::sdk::RandomFloat();
     position = group->boundsMinZ;
+#if SHENMUE_DC_HOST
+    position = shenmue::host_math::Fmac(random, group->frustumSpan, position);
+#else
     asm("fmac fr0,%1,%0" : "+f"(position) : "f"(group->frustumSpan), "w"(random));
+#endif
     particle->position.z = position;
 #endif
     SpawnWeatherRippleAtGround(particle, group, WeatherRippleParticleUpdate_Mode0);
@@ -829,6 +918,7 @@ void WeatherRippleParticleReprobe_Mode0(WeatherRippleParticle *particle, Weather
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void WeatherRippleParticleReprobe_Mode1(WeatherRippleParticle *ripple, WeatherParticleGroup *group) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     WeatherRippleParticle *const particle = ripple;
     if (group->rippleLiveCount >= group->rippleCurrentCount)
         goto reset;
@@ -865,6 +955,9 @@ void WeatherRippleParticleReprobe_Mode1(WeatherRippleParticle *ripple, WeatherPa
 reset:
     --group->rippleLiveCount;
     particle->update = WeatherRippleParticleSpawn_Mode1;
+#else
+    ReprobeWeatherRipple(ripple, group, WeatherRippleParticleUpdate_Mode1, WeatherRippleParticleSpawn_Mode1);
+#endif
 }
 #else
 // @verified - d
@@ -1002,6 +1095,7 @@ void WeatherRippleParticleSpawn_Direct(WeatherRippleParticle *particle, WeatherP
 }
 
 void WeatherRippleParticleReprobe_Direct(WeatherRippleParticle *ripple, WeatherParticleGroup *group) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     WeatherRippleParticle *const particle = ripple;
     if (group->rippleLiveCount >= group->rippleCurrentCount)
         goto reset;
@@ -1038,40 +1132,48 @@ void WeatherRippleParticleReprobe_Direct(WeatherRippleParticle *ripple, WeatherP
 reset:
     --group->rippleLiveCount;
     particle->update = WeatherRippleParticleSpawn_Direct;
+#else
+    ReprobeWeatherRipple(ripple, group, WeatherRippleParticleUpdate_Direct, WeatherRippleParticleSpawn_Direct);
+#endif
 }
 
 void WeatherRippleParticleUpdate_Direct(WeatherRippleParticle *particle, WeatherParticleGroup *group) {
-    if (!(particle->lifetime > particle->age)) {
+    WeatherRippleParticle *const ripple = particle;
+    if (particle->age < particle->lifetime) {
+        particle->age += weatherRippleLifetimeStep;
+        --particle->colourRampEntry;
+        particle->flags = 0x40000000U;
+        if (ripple->position.x > group->boundsMaxX) {
+            ripple->position.x -= group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.x < group->boundsMinX) {
+            ripple->position.x += group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.z > group->boundsMaxZ) {
+            ripple->position.z -= group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (ripple->position.z < group->boundsMinZ) {
+            ripple->position.z += group->frustumSpan;
+            ripple->update = WeatherRippleParticleReprobe_Direct;
+        } else if (group->cameraY > ripple->position.y) {
+            ripple->flags = 0x80000000U;
+            const float ax = ripple->position.x, az = ripple->position.z;
+            if (group->clipA.edgeZ[0] * (ax - group->clipA.x[0]) - group->clipA.edgeZ[1] * (az - group->clipA.z[0]) < 0.0f &&
+                group->clipA.edgeZ[2] * (ax - group->clipA.x[1]) - group->clipA.edgeZ[3] * (az - group->clipA.z[1]) < 0.0f &&
+                group->clipA.edgeX[0] * (ax - group->clipA.x[2]) - group->clipA.edgeX[1] * (az - group->clipA.z[2]) < 0.0f &&
+                group->clipA.edgeX[2] * (ax - group->clipA.x[3]) - group->clipA.edgeX[3] * (az - group->clipA.z[3]) < 0.0f) {
+                ripple->flags = 0x40000000U;
+            } else {
+                const float bx = ripple->position.x, bz = ripple->position.z;
+                if (group->clipB.edgeZ[0] * (bx - group->clipB.x[0]) - group->clipB.edgeZ[1] * (bz - group->clipB.z[0]) < 0.0f &&
+                    group->clipB.edgeZ[2] * (bx - group->clipB.x[1]) - group->clipB.edgeZ[3] * (bz - group->clipB.z[1]) < 0.0f &&
+                    group->clipB.edgeX[0] * (bx - group->clipB.x[2]) - group->clipB.edgeX[1] * (bz - group->clipB.z[2]) < 0.0f &&
+                    group->clipB.edgeX[2] * (bx - group->clipB.x[3]) - group->clipB.edgeX[3] * (bz - group->clipB.z[3]) < 0.0f)
+                    ripple->flags = 0x40000000U;
+            }
+        }
+    } else {
         WeatherRippleParticleRespawnOrAge(particle, group, WeatherRippleParticleSpawn_Direct);
-        return;
-    }
-    particle->age += weatherRippleLifetimeStep;
-    --particle->colourRampEntry;
-    particle->flags = 0x40000000U;
-    if (particle->position.x > group->boundsMaxX) {
-        particle->position.x -= group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->boundsMinX > particle->position.x) {
-        particle->position.x += group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (particle->position.z > group->boundsMaxZ) {
-        particle->position.z -= group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->boundsMinZ > particle->position.z) {
-        particle->position.z += group->frustumSpan;
-        particle->update = WeatherRippleParticleReprobe_Direct;
-        return;
-    }
-    if (group->cameraY > particle->position.y) {
-        particle->flags = 0x80000000U;
-        if (WeatherPointInsideClipPlanes(group->clipA, particle->position) || WeatherPointInsideClipPlanes(group->clipB, particle->position))
-            particle->flags = 0x40000000U;
     }
 }
 #endif

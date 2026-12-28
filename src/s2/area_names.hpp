@@ -11,10 +11,12 @@ using ::shenmue::shen_name;
 
 #if SHENMUE_S2_GCC295
 #define AREA_AB00 shen_name(SHEN_NAME4('A', 'B', '0', '0'))
+#define AREA_AB20 shen_name(SHEN_NAME4('A', 'B', '2', '0'))
 #define AREA_AK00 shen_name(SHEN_NAME4('A', 'K', '0', '0'))
 #define AREA_AR01 shen_name(SHEN_NAME4('A', 'R', '0', '1'))
 #define AREA_AR02 shen_name(SHEN_NAME4('A', 'R', '0', '2'))
 #define AREA_AR03 shen_name(SHEN_NAME4('A', 'R', '0', '3'))
+#define AREA_ARK0 shen_name(SHEN_NAME4('A', 'R', 'K', '0'))
 #define AREA_Q100 shen_name(SHEN_NAME4('Q', '1', '0', '0'))
 #define AREA_QR00 shen_name(SHEN_NAME4('Q', 'R', '0', '0'))
 #define AREA_WB00 shen_name(SHEN_NAME4('W', 'B', '0', '0'))
@@ -142,6 +144,7 @@ using ::shenmue::shen_name;
 #define AREA_OP02 shen_name(SHEN_NAME4('O', 'P', '0', '2'))
 #define AREA_PACH shen_name(SHEN_NAME4('P', 'A', 'C', 'H'))
 #define AREA_Q200 shen_name(SHEN_NAME4('Q', '2', '0', '0'))
+#define AREA_Q300 shen_name(SHEN_NAME4('Q', '3', '0', '0'))
 #define AREA_QA11 shen_name(SHEN_NAME4('Q', 'A', '1', '1'))
 #define AREA_QA22 shen_name(SHEN_NAME4('Q', 'A', '2', '2'))
 #define AREA_QAE1 shen_name(SHEN_NAME4('Q', 'A', 'E', '1'))
@@ -187,8 +190,10 @@ using ::shenmue::shen_name;
 #define AREA_RATI shen_name(SHEN_NAME4('R', 'A', 'T', 'I'))
 #define AREA_SCMN shen_name(SHEN_NAME4('S', 'C', 'M', 'N'))
 #define AREA_SYSP shen_name(SHEN_NAME4('S', 'Y', 'S', 'P'))
+#define AREA_SYW0 shen_name(SHEN_NAME4('S', 'Y', 'W', '0'))
 #define AREA_TEJO shen_name(SHEN_NAME4('T', 'E', 'J', 'O'))
 #define AREA_TES2 shen_name(SHEN_NAME4('T', 'E', 'S', '2'))
+#define AREA_TOFB shen_name(SHEN_NAME4('T', 'O', 'F', 'B'))
 #define AREA_TOPA shen_name(SHEN_NAME4('T', 'O', 'P', 'A'))
 #define AREA_TTRP shen_name(SHEN_NAME4('T', 'T', 'R', 'P'))
 #define AREA_WBBR shen_name(SHEN_NAME4('W', 'B', 'B', 'R'))
@@ -337,6 +342,7 @@ inline constexpr shen_name AREA_OKJO{SHEN_NAME(OKJO)};
 inline constexpr shen_name AREA_OP02{SHEN_NAME(OP02)};
 inline constexpr shen_name AREA_PACH{SHEN_NAME(PACH)};
 inline constexpr shen_name AREA_Q200{SHEN_NAME(Q200)};
+inline constexpr shen_name AREA_Q300{SHEN_NAME(Q300)};
 inline constexpr shen_name AREA_QA11{SHEN_NAME(QA11)};
 inline constexpr shen_name AREA_QA22{SHEN_NAME(QA22)};
 inline constexpr shen_name AREA_QAE1{SHEN_NAME(QAE1)};

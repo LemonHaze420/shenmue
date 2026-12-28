@@ -89,6 +89,15 @@ extern "C" const std::uint8_t *kdGetDevice(std::uint32_t port);
 namespace shenmue {
 namespace s2 {
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+extern std::int32_t g_discChangeCompleted;
+extern std::int32_t g_titleMovieDiscRequested;
+void ResetLoadingDraw();
+struct PawnDataHeader;
+PawnDataHeader *LoadPawnData();
+void ReadWeatherConditionData();
+#endif
+
 namespace {
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -293,6 +302,9 @@ namespace {
 
 __attribute__((aligned(32))) Matrix4x4 primaryMatrixStorage[33] = {};
 extern "C" std::int32_t syCblCheck();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" std::int32_t kmResetRenderer();
+#endif
 extern "C" void syHwInit();
 extern "C" void syHwInit2();
 extern "C" void syRtcInit();
@@ -310,16 +322,21 @@ std::int64_t ResetUnusedReloadState();
 namespace {
 
 // @verified - d
-void FrameInterruptNullsub() {
-}
-
-// @verified - d
 std::uint32_t GetAdditionalVertexBufferUsage() {
+#if SHENMUE_S2_GCC295
+    std::int32_t used = dc::sdk::g_systemMetrics[0];
+    used -= dc::sdk::g_systemMetrics[5];
+    if (used < 0)
+        used = -used;
+    return used;
+#else
     return 0;
+#endif
 }
 
 } // namespace
 
+#if !SHENMUE_S2_GCC295
 // @verified - d
 void InitializeSystemLibrariesNullsub() {
 }
@@ -327,19 +344,21 @@ void InitializeSystemLibrariesNullsub() {
 // @verified - d
 void ShutdownSystemLibrariesNullsub() {
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 AudioPartition *MountAudioPartitionDefault(const char *directory, const char *filename, std::int32_t entries);
 
 // @verified - d
 void QueueMagicRoom(const char *directory, const char *archive, const MagicRoomFloorGroup *groups, std::int32_t seed) {
+    std::int32_t sectors;
     if (g_magicRoomArchive)
         return;
     const shen_name name = MAGIC_ROOM_TASK;
     roomInitialized = 1;
     g_magicRoomArchive = MountAudioPartitionDefault(directory, archive, 0x800);
     g_magicRoomFile = ADXF_OpenAfs(g_magicRoomArchive->id, 0);
-    const std::int32_t sectors = ADXF_GetFsizeSct(g_magicRoomFile);
+    sectors = ADXF_GetFsizeSct(g_magicRoomFile);
     roomDatabase = static_cast<MagicRoomHeader *>(HLib::AllocateTaskData(static_cast<std::uint32_t>(sectors) * 0x800U, name));
     ADXF_ReadNw32(g_magicRoomFile, sectors, roomDatabase);
     roomState = 0;
@@ -763,7 +782,7 @@ void UpdateRoomAnimations(const Vector3 *origin, std::uint32_t yaw) {
         }
         }
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        const float distance = am2Vector3LengthSquared(&roomPlacements[index].position);
+        const float distance = am2SquaredMagnitude(&roomPlacements[index].position);
         if (roomDrawRadius < distance)
             roomDrawRadius = distance;
 #endif
@@ -990,6 +1009,7 @@ void InstallRoomCollision(MagicRoomPlacement *placements, std::int32_t count, co
 } // namespace
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
     const Vector2 *a = q, *b = a + 1, *c = b + 1, *d = c + 1;
     float bx = b->x;
@@ -1016,6 +1036,7 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
         cross = (ax - dx) * (z - dy) - (ay - dy) * (x - dx);
         if (cross < zero)
             return false;
+        return true;
     } else {
         float zero = 0.0f;
         if (cross < zero) {
@@ -1027,20 +1048,20 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
             cross *= z - by;
             float cy = *pc;
             cross -= (cy - by) * (x - bx);
-            if (cross > zero)
-                return false;
-            float dx = *pd++;
-            cross = (dx - cx) * (z - cy);
-            float dy = *pd;
-            cross -= (dy - cy) * (x - cx);
-            if (cross > zero)
-                return false;
-            float ax = *pa++;
-            cross = (ax - dx) * (z - dy);
-            float ay = *pa;
-            cross -= (ay - dy) * (x - dx);
-            if (cross > zero)
-                return false;
+            if (!(cross > zero)) {
+                float dx = *pd++;
+                cross = (dx - cx) * (z - cy);
+                float dy = *pd;
+                cross -= (dy - cy) * (x - cx);
+                if (!(cross > zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross > zero))
+                        return true;
+                }
+            }
         } else {
             const float *pa = &a->x, *pb = &b->x, *pc = &c->x, *pd = &d->x;
             const float *cursor = pc;
@@ -1057,35 +1078,35 @@ static bool CheckRoomLightQuad(const Vector2 *q, float x, float z) {
                 cross = (dx - cx) * (z - cy);
                 float dy = *pd;
                 cross -= (dy - cy) * (x - cx);
-                if (cross < zero)
-                    return false;
-                float ax = *pa++;
-                cross = (ax - dx) * (z - dy);
-                float ay = *pa;
-                cross -= (ay - dy) * (x - dx);
-                if (cross < zero)
-                    return false;
+                if (!(cross < zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross < zero))
+                        return true;
+                }
             } else {
                 float dx = *pd++;
-                cx = *pc++;
+                float cx = *pc++;
                 cross = dx - cx;
-                cy = *pc;
+                float cy = *pc;
                 cross *= z - cy;
                 float dy = *pd;
                 cross -= (dy - cy) * (x - cx);
                 float zero = 0.0f;
-                if (cross > zero)
-                    return false;
-                float ax = *pa++;
-                cross = (ax - dx) * (z - dy);
-                float ay = *pa;
-                cross -= (ay - dy) * (x - dx);
-                if (cross > zero)
-                    return false;
+                if (!(cross > zero)) {
+                    float ax = *pa++;
+                    cross = (ax - dx) * (z - dy);
+                    float ay = *pa;
+                    cross -= (ay - dy) * (x - dx);
+                    if (!(cross > zero))
+                        return true;
+                }
             }
         }
     }
-    return true;
+    return false;
 }
 #endif
 
@@ -1123,15 +1144,9 @@ std::int32_t SelectRoomDescriptor(Vector3 *position, std::uint32_t *yaw, Vector3
 }
 #endif
 
+void ColdArchiveInitializationNullsub();
+
 namespace {
-
-// @verified - d
-void ColdArchiveInitializationNullsub() {
-}
-
-// @verified - d
-void ColdMapInitializationNullsub() {
-}
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -1233,7 +1248,7 @@ void SetSceneFolders() {
     ColdArchiveInitializationNullsub();
     ColdMapInitializationNullsub();
     AllocateARMM();
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ReadWeatherConditionData();
 #endif
     InitializeSceneSoundBanks();
@@ -1245,6 +1260,9 @@ void SetSceneFolders() {
     HLib::PartitionSceneHeap();
     HLib::ValidateOrResetHeap();
     ResetUnusedReloadState();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    LoadPawnData();
+#endif
     RetireLoadingDraw();
 }
 
@@ -1256,6 +1274,11 @@ void ChangeModuleTask_Init(void *) {
 
 // @verified - d
 void InitializeShenmue() {
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::uint8_t vibration[4];
+    vibration[0] = vibration[1] = vibration[2] = vibration[3] = 0;
+    dc::sdk::StartVibration(1, vibration);
+#endif
     g_gameSystemsInitialized = 1;
     g_gamePauseState = 1;
     InitSceneEffects();
@@ -1280,6 +1303,12 @@ void ResetSceneRuntime() {
 void ProcessSoftReset() {
     if (g_gameSystemsInitialized && (g_inputBuffer[0].pressedPriority & 0x800U) && (g_inputBuffer[0].held & 0x606U) == 0x606U) {
         dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        g_discChangeCompleted = 0;
+        g_titleMovieDiscRequested = 0;
+        SetDiscTrayCheckDisabled(0);
+        ResetLoadingDraw();
+#endif
         if (g_gamePauseState) {
             ShutdownSystemLibrariesNullsub();
             WaitForBackupMemoryIdle();
@@ -1297,7 +1326,11 @@ void ProcessSoftReset() {
 
 // @verified - d
 void ProcessDiscTrayState() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if ((dc::sdk::gdFsGetDrvStat() == 6 || g_discTrayFrames > 0) && ++g_discTrayFrames > 5) {
+#else
+    if ((GetDiscDriveStatus() == 6 || g_discTrayFrames > 0) && ++g_discTrayFrames > 5) {
+#endif
         ShutdownSystemLibrariesNullsub();
         InitializeSystemLibrariesNullsub();
         ShutdownSystemLibrariesNullsub();
@@ -1355,9 +1388,10 @@ inline void SetInterruptMask(std::int32_t mask) {
 // @verified - d
 void FrameInterruptCallback() {
     ++*const_cast<std::uint32_t *>(&g_vblankCounter);
-    FrameInterruptNullsub();
+    UpdateStreamingAudio();
 }
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void WaitForVblankCounter(std::uint32_t counter) {
     while (g_vblankCounter < counter) {
@@ -1366,6 +1400,7 @@ void WaitForVblankCounter(std::uint32_t counter) {
 #endif
     }
 }
+#endif
 
 // @verified - d
 void SetFrameInterruptCallback(FrameInterrupt callback) {
@@ -1429,8 +1464,10 @@ void FramePostUpdateCallback() {
 
 void RootTaskCallback(void *) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    if (g_videoMode == 'P' && g_palPresentationOverride <= 0) {
-        if (g_palPresentationOverride < 0) {
+    if (g_videoMode == 'P') {
+        if (g_palPresentationOverride > 0) {
+            g_renderCallbackState = -1;
+        } else if (g_palPresentationOverride < 0) {
             g_renderCallbackState = 0;
             g_palPresentationOverride = 0;
         } else if (g_renderCallbackState < 0) {
@@ -1443,7 +1480,7 @@ void RootTaskCallback(void *) {
     }
     if (g_renderCallbackState) {
 #endif
-    const std::uint32_t timer = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+    const std::uint32_t timer = *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister);
     const std::uint32_t historyIndex = g_frameCounter & 31U;
     g_frameMicrosecondsHistory[historyIndex] = static_cast<float>(g_previousFrameTimer - timer) / 12.5f;
     g_frameMicroseconds = g_frameMicrosecondsHistory[historyIndex];
@@ -1580,6 +1617,12 @@ void InitializeMemoryAndHLib() {
         dc::sdk::InitializeSystem(9, 0x80, 1);
         break;
     }
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST && (defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU))
+    volatile std::uint32_t *vram = reinterpret_cast<volatile std::uint32_t *>(0xa4000000U);
+    std::uint32_t words = 8 * 1024 * 1024 / sizeof(*vram);
+    while (words-- > 0)
+        *vram++ = 0;
+#endif
     syHwInit2();
     {
         volatile std::uint32_t *timer = reinterpret_cast<volatile std::uint32_t *>(kTimerStartRegister);
@@ -1663,11 +1706,12 @@ void InitializeMemoryAndHLib() {
 
 // @verified - d
 void Initialization() {
-    volatile std::uint32_t *timer = reinterpret_cast<volatile std::uint32_t *>(kTimerStartRegister);
     *reinterpret_cast<std::uint8_t *>(kTimerStartRegister) &= 0xfeU;
-    *++timer = UINT32_MAX;
-    *++timer = UINT32_MAX;
-    *reinterpret_cast<std::uint16_t *>(kTimerControlRegister) = 0;
+    *reinterpret_cast<std::uint32_t *>(kTimerConstantRegister) = UINT32_MAX;
+    reinterpret_cast<std::uint32_t *>(kTimerConstantRegister)[1] = UINT32_MAX;
+    do {
+        *reinterpret_cast<std::uint16_t *>(kTimerControlRegister) = 0;
+    } while (0);
     *reinterpret_cast<std::uint8_t *>(kTimerStartRegister) |= 1U;
     ResetSceneRuntime();
     g_discTrayFrames = 0;
@@ -1681,21 +1725,27 @@ void Initialization() {
     matrix_stack::SetActiveStack(matrix_stack::Temporary2);
     matrix_stack::SetActiveStack(matrix_stack::Primary);
     matrix_stack::SetupStack();
+#if SHENMUE_S2_GCC295
+    matrix_stack::UnitCurrentMatrix();
+#else
     dc::sdk::InitializeMatrixConstantsNullsub();
+#endif
     dc::sdk::njSetBackColor(0xff000000, 0xff000000, 0xff000000);
     dc::sdk::SubmitFrame();
     std::uint32_t status;
+    do {
 #if SHENMUE_DC_HOST
     status = s2_host_get_status();
 #else
-    asm volatile("stc sr,%0" : "=r"(status));
+        asm volatile("stc sr,%0" : "=r"(status));
 #endif
-    status |= 0xf0U;
+        status |= 0xf0U;
 #if SHENMUE_DC_HOST
     s2_host_set_status(status);
 #else
-    asm volatile("ldc %0,sr" : : "r"(status) : "memory");
+        asm volatile("ldc %0,sr" : : "r"(status) : "memory");
 #endif
+    } while (0);
     SetFrameInterruptCallback(FrameInterruptCallback);
     dc::sdk::RegisterWeatherTaskCallback(FramePostUpdateCallback);
     ConfigureCpuCache(0x105);
@@ -1711,12 +1761,31 @@ void Initialization() {
 #else
     asm volatile("ldc %0,sr" : : "r"(restoredStatus) : "memory");
 #endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     InitializeInputSlots();
     InitAica();
     InitializeStreamingAudio();
     ResetUnusedReloadState();
     LoadFonts();
-    scenInitCallbacks();
+    InitializeEventExecutionRegions();
+#else
+    dc::sdk::SubmitFrame();
+    kmResetRenderer();
+    InitializeInputSlots();
+    dc::sdk::SubmitFrame();
+    ResetUnusedReloadState();
+    dc::sdk::SubmitFrame();
+    LoadFonts();
+    dc::sdk::SubmitFrame();
+    InitializeSprites(0, 1);
+    dc::sdk::SubmitFrame();
+    dc::sdk::SubmitFrame();
+    InitAica();
+    dc::sdk::SubmitFrame();
+    InitializeStreamingAudio();
+    dc::sdk::SubmitFrame();
+    InitializeEventExecutionRegions();
+#endif
 }
 
 // @verified - d
@@ -1736,15 +1805,15 @@ std::int32_t GetMagicRoomState3() {
     return roomState == 3;
 }
 
+std::int32_t IsMagicRoomLoadingModels() {
+    return g_magicRoomArchive && roomState == 2;
+}
+
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 std::int32_t g_renderCallbackState;
-
-std::int32_t GetRenderCallbackState() {
-    return g_renderCallbackState;
-}
 #endif
 
 #endif
@@ -1753,16 +1822,6 @@ std::int32_t GetRenderCallbackState() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_GetMagicRoomDebugState() {
-    shenmue::s2::SelectMagicRoomForPlayer();
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetMagicRoomDebugState() {
-    shenmue::s2::LeaveMagicRoom();
-}
-extern "C" void __attribute__((renesas)) shenmue_s2_event_MagicRoom_Enqueue_1(
-    const char *directory, const char *archive, const shenmue::s2::MagicRoomFloorGroup *groups, std::int32_t seed) {
-    shenmue::s2::QueueMagicRoom(directory, archive, groups, seed);
-}
 #endif
 #undef SHENMUE_FRAME_NULL
 #undef SHENMUE_FRAME_COUNT

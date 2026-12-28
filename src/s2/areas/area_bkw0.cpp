@@ -1,3 +1,8 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Bkw0CleanupCallback(void *data) {
+    Bkw0Retire(data);
+}
+#else
 #include "s2/areas/bkw0_sequence.hpp"
 #include "s2/author.hpp"
 #include "s2/blur_figure_pose.hpp"
@@ -44,6 +49,46 @@ void Bkw0RaiseHands(shen_name name) {
     ApplyCharacterHandPoseCommand(ctrlGetScenarioChara(name), 0, reinterpret_cast<std::byte *>(openHandPoseCommand), 1);
     ApplyCharacterHandPoseCommand(ctrlGetScenarioChara(name), 1, reinterpret_cast<std::byte *>(openHandPoseCommand), 1);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void Bkw0Retire(Bkw0Work *work) {
+    int selector = work->selector;
+    int i;
+    if (!selector)
+        FTBL.EV_stepSetFlags(232, 0);
+    EventDebugUnregister(3);
+    switch (selector) {
+    case 0:
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(BKW0_RYO));
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(BKW0_BKN));
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(BKW0_LKN));
+        break;
+    case 1:
+        FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(BKW0_RYO));
+        break;
+    }
+    if (work->characters)
+        ET_AT_KillWork(work->characters);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.SetScenarioCharacterKillMode(BKW0_BASE, 1);
+    i = 0;
+    FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(BKW0_RYO), 71, 0, 0);
+    for (; work->motions[i]; ++i)
+        FTBL.DeleteMotion(work->motions[i]);
+    FTBL.EV_FreeAuthorPak(0, "0068");
+    FTBL.EV_ControlPackageResources(0, 6, "BKW0", 0, 0);
+    if (!work->selector) {
+        FTBL.LoadCutsceneAndSoundProgramForArea();
+        FTBL.EV_spmBeginSampleExecute(0);
+    }
+    FTBL.SetRenderClockAndCompassTo(0);
+    FTBL.EV_HLKillOtherHierarchyTask(work->task);
+    if (!selector)
+        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('W', 'S', '0', '0'), 37);
+    else
+        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('W', 'S', '0', '0'), 36);
+}
+#else
 void Bkw0Retire(Bkw0Work &work) {
     const std::int32_t selector = work.selector;
     if (!selector) {
@@ -71,7 +116,179 @@ void Bkw0Retire(Bkw0Work &work) {
     HLib::EV_HLKillOtherHierarchyTask(work.task);
     EV_scenQueueLoad(g_actNumber, BKW0_RETURN_AREA, selector ? 36 : 37);
 }
+#endif
+#if defined(SHENMUE_EVENT_OVERLAY)
+void QueueBkw0Event(int selector) {
+    HLibTask *task;
+    Bkw0Work *work;
+    FTBL.DebugLogToFileRemoved("select %d\n", selector);
+    FTBL.SetPlayerControlEnabled(0);
+    FTBL.SetScreenFilmFade(1, 0, 0, 0, 0, 255, 0, 0, 0);
+    task = FTBL.HLib_EnqueueTaskWithParameter(Bkw0RootCallback, 4, 11, sizeof(Bkw0Work), BKW0_TASK);
+    work = FTBL.HLib_GetTaskParameter(task);
+    work->task = task;
+    work->state = 0;
+    work->frames = 0;
+    work->active = 1;
+    work->control.fight.fightSuspended = 0;
+    work->opponent = BKW0_LKN;
+    work->selector = selector;
+    switch (selector) {
+    case 0:
+        bkw0Characters = bkw0TrainingCharacters;
+        bkw0CrowdOffset = 4;
+        break;
+    case 1:
+        bkw0Characters = bkw0BowCharacters;
+        bkw0CrowdOffset = 2;
+        break;
+    }
+    work->characters = 0;
+    work->characters = Queue_EVT_AT_ReadChr(task, bkw0Characters);
+    Bkw0LoadResources(work);
+    EventDebugRegister(3, Bkw0CleanupCallback, work, 36000);
+    FTBL.DebugLogToFileRemoved("wd : %x\n", work);
+    FTBL.DebugLogToFileRemoved("hdw : %x\n", &work->control);
+    FTBL.DebugLogToFileRemoved("htask : %x\n", work->task);
+    FTBL.DebugLogToFileRemoved("End of initialyze\n");
+}
+void Bkw0LoadResources(Bkw0Work *work) {
+    work->motions[0] = 0;
+    FTBL.EV_ControlPackageResources(2, 4, "BKW0", 0, 0);
+    FTBL.EV_ControlPackageResources(2, 2, "BKW0", 0, 0);
+    FTBL.CreateEventCharacter(3, 0, BKW0_BASE);
+    FTBL.EV_FreeAuthorPak(1, "0068");
+    if (!work->selector) {
+        FTBL.EV_SetNewSceneIndex();
+        FTBL.EV_LoadCutsceneFromCurrentScene("0068A000");
+        FTBL.EV_spmBeginSampleExecute(0);
+    }
+    FTBL.SetMapControlStatusFlag(0, 1);
+    FTBL.SetWeatherUpdateEnabledTo(1);
+    FTBL.RefreshWeatherForCurrentTime(0);
+    FTBL.UpdateWeather();
+    FTBL.CheckIsArgEquZero(1, 1);
+    FTBL.ReinitializeLights(1);
+    FTBL.SetLightFlagForIndex(0, 2);
+    FTBL.SetLightEntryIndex(0, 1);
+    FTBL.FinishLoading();
+    FTBL.SetRenderClockAndCompassTo(1);
+}
+void Bkw0RaiseHands(shen_name character) {
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(character), 1, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(character), 1, 0, 0);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(character), 1, (void *)areaLoopHandPoses[11], 1);
+    FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(character), 0, (void *)areaLoopHandPoses[11], 1);
+}
+#endif
 void Bkw0RootCallback(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Bkw0Work *work = data;
+    int i;
+    shen_name name;
+    switch (work->state) {
+    case 0:
+        switch (work->selector) {
+        case 0:
+            FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(BKW0_RYO));
+            FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(BKW0_BKN));
+            FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(BKW0_LKN));
+            Bkw0RaiseHands(BKW0_RYO);
+            Bkw0RaiseHands(BKW0_BKN);
+            Bkw0RaiseHands(BKW0_LKN);
+            break;
+        case 1:
+            FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(BKW0_RYO));
+            Bkw0RaiseHands(BKW0_RYO);
+            break;
+        }
+        work->state = 3;
+        break;
+    case 2: {
+        Bkw0TrainingState *stream = (Bkw0TrainingState *)&work->control.fight;
+        enum { offset = offsetof(EventFunctionTable, DoesScenarioCharacterExist) - 13 * sizeof(void *) };
+        char *api = (char *)&FTBL + offset;
+        int pending;
+
+        pending = 1;
+        SHENMUE_EVENT_OPAQUE(pending);
+    readCharacter:
+        name = bkw0Characters[stream->characterIndex];
+        if (name == 0xffffffff)
+            goto charactersLoaded;
+        if (!((EventFunctionTable *)(api - offset))->DoesScenarioCharacterExist(name))
+            goto requestCharacter;
+        stream->characterLoading = 0;
+        ++stream->characterIndex;
+        goto readCharacter;
+    requestCharacter:
+        stream->characterLoading = pending;
+        work->state = pending;
+        goto finish;
+    charactersLoaded:
+        work->state = 3;
+        break;
+    }
+    case 1:
+        if (FTBL.npcStreamOrLoadHuman(bkw0Characters[work->characterIndex])) {
+            ++work->characterIndex;
+            work->state = 2;
+        }
+        break;
+    case 3:
+        EventDebugCheck(3, 4);
+        FTBL.SetWeatherUpdateEnabledTo(1);
+        FTBL.RefreshWeatherForCurrentTime(0);
+        FTBL.UpdateWeather();
+        Bkw0CreateSmoke();
+        FTBL.SetLoadingBusy();
+        switch (work->selector) {
+        case 0:
+            FTBL.EV_ControlPackageResources(2, 2, "BKW0", 0, 0);
+            FTBL.LoadBlurModelForCharacter_0(BKW0_RYO, "RYO_B.MT7", 1);
+            FTBL.LoadBlurModelForCharacter_0(BKW0_LKN, 0, 1);
+            work->sequence = ThrCreate(Bkw0TrainingSequence, SHEN_NAME4('S', 'E', 'Q', 'P'), work);
+            break;
+        case 1:
+            work->sequence = ThrCreate(Bkw0BowSequence, SHEN_NAME4('S', 'E', 'Q', 'P'), work);
+            break;
+        }
+        FTBL.DebugLogToFileRemoved("MODE_MAIN\n");
+        work->state = 4;
+        break;
+    case 4:
+        if (!work->active) {
+            FTBL.DebugLogToFileRemoved("MODE_MAIN2\n");
+            work->state = 5;
+        }
+        break;
+    case 5:
+        FTBL.DebugLogToFileRemoved("MODE_EXIT\n");
+        work->state = 6;
+        break;
+    case 6:
+        if (work->control.fight.fightSuspended) {
+            ResumeTrainingFight((TrainingWork *)work, BKW0_RYO, work->opponent);
+            FTBL.check_dead_status(1);
+        }
+        FTBL.EV_FreeAuthorPak(0, "0068");
+        for (i = 0; work->motions[i]; ++i)
+            FTBL.DeleteMotion(work->motions[i]);
+        Bkw0FreeSmoke();
+        FTBL.FinishLoading();
+        FTBL.DebugLogToFileRemoved("MODE_EXIT2\n");
+        work->state = 7;
+        break;
+    case 7:
+        Bkw0Retire(work);
+        break;
+    default:
+        FTBL.DebugLogToFileRemoved("mode error ! : %d\n", work->state);
+        FTBL.EventAssertNullsub("./src/et_bukan.c", 575);
+    }
+finish:
+    IncrementTrainingFrames((TrainingWork *)work);
+#else
     Bkw0Work &work = *static_cast<Bkw0Work *>(data);
     switch (work.state) {
     case 0:
@@ -154,7 +371,9 @@ void Bkw0RootCallback(void *data) {
         break;
     }
     ++work.frames;
+#endif
 }
+#if !defined(SHENMUE_EVENT_OVERLAY)
 void Bkw0LoadResources(Bkw0Work &work) {
     work.motions[0] = 0;
     EV_pakUtils(PakCategory::Task, PakTaskOp::SetCurrentNamed, reinterpret_cast<std::uintptr_t>("BKW0"), 0);
@@ -216,3 +435,4 @@ void RunBkw0Event(std::uintptr_t) {
 }
 const ScriptAreaDefinition bkw0ScriptDefinition{.areaId = BKW0_AREA, .field04 = 0, .init = InitializeBkw0Event, .main = RunBkw0Event};
 } // namespace shenmue::s2::areas
+#endif

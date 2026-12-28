@@ -259,6 +259,65 @@ DoorAreaCleanupCallback savedDoorCleanupCallback = 0;
 
 } // namespace
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+static inline void InvalidateTableCode() {
+    std::uint32_t status;
+#if SHENMUE_DC_HOST
+    status = s2_host_get_status();
+#else
+    asm volatile("stc sr,%0" : "=r"(status));
+#endif
+    status = (status & ~0xf0U) | 0xe0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(status);
+#else
+    asm volatile("ldc %0,sr" : : "r"(status));
+#endif
+    FlushEventOperandCache();
+    SetEventCacheControl(0x105);
+    std::uint32_t restore;
+#if SHENMUE_DC_HOST
+    restore = s2_host_get_status();
+#else
+    asm volatile("stc sr,%0" : "=r"(restore));
+#endif
+    restore &= ~0xf0U;
+#if SHENMUE_DC_HOST
+    s2_host_set_status(restore);
+#else
+    asm volatile("ldc %0,sr" : : "r"(restore));
+#endif
+}
+
+// @verified - d
+void LoadDoorTable() {
+    char tableName[] = "doortbl*.bin";
+    char dataName[] = "doordat*.bin";
+    tableName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
+#if SHENMUE_DC_HOST
+    const std::uint32_t tableBytes = shenOpenFile("misc", tableName);
+#endif
+    g_doorData = static_cast<std::byte *>(shenLoadFile("misc", tableName, DOOR_TABLE_STORAGE));
+    g_doorDataCursor = g_doorData;
+#if SHENMUE_DC_HOST
+    if (!s2_host_bind_door_table(g_doorDataCursor, tableBytes))
+        std::abort();
+#endif
+    InvalidateTableCode();
+    dataName[7] = g_loadedActNumber == 2 ? '1' : static_cast<char>(g_loadedActNumber + '0');
+#if SHENMUE_DC_HOST
+    const std::uint32_t dataBytes = shenOpenFile("misc", dataName);
+#endif
+    g_doorTableData = static_cast<std::byte *>(shenLoadFile("misc", dataName, DOOR_TABLE_STORAGE));
+    g_doorTableCursor = g_doorTableData;
+#if SHENMUE_DC_HOST
+    if (!s2_host_bind_door_table(g_doorTableCursor, dataBytes))
+        std::abort();
+#endif
+    InvalidateTableCode();
+}
+#endif
+
 void FreeTempSprites(std::int32_t index);
 
 void AddWeatherInstructionFlags(std::uint32_t flags);
@@ -295,7 +354,6 @@ static std::int32_t g_doorCrossingControlCaptured = 0, g_doorSavedAreaJumpAllowe
 static std::int32_t g_doorSavedCameraContext = 0;
 static std::uint32_t g_doorSavedNpcLoadState = 0;
 static std::int32_t g_doorAnswerDoorSounded = 0;
-static void drPlayDoorSound(DoorTaskEntry *entry);
 std::uint32_t npcReleaseStreamsNearDoor(const Vector3 *point, float radius);
 void ResetScenarioFreeTalkResumeFlags();
 std::int32_t camCtrlGetContextVal();
@@ -303,6 +361,9 @@ float GetCharacterAlpha(const Character *character);
 #endif
 
 static MT7Node *g_doorNumberModels[10] = {};
+
+template <bool wholeMotion>
+static void EmitDoorMotionSound(DoorTaskEntry *entry);
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -585,12 +646,13 @@ std::uint32_t SetDoorSubjectEnabled(shen_name subject, std::int32_t enabled) {
     } else {
         DoorTaskEntry *const entry = FindDoorEntry(subject);
         MT7Node *child;
+        std::int32_t hidden;
         if (entry) {
             if (enabled)
                 entry->flags |= 0x10U;
             else
                 entry->flags &= ~0x10U;
-            entry->primary->kind = enabled == 0;
+            entry->primary->kind = (hidden = enabled == 0) > 0;
             child = entry->primary->child;
         } else {
             MT7Node *const root = GetPropRoot();
@@ -599,12 +661,12 @@ std::uint32_t SetDoorSubjectEnabled(shen_name subject, std::int32_t enabled) {
             MT7Node *const node = FindModelCharacterRecursive(root, subject);
             if (!node)
                 return 0;
-            node->kind = enabled == 0;
+            node->kind = (hidden = enabled == 0) > 0;
             child = node->child;
         }
         if (!child)
             return 1;
-        SetDoorNodeHierarchyHidden(child, enabled == 0);
+        SetDoorNodeHierarchyHidden(child, hidden > 0);
     }
     return 1;
 }
@@ -764,12 +826,8 @@ bool ComputeDoorIngress(std::int32_t doorId, const Vector3 *currentPosition, Vec
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_doorIngress.position = *targetPosition;
-#else
     DoorIngressState &ingress = g_doorIngress;
     ingress.position = *targetPosition;
-#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -835,12 +893,8 @@ bool ComputeDoorEgress(std::int32_t doorId, const Vector3 *currentPosition, Vect
         break;
     }
     matrix_stack::GetTranslation(targetPosition);
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    g_doorIngress.position = *targetPosition;
-#else
     DoorIngressState &ingress = g_doorIngress;
     ingress.position = *targetPosition;
-#endif
     PopCurrentMatrix(1);
     return true;
 }
@@ -1710,7 +1764,11 @@ void DoorAdmission_Callback(void *) {
 #endif
         for (; script->eventId != -1; ++script) {
             if (script->eventCallback) {
-                std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
+                {
+                    char *row = reinterpret_cast<char *>(count * sizeof(MapEventCallbackEntry));
+                    std::uint32_t table = reinterpret_cast<std::uint32_t>(g_doorMapCallbacks);
+                    *reinterpret_cast<MapEventCallbackEntry *>(row + table) = *reinterpret_cast<const MapEventCallbackEntry *>(script);
+                }
                 g_doorMapCallbacks[count].callback = DoorMapEventNullsub;
                 ++count;
             }
@@ -1726,7 +1784,7 @@ void DoorAdmission_Callback(void *) {
 #endif
                 std::sprintf(filename, "%s.PKF", GetDoorAuthorName(script->condition));
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-                std::sprintf(directory, "scene/%02d/%s", g_actNumber, GetDoorAuthorName(script->condition));
+                std::sprintf(directory, "scene/%02d/%s", g_loadedActNumber, GetDoorAuthorName(script->condition));
 #endif
                 if (shenFileExists(Filepath_Gen(FilepathGenMode::SceneDirectory), filename)) {
                     for (std::int32_t leaf = 0; leaf < 2; ++leaf) {
@@ -1747,7 +1805,11 @@ void DoorAdmission_Callback(void *) {
                 }
             }
         }
-        std::memcpy(&g_doorMapCallbacks[count], script, sizeof(MapEventCallbackEntry));
+        {
+            MapEventCallbackEntry *table = g_doorMapCallbacks;
+            std::uint32_t row = count * sizeof(MapEventCallbackEntry);
+            *reinterpret_cast<MapEventCallbackEntry *>(reinterpret_cast<char *>(table) + row) = *reinterpret_cast<const MapEventCallbackEntry *>(script);
+        }
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FreeDIRE(directory);
 #endif
@@ -2809,7 +2871,7 @@ static std::int32_t drOccupantAnswers(std::int32_t nextState) {
             if (yaw < 0)
                 yaw = -yaw;
             if (yaw < 64) {
-                drPlayDoorSound(entry);
+                EmitDoorMotionSound<true>(entry);
                 g_doorAnswerDoorSounded = 1;
             }
         }
@@ -3071,12 +3133,16 @@ static void DoorMapEventNullsub(std::int32_t) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-void EmitDoorMotionSound(DoorTaskEntry *entry) {
+template <bool wholeMotion>
+static void EmitDoorMotionSound(DoorTaskEntry *entry) {
     std::int32_t flags = 0;
     if (entry->flags & 0x20U)
         return;
     float first, last;
-    if (entry->motion.flags & TNMF_Reverse) {
+    if (wholeMotion) {
+        first = 0.0f;
+        last = entry->motion.end;
+    } else if (entry->motion.flags & TNMF_Reverse) {
         first = entry->motion.frame + entry->motion.speed;
         last = first + entry->motion.speed;
     } else {
@@ -3129,76 +3195,17 @@ void EmitDoorMotionSound(DoorTaskEntry *entry) {
     }
     const std::uint32_t environment = GetModelSoundEnvironment(entry->primary);
     sound = (sound & 0x87ffffU) | (static_cast<std::uint32_t>(flags & 0x7f) << 24U) | ((environment & 15U) << 19U) | material;
-    if ((flags & 0x80) && entry->claimant != SHEN_NAME4('R', 'Y', 'O', '_')) {
+    if (!wholeMotion && (flags & 0x80) && entry->claimant != SHEN_NAME4('R', 'Y', 'O', '_')) {
         Vector3 position;
         position.x = entry->worldTransform.rows[3].x;
         position.y = entry->worldTransform.rows[3].y;
         position.z = entry->worldTransform.rows[3].z;
         Execute3DSoundCommand(sound, &position, 2.0f, 30.0f);
     } else {
-        Loop3DSoundEffect(sound);
+        Loop3DSoundEffect(wholeMotion ? sound | 0x100U : sound);
     }
 }
 
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-static void drPlayDoorSound(DoorTaskEntry *entry) {
-    std::int32_t flags = 0;
-    if (entry->flags & 0x20U)
-        return;
-    float first = 0.0f;
-    float last = entry->motion.end;
-    std::uint32_t sound;
-    const std::byte *frameEvent = MOTN_FindFrameEvent(4, entry->animationId, first, last, 1);
-    if (frameEvent) {
-        flags = static_cast<std::int8_t>(frameEvent[3]);
-        sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[1];
-    } else {
-        frameEvent = MOTN_FindFrameEvent(49, entry->animationId, first, last, 1);
-        if (frameEvent) {
-            flags = static_cast<std::int8_t>(frameEvent[3]);
-            sound = reinterpret_cast<const std::uint32_t *>(frameEvent)[static_cast<std::int32_t>(3.0f * dc::sdk::RandomFloat()) + 1];
-        } else {
-            sound = 0;
-        }
-    }
-    if (!sound)
-        return;
-    std::uint32_t material = GetModelSoundMaterial(entry->primary);
-    if (!(material & 0xf0U)) {
-        std::int32_t family = 0;
-        switch (static_cast<std::int8_t>(*entry->sourcePair >> 8U)) {
-        case '1':
-            family = 1;
-            break;
-        case '2':
-            family = 2;
-            break;
-        case '3':
-            family = 3;
-            break;
-        case '4':
-            family = 4;
-            break;
-        case '5':
-            family = 5;
-            break;
-        case '6':
-            family = 6;
-            break;
-        case '7':
-            family = 7;
-            break;
-        }
-        material |= static_cast<std::uint32_t>(family) << 4U;
-    }
-    const std::uint32_t environment = GetModelSoundEnvironment(entry->primary);
-    sound = (sound & 0x87ffffU) | (static_cast<std::uint32_t>(flags & 0x7f) << 24U) | ((environment & 15U) << 19U) | material;
-    Loop3DSoundEffect(sound | 0x100U);
-}
-#endif
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::uint16_t GetDoorLeafAnimation(std::int32_t animationId) {
     switch (animationId) {
@@ -3984,7 +3991,7 @@ std::int32_t AdvanceDoorMotion(DoorTaskEntry *entry) {
         return 1;
     }
     if (!IsDoorTransitionActive() || static_cast<std::int8_t>(g_doorDestination.region >> 8U) != '7')
-        EmitDoorMotionSound(entry);
+        EmitDoorMotionSound<false>(entry);
     return 0;
 }
 #endif
@@ -4010,7 +4017,8 @@ void FinishDoorAuthorLeaf(shen_name subject) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void LoadDoorNumberModels() {
-    MT7Model *const model = InitializeMT7Model(shenLoadFile("misc", "QRRNWA0G.MT7", shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
+    static const char doorNumberFile[] = "QRRNWA0G.MT7";
+    MT7Model *const model = InitializeMT7Model(shenLoadFile("misc", &doorNumberFile[0], shen_name(SHEN_NAME4('d', 'r', 'r', 'n'))));
     MT7Node *node = model->root->child;
     for (std::int32_t index = 0; index < 10; ++index) {
         g_doorNumberModels[index] = node;
@@ -4263,42 +4271,5 @@ void RefreshDoorSceneStateForCurrentStep() {
 
 } // namespace s2
 } // namespace shenmue
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" {
-bool __attribute__((renesas)) shenmue_s2_event_ComputeDoorIngress(std::int32_t doorId, const shenmue::Vector3 *position, shenmue::Vector3 *target) {
-    return shenmue::s2::ComputeDoorIngress(doorId, position, target);
-}
-bool __attribute__((renesas)) shenmue_s2_event_ComputeDoorIngressAlternative(std::int32_t doorId, const shenmue::Vector3 *position, shenmue::Vector3 *target) {
-    return shenmue::s2::ComputeDoorEgress(doorId, position, target);
-}
-std::uint16_t __attribute__((renesas)) shenmue_s2_event_GetNpcDoorAnimation(
-    std::int32_t doorId, shenmue::s2::Character *character, const shenmue::Vector3 *position) {
-    return shenmue::s2::GetNpcDoorAnimation(doorId, character, position);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ClaimDoor(std::uint32_t subject, std::uint32_t claimant) {
-    return shenmue::s2::ClaimDoor(shenmue::shen_name(subject), shenmue::shen_name(claimant));
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_ReleaseDoor(std::uint32_t subject, std::uint32_t claimant) {
-    return shenmue::s2::ReleaseDoor(shenmue::shen_name(subject), shenmue::shen_name(claimant));
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_doorPlayRigidMotion(std::uint32_t subject, std::uint32_t motionId, float startFrame, float speed) {
-    return shenmue::s2::doorPlayRigidMotion(shenmue::shen_name(subject), static_cast<std::uint16_t>(motionId), startFrame, speed);
-}
-std::int32_t __attribute__((renesas)) shenmue_s2_event_doorLoopRigidMotion(std::uint32_t subject, std::uint32_t motionId, float startFrame, float speed) {
-    return shenmue::s2::doorLoopRigidMotion(shenmue::shen_name(subject), static_cast<std::uint16_t>(motionId), startFrame, speed);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_SetDoorCallback(std::uint32_t subject, shenmue::s2::DoorSubjectCallback callback) {
-    return shenmue::s2::SetDoorSubjectCallback(shenmue::shen_name(subject), callback);
-}
-shenmue::s2::DoorSubjectCallback __attribute__((renesas)) shenmue_s2_event_GetDoorCallback(std::uint32_t subject) {
-    return shenmue::s2::GetDoorSubjectCallback(shenmue::shen_name(subject));
-}
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_ActivateDefaultDoor(std::int32_t mode) {
-    return shenmue::s2::SetQeDoorSceneState(mode);
-}
-}
-#endif
 
 #endif

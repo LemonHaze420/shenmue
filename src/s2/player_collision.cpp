@@ -18,6 +18,7 @@
 #include "platform/dc/matrix.hpp"
 #include "s2/event_matrix_dc.hpp"
 #include "platform/dc/sdk.hpp"
+#include "common/native_sqrt.hpp"
 #include <cmath>
 #endif
 
@@ -36,6 +37,9 @@ std::int32_t FindFieldSegmentOffsetInWorld(Vector3 *output, const Vector3 *desti
 std::int16_t Vector3_GetFixedYaw(const Vector3 *direction);
 void GetTransformedForwardVector(Vector3 *direction);
 const std::uint32_t *flddGetCategoryRecord(std::uint32_t category);
+#if SHENMUE_TARGET_S2_DC_EU
+extern std::int32_t g_renderCallbackState;
+#endif
 #endif
 
 namespace model_component_detail {
@@ -45,6 +49,12 @@ float Vector3_ComputeSquaredDistance(const Vector3 &left, const Vector3 &right);
 #endif
 
 } // namespace model_component_detail
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::uint32_t flddQueryStairRadius(const Vector3 *position, Vector3 *origin, std::int32_t *yaw, float *maximumEdgeLength);
+void flddPushMaskFlag(std::uint16_t flags);
+void flddPushMaskExcludeFlag(std::int16_t flags);
+#endif
 
 namespace player_detail {
 
@@ -58,11 +68,28 @@ float plymProbeSpeedRatio(float distance, float speed);
 void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state);
 bool IsHeldTransitionReady(const PlayerModelState &state);
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const Vector3 plymRayForward = {0.0f, 0.0f, -10.0f};
+#else
+extern const Vector3 plymRayForward = {0.0f, 0.0f, -10.0f};
+#endif
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 static const Vector3 plymRayRightEnd = {0.34999999f, 0.0f, -10.0f};
 static const Vector3 plymRayLeftEnd = {-0.34999999f, 0.0f, -10.0f};
-static const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
-static const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+#else
+static const Vector3 plymRayRightEnd = {0.375f, 0.0f, -10.0f};
+static const Vector3 plymRayLeftEnd = {-0.375f, 0.0f, -10.0f};
+extern const Vector3 plymRayRightStart = {0.375f, 0.0f, 0.0f};
+extern const Vector3 plymRayLeftStart = {-0.375f, 0.0f, 0.0f};
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+static const Vector3 plymWideRayRightEnd = {0.41f, 0.0f, -10.0f};
+static const Vector3 plymWideRayLeftEnd = {-0.41f, 0.0f, -10.0f};
+static const Vector3 plymWideRayRightStart = {0.41f, 0.0f, 0.0f};
+static const Vector3 plymWideRayLeftStart = {-0.41f, 0.0f, 0.0f};
+#endif
 
 static std::int16_t PlymAngleXZ(const Vector3 &vector) {
     return static_cast<std::int16_t>(dc::sdk::ArcTan2Fixed(-vector.x, -vector.z));
@@ -175,6 +202,82 @@ Vector3 TransformPlymPoint(const Matrix4x4 &transform, const Vector3 &point) {
 
 // @verified - d
 std::int32_t flddRaycastScene(PlayerModelState &state, const Vector3 &origin, const Vector3 &destination) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 hit, climbedHit, anchor, climbedOrigin, climbedDestination;
+    std::int32_t yaw;
+    std::int32_t firstHit = 0;
+    float squared = 100.0f;
+    float result = 0.0f;
+    const std::int32_t previousFlags = static_cast<char>(state.collisionFlags);
+    state.collisionFlags = 0;
+    state.collisionType = 0;
+    state.collisionCharacter = 0;
+    state.collisionDistance = 10.0f;
+    flddPushMaskExcludeFlag(0x408);
+    flddPushMaskFlag(0x20);
+    if (FindFieldSegmentOffsetInWorld(&hit, &destination, &origin)) {
+        std::int32_t steps = 0;
+        if (flddHasFoundIntersectionOfType(0x20U))
+            firstHit |= 0x20U;
+        if (firstHit) {
+            steps = flddQueryStairOrigin(&hit, &anchor, &yaw);
+            if (!steps)
+                firstHit &= ~0x20;
+        }
+        if (firstHit) {
+            float climb = anchor.y + static_cast<float>(steps) * 0.225f + 0.4f - hit.y;
+            climb = climb < 1.8f ? climb : 1.8f;
+            climbedOrigin.x = hit.x;
+            climbedOrigin.y = hit.y + climb;
+            climbedOrigin.z = hit.z;
+            climbedDestination.x = destination.x;
+            climbedDestination.y = destination.y + climb;
+            climbedDestination.z = destination.z;
+            flddToggleFlag(0x428);
+            if (FindFieldSegmentOffsetInWorld(&climbedHit, &climbedDestination, &climbedOrigin)) {
+                state.fieldCollisionPoint = climbedHit;
+                state.collisionType = 1;
+                float distance = model_component_detail::Vector3_ComputeSquaredDistance(state.worldPosition, hit) +
+                    CalculateDistanceBetweenPoints(&climbedOrigin, &climbedHit);
+                distance = distance < 10.0f ? distance : 10.0f;
+                squared = distance * distance;
+                result = 1.0f;
+            }
+        } else {
+            state.fieldCollisionPoint = hit;
+            state.collisionType = 1;
+            squared = model_component_detail::Vector3_ComputeSquaredDistance(state.worldPosition, hit);
+            result = 1.0f;
+        }
+    }
+    if ((previousFlags & 4U) == 0) {
+        ccmUpdateEntityFlag(state.character);
+        if (CheckPointInCylinder(&origin, &destination)) {
+            state.collisionCharacter = GetPointFound();
+            GetCharacterWorldPosition(state.collisionCharacter, &hit);
+            hit.y = destination.y;
+            const float margin = GetCharacterCollisionCapsuleMargin(state.collisionCharacter);
+            float distance = model_component_detail::Vector3_ComputeSquaredDistance(origin, hit) - margin * margin;
+            if (0.0f > distance)
+                distance = 0.0f;
+            if (squared > distance) {
+                state.fieldCollisionPoint = hit;
+                state.collisionType = 2;
+                squared = distance;
+                result = 1.0f;
+            }
+        }
+    }
+    if (std::fabs(squared) >= 0.00000011920929f)
+        state.collisionDistance = NativeSqrt(squared);
+    else
+        state.collisionDistance = 0.0f;
+    if (result != 0.0f) {
+        state.collisionDistance = NativeSqrt(squared);
+        state.collisionFlags |= 1U;
+    }
+    return static_cast<std::int32_t>(result);
+#else
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     std::int32_t firstHit = 0;
@@ -290,6 +393,7 @@ std::int32_t flddRaycastScene(PlayerModelState &state, const Vector3 &origin, co
     }
     return result;
 #endif
+#endif
 }
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -354,9 +458,13 @@ void plymProbeMovementCollision(PlayerModelState &state) {
     state.forwardProbeDistance = 10.0f;
     state.limitingCollisionDistance = 10.0f;
     state.limitingCollisionCharacter = 0;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     state.collisionData = 0;
     state.nearestCollisionCharacter = 0;
-#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#else
+    state.nearestCollisionCharacter = 0;
+    state.nearestCharaProbeDistance = 10.0f;
+    state.collisionData = 0;
     state.forwardCollisionCharacter = 0;
 #endif
     matrix_stack::Matrix4x4_Push(0);
@@ -409,6 +517,76 @@ void plymProbeMovementCollision(PlayerModelState &state) {
         else if (static_cast<std::int8_t>(state.collisionType) == 2)
             leftCharacter = state.collisionCharacter;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    if ((state.movementState->flags & 8U) || state.movementState->obstacleDistance < 0.75f) {
+        matrix_stack::Matrix4x4_Push(0);
+        matrix_stack::LoadMatrix(&state.worldTransform);
+        Matrix4x4::TransformPoint(plymWideRayRightEnd, rightEnd);
+        Matrix4x4::TransformPoint(plymWideRayLeftEnd, leftEnd);
+        Matrix4x4::TransformPoint(plymWideRayRightStart, rightStart);
+        Matrix4x4::TransformPoint(plymWideRayLeftStart, leftStart);
+        PopCurrentMatrix(1);
+        if (flddRaycastScene(state, rightStart, rightEnd) && state.collisionDistance < rightDistance) {
+            rightType = static_cast<std::int8_t>(state.collisionType);
+            rightPoint = state.fieldCollisionPoint;
+            rightDistance = state.collisionDistance;
+            if (static_cast<std::int8_t>(state.collisionType) == 1)
+                transformIntersectionResult(&rightNormal);
+            else if (static_cast<std::int8_t>(state.collisionType) == 2)
+                rightCharacter = state.collisionCharacter;
+        }
+        if (flddRaycastScene(state, leftStart, leftEnd) && state.collisionDistance < leftDistance) {
+            leftType = static_cast<std::int8_t>(state.collisionType);
+            leftPoint = state.fieldCollisionPoint;
+            leftDistance = state.collisionDistance;
+            if (static_cast<std::int8_t>(state.collisionType) == 1)
+                transformIntersectionResult(&leftNormal);
+            else if (static_cast<std::int8_t>(state.collisionType) == 2)
+                leftCharacter = state.collisionCharacter;
+        }
+    }
+    if (centerCharacter || rightCharacter || leftCharacter) {
+        if (centerCharacter) {
+            state.nearestCollisionCharacter = centerCharacter;
+            state.nearestCharaProbeDistance = centerDistance;
+            if (rightCharacter && leftCharacter) {
+                if (centerDistance > rightDistance) {
+                    if (rightDistance > leftDistance) {
+                        state.nearestCollisionCharacter = leftCharacter;
+                        state.nearestCharaProbeDistance = leftDistance;
+                    } else {
+                        state.nearestCollisionCharacter = rightCharacter;
+                        state.nearestCharaProbeDistance = rightDistance;
+                    }
+                } else if (centerDistance > leftDistance) {
+                    state.nearestCollisionCharacter = leftCharacter;
+                    state.nearestCharaProbeDistance = leftDistance;
+                }
+            } else if (rightCharacter) {
+                if (centerDistance > rightDistance) {
+                    state.nearestCollisionCharacter = rightCharacter;
+                    state.nearestCharaProbeDistance = rightDistance;
+                }
+            } else if (leftCharacter) {
+                if (centerDistance > leftDistance) {
+                    state.nearestCollisionCharacter = leftCharacter;
+                    state.nearestCharaProbeDistance = leftDistance;
+                }
+            }
+        } else if (rightCharacter) {
+            if (leftCharacter && rightDistance > leftDistance) {
+                state.nearestCollisionCharacter = leftCharacter;
+                state.nearestCharaProbeDistance = leftDistance;
+            } else {
+                state.nearestCollisionCharacter = rightCharacter;
+                state.nearestCharaProbeDistance = rightDistance;
+            }
+        } else if (leftCharacter) {
+            state.nearestCollisionCharacter = leftCharacter;
+            state.nearestCharaProbeDistance = leftDistance;
+        }
+    }
+#endif
     if (centerDistance < rightDistance && centerDistance < leftDistance) {
         state.limitingCollisionDistance = centerDistance;
         if (centerCharacter)
@@ -635,6 +813,10 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     Vector3 forward;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    Vector3 leftEnd, rightEnd, leftStart, rightStart;
+    float rightDistance, leftDistance;
+#endif
     Vector2s normal;
     Vector3 delta;
 #endif
@@ -643,7 +825,11 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
     float rightDistance = 10.0f;
     float leftDistance = 10.0f;
 #endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    rightDistance = leftDistance = state.desiredYawProbeDistance = 10.0f;
+#else
     state.desiredYawProbeDistance = 10.0f;
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     matrix_stack::PushUnitMatrix();
@@ -660,9 +846,18 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
     Matrix4x4::TransformPoint(plymRayForward, forward);
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PopCurrentMatrix(1);
     if (!flddRaycastScene(state, state.worldPosition, forward))
         return;
+#else
+    Matrix4x4::TransformPoint(plymRayRightEnd, rightEnd);
+    Matrix4x4::TransformPoint(plymRayLeftEnd, leftEnd);
+    Matrix4x4::TransformPoint(plymRayRightStart, rightStart);
+    Matrix4x4::TransformPoint(plymRayLeftStart, leftStart);
+    PopCurrentMatrix(1);
+    if (flddRaycastScene(state, state.worldPosition, forward)) {
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -715,6 +910,17 @@ void plymProbeDesiredYawCollision(PlayerModelState &state) {
             state.desiredProbeYaw = static_cast<std::int16_t>(state.desiredYaw + offset);
 #endif
     }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    }
+    const float forwardDistance = state.desiredYawProbeDistance;
+    if (flddRaycastScene(state, leftStart, leftEnd))
+        leftDistance = state.collisionDistance;
+    if (flddRaycastScene(state, rightStart, rightEnd))
+        rightDistance = state.collisionDistance;
+    if (forwardDistance > leftDistance && leftDistance > rightDistance && leftDistance < 0.80000001f && rightDistance < 0.80000001f)
+        state.desiredYawProbeDistance = (leftDistance + rightDistance) * 0.5f;
+#endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
     }
@@ -1301,8 +1507,8 @@ void plymUpdateGroundBoundaryTurn(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void plymProbeSideWalls(PlayerModelState &state) {
-    static const Vector3 leftProbe = {2.0f, 0.0f, 0.0f};
-    static const Vector3 rightProbe = {-2.0f, 0.0f, 0.0f};
+    static const Vector3 rightProbe = {2.0f, 0.0f, 0.0f};
+    static const Vector3 leftProbe = {-2.0f, 0.0f, 0.0f};
     std::int16_t count = 0, leftYaw = 0, rightYaw = 0;
     Vector3 left, right, hit;
     Vector2s leftNormal, rightNormal;
@@ -1319,8 +1525,12 @@ void plymProbeSideWalls(PlayerModelState &state) {
         state.leftSideProbeDistance = CalculateDistanceBetweenPoints(&state.worldPosition, &hit);
         if (state.leftSideProbeDistance < 0.75f) {
             transformIntersectionResult(&leftNormal);
-            leftYaw = static_cast<std::int16_t>(state.currentYaw - leftNormal.y) > 0 ? 0x4000 : -0x4000;
-            leftYaw = static_cast<std::int16_t>(leftNormal.y + leftYaw);
+            std::int32_t yaw = static_cast<std::int16_t>(state.currentYaw - leftNormal.y);
+            if (yaw > 0)
+                yaw = 0x4000;
+            else
+                yaw = -0x4000;
+            leftYaw = static_cast<std::int16_t>(leftNormal.y + yaw);
             ++count;
         }
     }
@@ -1329,12 +1539,23 @@ void plymProbeSideWalls(PlayerModelState &state) {
         state.rightSideProbeDistance = CalculateDistanceBetweenPoints(&state.worldPosition, &hit);
         if (state.rightSideProbeDistance < 0.75f) {
             transformIntersectionResult(&rightNormal);
-            const std::int32_t yawDelta = static_cast<std::int16_t>(state.currentYaw - rightNormal.y);
-            const std::int32_t yawOffset = yawDelta > 0 ? 0x4000 : -0x4000;
-            rightYaw = static_cast<std::int16_t>(rightNormal.y + yawOffset);
+            std::int32_t yaw = static_cast<std::int16_t>(state.currentYaw - rightNormal.y);
+            if (yaw > 0)
+                yaw = 0x4000;
+            else
+                yaw = -0x4000;
+            rightYaw = static_cast<std::int16_t>(rightNormal.y + yaw);
             ++count;
         }
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state.leftSideProbeDistance != state.rightSideProbeDistance) {
+        if (state.leftSideProbeDistance > state.rightSideProbeDistance)
+            state.movementSubtype = -1;
+        else
+            state.movementSubtype = 1;
+    }
+#endif
     if (count) {
         if (count == 2) {
             const std::int16_t delta = rightYaw - leftYaw;
@@ -1468,7 +1689,11 @@ void plymResolveCollisionSteering(PlayerModelState &state) {
         positiveDistance = state.collisionDistance;
     if (plymRaycastFromModel(state, boundary))
         boundaryDistance = state.collisionDistance;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (state.yawDelta) {
+#else
+    if (state.yawDelta && !(state.movementSelectionFlags & 0x10000000U)) {
+#endif
         std::int16_t target;
         turn = static_cast<std::int16_t>(state.currentYaw - state.collisionBoundaryYaw);
         if ((turn < 0 ? -turn : turn) < 2730) {
@@ -1981,9 +2206,67 @@ bool plymConstrainMovementContextYaw(PlayerModelState &state) {
 }
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool plymConstrainMovementContextYaw(PlayerModelState &state) {
+    PlayerMovementState *const movement = state.movementState;
+    std::int16_t yaw, delta;
+    std::int32_t limit;
+    if (!(state.padFlags & 0x400000U))
+        return false;
+    if (IsHeldTransitionReady(state) || state.motionState == 9) {
+        yaw = state.currentYaw;
+        if (state.motionState == 9)
+            yaw = yaw + movement->rootYawOffset;
+        limit = 4095;
+        delta = yaw - movement->targetWorldYaw;
+        if (static_cast<std::uint32_t>((delta < 0 ? -delta : delta) - 8193) > 16382U) {
+            if (!state.yawDelta)
+                return true;
+            delta = state.desiredYaw - yaw;
+            delta = limit > (delta >= -limit ? delta : -limit) ? (delta >= -limit ? delta : -limit) : limit;
+            yaw = yaw + delta;
+            delta = state.desiredYaw - movement->targetWorldYaw;
+            if (static_cast<std::uint32_t>((delta < 0 ? -delta : delta) - 8193) > 16382U) {
+                state.desiredYaw = yaw;
+                return true;
+            }
+        } else {
+            delta = state.desiredYaw - movement->targetWorldYaw;
+            if ((delta < 0 ? -delta : delta) <= 16383)
+                state.desiredYaw = movement->targetWorldYaw;
+            else
+                state.desiredYaw = movement->targetWorldYaw + 0x8000;
+        }
+        state.activeMovementMode = 2;
+        state.padFlags &= 0xf7fffdffU;
+        return true;
+    }
+    limit = 6144;
+    delta = state.currentYaw - movement->targetWorldYaw;
+    yaw = state.desiredYaw - movement->targetWorldYaw;
+    if ((delta < 0 ? -delta : delta) <= 16383) {
+        if ((delta < 0 ? -delta : delta) > limit) {
+            state.desiredYaw = movement->targetWorldYaw;
+        } else {
+            yaw = limit > (yaw >= -limit ? yaw : -limit) ? (yaw >= -limit ? yaw : -limit) : limit;
+            state.desiredYaw = movement->targetWorldYaw + yaw;
+        }
+    } else if ((delta < 0 ? -delta : delta) < 0x8000 - limit) {
+        state.desiredYaw = movement->targetWorldYaw - 0x8000;
+    } else {
+        yaw = yaw + 0x8000;
+        yaw = limit > (yaw >= -limit ? yaw : -limit) ? (yaw >= -limit ? yaw : -limit) : limit;
+        state.desiredYaw = movement->targetWorldYaw + yaw + 0x8000;
+    }
+    if (state.motionState == 9)
+        state.activeMovementMode = 1;
+    return true;
+}
+#endif
+
 // @verified - d
 void plymResolveCollisionTurn(PlayerModelState &state) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     std::int32_t kind;
     reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController)->motionScale = (kind = 0, state.turnSpeedScale = 1.0f);
     state.pendingTurnDelta = 0;
@@ -2096,6 +2379,140 @@ void plymResolveCollisionTurn(PlayerModelState &state) {
         movement->motionScale = 1.5f;
         break;
     }
+#elif SHENMUE_IS_DC && SHENMUE_IS_S2
+    PlayerMovementState *const movement = reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
+    std::int32_t kind = 0;
+    state.turnSpeedScale = 1.0f;
+    movement->motionScale = 1.0f;
+    state.pendingTurnDelta = 0;
+    state.previousMovementSelectionFlags = state.movementSelectionFlags;
+    state.movementSubtype = 0;
+    if ((state.movementSelectionFlags & 1U) == 0)
+        state.movementSelectionFlags &= ~0xc00U;
+    if ((state.movementSelectionFlags & 1U) == 0) {
+        state.movementSelectionFlags &= ~0x3000000U;
+        state.collisionSideCounter = 0;
+    }
+    state.movementSelectionFlags &= ~0x8001U;
+    state.movementSelectionFlags &= ~0x10000cU;
+    state.movementSelectionFlags &= ~0x20000U;
+    if (state.activeMovementMode == 6)
+        plymProbeSideWalls(state);
+    if (state.movementSelectionFlags & 0x40000000U) {
+        state.movementSelectionFlags &= ~0x40000000U;
+        return;
+    }
+    if (state.flags & 0x20000000U)
+        return;
+    if (!(state.flags & 0x10000000U))
+        return;
+    if (state.currentMovementMode == 2 || state.currentMovementMode == 6 || state.motionState == 9 || state.motionState == 4)
+        state.movementSelectionFlags |= 0x8000U;
+    plymUpdateGroundBoundaryTurn(state);
+    std::int32_t proceed = state.movementInterpolation >= 0.1f;
+    if ((movement->flags & 8U) && state.nearestCollisionCharacter && 1.25f > state.nearestCharaProbeDistance)
+        proceed = 1;
+    if (!proceed)
+        return;
+    plymProbeSideWalls(state);
+    plymMatchCharacterSpeed(state);
+    plymResolveCollisionSteering(state);
+    if (state.inactiveDirection184 > 0)
+        --state.inactiveDirection184;
+    if (state.activeMovementMode == 2 || state.activeMovementMode == 6) {
+        state.movementSelectionFlags &= ~0x41000U;
+        state.movementSelectionFlags &= ~8U;
+        state.inactiveDirection164 = 0;
+        state.inactiveDirection184 = 0;
+    }
+    if (state.activeMovementMode == 2 || state.activeMovementMode == 6)
+        return;
+    plymUpdateCollisionTurnActivation(state);
+    plymUpdateCollisionTurnLatch(state);
+    if (state.movementSelectionFlags & 0x2000U) {
+        state.pendingTurnDelta = state.groundBoundaryTurnYawDelta;
+        kind = 0x2000;
+    } else if (state.movementSelectionFlags & 8U) {
+        kind = 8;
+        state.pendingTurnDelta = state.collisionTurnDelta;
+        if (state.movementSelectionFlags & 0x100000U) {
+            state.pendingTurnDelta = 0;
+            kind = 0;
+        }
+        if ((state.flags & 0x8000000U) && state.limitingCollisionCharacter) {
+            state.pendingTurnDelta = 0;
+            kind = 0;
+        }
+    } else if (state.movementSelectionFlags & 0x1000U) {
+        state.pendingTurnDelta = state.turnYawDelta;
+        kind = 0x1000;
+    } else if (state.movementSelectionFlags & 0x10U) {
+        state.pendingTurnDelta = state.requestedTurnYaw - state.currentYaw;
+        kind = 0x10;
+    }
+    if (state.pendingTurnDelta) {
+        state.movementSelectionFlags |= 1U;
+        if (!state.yawDelta) {
+            state.resolvedTurnYaw = state.currentYaw + state.pendingTurnDelta;
+        } else if (state.yawDelta * state.pendingTurnDelta >= 0) {
+            if ((state.pendingTurnDelta < 0 ? -state.pendingTurnDelta : state.pendingTurnDelta) > (state.yawDelta < 0 ? -state.yawDelta : state.yawDelta))
+                state.resolvedTurnYaw = state.currentYaw + state.pendingTurnDelta;
+            else
+                state.movementSelectionFlags &= ~1U;
+        } else {
+            state.movementSelectionFlags &= ~1U;
+            if (state.motionState == 2 || state.motionState == 6) {
+                const float ratio = plymProbeSpeedRatio(state.desiredYawProbeDistance, state.speedZ);
+                if ((state.movementSelectionFlags & 0x10U) && ratio < 0.05f) {
+                    state.resolvedTurnYaw = state.currentYaw + state.pendingTurnDelta;
+                    state.movementSelectionFlags |= 1U;
+                }
+            }
+        }
+        if (state.movementSelectionFlags & 0x2000U) {
+            state.resolvedTurnYaw = state.currentYaw + state.pendingTurnDelta;
+            state.movementSelectionFlags |= 1U;
+        }
+        if (state.movementSelectionFlags & 0x10000000U) {
+            state.resolvedTurnYaw = state.currentYaw + state.pendingTurnDelta;
+            state.movementSelectionFlags |= 1U;
+        }
+    }
+    if ((state.movementSelectionFlags & 1U) == 0)
+        return;
+    const std::int16_t direction = state.resolvedTurnYaw - state.currentYaw;
+    if ((state.previousMovementSelectionFlags & 1U) == 0) {
+        state.movementSelectionFlags &= ~0x3000000U;
+        if (direction < 0)
+            state.movementSelectionFlags |= 0x2000000U;
+        else
+            state.movementSelectionFlags |= 0x1000000U;
+    } else if (state.movementSelectionFlags & 0x1000000U) {
+        if (direction < 0)
+            state.movementSelectionFlags = (state.movementSelectionFlags & ~0x1000000U) | 0x6000000U;
+    } else if ((state.movementSelectionFlags & 0x2000000U) && direction > 0) {
+        state.movementSelectionFlags = (state.movementSelectionFlags & ~0x2000000U) | 0x5000000U;
+    }
+    state.desiredYaw = state.resolvedTurnYaw;
+    plymProbeDesiredYawCollision(state);
+    UpdatePlayerDeltaSpeedRatio(state);
+    PlayerMovementState *const controller = reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
+    switch (kind) {
+    case 8:
+    case 0x2000: {
+        float rate = (state.limitingCollisionDistance - 0.80000001f) / 0.69999999f;
+        const float clearance = 1.0f - ((rate < 0.0f ? 0.0f : rate) < 1.0f ? (rate < 0.0f ? 0.0f : rate) : 1.0f);
+        rate = clearance + clearance + 1.5f;
+        controller->motionScale = state.turnSpeedScale;
+        if (rate > controller->motionScale)
+            controller->motionScale = rate;
+        break;
+    }
+    case 0x1000:
+        controller->motionScale = 1.5f;
+        break;
+    }
+    plymConstrainMovementContextYaw(state);
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -2269,6 +2686,9 @@ void ProbeReachedOrdinaryMovementCollision(PlayerMovementState &movement) {
     movement.pendingPositionCorrection = 0.0f;
     movement.correctionCycleDistance = 0.0f;
     movement.correctionCycleCount = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    movement.obstacleDistance = 10.0f;
+#endif
     GetCharacterWorldPosition(movement.character, &location);
     nearPoint.x = location.x;
     nearPoint.y = location.y + 0.22499999f;
@@ -2321,7 +2741,13 @@ void ProbeReachedOrdinaryMovementCollision(PlayerMovementState &movement) {
         return;
     if ((movement.flags & 8U) && movement.targetWorldYaw == stairYaw && movement.targetHeightScale == steps)
         return;
+#if SHENMUE_TARGET_S2_DC_EU
+    float scale = movement.secondScale * movement.firstScale;
+    if (g_renderCallbackState >= 0)
+        scale *= 1.2f;
+#else
     const float scale = movement.secondScale * movement.firstScale;
+#endif
     float trackDistance, cycleDistance, frame, halfCycle, perFrame, phase, travelled;
     SampleNativeMotionRoot(animation, mtwkGetRigBoneId(movement.motion), -1.0f, &nearPoint);
     trackDistance = nearPoint.z;
@@ -2367,6 +2793,10 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     Vector3 location, local, anchor, probe, rightTarget, leftTarget, rightBone, leftBone, rightMid, leftMid, upperProbe, upperAnchor, boundary;
     std::int32_t steps, upperSteps, yawDistance, direction, upperStep, rightStep, leftStep, footStep, rightTargetLevel, leftTargetLevel;
     std::int32_t step, rightHeight, leftHeight, lowest, height, yaw, upperYaw, connectionId;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float edgeLength;
+    std::uint32_t control;
+#endif
     Character *const character = movement.character;
     std::int32_t publishTarget = 0, retainTarget = 0;
     ProbeReachedOrdinaryMovementCollision(movement);
@@ -2382,7 +2812,11 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     probe = location;
     probe.y += 1.5f;
     probe.y = FindFieldIntersectionHeight(&probe);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     steps = flddQueryStairOrigin(&probe, &anchor, &yaw);
+#else
+    steps = flddQueryStairRadius(&probe, &anchor, &yaw, &edgeLength);
+#endif
     upperProbe = probe;
     upperProbe.y += 1.5f;
     upperSteps = flddQueryStairConnection(&upperProbe, &upperAnchor, &upperYaw, &connectionId);
@@ -2392,13 +2826,20 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
         yaw = upperYaw;
     }
     if (steps > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         std::uint32_t control = ccmGetFlags(character);
+#else
+        control = ccmGetFlags(character);
+#endif
         if (!(movement.flags & 8U)) {
             movement.targetWorldPosition.x = anchor.x;
             movement.targetWorldPosition.y = anchor.y;
             movement.targetWorldPosition.z = anchor.z;
             movement.targetWorldYaw = yaw;
             movement.targetHeightScale = steps;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            movement.targetStairEdgeLength = edgeLength;
+#endif
             movement.cachedCharacterControlFlags = control;
             movement.groundedStepIndex = 0;
             publishTarget = 1;
@@ -2409,6 +2850,9 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
                 movement.targetWorldPosition.z = anchor.z;
                 movement.targetWorldYaw = yaw;
                 movement.targetHeightScale = steps;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                movement.targetStairEdgeLength = edgeLength;
+#endif
                 publishTarget = 1;
             } else {
                 anchor.x = movement.targetWorldPosition.x;
@@ -2416,17 +2860,28 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
                 anchor.z = movement.targetWorldPosition.z;
                 yaw = movement.targetWorldYaw;
                 steps = movement.targetHeightScale;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                edgeLength = movement.targetStairEdgeLength;
+#endif
                 retainTarget = 1;
             }
         }
         movement.flags = (movement.flags | 8U) & ~0x40000U;
         if (retainTarget)
             movement.flags |= 0x40000U;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         control &= ~0x42U;
+#else
+        control &= ~0x242U;
+#endif
         control |= 0x100U;
         control &= ~0x800U;
         if (!movement.rootYawMode && !(movement.flags & 0x100U))
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             control |= 0x42U;
+#else
+            control |= 0x242U;
+#endif
         else if (movement.playerMotionFlags & 2U)
             control |= 0x800U;
         AssignCharacterControlFlags(character, control);
@@ -2440,16 +2895,32 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
             AssignCharacterControlFlags(character, control);
         }
     } else {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (movement.flags & 8U)
             AssignCharacterControlFlags(character, movement.cachedCharacterControlFlags);
+#else
+        if (movement.flags & 8U) {
+            control = movement.cachedCharacterControlFlags;
+            control &= ~0x800U;
+            AssignCharacterControlFlags(character, control);
+        }
+#endif
         movement.flags &= 0xfffbfff7U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     direction = 0;
     yawDistance = PLAYER_STAIR_ABS(static_cast<std::int16_t>(mtwkGetEntityYaw(work) - yaw));
     if (yawDistance < 0x2aaa)
         direction = 1;
     if (yawDistance > 0x5555)
         direction = -1;
+#else
+    yawDistance = PLAYER_STAIR_ABS(static_cast<std::int16_t>(mtwkGetEntityYaw(work) - yaw));
+    if (yawDistance < 0x4000)
+        direction = 1;
+    else
+        direction = -1;
+#endif
     if (publishTarget) {
         if (yawDistance < 0x4000)
             movement.groundedStepIndex = 0;
@@ -2515,8 +2986,13 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
         movement.upperBodyStepIndex = upperStep;
     movement.stepDirection = 0;
     if (steps > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        const float stepStart = -0.15000001f;
+#else
+        const float stepStart = -0.30000001f;
+#endif
         if (direction == 1) {
-            if (local.z > -0.15000001f && static_cast<float>(steps - 1) * 0.30000001f > local.z && footStep < steps && height < steps)
+            if (local.z > stepStart && static_cast<float>(steps - 1) * 0.30000001f > local.z && footStep < steps && height < steps)
                 movement.stepDirection = direction;
         } else if (direction == -1) {
             if (local.z > -0.075000003f && static_cast<float>(steps) * 0.30000001f > local.z && footStep > 0 && height > 0)
@@ -2527,7 +3003,12 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
     leftHeight = static_cast<std::int32_t>(leftTarget.y / 0.22499999f);
     footStep = PLAYER_STAIR_MIN(rightHeight, leftHeight);
     footStep = PLAYER_STAIR_MIN(footStep < 0 ? 0 : footStep, movement.targetHeightScale);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     movement.groundedStepIndex = footStep;
+#else
+    if (steps > 0)
+        movement.groundedStepIndex = footStep;
+#endif
     if (publishTarget) {
         if (yawDistance < 0x4000)
             movement.groundedStepIndex = 0;
@@ -2560,6 +3041,63 @@ void UpdateReachedFloorStairCollision(PlayerMovementState &movement) {
 #undef PLAYER_STAIR_MIN
 #undef PLAYER_STAIR_ABS
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
+    Vector3 terminal, location, ahead, stairPoint, stairEnd, projected;
+    const std::uint32_t animation = mtwkGetAnimationId(movement.motion, static_cast<MotionRegion>(0));
+    if (animation != 0xf02bU && animation != 0xf009U && animation != 0xf12fU && animation != 0xf12eU && animation != 0xf02aU && animation != 0xf008U)
+        return;
+    if (!(movement.flags & 8U) || !movement.targetHeightScale)
+        return;
+    std::int32_t steps = 1;
+    if (animation == 0xf02aU || animation == 0xf008U)
+        steps = 2;
+    std::int32_t phases = 2;
+    if (animation - 0xf12eU <= 1U) {
+        phases = 1;
+        steps = 2;
+    }
+    movement.correctionCycleDistance = 0.0f;
+    SampleNativeMotionRoot(animation, mtwkGetRigBoneId(movement.motion), -1.0f, &terminal);
+    float trackDistance = terminal.z;
+    if (trackDistance < 0.0f)
+        trackDistance = -trackDistance;
+    const float frame = mtwkGetFrame(movement.motion, static_cast<MotionRegion>(0));
+    float phaseLength = static_cast<float>(GetMotionFrameCount(animation)) - 1.0f;
+    const float perFrame = trackDistance / phaseLength;
+    phaseLength = phaseLength / static_cast<float>(phases);
+    float phase = phaseLength - frame;
+    if (phase < 0.0f)
+        phase += phaseLength;
+    const float travelled = phase * perFrame;
+    const std::int32_t yawDelta = static_cast<std::int16_t>(mtwkGetEntityYaw(movement.motion) - movement.targetWorldYaw);
+    const std::int32_t direction = (yawDelta < 0 ? -yawDelta : yawDelta) < 0x4000 ? 1 : -1;
+    std::int32_t stepIndex = movement.previousStepIndex + steps * direction;
+    if (frame > phaseLength)
+        stepIndex += steps * direction;
+    stairPoint.x = 0.0f;
+    stairPoint.y = static_cast<float>(stepIndex) * 0.22499999f;
+    stairPoint.z = -(static_cast<float>(stepIndex) * 0.30000001f - 0.15000001f);
+    stairEnd.x = 1.0f;
+    stairEnd.y = stairPoint.y;
+    stairEnd.z = stairPoint.z;
+    matrix_stack::PushUnitMatrix();
+    matrix_stack::TranslateVector(&movement.targetWorldPosition);
+    Matrix4x4::RotateAroundY_Wrapper(movement.targetWorldYaw);
+    Matrix4x4::TransformPoint(stairPoint, stairPoint);
+    Matrix4x4::TransformPoint(stairEnd, stairEnd);
+    PopCurrentMatrix(1);
+    const float stairHeight = stairPoint.y;
+    GetCharacterWorldPosition(movement.character, &location);
+    OffsetPointAlongYaw(&ahead, &location, 1.0f, GetCharacterWorldYaw(movement.character));
+    ComputeVectorProjection(projected, location, ahead, stairPoint, stairEnd);
+    projected.y = stairHeight;
+    GetCharacterWorldPosition(movement.character, &location);
+    movement.pendingPositionCorrection = GetPlanarDistance(&location, &projected) - travelled;
+    movement.correctionCycleCount = 0;
+    movement.correctionCycleDistance = phase;
+}
+#else
 // @verified - d
 void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
     const std::uint32_t animation = mtwkGetAnimationId(movement.motion, static_cast<MotionRegion>(0));
@@ -2599,6 +3137,7 @@ void PrepareReachedStairPhaseCorrection(PlayerMovementState &movement) {
         frame <= phaseLength ? stepLength * static_cast<float>(steps) - distance : (stepLength + stepLength) * static_cast<float>(steps) - distance;
     movement.pendingPositionCorrection = correction;
 }
+#endif
 
 
 // @verified - d
@@ -2608,7 +3147,14 @@ void ApplyReachedCollisionRootCorrection(PlayerMovementState &movement) {
     magnitude = movement.pendingPositionCorrection < 0.0f ? -movement.pendingPositionCorrection : movement.pendingPositionCorrection;
     if (!(magnitude > 0.0f))
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     limit = movement.rootMotionStep * 0.5f * (1.0f / static_cast<float>(movement.correctionCycleCount + 1));
+#else
+    limit = movement.rootMotionStep * 0.5f;
+    if (movement.flags & 8U)
+        limit = movement.rootMotionStep * 0.85000002f;
+    limit *= 1.0f / static_cast<float>(movement.correctionCycleCount + 1);
+#endif
     limit = limit > 0.02f ? limit : 0.02f;
     step = magnitude > limit ? limit : magnitude;
     if (movement.pendingPositionCorrection < 0.0f)

@@ -48,7 +48,7 @@ struct MapControlData {
 #endif
     void * SHENMUE_DC_PTR32 mapInfo;
     std::uint32_t retainedMapState;
-    std::byte retainedAreaData[0x80];
+    std::uint32_t retainedAreaData[32];
     std::uint32_t flags;
     shen_name areaId;
     std::int32_t actNumber, entryId;

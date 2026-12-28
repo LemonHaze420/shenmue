@@ -5,6 +5,9 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/ui_state_dc.hpp"
 #include "enhancements/misc_mods_dc.h"
+#if SHENMUE_TARGET_S2_DC_EU
+#include "s2/easy_option_data_dc.hpp"
+#endif
 #include "s2/money_icon.hpp"
 #include "s2/legacy_sprite_dc.hpp"
 #include "s2/inventory_dc.hpp"
@@ -316,7 +319,6 @@ void SetMirroredModelDrawMode(std::int32_t enabled);
 #include "s2/ui_internal.hpp"
 #endif
 
-
 namespace shenmue {
 namespace s2 {
 
@@ -344,7 +346,7 @@ struct NativeItemSelectorActionCallbacks {
     std::int32_t (*begin)();
     std::int32_t (*update)();
     void (*complete)();
-    void (*cancel)(std::int32_t);
+    std::int32_t (*cancel)(std::int32_t);
 };
 
 struct ConversationBuffer;
@@ -364,30 +366,22 @@ static bool NavigateLegacyItemSelector(NativeItemSelectorState &state, std::uint
 static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::uint16_t pressed);
 static void FinishItemSelector();
 static std::int32_t BeginSelectorWatch();
-static std::int32_t UpdateSelectorWatch();
 static std::int32_t CancelSelectorFullMap(std::int32_t);
 static std::int32_t BeginSelectorItemLook();
-static std::int32_t UpdateSelectorItemLook();
-static void CancelSelectorItemLook(std::int32_t force);
 static std::int32_t BeginSelectorSave();
-static std::int32_t UpdateSelectorSave();
 static void CompleteSelectorSave();
 static std::int32_t BeginSelectorEasyOptions();
-static std::int32_t UpdateSelectorEasyOptions();
 static std::int32_t UpdateSelectorMoves();
 static std::int32_t CancelSelectorMoves(std::int32_t force);
 static std::int32_t BeginSelectorCollection();
 static std::int32_t BeginSelectorPhotos();
 static std::int32_t UpdateSelectorCollection();
 static std::int32_t UpdateSelectorPhotos();
-static std::int32_t BeginSelectorPawn();
-static std::int32_t UpdateSelectorPawn();
 static std::int32_t FindUniqueItemActionIndex(std::int32_t item);
 void ResolveUniqueItemAction(std::uint32_t mode);
 void ICIT_UniqAction_Callback(void *);
 static void ReturnToItemSelectorList();
 static std::int32_t BeginSelectorMemo();
-static void CancelNativeSelectorMemo(std::int32_t force);
 static void PrepareItemSelectorCamera(NativeItemSelectorCamera *camera);
 static void CloseItemSelectorCamera(NativeItemSelectorCamera *camera);
 static bool AdvanceItemSelectorCamera(NativeItemSelectorCamera *camera);
@@ -458,7 +452,7 @@ static void MarkItemSelectorPlayerMoved();
 void InitializeItemSelectorWindow();
 static std::int32_t CheckMainIconItemSelection();
 static std::int32_t CheckMainIconShortcut();
-static std::int32_t IsMainIconInputAdmitted();
+std::int32_t IsMainIconInputAdmitted();
 void ResetMainIconState();
 void InitMainIcon_Callback(void *);
 void SetItemSelectorClosingState();
@@ -648,13 +642,29 @@ void CancelWazamakiMenu(std::int32_t);
 #endif
 
 static const NativeItemSelectorActionCallbacks itemSelectorActions[12] = {
-    {BeginSelectorMemo, reinterpret_cast<std::int32_t (*)()>(UpdateSelectorMemo), 0, CancelNativeSelectorMemo}, {BeginSelectorWatch, UpdateSelectorWatch, 0, 0},
-    {OpenFullMapMenu, UpdateFullMapMenu, CloseFullMapMenu, (void (*)(std::int32_t))CancelSelectorFullMap},
-    {BeginSelectorItemLook, UpdateSelectorItemLook, 0, CancelSelectorItemLook}, {BeginSelectorSave, UpdateSelectorSave, CompleteSelectorSave, 0},
-    {BeginSelectorEasyOptions, UpdateSelectorEasyOptions, 0, 0}, {0, UpdateSelectorMoves, 0, (void (*)(std::int32_t))CancelSelectorMoves},
-    {BeginSelectorCollection, UpdateSelectorCollection, 0, (void (*)(std::int32_t))CloseLegacyCollectionMenu}, {BeginSelectorPhotos, UpdateSelectorPhotos, 0, 0},
-    {OpenNaviWindow, UpdateNaviWindow, 0, (void (*)(std::int32_t))CloseNaviWindow}, {BeginSelectorPawn, UpdateSelectorPawn, 0, 0},
-    {OpenWfScrollMenu, GetwfMainControlState, 0, (void (*)(std::int32_t))CloseWfScrollMenu}};
+    {BeginSelectorMemo, IsItemSelectable, 0, CancelSelectorMemo},
+    {BeginSelectorWatch, IsHandWatchActive, 0, 0},
+    {OpenFullMapMenu, UpdateFullMapMenu, CloseFullMapMenu, CancelSelectorFullMap},
+    {BeginSelectorItemLook, IsAnyItemSelectActive, 0, CloseItemLookInputSlot}, {BeginSelectorSave, IsSaveAllowed, CompleteSelectorSave, 0},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {BeginSelectorEasyOptions, IsEasyOptionActive, 0, 0},
+#else
+    {BeginSelectorEasyOptions, IsEasyOptionActive, 0, AbortEasyOptionState},
+#endif
+    {0, UpdateSelectorMoves, 0, CancelSelectorMoves},
+    {BeginSelectorCollection, UpdateSelectorCollection, 0, CloseLegacyCollectionMenu},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {BeginSelectorPhotos, UpdateSelectorPhotos, 0, 0},
+#else
+    {BeginSelectorPhotos, UpdateSelectorPhotos, 0, CloseLegacyCollectionMenu},
+#endif
+    {OpenNaviWindow, UpdateNaviWindow, 0, CloseNaviWindow},
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    {OpenPawnWindow, IsPawnWindowOpen, 0, 0},
+#else
+    {OpenPawnWindow, IsPawnWindowOpen, 0, ClosePawnWindow},
+#endif
+    {OpenWfScrollMenu, GetwfMainControlState, 0, CloseWfScrollMenu}};
 
 bool ParseGuiPtx(TextureChunk *texture, std::int32_t height, std::int32_t width, std::uint32_t idLow, std::uint32_t idHigh, std::uint32_t format);
 std::int32_t ReplacePtxTexture(std::int32_t index, const TextureChunk *texture);
@@ -677,7 +687,10 @@ void AdjustScreenAspectRatio(LegacyScreenQuad &quad, ScreenAlignment alignment, 
 void DrawLegacySpritePacket(const LegacySpritePacket &packet, std::uint32_t texture, float depth);
 std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t width, const char *text, std::int32_t mode, std::int32_t centered);
 ItemEffectPosition quickIconPosition;
-static const std::uint16_t quickIconDirectionalStatuses[16] = {0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0, 0x504e, 0x2e43, 0x4942, 0x004e};
+static const std::uint16_t quickIconInputTable[16] = {
+    0x700, 0x701, 0x702, 0x703,
+    0, 1, 16, 0, 64, 128, 32, 0, 4, 2, 8, 0,
+};
 static const std::uint32_t quickIconResultSounds[2][2] = {{0x900ab, 0xa00ab}, {0x15ab, 0x115ab}};
 static ItemEffectPosition moneyIconPosition = {}, moneyIconSelectorPosition = {};
 static LegacyIconSprite moneyIconSprite = {}, moneyIconDirections[4] = {}, moneyIconCurrencySprite = {};
@@ -701,6 +714,9 @@ static LegacyIconSprite selectorDateDigit = {0, 0, 1, 1, 0, 1024, 0, 0, 0x50f, 1
 static const IconInputSlotClose iconInputSlotClosers[7] = {
     (IconInputSlotClose)RetireAllIconInputSlots, CloseItemSelectIcon, CloseSpeakIcon, ResetQuickIconState, AbortMoneyIcon, CloseItemEffect, 0};
 
+static const char ctrlSpeakModeLabels[][12] = {"YN_CANCEL", "YN_RETURN", "YN_NORMAL", "AS_B_CANCEL", "AS_RETURN", "AS_NORMAL"};
+extern const char *const ctrlSpeakModeNames[] = {
+    ctrlSpeakModeLabels[5], ctrlSpeakModeLabels[4], ctrlSpeakModeLabels[3], ctrlSpeakModeLabels[2], ctrlSpeakModeLabels[1], ctrlSpeakModeLabels[0]};
 static std::uint32_t ctrlSpeakPulseAngle = 0;
 static float ctrlSpeakResizeFrame = 0, ctrlSpeakRadialScale = 0, ctrlSpeakRetainedMotion = 0;
 static std::int32_t ctrlSpeakSelectionAnimationFrame = 0;
@@ -710,7 +726,7 @@ static std::uint16_t selectorMarkers[5] = {45, 42, 55, 56, 62}, selectorRingIcon
 static LegacyIconSprite sleepActionArrowSprites[4] = {}, sleepActionTextSprites[4] = {};
 static const std::int16_t sleepArrowX[4] = {0, -61, 0, 62}, sleepArrowY[4] = {-49, 0, 50, 0};
 static const std::int16_t sleepTextX[4] = {0, -55, 0, 56}, sleepTextY[4] = {-44, 0, 43, 0};
-static const float sleepArrowDepth[4] = {1.0f, 2.0f, 1.0f, 3.0f}, sleepTextDepth[4] = {4.0f, 4.0f, 5.0f, 5.0f};
+static const float sleepArrowDepth[4] = {1.0f, 2.0f, 1.0f, 3.0f};
 static std::int16_t helpIconPulseValue = 0, helpIconPulseStep = 0;
 static std::int32_t helpIconBlinkFrames = 0, helpIconBlinkVisible = 0;
 static std::int32_t helpIconHudDelay = 0, helpIconRefreshDelay = 0;
@@ -720,828 +736,44 @@ static std::uint32_t helpIconHintAngle0 = 0, helpIconHintAngle1 = 0, helpIconHin
 static std::int16_t helpIconHintIds[4] = {};
 static HLib::Task *nowQteTask = 0;
 static const std::uint32_t helpButtonMasks[4] = {4, 2, 16, 8};
+enum HelpHintIndex {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    HelpHintBTIF = 16,
+#else
+    HelpHintBTAA = 16,
+    HelpHintBTIF,
+#endif
+    HelpHintBTNV,
+    HelpHintBTMK2,
+    HelpHintBTMK3,
+    HelpHintBTMK0,
+    HelpHintButton,
+    HelpHintBTSD,
+    HelpHintBTMR,
+    HelpHintBTMP,
+    HelpHintBTMM,
+    HelpHintDefault
+};
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const std::int16_t helpHintIcons[28] = {43, 42, 56, 45, 45, 51, 44, 52, 46, 57, 55, 58, 48, 49, 47, 50, 58, 53, 61, 59, 60, 45, 783, 782, 62, 63, 38, 0};
+#else
+static std::uint32_t helpIconHintAngle = 0;
+static const std::int16_t helpHintIcons[28] = {43, 42, 56, 45, 45, 51, 44, 52, 46, 57, 55, 58, 48, 49, 47, 50, 54, 58, 53, 61, 59, 60, 45, 783, 782, 62, 63, 38};
+#endif
 MotionWork *g_activeMotionWork;
 std::uint8_t moneyIconPhase, moneyIconDrawMode = 0;
 std::int32_t moneyIconTarget;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 const std::int32_t inventoryItemCounts[6] = {42, 275, 18, 26, 26, 12};
+#else
+const std::int32_t inventoryItemCounts[6] = {43, 275, 18, 26, 26, 12};
+#endif
 const std::int32_t itemTypeByThousands[10] = {0, 0, 6, 4, 1, 6, 3, 6, 2, 5};
-
-const InventoryItemDefinition keyItems[] = {
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 20, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1200, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\301\264\302\316\245\336\245\303\245\327", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 12, SHEN_FIELD(id) 0, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1200, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\341\245\342\304\242", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 3, SHEN_FIELD(id) 21, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\263\245\244\245\363", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 10, SHEN_FIELD(id) 2, SHEN_FIELD(minimumDistance) 1000, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\273\376\267\327", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 13, SHEN_FIELD(id) 3, SHEN_FIELD(minimumDistance) 640, SHEN_FIELD(maximumDistance) 2080, SHEN_FIELD(model) "TUBA1T1",
-        SHEN_FIELD(label) "\305\341\244\316\304\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 14, SHEN_FIELD(id) 4, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "PNX02H6",
-        SHEN_FIELD(label) "\313\261\321\340\266\300", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 22, SHEN_FIELD(id) 5, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 610, SHEN_FIELD(model) "LMAL200",
-        SHEN_FIELD(label) "\304\304\302\347\277\315\244\316\276\322\262\360\276\365", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 15, SHEN_FIELD(id) 6, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1660, SHEN_FIELD(model) "OMMR1M1",
-        SHEN_FIELD(label) "\244\252\274\351\244\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 16, SHEN_FIELD(id) 7, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1660, SHEN_FIELD(model) "HAFK100",
-        SHEN_FIELD(label) "\307\362\244\244\315\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 20, SHEN_FIELD(id) 24, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "ZIPOHHV",
-        SHEN_FIELD(label) "\245\330\245\326\245\363\245\272\245\270\245\303\245\335\241\274", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 17, SHEN_FIELD(id) 22, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "MAGA2WH",
-        SHEN_FIELD(label) "\270\373\266\314", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 21, SHEN_FIELD(id) 10, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "QDKJASI",
-        SHEN_FIELD(label) "\273\315\277\300\275\303\244\316\277\336\314\314", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 18, SHEN_FIELD(id) 11, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "IKSM2OM",
-        SHEN_FIELD(label) "\245\263\245\244\245\363\311\275", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 18, SHEN_FIELD(id) 12, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "IKSM2UR",
-        SHEN_FIELD(label) "\245\263\245\244\245\363\316\242", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 19, SHEN_FIELD(id) 13, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "OMMR2H1",
-        SHEN_FIELD(label) "\267\260\244\316\244\252\274\351\244\352", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 512, SHEN_FIELD(id) 25, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "MEDA2GL",
-        SHEN_FIELD(label) "\302\347\244\255\244\312\266\342\245\341\245\300\245\353", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 513, SHEN_FIELD(id) 26, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "MEDA2SV",
-        SHEN_FIELD(label) "\302\347\244\255\244\312\266\344\245\341\245\300\245\353", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 514, SHEN_FIELD(id) 27, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "MEDA2CP",
-        SHEN_FIELD(label) "\302\347\244\255\244\312\306\274\245\341\245\300\245\353", SHEN_FIELD(flags) 0x2U},
-    {SHEN_FIELD(icon) 23, SHEN_FIELD(id) 1, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 500, SHEN_FIELD(model) "LETT1L1",
-        SHEN_FIELD(label) "\277\306\311\343\260\270\244\316\274\352\273\346", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 24, SHEN_FIELD(id) 14, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "TMEM200",
-        SHEN_FIELD(label) "\311\360\316\323\275\361\244\316\273\346", SHEN_FIELD(flags) 0x8U},
-    {SHEN_FIELD(icon) 24, SHEN_FIELD(id) 14, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "TMEM200",
-        SHEN_FIELD(label) "\303\343\317\322\277\330\244\316\245\341\245\342", SHEN_FIELD(flags) 0x8U},
-    {SHEN_FIELD(icon) 25, SHEN_FIELD(id) 35, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "WS00ALE",
-        SHEN_FIELD(label) "\275\241\300\364\244\316\274\352\273\346", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 26, SHEN_FIELD(id) 36, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "TYOM28J",
-        SHEN_FIELD(label) "\243\270\273\376\306\246\276\255\270\256", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 26, SHEN_FIELD(id) 37, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "BSKM2HO",
-        SHEN_FIELD(label) "\312\375\315\350\316\271\274\322", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 26, SHEN_FIELD(id) 38, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "BKOI200",
-        SHEN_FIELD(label) "\312\270\311\360\270\370\261\340\241\304", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 26, SHEN_FIELD(id) 40, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "TOSM29J",
-        SHEN_FIELD(label) "\243\271\273\376\312\270\311\360\270\370\261\340", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 26, SHEN_FIELD(id) 39, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "QEME203",
-        SHEN_FIELD(label) "\311\264\273\322\317\260\243\265\243\260\243\263", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 4, SHEN_FIELD(id) 9000, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\274\301\262\260\245\321\245\363\245\325\241\312\262\276\241\313", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 263, SHEN_FIELD(id) 71, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN5",
-        SHEN_FIELD(label) "\307\362\270\327\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 258, SHEN_FIELD(id) 72, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN3",
-        SHEN_FIELD(label) "\270\274\311\360\244\316\313\300", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 260, SHEN_FIELD(id) 73, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN1",
-        SHEN_FIELD(label) "\300\304\316\266\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 256, SHEN_FIELD(id) 74, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN4",
-        SHEN_FIELD(label) "\265\373\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 257, SHEN_FIELD(id) 76, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN7",
-        SHEN_FIELD(label) "\267\334\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 261, SHEN_FIELD(id) 77, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN0",
-        SHEN_FIELD(label) "\274\353\277\375\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 262, SHEN_FIELD(id) 78, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN6",
-        SHEN_FIELD(label) "\303\366\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 259, SHEN_FIELD(id) 79, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QDKJAN8",
-        SHEN_FIELD(label) "\273\263\315\323\244\316\313\300", SHEN_FIELD(flags) 0x10U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 29, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK1",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\262\243\271", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 30, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK2",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\261\243\260", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 31, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK3",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\264\243\266", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 32, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK4",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\271", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 33, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK5",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\261\243\270", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 264, SHEN_FIELD(id) 34, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1300, SHEN_FIELD(model) "QFIXZK6",
-        SHEN_FIELD(label) "\307\333\305\305\310\327\270\260\243\262\243\261", SHEN_FIELD(flags) 0x0U},
-};
-
-const InventoryItemDefinition capsuleToys[] = {
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4000, SHEN_FIELD(minimumDistance) 190, SHEN_FIELD(maximumDistance) 870, SHEN_FIELD(model) "GACIAK1",
-        SHEN_FIELD(label) "\245\242\245\255\245\351\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2306, SHEN_FIELD(id) 4001, SHEN_FIELD(minimumDistance) 190, SHEN_FIELD(maximumDistance) 870, SHEN_FIELD(model) "GACIAK2",
-        SHEN_FIELD(label) "\245\242\245\255\245\351\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2312, SHEN_FIELD(id) 4002, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACOJK1",
-        SHEN_FIELD(label) "\245\270\245\343\245\303\245\255\241\274\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2314, SHEN_FIELD(id) 4003, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACOJK2",
-        SHEN_FIELD(label) "\245\270\245\343\245\303\245\255\241\274\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2308, SHEN_FIELD(id) 4004, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACOSA1",
-        SHEN_FIELD(label) "\245\265\245\351\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2309, SHEN_FIELD(id) 4005, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACOSA2",
-        SHEN_FIELD(label) "\245\265\245\351\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2328, SHEN_FIELD(id) 4006, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 740, SHEN_FIELD(model) "GACOLA1",
-        SHEN_FIELD(label) "\245\351\245\246\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2329, SHEN_FIELD(id) 4007, SHEN_FIELD(minimumDistance) 190, SHEN_FIELD(maximumDistance) 710, SHEN_FIELD(model) "GACOLA2",
-        SHEN_FIELD(label) "\245\351\245\246\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2321, SHEN_FIELD(id) 4008, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACOPA1",
-        SHEN_FIELD(label) "\245\321\245\244\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2320, SHEN_FIELD(id) 4009, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 680, SHEN_FIELD(model) "GACOPA2",
-        SHEN_FIELD(label) "\245\321\245\244\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2316, SHEN_FIELD(id) 4010, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 810, SHEN_FIELD(model) "GACGWF1",
-        SHEN_FIELD(label) "\245\246\245\353\245\325\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2317, SHEN_FIELD(id) 4011, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 700, SHEN_FIELD(model) "GACGWF2",
-        SHEN_FIELD(label) "\245\246\245\353\245\325\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2324, SHEN_FIELD(id) 4012, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACGJF1",
-        SHEN_FIELD(label) "\245\270\245\247\245\325\245\352\241\274\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2325, SHEN_FIELD(id) 4013, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 970, SHEN_FIELD(model) "GACGJF2",
-        SHEN_FIELD(label) "\245\270\245\247\245\325\245\352\241\274\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2332, SHEN_FIELD(id) 4014, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACIKA1",
-        SHEN_FIELD(label) "\245\253\245\262\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2333, SHEN_FIELD(id) 4015, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 720, SHEN_FIELD(model) "GACIKA2",
-        SHEN_FIELD(label) "\245\253\245\262\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2593, SHEN_FIELD(id) 4016, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 810, SHEN_FIELD(model) "GACRDR1",
-        SHEN_FIELD(label) "\245\307\245\345\245\351\245\353\245\267\245\353\245\320\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2592, SHEN_FIELD(id) 4017, SHEN_FIELD(minimumDistance) 150, SHEN_FIELD(maximumDistance) 630, SHEN_FIELD(model) "GACRDR2",
-        SHEN_FIELD(label) "\245\307\245\345\245\351\245\353\245\264\241\274\245\353\245\311", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2313, SHEN_FIELD(id) 4018, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 820, SHEN_FIELD(model) "GACM401",
-        SHEN_FIELD(label) "\314\332\277\315", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2358, SHEN_FIELD(id) 4019, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 810, SHEN_FIELD(model) "GACRREN",
-        SHEN_FIELD(label) "\245\354\245\363\245\277\245\322\241\274\245\355\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2856, SHEN_FIELD(id) 4020, SHEN_FIELD(minimumDistance) 390, SHEN_FIELD(maximumDistance) 1030, SHEN_FIELD(model) "GACK6TZ",
-        SHEN_FIELD(label) "\243\324\243\322\243\331\241\274\243\332", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2605, SHEN_FIELD(id) 4021, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 730, SHEN_FIELD(model) "GACRPAN",
-        SHEN_FIELD(label) "\245\275\245\355\245\246\245\244\245\363\245\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2307, SHEN_FIELD(id) 4024, SHEN_FIELD(minimumDistance) 170, SHEN_FIELD(maximumDistance) 950, SHEN_FIELD(model) "GACIAKA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\242\245\255\245\351\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2337, SHEN_FIELD(id) 4025, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACIAKB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\242\245\255\245\351\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2315, SHEN_FIELD(id) 4026, SHEN_FIELD(minimumDistance) 100, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACGJKA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\270\245\343\245\303\245\255\241\274\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2345, SHEN_FIELD(id) 4027, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACGJKB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\270\245\343\245\303\245\255\241\274\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2310, SHEN_FIELD(id) 4028, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 990, SHEN_FIELD(model) "GACOSAA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\265\245\351\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2311, SHEN_FIELD(id) 4029, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 1400, SHEN_FIELD(model) "GACOSAB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\265\245\351\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2331, SHEN_FIELD(id) 4030, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 910, SHEN_FIELD(model) "GACOLAA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\351\245\246\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2330, SHEN_FIELD(id) 4031, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACOLAB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\351\245\246\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2323, SHEN_FIELD(id) 4032, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 950, SHEN_FIELD(model) "GACOPAA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\321\245\244\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2322, SHEN_FIELD(id) 4033, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1100, SHEN_FIELD(model) "GACOPAB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\321\245\244\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2318, SHEN_FIELD(id) 4034, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 810, SHEN_FIELD(model) "GACIWLA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\246\245\353\245\325\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2355, SHEN_FIELD(id) 4035, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACIWLB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\246\245\353\245\325\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2326, SHEN_FIELD(id) 4036, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 790, SHEN_FIELD(model) "GACGJFA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\270\245\247\245\325\245\352\241\274\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2353, SHEN_FIELD(id) 4037, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACGJFB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\270\245\247\245\325\245\352\241\274\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2334, SHEN_FIELD(id) 4038, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACIKAA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\253\245\262\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2339, SHEN_FIELD(id) 4039, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 810, SHEN_FIELD(model) "GACIKAB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\253\245\262\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2319, SHEN_FIELD(id) 4040, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACGSNA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\267\245\345\245\363\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2327, SHEN_FIELD(id) 4041, SHEN_FIELD(minimumDistance) 290, SHEN_FIELD(maximumDistance) 990, SHEN_FIELD(model) "GACGSNB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\267\245\345\245\363\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2335, SHEN_FIELD(id) 4042, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACILIA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\352\245\252\245\363\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2347, SHEN_FIELD(id) 4043, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACILIB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\352\245\252\245\363\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2361, SHEN_FIELD(id) 4044, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACIDUA",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\307\245\345\245\351\245\353\243\323", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2825, SHEN_FIELD(id) 4045, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 1150, SHEN_FIELD(model) "GACIDUB",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\307\245\345\245\351\245\353\243\307", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2343, SHEN_FIELD(id) 4046, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACRNT1",
-        SHEN_FIELD(label) "\245\312\245\244\245\304\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2348, SHEN_FIELD(id) 4047, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACRNT2",
-        SHEN_FIELD(label) "\245\312\245\244\245\304\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2872, SHEN_FIELD(id) 4048, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACRSO1",
-        SHEN_FIELD(label) "\245\275\245\313\245\303\245\257\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2561, SHEN_FIELD(id) 4049, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 830, SHEN_FIELD(model) "GACRSO2",
-        SHEN_FIELD(label) "\245\275\245\313\245\303\245\257\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2563, SHEN_FIELD(id) 4050, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 660, SHEN_FIELD(model) "GACRSSC",
-        SHEN_FIELD(label) "\245\271\241\274\245\321\241\274\245\275\245\313\245\303\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2568, SHEN_FIELD(id) 4051, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACRTL1",
-        SHEN_FIELD(label) "\245\306\245\244\245\353\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2569, SHEN_FIELD(id) 4052, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACRNUC",
-        SHEN_FIELD(label) "\245\312\245\303\245\257\245\353\245\272", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2579, SHEN_FIELD(id) 4053, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACRBAK",
-        SHEN_FIELD(label) "\245\320\241\274\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2578, SHEN_FIELD(id) 4054, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACRBIN",
-        SHEN_FIELD(label) "\245\323\241\274\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2576, SHEN_FIELD(id) 4055, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 750, SHEN_FIELD(model) "GACRFNG",
-        SHEN_FIELD(label) "\245\325\245\241\245\363\245\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2570, SHEN_FIELD(id) 4056, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 790, SHEN_FIELD(model) "GACRAMY",
-        SHEN_FIELD(label) "\245\250\245\337\245\243", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2577, SHEN_FIELD(id) 4057, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACRESP",
-        SHEN_FIELD(label) "\245\250\245\271\245\324\245\252", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2562, SHEN_FIELD(id) 4058, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 630, SHEN_FIELD(model) "GACRMET",
-        SHEN_FIELD(label) "\245\341\245\277\245\353\245\275\245\313\245\303\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2571, SHEN_FIELD(id) 4059, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 880, SHEN_FIELD(model) "GACREGG",
-        SHEN_FIELD(label) "\245\250\245\303\245\260\245\336\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2362, SHEN_FIELD(id) 4060, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HO",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2366, SHEN_FIELD(id) 4061, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HH",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2365, SHEN_FIELD(id) 4062, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HY",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2363, SHEN_FIELD(id) 4063, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HB",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2367, SHEN_FIELD(id) 4064, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HG",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\265", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2823, SHEN_FIELD(id) 4065, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACK6HK",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\307", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2572, SHEN_FIELD(id) 4066, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 740, SHEN_FIELD(model) "GACK6SP",
-        SHEN_FIELD(label) "\245\271\245\332\241\274\245\271\245\317\245\352\245\242\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2833, SHEN_FIELD(id) 4067, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 790, SHEN_FIELD(model) "GACRLOP",
-        SHEN_FIELD(label) "\245\353\241\274\245\321\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2350, SHEN_FIELD(id) 4068, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 1360, SHEN_FIELD(model) "GACR0BN",
-        SHEN_FIELD(label) "\245\323\245\363\245\272\245\323\241\274\245\363\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2834, SHEN_FIELD(id) 4069, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 1360, SHEN_FIELD(model) "GACR0B2",
-        SHEN_FIELD(label) "\245\323\245\363\245\272\245\323\241\274\245\363\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2835, SHEN_FIELD(id) 4070, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 1360, SHEN_FIELD(model) "GACR0B3",
-        SHEN_FIELD(label) "\245\323\245\363\245\272\245\323\241\274\245\363\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2600, SHEN_FIELD(id) 4071, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 1360, SHEN_FIELD(model) "GACRGB1",
-        SHEN_FIELD(label) "\243\302\241\246\243\302\245\246\245\353\245\310\245\351", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2818, SHEN_FIELD(id) 4072, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 680, SHEN_FIELD(model) "GACODG1",
-        SHEN_FIELD(label) "\245\335\245\301", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2816, SHEN_FIELD(id) 4073, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 700, SHEN_FIELD(model) "GACODG2",
-        SHEN_FIELD(label) "\245\270\245\347\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2817, SHEN_FIELD(id) 4074, SHEN_FIELD(minimumDistance) 260, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACODG3",
-        SHEN_FIELD(label) "\245\261\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2623, SHEN_FIELD(id) 4075, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACOCT2",
-        SHEN_FIELD(label) "\245\257\245\355", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2622, SHEN_FIELD(id) 4076, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACOCAT",
-        SHEN_FIELD(label) "\245\310\245\351", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2613, SHEN_FIELD(id) 4077, SHEN_FIELD(minimumDistance) 290, SHEN_FIELD(maximumDistance) 710, SHEN_FIELD(model) "GACO1SH",
-        SHEN_FIELD(label) "\245\323\245\303\245\260\245\246\245\243\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2612, SHEN_FIELD(id) 4078, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 600, SHEN_FIELD(model) "GACOKSH",
-        SHEN_FIELD(label) "\245\352\245\310\245\353\245\246\245\243\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2614, SHEN_FIELD(id) 4079, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACOOSH",
-        SHEN_FIELD(label) "\245\246\245\243\245\352\241\274\245\272", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2606, SHEN_FIELD(id) 4080, SHEN_FIELD(minimumDistance) 320, SHEN_FIELD(maximumDistance) 680, SHEN_FIELD(model) "GACO1IR",
-        SHEN_FIELD(label) "\245\323\245\303\245\260\245\325\245\243\245\352\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2604, SHEN_FIELD(id) 4081, SHEN_FIELD(minimumDistance) 390, SHEN_FIELD(maximumDistance) 710, SHEN_FIELD(model) "GACOKIR",
-        SHEN_FIELD(label) "\245\352\245\310\245\353\245\325\245\243\245\352\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2615, SHEN_FIELD(id) 4082, SHEN_FIELD(minimumDistance) 320, SHEN_FIELD(maximumDistance) 780, SHEN_FIELD(model) "GACOOIR",
-        SHEN_FIELD(label) "\245\325\245\243\245\352\245\303\245\327\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2616, SHEN_FIELD(id) 4083, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 770, SHEN_FIELD(model) "GACO1HA",
-        SHEN_FIELD(label) "\245\301\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2621, SHEN_FIELD(id) 4084, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 770, SHEN_FIELD(model) "GACOHA2",
-        SHEN_FIELD(label) "\245\351\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2620, SHEN_FIELD(id) 4085, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 770, SHEN_FIELD(model) "GACOHA3",
-        SHEN_FIELD(label) "\245\335\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2352, SHEN_FIELD(id) 4086, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 770, SHEN_FIELD(model) "GACOHA4",
-        SHEN_FIELD(label) "\245\324\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2824, SHEN_FIELD(id) 4087, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 750, SHEN_FIELD(model) "GACO1YG",
-        SHEN_FIELD(label) "\245\341\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2819, SHEN_FIELD(id) 4088, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 700, SHEN_FIELD(model) "GACO1US",
-        SHEN_FIELD(label) "\245\324\245\347\245\363\245\277", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2357, SHEN_FIELD(id) 4089, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 710, SHEN_FIELD(model) "GACRMYU",
-        SHEN_FIELD(label) "\245\337\245\343\245\246", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2342, SHEN_FIELD(id) 4090, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 690, SHEN_FIELD(model) "GACRCKN",
-        SHEN_FIELD(label) "\245\301\245\255\245\363\245\354\245\303\245\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2587, SHEN_FIELD(id) 4091, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 980, SHEN_FIELD(model) "GACRALF",
-        SHEN_FIELD(label) "\245\301\245\343\245\252\241\365\245\324\245\242\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2359, SHEN_FIELD(id) 4092, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACRRIS",
-        SHEN_FIELD(label) "\245\352\245\271\245\277\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2586, SHEN_FIELD(id) 4093, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 750, SHEN_FIELD(model) "GACRARX",
-        SHEN_FIELD(label) "\245\242\245\354\245\303\245\257\245\271\245\255\245\303\245\311", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2341, SHEN_FIELD(id) 4094, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACR0OP",
-        SHEN_FIELD(label) "\245\252\245\321\245\252\245\321", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2340, SHEN_FIELD(id) 4095, SHEN_FIELD(minimumDistance) 380, SHEN_FIELD(maximumDistance) 1060, SHEN_FIELD(model) "GACR0O2",
-        SHEN_FIELD(label) "\245\270\245\247\245\303\245\310\245\252\245\321\245\252\245\321", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2617, SHEN_FIELD(id) 4096, SHEN_FIELD(minimumDistance) 260, SHEN_FIELD(maximumDistance) 880, SHEN_FIELD(model) "GACRPOP",
-        SHEN_FIELD(label) "\245\335\245\303\245\335\241\274\245\272", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2832, SHEN_FIELD(id) 4097, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 840, SHEN_FIELD(model) "GACRCOB",
-        SHEN_FIELD(label) "\245\263\245\320\245\323\241\274\245\301", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2826, SHEN_FIELD(id) 4098, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACRIDA",
-        SHEN_FIELD(label) "\245\242\245\244\245\300\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2591, SHEN_FIELD(id) 4099, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 540, SHEN_FIELD(model) "GACRSHP",
-        SHEN_FIELD(label) "\245\267\245\347\245\303\245\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2848, SHEN_FIELD(id) 4100, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 1050, SHEN_FIELD(model) "GACR016",
-        SHEN_FIELD(label) "\245\330\245\323\241\274\245\334\245\340\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2849, SHEN_FIELD(id) 4101, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 1050, SHEN_FIELD(model) "GACK66B",
-        SHEN_FIELD(label) "\245\330\245\323\241\274\245\334\245\340\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2850, SHEN_FIELD(id) 4102, SHEN_FIELD(minimumDistance) 350, SHEN_FIELD(maximumDistance) 1050, SHEN_FIELD(model) "GACK66R",
-        SHEN_FIELD(label) "\245\330\245\323\241\274\245\334\245\340\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2589, SHEN_FIELD(id) 4103, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACRMOB",
-        SHEN_FIELD(label) "\243\315\243\317\243\302\243\317", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2590, SHEN_FIELD(id) 4104, SHEN_FIELD(minimumDistance) 330, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACRROB",
-        SHEN_FIELD(label) "\243\322\243\317\243\302\243\317", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2356, SHEN_FIELD(id) 4105, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 750, SHEN_FIELD(model) "GACRBON",
-        SHEN_FIELD(label) "\245\334\245\312\245\363\245\266\245\326\245\351\245\266\241\274\245\272", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2582, SHEN_FIELD(id) 4106, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACH5BK",
-        SHEN_FIELD(label) "\245\271\245\257\241\274\245\277\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2583, SHEN_FIELD(id) 4107, SHEN_FIELD(minimumDistance) 290, SHEN_FIELD(maximumDistance) 690, SHEN_FIELD(model) "KAB02FS",
-        SHEN_FIELD(label) "\245\323\245\270\245\315\245\271\245\320\245\244\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2573, SHEN_FIELD(id) 4108, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACO1K2",
-        SHEN_FIELD(label) "\245\257\241\274\245\332\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2595, SHEN_FIELD(id) 4109, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACO1K3",
-        SHEN_FIELD(label) "\245\257\241\274\245\332\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2865, SHEN_FIELD(id) 4110, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACO1K7",
-        SHEN_FIELD(label) "\245\257\241\274\245\332\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2866, SHEN_FIELD(id) 4111, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACO1K8",
-        SHEN_FIELD(label) "\245\257\241\274\245\332\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2867, SHEN_FIELD(id) 4112, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 890, SHEN_FIELD(model) "GACO1K9",
-        SHEN_FIELD(label) "\245\257\241\274\245\332\243\265", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2857, SHEN_FIELD(id) 4113, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "KABK6DY",
-        SHEN_FIELD(label) "\245\333\241\274\245\315\245\303\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2574, SHEN_FIELD(id) 4114, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACO1K1",
-        SHEN_FIELD(label) "\245\357\245\264\245\363\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2859, SHEN_FIELD(id) 4115, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACO1K4",
-        SHEN_FIELD(label) "\245\357\245\264\245\363\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2858, SHEN_FIELD(id) 4116, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACO1K5",
-        SHEN_FIELD(label) "\245\357\245\264\245\363\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2864, SHEN_FIELD(id) 4117, SHEN_FIELD(minimumDistance) 280, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACO1K6",
-        SHEN_FIELD(label) "\245\357\245\264\245\363\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2580, SHEN_FIELD(id) 4118, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 630, SHEN_FIELD(model) "GACGTRX",
-        SHEN_FIELD(label) "\245\310\245\351\245\303\245\257\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2364, SHEN_FIELD(id) 4119, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 830, SHEN_FIELD(model) "GACO1T1",
-        SHEN_FIELD(label) "\245\310\245\351\245\303\245\257\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2594, SHEN_FIELD(id) 4120, SHEN_FIELD(minimumDistance) 260, SHEN_FIELD(maximumDistance) 790, SHEN_FIELD(model) "GACO1T2",
-        SHEN_FIELD(label) "\245\310\245\351\245\303\245\257\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2351, SHEN_FIELD(id) 4121, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 830, SHEN_FIELD(model) "GACH5TK",
-        SHEN_FIELD(label) "\245\310\245\351\245\303\245\257\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2575, SHEN_FIELD(id) 4122, SHEN_FIELD(minimumDistance) 290, SHEN_FIELD(maximumDistance) 870, SHEN_FIELD(model) "GACH5TR",
-        SHEN_FIELD(label) "\245\325\241\274\245\311\245\253\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2581, SHEN_FIELD(id) 4123, SHEN_FIELD(minimumDistance) 320, SHEN_FIELD(maximumDistance) 920, SHEN_FIELD(model) "GACS5BS",
-        SHEN_FIELD(label) "\245\320\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2608, SHEN_FIELD(id) 4124, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACO1FO",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\245\352\245\325\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2828, SHEN_FIELD(id) 4125, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5N1",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\243\316\243\357\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2829, SHEN_FIELD(id) 4126, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5N2",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\243\316\243\357\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2830, SHEN_FIELD(id) 4127, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5N3",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\243\316\243\357\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2831, SHEN_FIELD(id) 4128, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5N4",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\243\316\243\357\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2836, SHEN_FIELD(id) 4129, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5N5",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\243\316\243\357\243\265", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2837, SHEN_FIELD(id) 4130, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5FR",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\245\352\245\325\245\310\300\326", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2838, SHEN_FIELD(id) 4131, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 1000, SHEN_FIELD(model) "GACS5FB",
-        SHEN_FIELD(label) "\245\325\245\251\241\274\245\257\245\352\245\325\245\310\300\304", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2611, SHEN_FIELD(id) 4132, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 610, SHEN_FIELD(model) "GACO1KU",
-        SHEN_FIELD(label) "\245\257\245\354\241\274\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2305, SHEN_FIELD(id) 4133, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 670, SHEN_FIELD(model) "GACGSHE",
-        SHEN_FIELD(label) "\245\267\245\247\245\363\245\340\245\263\245\363\245\306\245\312", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2851, SHEN_FIELD(id) 4134, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 670, SHEN_FIELD(model) "GACO1KO",
-        SHEN_FIELD(label) "\245\263\245\363\245\306\245\312", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2619, SHEN_FIELD(id) 4135, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 690, SHEN_FIELD(model) "GACO1KB",
-        SHEN_FIELD(label) "\314\332\310\242", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2344, SHEN_FIELD(id) 4136, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 740, SHEN_FIELD(model) "GACH5IK",
-        SHEN_FIELD(label) "\245\244\245\253\245\352", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2601, SHEN_FIELD(id) 4137, SHEN_FIELD(minimumDistance) 400, SHEN_FIELD(maximumDistance) 960, SHEN_FIELD(model) "GACO1FE",
-        SHEN_FIELD(label) "\245\325\245\247\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2603, SHEN_FIELD(id) 4138, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACO1KJ",
-        SHEN_FIELD(label) "\302\311\316\330", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2336, SHEN_FIELD(id) 4139, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACH5UK",
-        SHEN_FIELD(label) "\244\246\244\255\244\357", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2354, SHEN_FIELD(id) 4140, SHEN_FIELD(minimumDistance) 450, SHEN_FIELD(maximumDistance) 1350, SHEN_FIELD(model) "GACGXBN",
-        SHEN_FIELD(label) "\243\330\245\334\245\277\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2346, SHEN_FIELD(id) 4141, SHEN_FIELD(minimumDistance) 450, SHEN_FIELD(maximumDistance) 1350, SHEN_FIELD(model) "GACGYBN",
-        SHEN_FIELD(label) "\243\331\245\334\245\277\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2360, SHEN_FIELD(id) 4142, SHEN_FIELD(minimumDistance) 450, SHEN_FIELD(maximumDistance) 1350, SHEN_FIELD(model) "GACGABN",
-        SHEN_FIELD(label) "\243\301\245\334\245\277\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2338, SHEN_FIELD(id) 4143, SHEN_FIELD(minimumDistance) 450, SHEN_FIELD(maximumDistance) 1350, SHEN_FIELD(model) "GACGBBN",
-        SHEN_FIELD(label) "\243\302\245\334\245\277\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2854, SHEN_FIELD(id) 4144, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 660, SHEN_FIELD(model) "GACGCRY",
-        SHEN_FIELD(label) "\245\301\245\247\245\352\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2839, SHEN_FIELD(id) 4145, SHEN_FIELD(minimumDistance) 270, SHEN_FIELD(maximumDistance) 730, SHEN_FIELD(model) "GACH5JK",
-        SHEN_FIELD(label) "\245\337\245\313\245\270\245\345\241\274\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2847, SHEN_FIELD(id) 4146, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "GACH5SL",
-        SHEN_FIELD(label) "\245\337\245\313\245\271\245\355\245\303\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2845, SHEN_FIELD(id) 4147, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 830, SHEN_FIELD(model) "GACM400",
-        SHEN_FIELD(label) "\245\337\245\313\245\277\245\244\245\310\245\353", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2852, SHEN_FIELD(id) 4148, SHEN_FIELD(minimumDistance) 180, SHEN_FIELD(maximumDistance) 660, SHEN_FIELD(model) "GACGSPH",
-        SHEN_FIELD(label) "\245\337\245\313\245\317\245\352\245\242\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2596, SHEN_FIELD(id) 4149, SHEN_FIELD(minimumDistance) 230, SHEN_FIELD(maximumDistance) 720, SHEN_FIELD(model) "GACS5HG",
-        SHEN_FIELD(label) "\245\337\245\313\245\317\245\363\245\260\245\252\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2853, SHEN_FIELD(id) 4150, SHEN_FIELD(minimumDistance) 190, SHEN_FIELD(maximumDistance) 850, SHEN_FIELD(model) "GACG360",
-        SHEN_FIELD(label) "\243\322\241\335\243\263\243\266\243\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2846, SHEN_FIELD(id) 4151, SHEN_FIELD(minimumDistance) 220, SHEN_FIELD(maximumDistance) 1120, SHEN_FIELD(model) "GACGDT1",
-        SHEN_FIELD(label) "\245\337\245\313\245\300\241\274\245\304", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2599, SHEN_FIELD(id) 4152, SHEN_FIELD(minimumDistance) 240, SHEN_FIELD(maximumDistance) 820, SHEN_FIELD(model) "GACS5EQ",
-        SHEN_FIELD(label) "\245\337\245\313\243\321\243\324\243\305", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2844, SHEN_FIELD(id) 4153, SHEN_FIELD(minimumDistance) 210, SHEN_FIELD(maximumDistance) 860, SHEN_FIELD(model) "GACGBIR",
-        SHEN_FIELD(label) "\245\337\245\313\245\323\245\352\245\344\241\274\245\311", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2868, SHEN_FIELD(id) 4154, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGMD1",
-        SHEN_FIELD(label) "\276\276\273\263\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2869, SHEN_FIELD(id) 4155, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGMD5",
-        SHEN_FIELD(label) "\273\260\304\315\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2841, SHEN_FIELD(id) 4160, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGSH0",
-        SHEN_FIELD(label) "\245\317\245\352\245\242\241\274\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2840, SHEN_FIELD(id) 4161, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGHG0",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2584, SHEN_FIELD(id) 4162, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6RE",
-        SHEN_FIELD(label) "\245\271\241\274\245\321\241\274\245\334\241\274\245\353\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2566, SHEN_FIELD(id) 4163, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6BR",
-        SHEN_FIELD(label) "\245\271\241\274\245\321\241\274\245\334\241\274\245\353\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2567, SHEN_FIELD(id) 4164, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6YE",
-        SHEN_FIELD(label) "\245\271\241\274\245\321\241\274\245\334\241\274\245\353\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2585, SHEN_FIELD(id) 4165, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6WH",
-        SHEN_FIELD(label) "\245\265\245\244\245\263\245\355\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2564, SHEN_FIELD(id) 4166, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6BK",
-        SHEN_FIELD(label) "\245\265\245\244\245\263\245\355\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2565, SHEN_FIELD(id) 4167, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6RE",
-        SHEN_FIELD(label) "\245\265\245\244\245\263\245\355\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2873, SHEN_FIELD(id) 4168, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "6GA1KEJ",
-        SHEN_FIELD(label) "\262\320\261\352\274\371", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2874, SHEN_FIELD(id) 4169, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "6GA5000",
-        SHEN_FIELD(label) "\305\364\302\346", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2875, SHEN_FIELD(id) 4170, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GA5001",
-        SHEN_FIELD(label) "\277\345\276\345\300\270\263\350\301\245", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2876, SHEN_FIELD(id) 4171, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GA5003",
-        SHEN_FIELD(label) "\270\325\265\335", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2877, SHEN_FIELD(id) 4172, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GA5002",
-        SHEN_FIELD(label) "\266\327", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2878, SHEN_FIELD(id) 4173, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GAAJET",
-        SHEN_FIELD(label) "\245\270\245\343\245\363\245\334\245\270\245\247\245\303\245\310\265\241", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2879, SHEN_FIELD(id) 4174, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GATCHN",
-        SHEN_FIELD(label) "\245\301\245\247\245\363\245\275\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3072, SHEN_FIELD(id) 4175, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GAAKEN",
-        SHEN_FIELD(label) "\300\304\316\265\305\341", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3073, SHEN_FIELD(id) 4176, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GAAMZ1",
-        SHEN_FIELD(label) "\270\274\311\360\277\345\276\354", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3074, SHEN_FIELD(id) 4177, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "6GAAMZ3",
-        SHEN_FIELD(label) "\307\362\270\327\277\345\276\354", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3075, SHEN_FIELD(id) 4178, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "6GAAMZ4",
-        SHEN_FIELD(label) "\274\353\277\375\277\345\276\354", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3076, SHEN_FIELD(id) 4179, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "6GAAMZ2",
-        SHEN_FIELD(label) "\300\304\316\266\277\345\276\354", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3077, SHEN_FIELD(id) 4180, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "7GATOUT",
-        SHEN_FIELD(label) "\245\242\245\246\245\310\245\351\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3078, SHEN_FIELD(id) 4181, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "7GAHF14",
-        SHEN_FIELD(label) "\245\242\245\325\245\277\241\274\245\320\241\274\245\312\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3079, SHEN_FIELD(id) 4182, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1TR1",
-        SHEN_FIELD(label) "\243\261\243\270\245\333\245\244\245\351\241\274\243\261", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3080, SHEN_FIELD(id) 4183, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA9TR2",
-        SHEN_FIELD(label) "\243\261\243\270\245\333\245\244\245\351\241\274\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3081, SHEN_FIELD(id) 4184, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1TR3",
-        SHEN_FIELD(label) "\243\261\243\270\245\333\245\244\245\351\241\274\243\263", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3082, SHEN_FIELD(id) 4185, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1TR4",
-        SHEN_FIELD(label) "\243\261\243\270\245\333\245\244\245\351\241\274\243\264", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3083, SHEN_FIELD(id) 4186, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1TR5",
-        SHEN_FIELD(label) "\243\261\243\270\245\333\245\244\245\351\241\274\243\265", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3084, SHEN_FIELD(id) 4187, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1CH1",
-        SHEN_FIELD(label) "\245\306\245\255\245\265\245\271\245\333\241\274\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3085, SHEN_FIELD(id) 4188, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "4GA1CH2",
-        SHEN_FIELD(label) "\245\357\245\244\245\353\245\311\245\355\241\274\245\272", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3086, SHEN_FIELD(id) 4189, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "4GA1CH3",
-        SHEN_FIELD(label) "\245\336\245\303\245\311\245\326\245\353", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3087, SHEN_FIELD(id) 4190, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "4GA1CH4",
-        SHEN_FIELD(label) "\245\340\241\274\245\363\245\351\245\244\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3088, SHEN_FIELD(id) 4191, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "5GARJAY",
-        SHEN_FIELD(label) "\245\270\245\247\245\244", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3089, SHEN_FIELD(id) 4192, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "5GASALN",
-        SHEN_FIELD(label) "\245\242\245\351\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3090, SHEN_FIELD(id) 4193, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "5GASLNA",
-        SHEN_FIELD(label) "\245\352\245\312", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3091, SHEN_FIELD(id) 4194, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "5GASTRN",
-        SHEN_FIELD(label) "\245\277\245\355\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3092, SHEN_FIELD(id) 4195, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "5GASTRS",
-        SHEN_FIELD(label) "\245\306\245\354\245\267\245\263\245\357", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3093, SHEN_FIELD(id) 4196, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "3GA1JS2",
-        SHEN_FIELD(label) "\245\261\245\244\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3094, SHEN_FIELD(id) 4197, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "3GA1JS4",
-        SHEN_FIELD(label) "\245\336\245\303\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3095, SHEN_FIELD(id) 4198, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "3GA1JS5",
-        SHEN_FIELD(label) "\245\336\245\303\245\257\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3096, SHEN_FIELD(id) 4199, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "3GA1JS6",
-        SHEN_FIELD(label) "\245\351\245\244\245\242\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3097, SHEN_FIELD(id) 4200, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "3GA1JS3",
-        SHEN_FIELD(label) "\245\271\245\321\245\244\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3098, SHEN_FIELD(id) 4201, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "3GA1JS1",
-        SHEN_FIELD(label) "\245\346\245\255", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3099, SHEN_FIELD(id) 4202, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GAS2A1",
-        SHEN_FIELD(label) "\267\353\276\353\241\241\276\275\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3100, SHEN_FIELD(id) 4203, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASLU1",
-        SHEN_FIELD(label) "\245\351\245\246\241\246\245\301\245\247\245\363\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3101, SHEN_FIELD(id) 4204, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GAS2P1",
-        SHEN_FIELD(label) "\245\321\245\244\241\246\245\301\245\247\245\363\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3102, SHEN_FIELD(id) 4205, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASWF1",
-        SHEN_FIELD(label) "\245\246\245\353\245\325\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3103, SHEN_FIELD(id) 4206, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASJF1",
-        SHEN_FIELD(label) "\245\270\245\247\245\325\245\352\241\274\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3104, SHEN_FIELD(id) 4207, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASSR1",
-        SHEN_FIELD(label) "\245\265\245\351\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3105, SHEN_FIELD(id) 4208, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "1GAS2J1",
-        SHEN_FIELD(label) "\245\270\245\343\245\303\245\255\241\274\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3106, SHEN_FIELD(id) 4209, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "1GASKG1",
-        SHEN_FIELD(label) "\261\306\264\335\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3107, SHEN_FIELD(id) 4210, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASSN1",
-        SHEN_FIELD(label) "\275\330\304\353\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3108, SHEN_FIELD(id) 4211, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASLN1",
-        SHEN_FIELD(label) "\245\352\245\252\245\363\243\261\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3109, SHEN_FIELD(id) 4212, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GAS2A2",
-        SHEN_FIELD(label) "\267\353\276\353\241\241\276\275\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3110, SHEN_FIELD(id) 4213, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASLU2",
-        SHEN_FIELD(label) "\245\351\245\246\241\246\245\301\245\247\245\363\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3111, SHEN_FIELD(id) 4214, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GAS2P2",
-        SHEN_FIELD(label) "\245\321\245\244\241\246\245\301\245\247\245\363\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3112, SHEN_FIELD(id) 4215, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASWF2",
-        SHEN_FIELD(label) "\245\246\245\353\245\325\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3113, SHEN_FIELD(id) 4216, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASJF2",
-        SHEN_FIELD(label) "\245\270\245\247\245\325\245\352\241\274\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3114, SHEN_FIELD(id) 4217, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASSR2",
-        SHEN_FIELD(label) "\245\265\245\351\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3115, SHEN_FIELD(id) 4218, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "1GAS2J2",
-        SHEN_FIELD(label) "\245\270\245\343\245\303\245\255\241\274\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3116, SHEN_FIELD(id) 4219, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "1GASKG2",
-        SHEN_FIELD(label) "\261\306\264\335\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3117, SHEN_FIELD(id) 4220, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASSN2",
-        SHEN_FIELD(label) "\275\330\304\353\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3118, SHEN_FIELD(id) 4221, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "1GASLN2",
-        SHEN_FIELD(label) "\245\352\245\252\245\363\243\262\243\320", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3119, SHEN_FIELD(id) 4222, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GARTAN",
-        SHEN_FIELD(label) "\245\277\245\363\245\260\245\351\245\340", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3120, SHEN_FIELD(id) 4223, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAFBT1",
-        SHEN_FIELD(label) "\245\326\245\351\245\303\245\310\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3121, SHEN_FIELD(id) 4224, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GARTEM",
-        SHEN_FIELD(label) "\245\306\245\340\245\270\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3122, SHEN_FIELD(id) 4225, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAETE1",
-        SHEN_FIELD(label) "\243\261\243\260\241\277\243\270\243\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3123, SHEN_FIELD(id) 4226, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAGTM1",
-        SHEN_FIELD(label) "\245\306\245\340\245\270\245\363\273\356\272\356\267\277", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3124, SHEN_FIELD(id) 4227, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAGAS1",
-        SHEN_FIELD(label) "\245\242\245\325\245\241\241\274\245\340\245\311\241\246\243\323", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3125, SHEN_FIELD(id) 4228, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "2GADAB1",
-        SHEN_FIELD(label) "\245\242\245\325\245\241\241\274\245\340\245\311\241\246\243\302", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3126, SHEN_FIELD(id) 4229, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "2GAFAC1",
-        SHEN_FIELD(label) "\245\242\245\325\245\241\241\274\245\340\245\311\241\246\243\303", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3127, SHEN_FIELD(id) 4230, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GABCY1",
-        SHEN_FIELD(label) "\245\265\245\244\245\325\245\241\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3128, SHEN_FIELD(id) 4231, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GABRA1",
-        SHEN_FIELD(label) "\245\351\245\244\245\307\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3129, SHEN_FIELD(id) 4232, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAFGR1",
-        SHEN_FIELD(label) "\245\260\245\352\245\271\245\334\245\303\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3130, SHEN_FIELD(id) 4233, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAGST1",
-        SHEN_FIELD(label) "\245\267\245\345\245\277\245\244\245\363\245\334\245\303\245\257", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3131, SHEN_FIELD(id) 4234, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GADDO1",
-        SHEN_FIELD(label) "\245\311\245\353\245\311\245\354\245\244", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3132, SHEN_FIELD(id) 4235, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAEBO1",
-        SHEN_FIELD(label) "\245\320\245\353\241\246\245\320\245\311\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3133, SHEN_FIELD(id) 4236, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GACBA1",
-        SHEN_FIELD(label) "\245\320\245\353\241\246\245\261\245\355\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3134, SHEN_FIELD(id) 4237, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GABBR1",
-        SHEN_FIELD(label) "\245\320\245\353\241\246\245\320\245\355\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3135, SHEN_FIELD(id) 4238, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "2GACFE1",
-        SHEN_FIELD(label) "\245\325\245\247\245\244\241\246\245\244\245\247\245\363\243\304", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3328, SHEN_FIELD(id) 4239, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "2GACFE2",
-        SHEN_FIELD(label) "\245\325\245\247\245\244\241\246\245\244\245\247\245\363\243\362", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3329, SHEN_FIELD(id) 4240, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GACFE3",
-        SHEN_FIELD(label) "\245\325\245\247\245\244\241\246\245\317\245\244\245\321\241\274", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3330, SHEN_FIELD(id) 4241, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GADSP1",
-        SHEN_FIELD(label) "\245\271\245\332\245\267\245\315\245\325", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3331, SHEN_FIELD(id) 4242, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GAEAM1",
-        SHEN_FIELD(label) "\245\250\245\363\245\270\245\247\245\351\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3332, SHEN_FIELD(id) 4243, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "2GACAJ1",
-        SHEN_FIELD(label) "\245\242\245\270\245\340", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4244, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6BK",
-        SHEN_FIELD(label) "\243\301\243\302\243\262\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4245, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6RE",
-        SHEN_FIELD(label) "\245\242\245\246\245\310\245\351\245\363\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4246, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6BK",
-        SHEN_FIELD(label) "\245\317\245\352\245\242\241\274\307\247\304\352\275\361\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4247, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6RE",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\307\247\304\352\275\361\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4248, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGSH0",
-        SHEN_FIELD(label) "\243\263\300\351\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4249, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "SYOGHG0",
-        SHEN_FIELD(label) "\243\261\313\374\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4250, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6RE",
-        SHEN_FIELD(label) "\243\265\313\374\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4251, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6BR",
-        SHEN_FIELD(label) "\243\262\243\260\313\374\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4252, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPBK6YE",
-        SHEN_FIELD(label) "\243\265\243\260\313\374\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2304, SHEN_FIELD(id) 4253, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SAIK6WH",
-        SHEN_FIELD(label) "\243\261\243\260\243\260\313\374\313\347\307\247\304\352\275\361", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2871, SHEN_FIELD(id) 4254, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "AFBR701",
-        SHEN_FIELD(label) "\245\337\245\313\243\301\243\302\243\262", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2870, SHEN_FIELD(id) 4255, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "OUTR701",
-        SHEN_FIELD(label) "\245\337\245\313\245\242\245\246\245\310\245\351\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 3343, SHEN_FIELD(id) 4256, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "GACRDUC",
-        SHEN_FIELD(label) "\245\255\245\303\245\272\245\307\245\345\245\351\245\353\243\303", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2860, SHEN_FIELD(id) 4257, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "DENI2T1",
-        SHEN_FIELD(label) "\303\261\243\261\305\305\303\323", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2855, SHEN_FIELD(id) 4258, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "DENI2T3",
-        SHEN_FIELD(label) "\303\261\243\263\305\305\303\323", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2588, SHEN_FIELD(id) 4259, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "MATI200",
-        SHEN_FIELD(label) "\245\336\245\303\245\301", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2618, SHEN_FIELD(id) 4260, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "RMP02H1",
-        SHEN_FIELD(label) "\305\305\265\345", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2842, SHEN_FIELD(id) 4261, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HNGS500",
-        SHEN_FIELD(label) "\245\317\245\363\245\260\245\252\245\363\243\303\243\304", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2843, SHEN_FIELD(id) 4262, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "SPHS701",
-        SHEN_FIELD(label) "\245\317\245\352\245\242\241\274\243\303\243\304", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2609, SHEN_FIELD(id) 4263, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HOSK2GR",
-        SHEN_FIELD(label) "\316\320\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2602, SHEN_FIELD(id) 4264, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HOSK2RE",
-        SHEN_FIELD(label) "\300\326\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2560, SHEN_FIELD(id) 4265, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HOSK2YE",
-        SHEN_FIELD(label) "\262\253\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2597, SHEN_FIELD(id) 4266, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HOSK2PP",
-        SHEN_FIELD(label) "\273\347\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2598, SHEN_FIELD(id) 4267, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "HOSK2BL",
-        SHEN_FIELD(label) "\300\304\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2607, SHEN_FIELD(id) 4268, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "HOSK2CL",
-        SHEN_FIELD(label) "\306\251\300\320", SHEN_FIELD(flags) 0x21U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4269, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "ZIPOHW3",
-        SHEN_FIELD(label) "\245\340\241\274\245\363\245\246\245\353\245\325", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4270, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHW2",
-        SHEN_FIELD(label) "\245\364\245\241\245\363\245\321\245\244\245\242", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4271, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHG2",
-        SHEN_FIELD(label) "\245\246\245\244\245\363\245\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4272, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHW1",
-        SHEN_FIELD(label) "\245\270\245\343\245\303\245\253\245\353", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4273, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHM1",
-        SHEN_FIELD(label) "\245\340\241\274\245\255\245\343\245\271", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4274, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHS1",
-        SHEN_FIELD(label) "\245\265\245\275\245\352", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4275, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHG1",
-        SHEN_FIELD(label) "\245\255\245\363\245\260", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4276, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHD1",
-        SHEN_FIELD(label) "\245\311\245\351\245\264\245\363", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4277, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHK1",
-        SHEN_FIELD(label) "\245\330\245\353\245\340", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4278, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "ZIPOHR1",
-        SHEN_FIELD(label) "\245\320\245\351", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4279, SHEN_FIELD(minimumDistance) 130, SHEN_FIELD(maximumDistance) 530, SHEN_FIELD(model) "ZIPOHH1",
-        SHEN_FIELD(label) "\245\317\241\274\245\310", SHEN_FIELD(flags) 0x1U},
-    {SHEN_FIELD(icon) 2610, SHEN_FIELD(id) 4280, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 900, SHEN_FIELD(model) "ZIPOHG3",
-        SHEN_FIELD(label) "\266\330\261\354", SHEN_FIELD(flags) 0x1U},
-};
-
-const InventoryItemDefinition photos[] = {
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8006, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS503",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8007, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS506",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8008, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS504",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8009, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS505",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8010, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS507",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 30, SHEN_FIELD(id) 8011, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS508",
-        SHEN_FIELD(label) "\270\266\272\352", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 31, SHEN_FIELD(id) 8005, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS1S1",
-        SHEN_FIELD(label) "\277\306\311\343", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 32, SHEN_FIELD(id) 8013, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS1IR",
-        SHEN_FIELD(label) "\307\316\267\356\262\310", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 33, SHEN_FIELD(id) 8014, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "SHAS1RS",
-        SHEN_FIELD(label) "\315\247\277\315", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 34, SHEN_FIELD(id) 8018, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "PHFS2WO",
-        SHEN_FIELD(label) "\245\246\245\251\245\363", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 35, SHEN_FIELD(id) 8012, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "PHFS2BU",
-        SHEN_FIELD(label) "\275\250\261\315\244\277\244\301", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 41, SHEN_FIELD(id) 8000, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "PCHN200",
-        SHEN_FIELD(label) "\245\271\245\253\245\246\245\310\245\336\245\363", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 36, SHEN_FIELD(id) 8015, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "PHFS2JR",
-        SHEN_FIELD(label) "\245\270\245\347\245\244", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 37, SHEN_FIELD(id) 8016, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "PHFS2K2",
-        SHEN_FIELD(label) "\267\260", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 37, SHEN_FIELD(id) 8017, SHEN_FIELD(minimumDistance) 540, SHEN_FIELD(maximumDistance) 1260, SHEN_FIELD(model) "PHFS2K1",
-        SHEN_FIELD(label) "\267\260", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 39, SHEN_FIELD(id) 8002, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "PSF72AW",
-        SHEN_FIELD(label) "\245\355\245\303\245\311", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 38, SHEN_FIELD(id) 8001, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "PSF6200",
-        SHEN_FIELD(label) "\245\260\245\354\245\303\245\260", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 40, SHEN_FIELD(id) 8003, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "PSF3200",
-        SHEN_FIELD(label) "\275\325\261\355", SHEN_FIELD(flags) 0x0U},
-};
-
-const InventoryItemDefinition mapItems[] = {
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6015, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 550, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\263\253\261\277\342\373\306\254\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6012, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 550, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\317\253\317\321\342\373\306\254\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6013, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 550, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\243\321\241\245\243\323\243\324\241\245\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6014, SHEN_FIELD(minimumDistance) 200, SHEN_FIELD(maximumDistance) 550, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\243\302\241\245\243\310\241\245\243\327\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6011, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\272\332\304\301\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6006, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\261\323\262\253\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6010, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\312\241\300\347\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6007, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\307\362\277\301\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6009, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\302\300\317\267\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6008, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\271\310\306\356\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6027, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\271\310\262\332\302\346", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6019, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\316\266\261\306\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6020, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\307\362\300\351\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6021, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\305\300\277\264\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6022, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\262\260\302\346\263\271\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6000, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\263\260\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6001, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\301\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6002, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\302\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6003, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\303\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6004, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\304\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6005, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\305\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6023, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\245\257\241\274\245\355\245\363\243\306\245\323\245\353\245\336\245\303\245\327", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6025, SHEN_FIELD(minimumDistance) 800, SHEN_FIELD(maximumDistance) 300, SHEN_FIELD(model) "ABR02MP",
-        SHEN_FIELD(label) "\245\354\245\363\244\316\303\317\277\336", SHEN_FIELD(flags) 0x4U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6026, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "WMEM200",
-        SHEN_FIELD(label) "\245\246\245\251\245\363\244\316\303\317\277\336", SHEN_FIELD(flags) 0x4U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6018, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "WT001M1",
-        SHEN_FIELD(label) "\302\347\270\265\317\260\244\330\244\316\303\317\277\336", SHEN_FIELD(flags) 0x4U},
-    {SHEN_FIELD(icon) 11, SHEN_FIELD(id) 6017, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) "HKSM201",
-        SHEN_FIELD(label) "\307\362\300\351\317\260\244\330\244\316\303\317\277\336", SHEN_FIELD(flags) 0x4U},
-};
-
-const InventoryItemDefinition moveItems[] = {
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3000, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1SJ",
-        SHEN_FIELD(label) "\301\320\277\317\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3001, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "MKIS101",
-        SHEN_FIELD(label) "\261\306\274\355\244\352\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3002, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "MKIS103",
-        SHEN_FIELD(label) "\263\273\304\314\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3003, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1HE",
-        SHEN_FIELD(label) "\310\364\261\355\317\242\264\242\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3004, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1TG",
-        SHEN_FIELD(label) "\305\332\303\330\351\341\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3005, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1SK",
-        SHEN_FIELD(label) "\316\366\271\270\301\256\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3006, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1CS",
-        SHEN_FIELD(label) "\300\373\311\367\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3007, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1HZ",
-        SHEN_FIELD(label) "\270\327\277\310\312\370\244\267\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3008, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS1OB",
-        SHEN_FIELD(label) "\333\260\314\265\301\320\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3009, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "MKIS104",
-        SHEN_FIELD(label) "\306\346\244\316\264\254\312\252", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3010, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "MKIS105",
-        SHEN_FIELD(label) "\262\316\267\355\244\316\264\254\312\252", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3011, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2KR",
-        SHEN_FIELD(label) "\271\337\316\266\265\323\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3012, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2JS",
-        SHEN_FIELD(label) "\274\330\277\310\305\275\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3013, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2DH",
-        SHEN_FIELD(label) "\302\347\305\270\307\354\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3014, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2SK",
-        SHEN_FIELD(label) "\274\320\270\314\331\331\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3015, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2SH",
-        SHEN_FIELD(label) "\274\320\312\342\321\374\273\302\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3016, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2SS",
-        SHEN_FIELD(label) "\301\320\276\270\302\307\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3017, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2BT",
-        SHEN_FIELD(label) "\307\317\304\375\265\323\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3018, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2RH",
-        SHEN_FIELD(label) "\317\242\264\304\321\374\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3019, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2JH",
-        SHEN_FIELD(label) "\275\347\312\342\331\331\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3020, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2SN",
-        SHEN_FIELD(label) "\300\373\266\365\265\323\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3021, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2FS",
-        SHEN_FIELD(label) "\311\372\277\310\265\323\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3022, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2HE",
-        SHEN_FIELD(label) "\307\362\261\356\315\356\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3023, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2RS",
-        SHEN_FIELD(label) "\317\242\274\352\313\244\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3024, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZIS2RT",
-        SHEN_FIELD(label) "\317\242\264\304\302\334\244\316\265\273\275\361", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 266, SHEN_FIELD(id) 3025, SHEN_FIELD(minimumDistance) 250, SHEN_FIELD(maximumDistance) 400, SHEN_FIELD(model) "WZKM2ES",
-        SHEN_FIELD(label) "\357\345\262\246\273\260\305\300\274\352\244\316\264\254\312\252", SHEN_FIELD(flags) 0x0U},
-};
-
-const InventoryItemDefinition pawnItems[] = {
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9000, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\316\311\277\264\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9001, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\272\332\304\301\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9002, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\271\310\306\356\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9003, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\270\367\315\350\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9004, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\303\346\277\264\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9005, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\314\300\317\257\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9006, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\276\267\312\241\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9007, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\266\342\262\332\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9008, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\302\300\317\267\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9009, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\307\362\277\301\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9010, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\266\345\316\266\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-    {SHEN_FIELD(icon) 29, SHEN_FIELD(id) 9011, SHEN_FIELD(minimumDistance) 300, SHEN_FIELD(maximumDistance) 800, SHEN_FIELD(model) INV_NULL,
-        SHEN_FIELD(label) "\260\302\270\253\305\366\312\336\245\321\245\363\245\325", SHEN_FIELD(flags) 0x0U},
-};
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t itemTypeCount = sizeof(itemTypeByThousands) / sizeof(itemTypeByThousands[0]);
+extern const std::int32_t guiRegisteredItemCount = sizeof(guiRegisteredItems) / sizeof(guiRegisteredItems[0]);
+extern const std::uint16_t itemSelectorMarkerIcon = 62;
+#endif
 
 const InventoryItemDefinition *const itemBanks[6] = {keyItems, capsuleToys, photos, mapItems, moveItems, pawnItems};
 const std::uint16_t initialItems[] = {0, 2, 5, 1, 6, 8006, 4, 8005, 3, 20, 21, UINT16_MAX};
@@ -1599,6 +831,9 @@ std::uint32_t ctrlSpeakSavedLoadingFlags;
 std::int32_t ctrlSpeakTexturePoolHandles[4], ctrlSpeakChoiceTextHandles[4] = {};
 std::uint32_t ctrlSpeakTexturePoolFlags[4];
 std::int32_t ctrlSpeakMarkerGlyphIndex = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+std::int32_t ctrlSpeakDedicatedCancelEnabled;
+#endif
 std::int32_t ctrlSpeakChoiceCount = CTRL_SPEAK_CHOICE_COUNT;
 std::int16_t ctrlSpeakChoiceIds[4], ctrlSpeakChoiceWidths[4] = {};
 std::int8_t ctrlSpeakChoiceMode = 0, ctrlSpeakLabelPhase = 0, ctrlSpeakChoiceSpecial = 0, ctrlSpeakLabelMode = 0;
@@ -1861,7 +1096,11 @@ std::uint32_t GetInventoryItemFlags(std::uint32_t category, std::uint32_t index)
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t GetItemEffectIcon(std::uint32_t item) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     static const std::int32_t itemEffectIcons[10] = {5, 5, 5, 2, 8, 8, 6, 5, 7, 4};
+#else
+    static const std::int32_t itemEffectIcons[10] = {5, 5, 5, 9, 8, 8, 6, 5, 7, 4};
+#endif
     const std::uint32_t group = item / 1000U;
     if (group < 10)
         return itemEffectIcons[group];
@@ -1884,8 +1123,10 @@ void ImportInheritedInventory(const std::uint8_t *items) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void ImportInheritedInventory(const std::uint8_t *items) {
-    const std::int16_t mappings[12][2] = {
+    static const std::int16_t inheritedItemMappings[12][2] = {
         {4, 3}, {3, 2}, {5, 4}, {6, 5}, {8, 8005}, {7, 6}, {10, 8006}, {11, 8007}, {12, 8008}, {13, 8009}, {14, 8010}, {15, 8011}};
+    std::int16_t mappings[12][2];
+    ::memcpy(mappings, inheritedItemMappings, sizeof(mappings));
     for (std::int32_t index = 0; index < 12; ++index)
         if (items[mappings[index][0]])
             AddInventoryItem(static_cast<std::uint32_t>(mappings[index][1]), items[mappings[index][0]], 0);
@@ -2072,77 +1313,6 @@ void KeepMoneyIconOpen() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint32_t GetDefaultMotionTableIndex(std::uint32_t rig) {
-    switch (rig) {
-    case 0:
-        return 2;
-    case 1:
-        return 3;
-    case 2:
-        return 4;
-    case 3:
-        return 5;
-    case 4:
-        return 6;
-    case 5:
-        return 7;
-    case 6:
-        return 8;
-    case 7:
-        return 9;
-    case 9:
-        return 10;
-    case 10:
-        return 11;
-    case 11:
-        return 12;
-    case 12:
-        return 13;
-    case 13:
-        return 14;
-    case 14:
-        return 15;
-    case 15:
-        return 16;
-    case 8:
-    default:
-        return 0;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::uint32_t mtwkSetTimeRelated(MotionWork *work, std::uint32_t mode, std::uint16_t slot, std::uint16_t motionId) {
-    if (!work)
-        return 0;
-    if (!work->defaultAnimations[0])
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
-    if (mode == 1) {
-        if (slot > 5)
-            return 0;
-        if (motionId && MOTN_GetDataForAnimId(motionId)) {
-            work->defaultAnimations[slot] = motionId;
-            if (slot == 5)
-                work->copyFlags |= 0x1000U;
-            return 1;
-        }
-        if (slot == 5) {
-            work->defaultAnimations[5] = work->defaultAnimations[0];
-            work->copyFlags &= ~0x1000U;
-            return 1;
-        }
-    } else if (mode) {
-        if (mode > 16)
-            return 0;
-        std::memcpy(work->defaultAnimations, defaultMotionIds[mode], sizeof(work->defaultAnimations));
-        return 1;
-    } else
-        std::memcpy(work->defaultAnimations, defaultMotionIds[GetDefaultMotionTableIndex(work->rigBoneId)], sizeof(work->defaultAnimations));
-    return 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawItemSelectorInventory(std::int32_t columns, std::int32_t maximum, float x, float y, float depth, std::int32_t first, std::uint32_t bank) {
     std::int32_t column = 0;
@@ -2172,14 +1342,14 @@ void DrawItemSelectorInventory(std::int32_t columns, std::int32_t maximum, float
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void DrawItemSelectorLowerActions(const Vector2 &position, float depth) {
-    static const std::uint16_t icons[8] = {0, 1, 2, 8, 7, 6, 4, 9};
+    static const std::uint16_t actionIcons[8] = {0, 1, 2, 8, 7, 6, 4, 9};
     LegacyIconSprite sprite = itemEffectSprite;
     LegacyIconSprite *work = &sprite;
     work->depth = depth;
     work->x = position.x;
     work->y = position.y;
     for (std::int32_t index = 0; index < 8; ++index) {
-        work->icon = icons[index];
+        work->icon = actionIcons[index];
         PrepareDrawWithMode(*work);
         work->x += 40.0f;
     }
@@ -2187,17 +1357,26 @@ static void DrawItemSelectorLowerActions(const Vector2 &position, float depth) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_EU
+extern "C" const char *const *const itemSelectorLanguages[4];
+#else
+extern "C" const char *const itemSelectorLabels[9];
+#endif
+
 static void RefreshItemSelectorLabel() {
-    static const char *const itemSelectorLabels[8] = {"\xa5\xbb\xa1\xbc\xa5\xd6", "\xc0\xdf\xc4\xea", "\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa",
-        "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3", "\xa5\xa2\xa5\xeb\xa5\xd0\xa5\xe0", "\xa5\xde\xa5\xc3\xa5\xd7",
-        "\xbc\xc1\xb2\xb0\xa5\xd1\xa5\xf3\xa5\xd5\xa5\xec\xa5\xc3\xa5\xc8", "\xb4\xac\xca\xaa"};
     NativeItemSelectorState &state = g_itemSelectorState;
     const std::int32_t menu = state.activeMenu;
     itemEffectLabelTexture = -1;
     if (menu == 8)
         PrepareLegacyInventoryItemLabel(&itemEffectLabelTexture, static_cast<std::uint32_t>(state.selectedItem));
     else {
+#if SHENMUE_TARGET_S2_DC_EU
+        PublishLegacyItemLabel(itemSelectorLanguages[GetGameLanguage()][menu], 512, commonItemTexture, 0);
+#elif SHENMUE_TARGET_S2_DC_US
+        PublishLegacyItemLabel(itemSelectorLabels[menu], 512, commonItemTexture, 0);
+#else
         PublishLegacyItemLabel(itemSelectorLabels[menu], 512, commonItemTexture, 1);
+#endif
         itemEffectLabelTexture = static_cast<std::int16_t>(commonItemTexture);
     }
 }
@@ -2219,7 +1398,9 @@ void CtrlItemSelectIcon_Callback(void *) {
             itemEffectPosition.x = -672.0f;
             itemEffectPosition.y = 55.0f;
             g_itemSelectorCamera.mode = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             camCtrlSetState(9);
+#endif
             PrepareItemSelectorCamera(&g_itemSelectorCamera);
             state.selectedItem = GetItemSelectorSelectedItem(1);
             state.selectedIndex = GetItemSelectorSelectedItem(0);
@@ -2382,6 +1563,7 @@ static bool NavigateLegacyItemSelector(NativeItemSelectorState &state, std::uint
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::uint16_t pressed) {
     if (pressed & 0x4000U) {
         --state.column;
@@ -2395,7 +1577,8 @@ static void NavigateItemSelectorInventory(NativeItemSelectorState &state, std::u
         if (state.column >= state.columns)
             state.column = 0;
     } else if (pressed & 0x2000U) {
-        if ((state.row + 1) * state.columns + state.column >= state.count || state.row == state.visibleRows - 1) {
+        const std::int32_t next = (state.row + 1) * state.columns + state.column;
+        if (next >= state.count || state.row == state.visibleRows - 1) {
             if (state.column > 7)
                 state.activeMenu = 7;
             else
@@ -2459,6 +1642,10 @@ void InitItemSelectIcon_Callback(void *) {
     state.glowColour = 0;
     state.glowBrightening = 1;
     state.exitFlags = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state.context = 0;
+    state.selectedItem = -1;
+#endif
     itemEffectIconPhase = 0;
     SetItemSelectorTemporaryStatus(0, 0);
     SetItemSelectorTemporaryStatus(1, 0);
@@ -2534,13 +1721,6 @@ static std::int32_t BeginSelectorWatch() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static std::int32_t UpdateSelectorWatch() {
-    return IsWristwatchOpenable();
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 static std::int32_t CancelSelectorFullMap(std::int32_t) {
     CloseFullMapMenu();
     return 1;
@@ -2550,22 +1730,11 @@ static std::int32_t CancelSelectorFullMap(std::int32_t) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static std::int32_t BeginSelectorItemLook() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return OpenItemLook(g_itemSelectorState.selectedItem);
-}
+#else
+    return OpenSelectedItemLook(g_itemSelectorState.selectedItem, 1);
 #endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorItemLook() {
-    return (GetCurrentItemSelectState() & 1U) != 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static void CancelSelectorItemLook(std::int32_t force) {
-    if ((GetCurrentItemSelectState() & 1U) && force)
-        CloseItemLook();
 }
 #endif
 
@@ -2578,13 +1747,6 @@ static std::int32_t BeginSelectorSave() {
     StartShowScreenOfId(10);
     CheckHelpIcon(0, 0, CheckHelpIconOp_Set);
     return 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorSave() {
-    return static_cast<std::int32_t>(IsSaveAllowed());
 }
 #endif
 
@@ -2604,13 +1766,6 @@ static void CompleteSelectorSave() {
 static std::int32_t BeginSelectorEasyOptions() {
     SetNewEasyOptionState(0);
     return 1;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorEasyOptions() {
-    return IsEasyOptionActive();
 }
 #endif
 
@@ -2660,20 +1815,6 @@ static std::int32_t UpdateSelectorCollection() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static std::int32_t UpdateSelectorPhotos() {
     return UpdateLegacyCollectionMenu() == 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t BeginSelectorPawn() {
-    return OpenPawnWindow(0.0f);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-static std::int32_t UpdateSelectorPawn() {
-    return IsPawnWindowOpen();
 }
 #endif
 
@@ -2755,13 +1896,6 @@ static std::int32_t BeginSelectorMemo() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static void CancelNativeSelectorMemo(std::int32_t force) {
-    CancelSelectorMemo(force);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void CancelUniqueItemAction() {
     if (!g_uniqueItemActionTask)
         return;
@@ -2791,6 +1925,9 @@ static void PrepareItemSelectorCamera(NativeItemSelectorCamera *camera) {
     camCtrlGetNextCamPos(&camera->savedEye);
     camCtrlGetTargetPosition(&camera->savedTarget);
     g_itemSelectorCamera.savedAlpha = player->alpha;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    camCtrlSetState(9);
+#endif
     camera->eye.x = camera->savedEye.x;
     camera->eye.y = camera->savedEye.y;
     camera->eye.z = camera->savedEye.z;
@@ -3103,6 +2240,17 @@ static void PrepareMoneyIconCurrency() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetCashOrSegaCoins() {
+    if (moneyIconFlags & 0x20U)
+        return;
+    if (moneyIconDrawMode)
+        g_nativePlayerStats.cash = moneyIconDisplay;
+    else
+        g_nativePlayerStats.segaCoins = moneyIconDisplay;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void UpdateMoneySelection() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -3331,26 +2479,28 @@ void CtrlMoneyIcon_Callback(void *) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 bool AbortMoneyIcon(std::int32_t force) {
-    if (!GetShouldRenderIcons(MoneyMessage) || !force)
-        return false;
-    iconToggleStateFor(4, false);
-    ReleaseMoneyTextSlots();
-    SetMoneyIconPhase(0);
-    if (moneyIconFlags & 8U) {
-        if (moneyIconSavedHelpPresent)
-            SetHelpIconMenuFlags(moneyIconSavedHelpVisible, static_cast<std::uint8_t>(moneyIconSavedHelpSelected));
-        else
-            ResetHelpIconsToItemPrompt();
+    if (GetShouldRenderIcons(MoneyMessage) && force) {
+        iconToggleStateFor(4, false);
+        ReleaseMoneyTextSlots();
+        SetMoneyIconPhase(0);
+        if (moneyIconFlags & 8U) {
+            if (moneyIconSavedHelpPresent)
+                SetHelpIconMenuFlags(moneyIconSavedHelpVisible, static_cast<std::uint8_t>(moneyIconSavedHelpSelected));
+            else
+                ResetHelpIconsToItemPrompt();
+        }
+        moneyIconFlags = 0;
+        moneyIconDrawMode = 2;
+        ToggleRenderIcons(MoneyMessage, false);
+        moneyIconSelectionScale = 1.0f;
+        moneyIconAmount = 0;
+        moneyIconPosition.x = -516.0f;
+        moneyIconPosition.selectedDirection = 4;
+        return true;
     }
-    moneyIconFlags = 0;
-    moneyIconDrawMode = 2;
-    ToggleRenderIcons(MoneyMessage, false);
-    moneyIconSelectionScale = 1.0f;
-    moneyIconAmount = 0;
-    moneyIconPosition.x = -516.0f;
-    moneyIconPosition.selectedDirection = 4;
-    return true;
+    return false;
 }
 #endif
 
@@ -3360,7 +2510,11 @@ extern const std::uint16_t itemQuantityDigitIcons[10];
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void DrawSelectorDate(const Vector2 &position, float depth, const DateTime &date) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    static const std::uint16_t weekdayIcons[7] = {0x507, 0x508, 0x509, 0x50a, 0x50b, 0x50c, 0x50d};
+#else
     static const std::uint16_t weekdayIcons[7] = {0x507, 0x508, 0x50b, 0x50a, 0x509, 0x50c, 0x50d};
+#endif
     selectorDateWeekday.depth = selectorDateDigit.depth = depth;
     selectorDateWeekday.y = selectorDateDigit.y = position.y;
     float x = position.x;
@@ -3564,7 +2718,8 @@ static void UpdateQuickIconSingleButton() {
     std::uint16_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
     pressed &= g_quickIconButtonMask;
-    std::uint16_t status = quickIconDirectionalStatuses[static_cast<std::uint8_t>(pressed >> 12U)];
+    const std::uint16_t *directions = &quickIconInputTable[4];
+    std::uint16_t status = directions[static_cast<std::uint8_t>(pressed >> 12U)];
     std::int8_t faceButtons = 0;
     if ((pressed >> 10U) & 1U) {
         status |= 0x100;
@@ -3636,7 +2791,8 @@ static void UpdateQuickIconSplitDirections() {
 #endif
     std::uint32_t pressed = GetPadControlData(1);
     pressed &= 0xf6c6U;
-    std::uint16_t status = quickIconDirectionalStatuses[static_cast<std::uint8_t>(pressed >> 12U)];
+    const std::uint16_t *directions = &quickIconInputTable[4];
+    std::uint16_t status = directions[static_cast<std::uint8_t>(pressed >> 12U)];
     if (g_quickIconState.requiredStatus & 0x40U) {
         status &= 0xeeU;
         if (pressed & 0x4000U)
@@ -3666,6 +2822,30 @@ static void UpdateQuickIconSplitDirections() {
         }
     }
     UpdateQuickIconBlink();
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
+void InitializeQuickIconSprite() {
+    quickIconPosition.x = -176.0f;
+    quickIconPosition.y = 240.0f;
+    quickIconPosition.velocity = 1.0f;
+    quickIconPosition.reservedScale = 0.0f;
+    quickIconPosition.selectedDirection = 0;
+    quickIconPosition.depth = 3.0f;
+    g_quickIconSprite.icon = 0x700;
+    g_quickIconSprite.flags = 0;
+    g_quickIconSprite.x = quickIconPosition.x;
+    g_quickIconSprite.y = quickIconPosition.y;
+    g_quickIconSprite.width = 64;
+    g_quickIconSprite.height = 64;
+    g_quickIconSprite.scaleX = 1.0f;
+    g_quickIconSprite.scaleY = 1.0f;
+    g_quickIconSprite.rotation = 0;
+    g_quickIconSprite.depth = 3.0f;
+    g_quickIconSprite.alignment = 5;
+    g_quickIconPositionFlags = 0;
 }
 #endif
 
@@ -3827,8 +3007,13 @@ void InitializeCtrlSpeakIconState() {
     ctrlSpeakOpenRequested = 0;
     ctrlSpeakTimeoutFrames = 10800;
     ctrlSpeakElapsedFrames = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ctrlSpeakDedicatedCancelEnabled = 0;
+#endif
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     ctrlSpeakChoiceMode = 0;
     ctrlSpeakLabelPhase = 0;
+#endif
     ctrlSpeakChoiceSpecial = 0;
     ctrlSpeakLabelMode = 0;
     ctrlSpeakSpecialLabelWidthScale = 2.0f;
@@ -3863,6 +3048,7 @@ void InitializeCtrlSpeakIconState() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static void ProcessSpeakSelection() {
     const std::uint16_t pressed = GetPadControlData(1);
     std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
@@ -3936,6 +3122,99 @@ static void ProcessSpeakSelection() {
         }
     }
 }
+#else
+static void ProcessSpeakSelection() {
+    const std::uint16_t pressed = GetPadControlData(1);
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    std::uint8_t input = DecodeSelectorInput(pressed & 0xff3fU, 0x55);
+#else
+    std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
+#endif
+    switch (input) {
+    case 0:
+    case 2:
+    case 4:
+    case 6: {
+        const std::uint8_t slot = selectorDirectionToSlot[input];
+        if (static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]) != 0xffff) {
+            ExecuteAicaCommand(0x500ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakSelectorPosition.selectedDirection = slot;
+            ctrlSpeakResultChoiceId = static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]);
+            ctrlSpeakRetainedMotion = 0.0f;
+            ctrlSpeakSelectionAnimationFrame = -1;
+            ctrlSpeakLabelSprites[slot].depth = 7.0f;
+        } else
+            input = 13;
+        break;
+    }
+    case 1:
+    case 3:
+    case 5:
+    case 7:
+    case 8:
+        break;
+    case 9:
+        if (static_cast<std::int16_t>(ctrlSpeakMode) == 2 || static_cast<std::int16_t>(ctrlSpeakMode) == 5) {
+            ExecuteAicaCommand(0x100ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakResultChoiceId = 0xffff;
+        }
+        break;
+    case 11:
+        if (ctrlSpeakDedicatedCancelEnabled) {
+            ExecuteAicaCommand(0x500ab, 0, 0);
+            ctrlSpeakIconState = 3;
+            ctrlSpeakResultChoiceId = 470;
+        }
+        break;
+    }
+    if (ctrlSpeakIconState == 3)
+        return;
+    if (input == 13) {
+        if (++ctrlSpeakElapsedFrames >= ctrlSpeakTimeoutFrames) {
+            ctrlSpeakIconState = 3;
+            if (ctrlSpeakDefaultChoiceId == 0xffff) {
+                ExecuteAicaCommand(0x100ab, 0, 0);
+                ctrlSpeakResultChoiceId = 0xffff;
+            } else {
+                ExecuteAicaCommand(0x500ab, 0, 0);
+                for (std::int8_t slot = 0; slot < 4; ++slot)
+                    if (static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot]) == ctrlSpeakDefaultChoiceId) {
+                        ctrlSpeakResultChoiceId = ctrlSpeakDefaultChoiceId;
+                        ctrlSpeakSelectorPosition.selectedDirection = slot;
+                        ctrlSpeakLabelSprites[slot].depth = 7.0f;
+                        break;
+                    }
+            }
+            return;
+        }
+    }
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
+    if ((pressed & 0xc0U) && !ctrlSpeakLabelPhase) {
+        ctrlSpeakChoiceMode = (ctrlSpeakChoiceMode + 1) & 3;
+        if (ctrlSpeakChoiceSpecial && ctrlSpeakChoiceMode == 1) {
+            ++ctrlSpeakChoiceMode;
+            ctrlSpeakLabelPhase = -1;
+        } else {
+            ctrlSpeakLabelPhase = 1;
+            for (std::int32_t slot = 0; slot < 4; ++slot) {
+                ctrlSpeakTargetChoiceWidths[slot] = static_cast<std::int32_t>(
+                    GetCtrlSpeakChoiceWidth(reinterpret_cast<const std::uint16_t *>(&ctrlSpeakChoiceIds[slot]), ctrlSpeakChoiceMode & 1U));
+                if (ctrlSpeakTargetChoiceWidths[slot] != ctrlSpeakChoiceWidths[slot])
+                    ctrlSpeakChoiceWidthDeltas[slot] = ctrlSpeakTargetChoiceWidths[slot] - ctrlSpeakChoiceWidths[slot];
+                else
+                    ctrlSpeakChoiceWidthDeltas[slot] = 0;
+            }
+            ctrlSpeakIconState = 5;
+            ctrlSpeakResizeFrame = 0.0f;
+        }
+    }
+#endif
+    if (ctrlSpeakDedicatedCancelEnabled)
+        RegisterButtonMediation(SHEN_NAME(BTMM), 0, 0x80005);
+}
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -3972,12 +3251,27 @@ static void PrepareSpeakTextSlots() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void PrepareSpeakTextSlot(std::int8_t slot) {
-    static const CtrlSpeakLabel alternate[2] = {{"\xa4\xcf\xa4\xa4", "\xa5\xcf\xa5\xa4"}, {"\xa4\xa4\xa4\xa4\xa4\xa8", "\xa5\xa4\xa5\xa4\xa5\xa8"}};
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    static const char speakNo[] = "NO";
+    static const char speakYes[] = "YES";
+    static const CtrlSpeakLabel alternate[2] = {{speakYes, 0}, {speakNo, 0}};
+#else
+    static const char speakNoKatakana[] = "\xa5\xa4\xa5\xa4\xa5\xa8";
+    static const char speakNo[] = "\xa4\xa4\xa4\xa4\xa4\xa8";
+    static const char speakYesKatakana[] = "\xa5\xcf\xa5\xa4";
+    static const char speakYes[] = "\xa4\xcf\xa4\xa4";
+    static const CtrlSpeakLabel alternate[2] = {{speakYes, speakYesKatakana}, {speakNo, speakNoKatakana}};
+#endif
     const CtrlSpeakLabel *label;
     if (static_cast<std::int16_t>(ctrlSpeakMode) > 2)
         label = &alternate[static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot])];
     else
         label = &ctrlSpeakLabels[static_cast<std::uint16_t>(ctrlSpeakChoiceIds[slot])];
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+    const char *const text = label->primary;
+    if (text && ctrlSpeakTexturePoolHandles[slot] >= 0)
+        ctrlSpeakChoiceTextHandles[slot] = AcquireCtrlSpeakTextHandle(text, 0);
+#else
     std::int32_t form = 0;
     const char *text;
     if ((ctrlSpeakChoiceMode & 1) == 0)
@@ -3997,6 +3291,7 @@ static void PrepareSpeakTextSlot(std::int8_t slot) {
     }
     if (text && ctrlSpeakTexturePoolHandles[slot] >= 0)
         ctrlSpeakChoiceTextHandles[slot] = AcquireCtrlSpeakTextHandle(text, form);
+#endif
 }
 #endif
 
@@ -4014,7 +3309,11 @@ std::int32_t AcquireCtrlSpeakTextHandle(const char *text, std::int32_t centered)
     std::int32_t handle = -1;
     const std::int32_t slot = FindFreeSpeakTextSlot();
     if (slot >= 0) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        PublishLegacyItemLabel(text, 256, ctrlSpeakTexturePoolHandles[slot], 0);
+#else
         PublishLegacyItemLabel(text, 256, ctrlSpeakTexturePoolHandles[slot], centered);
+#endif
         handle = ctrlSpeakTexturePoolHandles[slot];
         ctrlSpeakTexturePoolFlags[slot] |= 1U;
     }
@@ -4171,20 +3470,25 @@ void InitializeMoneyIconParameters() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void CtrlItemEffectIcon_Callback(void *) {
+    static const char itemJingle[] = "JINGURU01";
     switch (static_cast<std::int8_t>(itemEffectIconPhase)) {
     case 0:
         break;
     case 2:
         itemEffectIconPhase = 1;
         ExecuteAicaCommand(0x400ab, 0, 0);
-        itemEffectAudio = shenPlayAudioWithFlags("JINGURU01", 2);
+        itemEffectAudio = shenPlayAudioWithFlags(itemJingle, 2);
         break;
     case 1:
         if (AdvanceIconPosition(&itemEffectPosition, 50.0f))
             itemEffectIconPhase = 3;
         break;
     case 3:
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         if (++itemEffectIconFrames > 29 && !cvsHasValidConverseData(itemEffectAudio)) {
+#else
+        if (++itemEffectIconFrames > 74) {
+#endif
             itemEffectIconPhase = 4;
             itemEffectIconFrames = 0;
         }
@@ -4227,6 +3531,10 @@ bool ToggleItemEffect(std::uint32_t item, std::int32_t amount) {
     const std::uint32_t length = static_cast<std::uint32_t>(PrepareLegacyInventoryItemLabel(&itemEffectLabelTexture, item));
     if (itemEffectLabelTexture >= 0) {
         itemEffectColumns = static_cast<std::uint8_t>(length * 14U / 40U + 1U);
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        if (length > 11)
+            ++itemEffectColumns;
+#endif
         if (length * 14U % 40U)
             itemEffectColumns = static_cast<std::uint8_t>(itemEffectColumns + 1U);
         if (itemEffectColumns < 6)
@@ -4335,9 +3643,23 @@ void RenderLegacyItemSelector(void *parameter) {
         cursor.x -= offset;
         if (state.selectedItem == 21) {
             Vector2 coin = cursor;
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+            coin.x -= 36.0f;
+#else
             coin.x -= 72.0f;
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            const std::int32_t digits = GetSelectorNumberDigits(GetPlayerStats(8));
+            coin.y += 12.0f;
+            coin.x += 164.0f;
+            if (digits <= 0)
+                cursor.x -= 8.0f;
+            else
+                cursor.x -= static_cast<float>(digits) * 8.0f;
+#else
             coin.x += 164.0f;
             coin.y += 12.0f;
+#endif
             DrawMoneyAmount(&coin, 5.0f, GetPlayerStats(8), 0, 0, 1.0f);
         }
     }
@@ -4373,7 +3695,11 @@ static void SetupMoneyIconForRendering(void *) {
     visible[2] = 0;
     visible[3] = 0;
     float x = moneyIconPosition.x + 43.0f;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const float y = moneyIconSelectorPosition.y + -14.6875f;
+#else
+    const float y = moneyIconSelectorPosition.y + -2.6875f;
+#endif
     LegacyIconSprite *sprite = moneyIconDirections;
     if (moneyIconFlags & 2U)
         visible[2] = 1;
@@ -4428,6 +3754,11 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
     symbol.depth = layout->depth;
     if (!colour)
         colour = 0xff656565U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t limit = !currency ? 99999999 : 999999;
+    if (amount > limit)
+        amount = limit;
+#endif
     float digitX;
     std::int16_t width;
     if (currency) {
@@ -4445,11 +3776,15 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
             count = 3;
         digitX += width * 0.5f;
         for (std::int32_t index = 0; index < count; ++index) {
-            symbol.icon = moneyAmountCurrencyIcons[index];
+            const std::uint16_t glyph = moneyAmountCurrencyIcons[index];
+            symbol.icon = glyph;
             PrepareDrawSimple(symbol, colour);
             symbol.x -= width;
         }
     } else {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        digitX = layout->position.x;
+#else
         float verticalOffset = 4.0f;
         digitX = layout->position.x;
         width = static_cast<std::int16_t>(layout->scale * 24.0f);
@@ -4458,6 +3793,7 @@ static void DrawNativeMoneyAmount(const LegacyMoneyLayout *layout, std::int32_t 
         symbol.x = (layout->scale * 8.0f + layout->position.x) + static_cast<float>(symbol.width >> 1);
         symbol.y = layout->position.y - layout->scale * verticalOffset;
         PrepareDrawSimple(symbol, colour);
+#endif
     }
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     DrawMoneyDigits(digitX, layout->position.y, layout->scale, layout->depth, amount, colour);
@@ -4535,7 +3871,14 @@ static void AnimateMoneyUiElement(void *) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void ChooseMoneyOptions(std::uint32_t flags) {
-    static const char *const moneyOptionLabels[2] = {"\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb", "\xa3\xcd\xa3\xc1\xa3\xd8\xa3\xc2\xa3\xc5\xa3\xd4"};
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+    static const char moneyMaxBet[] = "MAX";
+    static const char moneyCancel[] = "Cancel";
+#else
+    static const char moneyMaxBet[] = "\xa3\xcd\xa3\xc1\xa3\xd8\xa3\xc2\xa3\xc5\xa3\xd4";
+    static const char moneyCancel[] = "\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb";
+#endif
+    static const char *const moneyOptionLabels[2] = {moneyCancel, moneyMaxBet};
     for (std::int32_t index = 0; index < 2; ++index) {
         if (flags & MONEY_TEXT_OPTION_FLAGS[index]) {
             if (static_cast<std::int16_t>(moneyIconTextSprites[index].icon) != -1)
@@ -4598,6 +3941,12 @@ std::uint32_t GetNumBet() UI_NOEXCEPT {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+void SetMoneyRelatedUIElement_0Wrapper(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags) {
+    SetMoneyRelatedUIElement_0(maximum, duration, step, flags);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetMoneyRelatedUIElement(std::int16_t maximum, std::int16_t duration, std::int16_t step) {
     SetMoneyRelatedUIElement_0(maximum & 0x7fff, static_cast<std::int16_t>(duration & 0x7fff), step & 0x7fff, 15);
@@ -4605,13 +3954,36 @@ void SetMoneyRelatedUIElement(std::int16_t maximum, std::int16_t duration, std::
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
+void SetMoneyRelatedUIElementCopy(std::int16_t maximum, std::int16_t duration, std::int16_t step) {
+    SetMoneyRelatedUIElement_0(maximum & 0x7fff, static_cast<std::int16_t>(duration & 0x7fff), step & 0x7fff, 15);
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t AnimateMoneyAmount(std::int32_t initial, std::int32_t target, std::int32_t modeIndex) UI_NOEXCEPT {
     moneyIconFlags = 0x34;
     moneyIconDrawMode = static_cast<std::uint8_t>(MONEY_ANIMATION_MODES[modeIndex]);
     moneyIconFrames = 75.0f;
+#if SHENMUE_S2_GCC295 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    std::int32_t limit;
+    switch (static_cast<std::int8_t>(moneyIconDrawMode)) {
+    case 0:
+        limit = 99999999;
+        break;
+    default:
+        limit = 999999;
+        break;
+    }
+    moneyIconDisplay = initial;
+    if (moneyIconDisplay >= limit)
+        moneyIconDisplay = limit;
+    moneyIconTarget = target;
+    if (moneyIconTarget >= limit)
+        moneyIconTarget = limit;
+#else
     moneyIconDisplay = initial;
     moneyIconTarget = target;
+#endif
     SetMoneyIconPhase(2);
     return ToggleRenderIcons(UI_ICON(MoneyMessage), true);
 }
@@ -4731,7 +4103,7 @@ void SetShowQteFlag(std::uint16_t requiredStatus, std::int16_t maximumFrames, st
         for (bit = 0; bit < 4; ++bit)
             if (((g_quickIconState.requiredStatus >> 8) >> bit) & 1)
                 break;
-        g_quickIconSprite.icon = kQuickIconFaceIcons[bit];
+        g_quickIconSprite.icon = quickIconInputTable[bit];
         g_quickIconSprite.rotation = 0;
         g_quickIconSprite.scaleY = 1.0f;
     }
@@ -5130,7 +4502,7 @@ void ReleaseSpeakTextSlots() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
 static void UpdateSpeakLabelTransition() {
     const std::int8_t phase = ctrlSpeakLabelPhase;
     for (std::int8_t slot = 0; slot < 4; ++slot) {
@@ -5158,7 +4530,7 @@ static void UpdateSpeakLabelTransition() {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
 static void UpdateSpeakLabelReverseTransition() {
     const std::int8_t phase = ctrlSpeakLabelPhase;
     for (std::int8_t slot = 0; slot < 4; ++slot) {
@@ -9311,13 +8683,34 @@ std::int32_t SetupControlSpeakAndUI_Internal(std::int16_t *choices, std::int32_t
         choices[1] = 0;
         choices[0] = 0;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    ctrlSpeakDedicatedCancelEnabled = 0;
+    if (choices[0] == 470) {
+        choices[0] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[1] == 470) {
+        choices[1] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[2] == 470) {
+        choices[2] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+    if (choices[3] == 470) {
+        choices[3] = -1;
+        ctrlSpeakDedicatedCancelEnabled = 1;
+    }
+#endif
     InspectCtrlSpeakChoicesNullsub(choices);
     ctrlSpeakChoiceIds[0] = choices[0];
     ctrlSpeakChoiceIds[1] = choices[1];
     ctrlSpeakChoiceIds[3] = choices[2];
     ctrlSpeakChoiceIds[2] = choices[3];
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     ctrlSpeakLabelPhase = 0;
     ctrlSpeakChoiceMode = 0;
+#endif
     ctrlSpeakChoiceSpecial = 0;
     ctrlSpeakLabelMode = 0;
     ctrlSpeakSpecialLabelWidthScale = 2.0f;
@@ -9375,6 +8768,9 @@ bool CloseSpeakIcon(std::int32_t force) {
         ctrlSpeakIconState = 0;
         ctrlSpeakSelectorPosition.x = -176.0f;
         ctrlSpeakOpenRequested = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        ctrlSpeakDedicatedCancelEnabled = 0;
+#endif
         iconToggleStateFor(2, false);
         ReleaseSpeakTextSlots();
         ToggleRenderIcons(ActionSelector, false);
@@ -9404,19 +8800,40 @@ void CloseSpeakIcon() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void InspectCtrlSpeakChoicesNullsub(const std::int16_t *choices) {
-    for (std::int32_t index = 0; index < 4; ++index, ++choices) {
-        if (*choices) {
+    std::int32_t index = 0;
+    while (index < 4) {
+        if (!*choices) {
+            ++index;
+            ++choices;
+            continue;
         }
+        ++index;
+        ++choices;
     }
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
+#if !SHENMUE_TARGET_S2_DC_US && !SHENMUE_TARGET_S2_DC_EU
     std::int32_t characterWidths[2] = {28, 14};
+#endif
     std::int16_t width = 128;
     if (*choice != 0xffff) {
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+        static const char missingChoiceText[] = " ";
+        const char *text = ctrlSpeakLabels[*choice].primary;
+        if (!text)
+            text = missingChoiceText;
+        std::int32_t threshold = 7;
+        std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
+        if (length > threshold) {
+            length -= threshold;
+            width += length * 14;
+        }
+#else
         const char *text;
         if (form) {
             text = ctrlSpeakLabels[*choice].alternate;
@@ -9432,9 +8849,13 @@ float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
             }
         }
         const std::int32_t threshold = ctrlSpeakLabelBaseCharacters[form];
-        const std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
-        if ((length >> 1) > threshold)
-            width = static_cast<std::int16_t>(((length >> 1) - threshold) * characterWidths[form] + width);
+        std::int32_t length = static_cast<std::int32_t>(std::strlen(text));
+        length >>= 1;
+        if (length > threshold) {
+            length -= threshold;
+            width += length * characterWidths[form];
+        }
+#endif
     }
     return static_cast<float>(width);
 }
@@ -9443,7 +8864,7 @@ float GetCtrlSpeakChoiceWidth(const std::uint16_t *choice, std::int32_t form) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 static void DrawActionSelectorTextFrame(const Vector2 &position, float depth, std::int32_t width, std::int32_t height, std::uint32_t selected) {
     static const std::int32_t textFrameIcons[4] = {1284, 1283, 1282, 1281};
-    static const std::int32_t *textFramePair;
+    static const std::int32_t *textFramePair = 0;
     textFramePair = textFrameIcons + (selected & 1) * 2;
     LegacyIconSprite sprite;
     sprite.depth = depth;
@@ -9615,10 +9036,11 @@ void CtrlSpeakIcon_Callback(void *) {
             ctrlSpeakSavedLoadingFlags = g_loadingFlag;
             if (g_loadingFlag & 0x20U)
                 FinishLoading();
+            float &selectorX = ctrlSpeakSelectorPosition.x;
             ctrlSpeakRadialScale = 0.0f;
             ctrlSpeakRetainedMotion = 10.0f;
             ctrlSpeakSelectionAnimationFrame = -1;
-            ctrlSpeakSelectorPosition.x = ctrlSpeakRightOriginX;
+            selectorX = ctrlSpeakRightOriginX;
         }
         break;
     case 1:
@@ -9658,9 +9080,10 @@ void CtrlSpeakIcon_Callback(void *) {
             ProcessSpeakSelection();
         break;
     case 5: {
+        std::int32_t slot;
         float interpolation = ctrlSpeakResizeFrame / 5.0f;
         interpolation = 1.0f - interpolation;
-        for (std::int32_t slot = 0; slot < 4; ++slot) {
+        for (slot = 0; slot < 4; ++slot) {
             if (ctrlSpeakChoiceWidthDeltas[slot])
                 ctrlSpeakChoiceWidths[slot] = static_cast<std::int16_t>(static_cast<std::int32_t>(
                     static_cast<float>(ctrlSpeakTargetChoiceWidths[slot]) - static_cast<float>(ctrlSpeakChoiceWidthDeltas[slot]) * interpolation));
@@ -9669,9 +9092,10 @@ void CtrlSpeakIcon_Callback(void *) {
         }
         ctrlSpeakResizeFrame += 1.0f;
         if (ctrlSpeakResizeFrame > 5.0f) {
-            for (std::int32_t slot = 0; slot < 4; ++slot)
+            for (slot = 0; slot < 4; ++slot) {
                 ctrlSpeakChoiceWidths[slot] = ctrlSpeakTargetChoiceWidths[slot];
-            ctrlSpeakIconState = 2;
+                ctrlSpeakIconState = 2;
+            }
         }
         if (ctrlSpeakChoiceWidths[1] != ctrlSpeakChoiceWidths[3]) {
             if (ctrlSpeakChoiceWidths[1] > ctrlSpeakChoiceWidths[3])
@@ -9688,10 +9112,12 @@ void CtrlSpeakIcon_Callback(void *) {
     default:
         break;
     }
+#if !defined(SHENMUE_TARGET_S2_DC_US) && !defined(SHENMUE_TARGET_S2_DC_EU)
     if (ctrlSpeakLabelPhase > 0)
         UpdateSpeakLabelTransition();
     if (ctrlSpeakLabelPhase < 0)
         UpdateSpeakLabelReverseTransition();
+#endif
 
     if (GetItemSelectionMode(2)) {
         if (static_cast<std::int16_t>(ctrlSpeakSelectorPosition.selectedDirection) != 4 && ++ctrlSpeakSelectionAnimationFrame > 19) {
@@ -9715,7 +9141,40 @@ static void ReleaseSleepActionLabels() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-static const char *const sleepActionTextLabels[4] = {"\xec\xa8\xea\xc7", "\xda\xce\xea\xc3", "\xd6\xdb\xef\xd5\xea\xc7", "\xec\xa7\xed\xe1"};
+#if SHENMUE_TARGET_S2_DC_EU || SHENMUE_TARGET_S2_DC_US
+static const char sleepCancelEn[] = "Cancel";
+static const char sleepSaveEn[] = "Save";
+static const char sleepSettingsEn[] = "Settings";
+static const char sleepRestEn[] = "Sleep";
+#endif
+#if SHENMUE_TARGET_S2_DC_EU
+std::int32_t GetGameLanguage();
+static const char sleepCancelDe[] = "Abbrech.";
+static const char sleepSaveDe[] = "Speicher";
+static const char sleepSettingsDe[] = "Einst.";
+static const char sleepRestDe[] = "Schlaf";
+static const char sleepCancelFr[] = "Annuler";
+static const char sleepSaveFr[] = "Sauveg.";
+static const char sleepSettingsFr[] = "Config.";
+static const char sleepRestFr[] = "Dormir";
+static const char sleepCancelEs[] = "Cancelar";
+static const char sleepSaveEs[] = "Guardar";
+static const char sleepSettingsEs[] = "Configu.";
+static const char sleepRestEs[] = "M. sleep";
+static const char *const sleepCancelLabels[4] = {sleepCancelEn, sleepCancelDe, sleepCancelFr, sleepCancelEs};
+static const char *const sleepSaveLabels[4] = {sleepSaveEn, sleepSaveDe, sleepSaveFr, sleepSaveEs};
+static const char *const sleepSettingsLabels[4] = {sleepSettingsEn, sleepSettingsDe, sleepSettingsFr, sleepSettingsEs};
+static const char *const sleepRestLabels[4] = {sleepRestEn, sleepRestDe, sleepRestFr, sleepRestEs};
+static const char *const *const sleepActionTextLabels[4] = {sleepRestLabels, sleepSaveLabels, sleepCancelLabels, sleepSettingsLabels};
+#elif SHENMUE_TARGET_S2_DC_US
+static const char *const sleepActionTextLabels[4] = {sleepRestEn, sleepSaveEn, sleepCancelEn, sleepSettingsEn};
+#else
+static const char sleepSettingsJp[] = "\xec\xa7\xed\xe1";
+static const char sleepCancelJp[] = "\xd6\xdb\xef\xd5\xea\xc7";
+static const char sleepSaveJp[] = "\xda\xce\xea\xc3";
+static const char sleepRestJp[] = "\xec\xa8\xea\xc7";
+static const char *const sleepActionTextLabels[4] = {sleepRestJp, sleepSaveJp, sleepCancelJp, sleepSettingsJp};
+#endif
 static const std::int32_t sleepActionTextBits[4] = {0, 1, 4, 3};
 #endif
 
@@ -9727,8 +9186,16 @@ static void ChooseSleepActionText(std::uint32_t flags) {
             ReleaseCtrlSpeakTextHandle(static_cast<std::int16_t>(sleepActionTextSprites[slot].icon));
             sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(-1);
         }
-        if (flags & (1U << sleepActionTextBits[slot]))
+        if (flags & (1U << sleepActionTextBits[slot])) {
+#if SHENMUE_TARGET_S2_DC_EU
+            const std::int32_t language = GetGameLanguage();
+            sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot][language], 0));
+#elif SHENMUE_TARGET_S2_DC_US
+            sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot], 0));
+#else
             sleepActionTextSprites[slot].icon = static_cast<std::uint16_t>(AcquireCtrlSpeakTextHandle(sleepActionTextLabels[slot], 1));
+#endif
+        }
     }
 }
 #endif
@@ -9842,13 +9309,20 @@ static void CtrlSleepActionIcon_Callback(void *) {
         if (!(sleepActionFlags & 0x100U))
             pressed &= 0xddffU;
         const std::uint8_t input = DecodeSelectorInput(pressed, 0x55);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        std::uint8_t slot;
+#endif
         switch (input) {
         case 0:
         case 2:
         case 6: {
             ExecuteAicaCommand(0x500ab, 0, 0);
             g_sleepAction.phase = 3;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const std::uint8_t slot = selectorDirectionToSlot[input];
+#else
+            slot = selectorDirectionToSlot[input];
+#endif
             g_sleepAction.targetSelection = slot;
             g_sleepAction.currentSelection = slot;
             sleepActionRetargetFrames = -1;
@@ -9856,7 +9330,17 @@ static void CtrlSleepActionIcon_Callback(void *) {
             sleepActionTextSprites[slot].depth = 6.0f;
             break;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case 4:
+#else
+        case 4: {
+            sleepActionRetargetFrames = -1;
+            slot = selectorDirectionToSlot[input];
+            g_sleepAction.targetSelection = slot;
+            sleepActionArrowSprites[slot].depth = 5.0f;
+            sleepActionTextSprites[slot].depth = 6.0f;
+        }
+#endif
         case 9:
             ExecuteAicaCommand(0x100ab, 0, 0);
             g_sleepAction.phase = 3;
@@ -9894,7 +9378,7 @@ static void InitializeSleepActionIcon() {
         sleepActionArrowSprites[slot].height = 64;
         sleepActionArrowSprites[slot].scaleX = 1.2f;
         sleepActionArrowSprites[slot].scaleY = 1.2f;
-        sleepActionArrowSprites[slot].rotation = static_cast<std::uint16_t>(static_cast<std::int32_t>(static_cast<float>((360 - slot * 90) * 0x2000) / 45.0f));
+        sleepActionArrowSprites[slot].rotation = static_cast<std::int32_t>(static_cast<float>((360 - slot * 90) * 0x2000) / 45.0f) & 0xffff;
         sleepActionArrowSprites[slot].depth = sleepArrowDepth[slot] + 1.0f;
         sleepActionArrowSprites[slot].alignment = 5;
         sleepActionTextSprites[slot].icon = 0xffff;
@@ -9906,7 +9390,7 @@ static void InitializeSleepActionIcon() {
         sleepActionTextSprites[slot].scaleX = 1.0f;
         sleepActionTextSprites[slot].scaleY = 1.0f;
         sleepActionTextSprites[slot].rotation = 0;
-        sleepActionTextSprites[slot].depth = sleepTextDepth[slot] + 1.0f;
+        sleepActionTextSprites[slot].depth = ctrlSpeakLabelDepths[slot] + 1.0f;
         sleepActionTextSprites[slot].alignment = 5;
     }
     sleepActionFlags = 0;
@@ -9961,13 +9445,17 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'E', 'V'):
         return 4;
     case SHEN_NAME4('B', 'T', 'M', 'M'):
-        return 25;
+        return HelpHintBTMM;
     case SHEN_NAME4('B', 'T', 'L', 'D'):
         return 3;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case SHEN_NAME4('B', 'T', 'A', 'A'):
+        return HelpHintBTAA;
+#endif
     case SHEN_NAME4('B', 'T', 'I', 'F'):
-        return 16;
+        return HelpHintBTIF;
     case SHEN_NAME4('B', 'T', 'S', 'D'):
-        return 22;
+        return HelpHintBTSD;
     case SHEN_NAME4('B', 'T', 'K', 'K'):
         return 12;
     case SHEN_NAME4('B', 'T', 'A', 'D'):
@@ -9984,24 +9472,11 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'S', 'P'):
         return 10;
     case SHEN_NAME4('B', 'T', 'M', 'R'):
-        return 23;
-    case SHEN_NAME4('B', 'T', 'B', 'T'):
-        return 7;
-    case SHEN_NAME4('B', 'T', 'M', 'P'):
-        return 24;
+        return HelpHintBTMR;
     case SHEN_NAME4('B', 'T', 'P', 'P'):
         return 14;
-    case SHEN_NAME4('B', 'T', 'N', 'V'):
-        return 17;
     case SHEN_NAME4('B', 'T', 'T', 'T'):
         return 13;
-    case SHEN_NAME4('B', 'T', 'S', 'W'):
-        return 8;
-    case SHEN_NAME4('B', 'T', 'B', 'B'):
-    case SHEN_NAME4('B', 'T', 'B', 'A'):
-    case SHEN_NAME4('B', 'T', 'B', 'X'):
-    case SHEN_NAME4('B', 'T', 'B', 'Y'):
-        return 21;
     case SHEN_NAME4('B', 'T', 'I', 'L'):
         if (!IsAnyItemSelectActive())
             return 9;
@@ -10021,14 +9496,27 @@ static std::int32_t ResolveHelpHintForButton(std::uint32_t button) {
     case SHEN_NAME4('B', 'T', 'M', 'K'):
         switch (static_cast<std::int32_t>(button)) {
         case 0:
-            return 20;
+            return HelpHintBTMK0;
         case 2:
-            return 18;
+            return HelpHintBTMK2;
         case 3:
-            return 19;
+            return HelpHintBTMK3;
         default:
             return 6;
         }
+    case SHEN_NAME4('B', 'T', 'B', 'T'):
+        return 7;
+    case SHEN_NAME4('B', 'T', 'M', 'P'):
+        return HelpHintBTMP;
+    case SHEN_NAME4('B', 'T', 'N', 'V'):
+        return HelpHintBTNV;
+    case SHEN_NAME4('B', 'T', 'S', 'W'):
+        return 8;
+    case SHEN_NAME4('B', 'T', 'B', 'B'):
+    case SHEN_NAME4('B', 'T', 'B', 'A'):
+    case SHEN_NAME4('B', 'T', 'B', 'X'):
+    case SHEN_NAME4('B', 'T', 'B', 'Y'):
+        return HelpHintButton;
     default:
         return -1;
     }
@@ -10056,6 +9544,10 @@ static void UpdateHelpIconHints() {
         helpIconHudDelay--;
     else
         helpIconHudDelay = 5;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    helpIconHintAngle += 0x666U;
+    helpIconHintAngle0 = helpIconHintAngle1 = helpIconHintAngle2 = helpIconHintAngle3 = helpIconHintAngle;
+#endif
     qteForcedHelp = 0;
     if (helpIconDrawVisible & 0x100000U)
         qteForcedHelp = forced = 1;
@@ -10063,13 +9555,16 @@ static void UpdateHelpIconHints() {
     if ((GetSleepActionIconFlags() & 3U) == 1 || (!IsCtrlSpeakIconInactive() && IsSpeakIconCancellable())) {
         helpIconDrawVisible |= 2U;
         helpIconDrawSelected &= ~2U;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        qteForcedHelp = forced = 1;
+#endif
     }
     std::int32_t hint0 = ResolveFirstHelpHint();
     if (hint0 < 0) {
         if (helpIconDrawVisible & 4U)
-            hint0 = 26;
+            hint0 = HelpHintDefault;
         if (iconSelectFlags & 0x400U) {
-            hint0 = 21;
+            hint0 = HelpHintButton;
             helpIconDrawVisible |= 4U;
         }
     }
@@ -10082,15 +9577,15 @@ static void UpdateHelpIconHints() {
     std::int32_t hint2 = ResolveHelpHintForButton(2);
     if (hint2 < 0) {
         if (helpIconDrawVisible & 16U)
-            hint2 = 26;
+            hint2 = HelpHintDefault;
         if (iconSelectFlags & 4U) {
-            hint2 = 21;
+            hint2 = HelpHintButton;
             helpIconDrawVisible |= 16U;
         }
     }
     std::int32_t hint3 = ResolveHelpHintForButton(3);
     if (hint3 < 0 && (iconSelectFlags & 2U)) {
-        hint3 = 21;
+        hint3 = HelpHintButton;
         helpIconDrawVisible |= 8U;
     }
     if (helpIconHudDelay < 0) {
@@ -10107,28 +9602,36 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 4U) {
             if (hint0 >= 0) {
                 helpIconHintIds[0] = helpHintIcons[hint0];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle0 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle0 = 0;
         if (helpIconDrawVisible & 2U) {
             if (hint1 >= 0) {
                 helpIconHintIds[1] = helpHintIcons[hint1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle1 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle1 = 0;
         if (helpIconDrawVisible & 16U) {
             if (hint2 >= 0 && !UpdateSelectorMemo()) {
                 helpIconHintIds[2] = helpHintIcons[hint2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle2 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle2 = 0;
         if (helpIconDrawVisible & 8U) {
             if (hint3 >= 0) {
                 helpIconHintIds[3] = helpHintIcons[hint3];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle3 += 0x666U;
+#endif
             }
         } else
             helpIconHintAngle3 = 0;
@@ -10138,7 +9641,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 4U) {
             if (hint0 >= 0) {
                 helpIconHintIds[0] = helpHintIcons[hint0];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle0 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10146,7 +9651,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 2U) {
             if (hint1 >= 0) {
                 helpIconHintIds[1] = helpHintIcons[hint1];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle1 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10154,7 +9661,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 16U) {
             if (hint2 >= 0) {
                 helpIconHintIds[2] = helpHintIcons[hint2];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle2 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10162,7 +9671,9 @@ static void UpdateHelpIconHints() {
         if (helpIconDrawVisible & 8U) {
             if (hint3 >= 0) {
                 helpIconHintIds[3] = helpHintIcons[hint3];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 helpIconHintAngle3 += 0x666U;
+#endif
                 forced = 1;
             }
         } else
@@ -10228,6 +9739,7 @@ static void GetHelpButtonLayout(std::int32_t button, LegacyIconSprite &sprite, L
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 static void DrawHelpDirectionGlows(std::int32_t x, std::int32_t y, std::uint16_t visible) {
     static const std::int32_t offsets[4][2] = {{0, -12}, {0, 12}, {-12, 0}, {12, 0}};
     static const std::int32_t (*positions)[2];
@@ -10246,17 +9758,19 @@ static void DrawHelpDirectionGlows(std::int32_t x, std::int32_t y, std::uint16_t
     std::int16_t alpha = helpIconPulseValue * 4;
     if (alpha > 255)
         alpha = 255;
-    const std::uint32_t pulseColour = (alpha << 24) | 0xc00000U;
+    std::uint32_t pulseColour = alpha << 24;
+    pulseColour |= 0xc00000U;
     for (std::int32_t bit = 12; bit < 16; ++bit, ++positions, ++blink) {
         if ((visible >> bit) & 1) {
-            if (blink->mode & 2U)
+            if (blink->mode & 2U) {
                 packet.colour = pulseColour;
-            else if (!blink->visible)
-                continue;
-            else
+                AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
+                DrawLegacyColourPacket(packet, 15.0f);
+            } else if (blink->visible) {
                 packet.colour = 0xffc00000U;
-            AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
-            DrawLegacyColourPacket(packet, 15.0f);
+                AdjustScreenAspectRatio(packet.quad, static_cast<ScreenAlignment>(5), x + (*positions)[0], y + (*positions)[1], 10, 10);
+                DrawLegacyColourPacket(packet, 15.0f);
+            }
         }
     }
 }
@@ -10294,6 +9808,19 @@ static void DrawHelpIconShadow(const LegacyIconSprite &source) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+inline std::uint16_t FloatToAngle(float value) {
+    return static_cast<std::uint16_t>(static_cast<std::int32_t>(value));
+}
+
+inline std::uint16_t DegreesToAngle(std::int32_t degrees) {
+    return FloatToAngle(static_cast<float>(degrees * 8192) / 45.0f);
+}
+
+inline std::int16_t GetIconAngle(const std::int16_t *angles, std::int32_t corner) {
+    return angles[corner];
+}
+
+// @verified - d
 static void DoQteDraw(void *) {
     static const std::uint16_t icons[12] = {0x801, 0x603, 0x601, 0x607, 0x605, 0x300, 0x305, 0x306, 0x304, 12, 0, 0};
     static const std::int16_t angles[4] = {0, 180, 270, 90};
@@ -10306,14 +9833,22 @@ static void DoQteDraw(void *) {
         helpIconRefreshDelay = 3;
     else
         helpIconRefreshDelay--;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (!(g_loadingFlag & 2U) && IsSaveAllowed()) {
         helpIconHintAngle0 += 0x666U;
         helpIconHintAngle1 += 0x666U;
     }
+#endif
     offset = 0.0f;
     pulse = helpIconPulseValue;
     hidden0 = hidden1 = hidden2 = hidden3 = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float baseY = 457.0f;
     startX = IsFightHealthUIActive() ? 140.0f : 32.0f;
+#else
+    const float baseY = 445.0f;
+    startX = IsFightHealthUIActive() ? 160.0f : 52.0f;
+#endif
     index = IsSaveAllowed() != 0;
     if (!IsScreenFilmNotShowing(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->filmTask))
         index |= 2;
@@ -10323,6 +9858,10 @@ static void DoQteDraw(void *) {
     if ((MOD_ACTION_SELECTOR_HIDDEN() || MOD_ENABLED(HideHud)) && GetParentMenu() == 7)
         index |= 32;
 #endif
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (IsWazamakiInactive())
+        index |= 16;
+#endif
     if (index) {
         helpIconDrawVisible = 0;
         hidden0 = hidden1 = hidden2 = hidden3 = 1;
@@ -10330,7 +9869,7 @@ static void DoQteDraw(void *) {
     sprite.rotation = 0;
     sprite.flags = 0;
     sprite.alignment = 9;
-    sprite.y = 457.0f;
+    sprite.y = baseY;
     label = sprite;
     label.width = label.height = 32;
     for (index = 0; index < 12; index++) {
@@ -10345,7 +9884,7 @@ static void DoQteDraw(void *) {
             continue;
         if (helpIconDrawSelected & (1U << index))
             show = helpIconBlinkVisible;
-        sprite.y = 457.0f;
+        sprite.y = baseY;
         sprite.width = sprite.height = 38;
         sprite.x = startX + offset;
         switch (index) {
@@ -10406,38 +9945,36 @@ static void DoQteDraw(void *) {
         sprite.alignment = 9;
         if (!hidden0) {
             sprite.x = 561.0f;
-            sprite.y = 457.0f;
+            sprite.y = baseY;
             sprite.icon = 0x600;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden1) {
             sprite.x = 601.0f;
-            sprite.y = 441.0f;
+            sprite.y = baseY - 16.0f;
             sprite.icon = 0x602;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden2) {
             sprite.x = 505.0f;
-            sprite.y = 441.0f;
+            sprite.y = baseY - 16.0f;
             sprite.icon = 0x604;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
         if (!hidden3) {
             sprite.x = 545.0f;
-            sprite.y = 425.0f;
+            sprite.y = baseY - 32.0f;
             sprite.icon = 0x606;
             PrepareDrawSimpleBlack(sprite, 0xa0000000U);
         }
     }
     sprite.height = sprite.width = 38;
     for (index = 16; index < 20; index++) {
-        std::uint32_t mask;
         show = 1;
         sprite.icon = 0x800;
-        sprite.rotation = static_cast<std::uint16_t>(static_cast<std::int32_t>(static_cast<float>(angles[index - 16] * 8192) / 45.0f));
-        mask = 1U << index;
-        if (helpIconDrawVisible & mask) {
-            if (helpIconDrawSelected & mask)
+        sprite.rotation = DegreesToAngle(GetIconAngle(angles, index - 16));
+        if (helpIconDrawVisible & (1U << index)) {
+            if (helpIconDrawSelected & (1U << index))
                 show = helpIconBlinkVisible;
             if (show) {
                 sprite.x = startX + offset;
@@ -10478,7 +10015,7 @@ static void NQ_CtrlButtonIcon(void *) {
         UpdateHelpIconHints();
     HLib::ExecuteCallbackNow(DoQteDraw, 0);
     helpIconPulseValue = static_cast<std::int16_t>(helpIconPulseValue + helpIconPulseStep);
-#if SHENMUE_TARGET_S2_DC_JP_1001 || SHENMUE_TARGET_S2_DC_EU
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     const std::int16_t pulseLimit = 127, pulseStep = 7;
 #else
     const std::int16_t pulseLimit = 63, pulseStep = 3;
@@ -10551,7 +10088,9 @@ static void MarkItemSelectorPlayerMoved() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void InitializeItemSelectorWindow() {
-    const std::int16_t edgeIcons[4] = {1025, 1026, 1027, 1028};
+    static const std::int16_t itemWindowEdgeIcons[4] = {1025, 1026, 1027, 1028};
+    std::int16_t edgeIcons[4];
+    ::memcpy(edgeIcons, itemWindowEdgeIcons, sizeof(edgeIcons));
     itemEffectPosition.x = -672.0f;
     itemEffectPosition.y = 55.0f;
     itemEffectPosition.velocity = 1.0f;
@@ -10709,7 +10248,7 @@ static std::int32_t CheckMainIconShortcut() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-static std::int32_t IsMainIconInputAdmitted() {
+std::int32_t IsMainIconInputAdmitted() {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     return static_cast<std::uint32_t>(mainIconDelay) >> 31;
 #else
@@ -10842,7 +10381,12 @@ static std::int32_t GetItemSelectorSelectedItem(std::int32_t itemId) {
 std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
     std::int32_t restricted = 0;
     const std::int32_t limit = static_cast<std::int32_t>(GetMaxItemsForItemType(bank));
+#if SHENMUE_S2_GCC295
+    static const std::uint8_t *const itemSelectorStockBanks[3] = {g_keyItemStock, g_capsuleStock, g_photoStock};
+    const std::uint8_t *stock = itemSelectorStockBanks[bank];
+#else
     const std::uint8_t *stock = inventoryStockBanks[bank];
+#endif
     std::int32_t index;
     for (index = 0; index < 64; ++index)
         g_itemSelectorOwnedMask[index] = 0;
@@ -10850,8 +10394,15 @@ std::uint32_t RefreshItemSelectorInventory(std::uint32_t bank) {
         restricted = 1;
     std::uint32_t count = 0;
     for (index = 0; index < limit; ++index, ++stock) {
-        if (*stock && (!restricted || (GetInventoryItemFlags(bank, index) & 2U))) {
-            g_itemSelectorOwnedMask[index / 8] |= static_cast<std::uint8_t>(1 << (index & 7));
+        if (!*stock)
+            continue;
+        if (restricted) {
+            if (GetInventoryItemFlags(bank, index) & 2U) {
+                g_itemSelectorOwnedMask[index / 8] |= 1 << (index & 7);
+                ++count;
+            }
+        } else {
+            g_itemSelectorOwnedMask[index / 8] |= 1 << (index & 7);
             ++count;
         }
     }
@@ -11718,13 +11269,6 @@ HLib::Task *GUI_Tasks_Enqueue() {
 #endif
 
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-std::int32_t GetMainIconInputAdmitted() {
-    return IsMainIconInputAdmitted();
-}
-
-#endif
-
 } // namespace s2
 } // namespace shenmue
 
@@ -11736,17 +11280,7 @@ std::int32_t GetMainIconInputAdmitted() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GiveItemOf(std::uint32_t item) {
-    return shenmue::s2::GiveItemOf(item);
-}
 
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_RemoveInventoryItem(std::uint32_t item, std::uint32_t amount) {
-    return shenmue::s2::RemoveInventoryItem(item, static_cast<std::uint8_t>(amount));
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_UpdateItemStateFlags(std::uint32_t item, std::uint32_t mask, std::int32_t enabled) {
-    return shenmue::s2::UpdateItemStateFlags(item, static_cast<std::uint8_t>(mask), enabled);
-}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

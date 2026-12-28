@@ -3,43 +3,96 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
 #include "platform/dc/ninja.hpp"
+#include "platform/dc/sdk.hpp"
+#include "platform/dc/mt7.hpp"
+#include "platform/dc/screen.hpp"
+#include "s2/texture_cache_dc.hpp"
+#include "common/math.hpp"
+#include <km2strct.h>
 
 namespace shenmue {
 namespace s2 {
 
-PaletteSlot *g_paletteSlots;
-std::int16_t g_paletteSlotCount;
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const std::int32_t retainedPaletteIndex = -1;
+#endif
+
 std::uint16_t g_paletteBlockMasks[4];
 std::int32_t g_paletteDisabled = 0;
-std::int32_t g_selectedPalette = 0;
 
 // @verified - d
 void InitializePaletteSlots(PaletteSlot *slots, std::int32_t count) {
-    g_paletteSlots = slots;
-    g_paletteSlotCount = static_cast<std::int16_t>(count);
-    for (; count != 0; --count, ++slots) {
-        slots->index = -1;
-        slots->firstBlock = -1;
-        slots->mode = 0xff;
-        slots->references = 0;
-        slots->blockCount = 0;
+    dc::sdk::g_graphicsState.paletteSlots = slots;
+    dc::sdk::g_graphicsState.paletteSlotCount = static_cast<std::int16_t>(count);
+    std::uint32_t i = count;
+    while (i-- > 0) {
+        slots->mode = slots->firstBlock = slots->index = -1;
+        slots->blockCount = slots->references = 0;
+        slots++;
     }
-    for (std::size_t rangeIndex162 = 0; rangeIndex162 < sizeof(g_paletteBlockMasks) / sizeof((g_paletteBlockMasks)[0]); ++rangeIndex162) {
-        std::uint16_t &mask = (g_paletteBlockMasks)[rangeIndex162];
-        mask = 0;
+    for (i = 0; static_cast<std::int32_t>(i) < 4; i++)
+        g_paletteBlockMasks[i] = 0;
+}
+
+// @verified - d
+void ResetPaletteSlots() {
+    InitializePaletteSlots(dc::sdk::g_graphicsState.paletteSlots, dc::sdk::g_graphicsState.paletteSlotCount);
+}
+
+// @verified - d
+void ReleasePaletteSlot(std::int32_t index) {
+    PaletteSlot *slot = dc::sdk::g_graphicsState.paletteSlots;
+    slot += index;
+    if (slot->references >= 2) {
+        --slot->references;
+        return;
+    }
+    index = slot->firstBlock;
+    std::int32_t blocks = slot->blockCount;
+    slot->mode = slot->firstBlock = slot->index = -1;
+    slot->references = 0;
+    std::uint32_t bit = 1U << (index & 15);
+    index >>= 4;
+    while (blocks-- > 0) {
+        g_paletteBlockMasks[index] &= static_cast<std::uint16_t>(~bit);
+        bit += bit;
+        if (bit == 0x10000U) {
+            bit = 1;
+            ++index;
+        }
     }
 }
 
 // @verified - d
+std::int32_t GetPaletteFirstBlock(std::int32_t index) {
+    return dc::sdk::g_graphicsState.paletteSlots[index].firstBlock;
+}
+
+// @verified - d
+void UpdatePaletteColours(std::int32_t index, const void *colours) {
+    const PaletteSlot *slot = dc::sdk::g_graphicsState.paletteSlots;
+    slot += index;
+    if (slot->references != 0)
+        dc::sdk::SetPaletteData(slot->firstBlock * 16, colours, slot->blockCount * 16);
+}
+
+// @verified - d
+void SetPaletteColours(std::int32_t index, const void *colours) {
+    UpdatePaletteColours(index, colours);
+}
+
+// @verified - d
 std::int32_t FindFreePaletteBlocks(std::int32_t mode, std::int32_t colourCount) {
-    const std::int32_t blocks = static_cast<std::int32_t>(static_cast<std::uint32_t>(colourCount) + 15U) >> 4;
-    std::int32_t available = 0;
-    std::int32_t first = -1;
+    const std::int32_t blocks = (colourCount + 15) >> 4;
+    std::int32_t available;
+    std::int32_t first;
     if (mode == 16) {
+        available = 0;
+        first = -1;
         for (std::int32_t word = 0; word < 4; ++word) {
-            std::uint32_t bit = 1;
-            for (std::int32_t position = 0; position < 16; ++position, bit <<= 1U) {
-                if ((g_paletteBlockMasks[word] & bit) == 0) {
+            std::int32_t bit = 1;
+            for (std::int32_t position = 0; position < 16; bit += bit, ++position) {
+                if ((static_cast<std::int16_t>(g_paletteBlockMasks[word]) & bit) == 0) {
                     if (available == 0)
                         first = word * 16 + position;
                     ++available;
@@ -51,105 +104,73 @@ std::int32_t FindFreePaletteBlocks(std::int32_t mode, std::int32_t colourCount) 
             }
         }
     } else {
-        const std::uint32_t count = static_cast<std::uint32_t>(blocks);
-        const std::uint32_t shifted = blocks < 0 ? ((count & 31U) == 0 ? 0U : 1U >> ((~count & 31U) + 1U)) : 1U << (count & 31U);
-        const std::uint32_t mask = shifted - 1U;
+        available = 0;
+        first = -1;
+        std::int32_t mask = 1 << blocks;
+        mask--;
         for (std::int32_t word = 0; word < 4; ++word) {
-            if ((static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(g_paletteBlockMasks[word]))) & mask) == 0) {
+            if ((static_cast<std::int16_t>(g_paletteBlockMasks[word]) & mask) == 0) {
                 first = word * 16;
                 available = blocks;
                 break;
             }
         }
     }
-    return available < blocks ? -1 : first;
+    if (available < blocks)
+        first = -1;
+    return first;
 }
 
 // @verified - d
 void ReservePaletteBlocks(std::int32_t firstBlock, std::int32_t colourCount) {
     std::int32_t word = firstBlock >> 4;
-    std::uint32_t bit = 1U << (static_cast<std::uint32_t>(firstBlock) & 15U);
-    std::int32_t blocks = static_cast<std::int32_t>(static_cast<std::uint32_t>(colourCount) + 15U) >> 4;
-    while (blocks > 0) {
-        --blocks;
-        g_paletteBlockMasks[word] |= static_cast<std::uint16_t>(bit);
-        bit <<= 1U;
-        if (bit > 0xffffU) {
+    std::int32_t bit = 1 << (firstBlock & 15);
+    colourCount = (colourCount + 15) >> 4;
+    while (colourCount-- > 0) {
+        g_paletteBlockMasks[word] |= bit;
+        bit += bit;
+        if (bit > 0xffff) {
             ++word;
             bit = 1;
         }
     }
 }
 
+} // namespace s2
+
+namespace dc {
+namespace sdk {
+
+extern "C" std::int32_t kmSetPaletteMode(std::uint32_t mode);
+extern "C" std::int32_t kmSetPaletteData(const std::uint32_t *colours);
+
+#if !SHENMUE_DC_HOST
 // @verified - d
-void ReleasePaletteSlot(std::int32_t index) {
-    PaletteSlot &slot = g_paletteSlots[index];
-    if (slot.references >= 2) {
-        --slot.references;
-        return;
-    }
-    const std::int32_t firstBlock = slot.firstBlock;
-    std::uint32_t blocks = slot.blockCount;
-    slot.index = -1;
-    slot.firstBlock = -1;
-    slot.mode = 0xff;
-    slot.references = 0;
-    std::uint32_t bit = 1U << (static_cast<std::uint32_t>(firstBlock) & 15U);
-    std::int32_t word = firstBlock >> 4;
-    while (blocks != 0) {
-        --blocks;
-        g_paletteBlockMasks[word] &= static_cast<std::uint16_t>(~bit);
-        bit <<= 1U;
-        if (bit == 0x10000U) {
-            bit = 1;
-            ++word;
-        }
+extern "C" void FlushPaletteData() {
+    if (g_graphicsState.paletteDirty) {
+        g_graphicsState.paletteDirty = 0;
+        kmSetPaletteData(g_paletteShadow);
     }
 }
 
-// @verified - d
-std::int32_t GetPaletteFirstBlock(std::int32_t index) {
-    return g_paletteSlots[index].firstBlock;
-}
+const std::uint32_t kPaletteModes[4] = {
+    KM_PALETTE_16BPP_ARGB1555, KM_PALETTE_16BPP_RGB565, KM_PALETTE_16BPP_ARGB4444, KM_PALETTE_32BPP_ARGB8888
+};
 
-void UpdatePaletteColours(std::int32_t index, const void *colours) {
-    const PaletteSlot &slot = g_paletteSlots[index];
-    if (slot.references != 0)
-        njSetPaletteData(slot.firstBlock * 16, slot.blockCount * 16, const_cast<void *>(colours));
+extern "C" void njSetPaletteMode(std::uint32_t mode) {
+    g_graphicsState.paletteMode = static_cast<std::uint8_t>(mode);
+    kmSetPaletteMode(kPaletteModes[mode]);
 }
+#endif
 
-std::int32_t LoadPaletteReference(std::int32_t index, const PaletteData &palette) {
-    if (g_paletteDisabled != 0)
-        return 0;
-    if (index >= g_paletteSlotCount)
-        return 1;
-    PaletteSlot &slot = g_paletteSlots[index];
-    if (slot.references != 0) {
-        slot.references = static_cast<std::int16_t>(static_cast<std::uint16_t>(slot.references) + 1U);
-        return 0;
-    }
-    const std::int32_t firstBlock = FindFreePaletteBlocks(palette.mode, palette.colourCount);
-    if (firstBlock < 0)
-        return 1;
-    slot.mode = static_cast<std::uint8_t>(palette.mode);
-    slot.blockCount = static_cast<std::uint8_t>((static_cast<std::uint32_t>(palette.colourCount) + 15U) >> 4U);
-    slot.references = 1;
-    slot.index = static_cast<std::int16_t>(index);
-    slot.firstBlock = static_cast<std::int16_t>(firstBlock);
-    ReservePaletteBlocks(firstBlock, palette.colourCount);
-    njSetPaletteData(firstBlock * 16, palette.colourCount, const_cast<void * SHENMUE_DC_PTR32 >(palette.colours));
-    return 0;
-}
+} // namespace sdk
+} // namespace dc
+
+namespace s2 {
 
 // @verified - d
-void ReleasePaletteReference(std::int32_t index) {
-    if (g_paletteDisabled == 0 && index < g_paletteSlotCount)
-        ReleasePaletteSlot(index);
-}
-
-// @verified - d
-void SetSelectedPalette(std::int32_t index) {
-    g_selectedPalette = index;
+void SetPaletteDisabled(std::int32_t disabled) {
+    g_paletteDisabled = disabled;
 }
 
 } // namespace s2

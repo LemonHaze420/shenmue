@@ -11986,6 +11986,9 @@ void AllocateConversationStreamBuffers();
 void ReleaseConversationPacket(void *request);
 
 ConversationTaskData *g_conversationTaskData = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+ConversationTaskData g_conversationTaskStorage;
+#endif
 
 ConversationResource *g_conversationResources;
 
@@ -12020,6 +12023,7 @@ std::uint16_t GetConversationIndexEntryCount(const std::uint32_t *index);
 AudioPartition *MountConversationArchive(const char *name, std::int32_t scene, std::int32_t entryCount, void *providedInfo);
 ConversationBuffer *EV_PlayDialogue(const char *code);
 void QueueConversationFadeOut(ConversationBuffer &buffer, std::int32_t frames);
+std::int32_t GetConversationStreamVolume(ConversationStream &stream);
 std::int32_t GetConversationStreamPauseState(const ConversationStream *stream);
 std::int32_t GetConversationCameraCode();
 bool EV_FreeAuthorPak(std::int32_t operation, const char *name);
@@ -12167,14 +12171,6 @@ void AcknowledgeScenarioCharacterAction(shen_name name, std::int32_t action);
 std::int32_t ReadScenarioAcknowledgement(ScenarioAction &action);
 std::int32_t DrainScenarioAcknowledgements();
 void QueueScenarioRecordAction(ScenarioFreeTalkRecord &record, std::int32_t action);
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void ScenarioSoundNullsub() {
-}
-
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -12577,7 +12573,11 @@ void SOND_StopCdAudio() {
 // @verified - d
 void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     HLib::EnqueueTaskWithoutParameter(CVS_CtrlConversTask_Callback, 2, 3, CONVERSATION_TASK);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     g_conversationTaskData = static_cast<ConversationTaskData *>(HLib::AllocateTaskData(sizeof(ConversationTaskData), CONVERSATION_WORK_STORAGE));
+#else
+    g_conversationTaskData = &g_conversationTaskStorage;
+#endif
     std::memset(g_conversationTaskData, 0, sizeof(ConversationTaskData));
     ConversationBuffer *buffer = g_conversationTaskData->buffers;
     for (std::int32_t count = sizeof(g_conversationTaskData->buffers) / sizeof(g_conversationTaskData->buffers[0]); count != 0; --count, ++buffer) {
@@ -12595,7 +12595,9 @@ void CVS_CtrlConversTask_Enqueue(std::int32_t loadSceneBanks) {
     g_currentDialogue = 0;
     ResetConversationSpeakerAliases();
     RegisterConversationSpeakerAlias(CONVERSATION_SYP, CONVERSATION_SYE, 1);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     RegisterConversationSpeakerAlias(CONVERSATION_SYX, CONVERSATION_SYE, 1);
+#endif
     RegisterConversationSpeakerAlias(CONVERSATION_JOP, CONVERSATION_JOY, 1);
     RegisterConversationSpeakerAlias(CONVERSATION_GAI2, CONVERSATION_GAI, 1);
     if (!loadSceneBanks)
@@ -12902,11 +12904,15 @@ AudioPartition *FindCachedConversationArchive(const char *name) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+static const char sceneIndexExtension[] = ".IDX";
+static const char sceneArchiveExtension[] = ".AFS";
+static const char sceneAudioDirectory[] = "SCENE/%02d/STREAM/%s";
+
 // @verified - d
 std::uint32_t *LoadSceneAudioIndex(const char *name, std::int32_t scene, std::int32_t allocateFromBack) {
     char directory[40];
     char filename[16];
-    BuildSceneAudioPath(name, ".IDX", directory, filename, scene);
+    BuildSceneAudioPath(name, sceneIndexExtension, directory, filename, scene);
     const std::uint32_t bytes = shenOpenFile(directory, filename);
     std::uint32_t *const index = static_cast<std::uint32_t *>(
         allocateFromBack ? HLib::AllocateStaticOrDynamicBlock(bytes + 12, VOICE_INDEX_STORAGE) : HLib::AllocateTaskData(bytes + 12, VOICE_INDEX_STORAGE));
@@ -12946,7 +12952,7 @@ bool FinishConversationBank(const char *name) {
 AudioPartition *MountConversationArchive(const char *name, std::int32_t scene, std::int32_t entryCount, void *providedInfo) {
     char filename[16];
     char directory[40];
-    BuildSceneAudioPath(name, ".AFS", directory, filename, scene);
+    BuildSceneAudioPath(name, sceneArchiveExtension, directory, filename, scene);
     return MountAudioPartition(directory, filename, entryCount, providedInfo);
 }
 
@@ -12957,7 +12963,7 @@ AudioPartition *MountConversationArchive(const char *name, std::int32_t scene, s
 // @verified - d
 void BuildSceneAudioPath(const char *name, const char *extension, char *directory, char *filename, std::int32_t scene) {
     char path[40];
-    std::sprintf(path, "SCENE/%02d/STREAM/%s", static_cast<int>(scene), name);
+    std::sprintf(path, sceneAudioDirectory, static_cast<int>(scene), name);
     char *separator = std::strrchr(path, '/');
     *separator++ = 0;
     std::strcpy(filename, separator);
@@ -13495,7 +13501,11 @@ void hsFadeVoice(ConversationBuffer *buffer, std::int32_t frames) {
 // @verified - d
 void QueueConversationFadeOut(ConversationBuffer &buffer, std::int32_t frames) {
     buffer.fadeStep = CONVERSATION_FADE_RANGE / frames;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     buffer.fadeVolume = 0;
+#else
+    buffer.fadeVolume = GetConversationStreamVolume(buffer.stream);
+#endif
     buffer.callback = ConversationFadeOutCallback;
 }
 
@@ -13836,26 +13846,29 @@ void ReleaseConversationResources() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static const char characterChunkName[] = "CHID";
+static const char subtitleChunkName[] = "STDL";
+static const char clipChunkName[] = "CLIP";
+
+// @verified - d
 void ApplyConversationPacket(void *packet, ConversationBuffer &buffer) {
-    MapInfoChunk *const first = static_cast<MapInfoChunk *>(packet);
     MapInfoChunk *chunk;
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    const shen_name speaker = buffer.speaker;
     HLib::Task *const scenarioTask = control->scenarioTask;
-    if (!speaker) {
-        chunk = FindNativeChunk("CHID", first);
+    if (!buffer.speaker) {
+        chunk = FindNativeChunk(characterChunkName, static_cast<MapInfoChunk *>(packet));
         if (chunk)
             buffer.speaker = *reinterpret_cast<const shen_name *>(chunk + 1);
     }
     buffer.speaker = ResolveConversationSpeaker(buffer.speaker);
-    chunk = FindNativeChunk("STDL", first);
+    chunk = FindNativeChunk(subtitleChunkName, static_cast<MapInfoChunk *>(packet));
     if (chunk) {
         if (ScenarioCharacterIsRyo(buffer.speaker))
             PrepareConversationPacketSubtitles(scenarioTask, reinterpret_cast<const char *>(chunk + 1), 1);
         else
             PrepareConversationPacketSubtitles(scenarioTask, reinterpret_cast<const char *>(chunk + 1), 0);
     }
-    chunk = FindNativeChunk("CLIP", first);
+    chunk = FindNativeChunk(clipChunkName, static_cast<MapInfoChunk *>(packet));
     if (chunk)
         scenAssignFacialClip(scenarioTask, reinterpret_cast<const std::int16_t *>(chunk + 1), buffer.speaker);
     const std::int32_t cameraCode = GetConversationCameraCode();
@@ -14720,10 +14733,5 @@ void UpdateConversationDucking(ConversationBuffer &buffer) {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_ClearConversationTaskRegistration(std::uint32_t target) {
-    return shenmue::s2::RemoveConversationSpeakerAlias(shenmue::shen_name(target));
-}
-#endif
 #else
 #endif

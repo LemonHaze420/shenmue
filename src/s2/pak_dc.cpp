@@ -1,3 +1,6 @@
+#if SHENMUE_DC_HOST
+#include "platform/dc/host/events/event_loader.hpp"
+#endif
 #include "s2/pak_dc.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/map_info.hpp"
@@ -91,7 +94,7 @@ std::int16_t g_mstsValue0 = 0, g_mstsValue1 = 0, g_mstsValue2 = 0;
 
 namespace {
 
-char pakFilename[32];
+char pakFilename[16];
 
 } // namespace
 
@@ -302,6 +305,10 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
     index = slot->chunkIndex;
     if (!count)
         return 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (task->loadedPackage == slot)
+        return 1;
+#endif
     if (static_cast<PakFileHeader *>(slot->data)->name != PACKAGE_PKF_HEADER) {
         if (!index) {
             const std::int32_t resourceCount = static_cast<PakFileHeader *>(static_cast<volatile PakGlobalData *>(slot)->data)->resourceCount;
@@ -442,6 +449,9 @@ std::int32_t LoadPakResources(PakLoadTaskData *task, PakGlobalData *slot) {
     }
     if (index >= count) {
         slot->chunkIndex = 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        task->loadedPackage = slot;
+#endif
         return 1;
     }
     slot->chunkIndex = static_cast<std::int16_t>(index);
@@ -640,18 +650,20 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
         task->pakBuffer = 0;
         return;
     }
-    const std::uint32_t size = slot->fileLoad->size;
+    const std::uint32_t size = GetFileSize(slot->fileLoad);
     slot->dataSize = size;
-    const shen_name token = make_name('P', 'A', 'K', static_cast<char>('a' + GetPakSlotIndex(slot)));
     if (!(slot->flags & PakPksPhase) || (task->loadFlags & 4U)) {
-        const std::uint32_t aligned = (size + 31U) & ~31U;
-        const std::uint32_t prefixBytes = size < 0x801U ? aligned : 0x800U;
+        std::uint32_t prefixBytes;
+        if (size > 0x800U)
+            prefixBytes = 0x800U;
+        else
+            prefixBytes = (size + 31U) & ~31U;
         void *prefix;
         if (!slot->destination) {
-            prefix = HLib::AllocateTaskData(aligned, token);
+            prefix = HLib::AllocateTaskData((size + 31U) & ~31U, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
         } else {
             prefix = slot->destination;
-            if (HLib::GetTaskDataSize(prefix) < aligned)
+            if (HLib::GetTaskDataSize(prefix) < ((size + 31U) & ~31U))
                 prefix = 0;
         }
         if (!prefix) {
@@ -662,15 +674,13 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
         CopyFileToHLibMemory(slot->fileLoad, prefix, prefixBytes);
         FileStatAndProcessIfExists(slot->fileLoad);
         const shen_name expected = task->loadFlags & 4U ? PACKAGE_PKS_HEADER : PACKAGE_PKF_HEADER;
-        if (*reinterpret_cast<const std::uint32_t *>(prefix) == expected) {
-            slot->data = prefix;
-        } else {
-            const std::uint8_t *const bytes = reinterpret_cast<const std::uint8_t *>(prefix);
-            if (bytes[0] == 0x1f && bytes[1] == 0x8b && bytes[2] == 8 && !(bytes[3] & 0x10U)) {
+        if (*reinterpret_cast<const std::uint32_t *>(prefix) != expected) {
+            if (!am2InflateCheckHeader(prefix)) {
                 slot->flags |= PakCompressed;
-                if (prefixBytes < size && !slot->destination)
+                if (size > prefixBytes && !slot->destination)
                     HLib::ShrinkTaskData(prefix, prefixBytes);
-                slot->data = HLib::AllocateStaticOrDynamicBlock(aligned, token);
+                slot->data = HLib::AllocateStaticOrDynamicBlock((size + 31U) & ~31U,
+                    static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
                 if (!slot->data) {
                     if (!slot->destination)
                         HLib::FreeTaskData(prefix);
@@ -678,22 +688,35 @@ void OpenPakLooseRead(PakLoadTaskData *task, PakGlobalData *slot, const char *di
                     ClosePakRead(slot, 0);
                     return;
                 }
-                std::memcpy(slot->data, prefix, prefixBytes);
+        do {
+                CopyEventOverlayAligned(slot->data, prefix, prefixBytes);
                 if (!slot->destination)
                     HLib::FreeTaskData(prefix);
+        } while (0);
             }
+        } else {
+            slot->data = prefix;
         }
-        if (prefixBytes < size)
+        if (size > prefixBytes)
             CopyFileToHLibMemory(slot->fileLoad, static_cast<std::byte *>(slot->data) + prefixBytes, size - prefixBytes);
     } else {
-        if (!(slot->flags & PakCompressed))
-            slot->data = slot->destination ? slot->destination : HLib::AllocateTaskData(size, token);
-        else
-            slot->data = HLib::AllocateStaticOrDynamicBlock(size, token);
-        if (!slot->data) {
-            task->pakBuffer = 0;
-            ClosePakRead(slot, 0);
-            return;
+        if (!(slot->flags & PakCompressed)) {
+            if (!slot->destination)
+                slot->data = HLib::AllocateTaskData(size, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
+            else
+                slot->data = slot->destination;
+            if (!slot->data) {
+                task->pakBuffer = 0;
+                ClosePakRead(slot, 0);
+                return;
+            }
+        } else {
+            slot->data = HLib::AllocateStaticOrDynamicBlock(size, static_cast<shen_name>('a' + GetPakSlotIndex(slot)) << 24 | SHEN_NAME4('P', 'A', 'K', 0));
+            if (!slot->data) {
+                task->pakBuffer = 0;
+                ClosePakRead(slot, 0);
+                return;
+            }
         }
         CopyFileToHLibMemory(slot->fileLoad, slot->data, size);
     }
@@ -949,6 +972,33 @@ static void *LoadPackageLightData(void *data) {
     return data;
 }
 
+const void *InstallEventOverlay(const void *payload, const char *stem, std::size_t length, EventFunctionType functionType) {
+    void *const destination = GetEventExecutionRegion(functionType);
+    if (!destination)
+        return 0;
+    if (reinterpret_cast<std::uintptr_t>(payload) & 7U)
+        CopyEventOverlayWords(destination, payload, length);
+    else
+        CopyEventOverlayAligned(destination, payload, length);
+    char eventFile[16];
+    char suffix[8];
+#if SHENMUE_S2_GCC295
+    // GetPakEntryName copies at most eight bytes into a zero-initialized 12-byte buffer.
+    ::strcpy(eventFile, stem);
+#else
+    ::strncpy(eventFile, stem, 8);
+    eventFile[8] = '\0';
+#endif
+    ::sprintf(suffix, ".EV%01d", static_cast<std::int32_t>(functionType));
+    ::strcat(eventFile, suffix);
+#if SHENMUE_DC_HOST
+    if (!s2_host_install_event(static_cast<unsigned>(functionType), eventFile, payload, static_cast<unsigned>(length)))
+        return 0;
+#endif
+    shenLoadEventFrom(eventFile, functionType);
+    return payload;
+}
+
 static std::uint32_t LoadPackageMotionBank(void *data) {
     return RegisterMotionBank(data);
 }
@@ -1154,6 +1204,9 @@ void PakLoadCallback(void *parameter) {
         HLib::SetupTimedTask(pakLoadTask, 0);
         return;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t start = *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister);
+#endif
     PakGlobalData *slot;
     if (task->pakBuffer) {
         slot = task->pakBuffer;
@@ -1238,9 +1291,15 @@ void PakLoadCallback(void *parameter) {
             switch (reinterpret_cast<const PakFileHeader *>(slot->data)->name) {
             case PACKAGE_PKF_HEADER:
                 task->pakt = slot;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                task->loadedPackage = 0;
+#endif
                 break;
             case PACKAGE_PKS_HEADER:
                 task->next = slot;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                task->loadedPackage = 0;
+#endif
                 break;
             }
         }
@@ -1254,9 +1313,19 @@ void PakLoadCallback(void *parameter) {
     }
     if (!task->next)
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t elapsed = static_cast<std::int32_t>(static_cast<float>(start - *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister)) / 12.5f);
+    if (elapsed > task->timeBudget && task->timeBudget != -1)
+        return;
+#endif
     slot = task->next;
     if (!LoadPakResources(task, slot))
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    elapsed = static_cast<std::int32_t>(static_cast<float>(start - *reinterpret_cast<std::uint32_t *>(kFrameTimerCounterRegister)) / 12.5f);
+    if (elapsed > task->timeBudget && task->timeBudget != -1)
+        return;
+#endif
     switch (reinterpret_cast<const PakFileHeader *>(slot->data)->name) {
     case PACKAGE_PKF_HEADER:
         slot->flags |= PakPksPhase;
@@ -1326,15 +1395,19 @@ void PakLoadCallback(void *parameter) {
 // @verified - d
 PakGlobalData *LoadMapPackage(const char *directory, const char *name, std::uintptr_t allocation) {
     PakLoadTaskData *const work = pakLoadTaskData ? pakLoadTaskData : static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
-    if (work->pakBuffer || work->pakt || work->next)
+    if (work->pakBuffer) {
+    busy:
         return 0;
+    }
+    if (work->pakt || work->next)
+        goto busy;
     for (std::int32_t index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
         if (pakSlots[index].name && !CompareCharacterTableTokens(name, pakSlots[index].entryType))
             return &pakSlots[index];
     }
     PakGlobalData *const slot = AllocatePakSlot(name, 0, 0, 0, allocation);
     if (!slot)
-        return 0;
+        goto busy;
     work->pakBuffer = slot;
     std::strcpy(work->path, directory);
     if (std::strlen(work->path) > 1 && work->path[std::strlen(work->path) - 1] == '/')
@@ -1402,12 +1475,13 @@ std::int32_t FreePakSlot(PakGlobalData *slot) {
 void FreePakLoadTask() {
     if (!pakLoadTask)
         return;
+    std::int32_t index;
     pakLoadFlush();
-    for (std::int32_t index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
-        if (pakSlots[index].name && static_cast<std::int8_t>(static_cast<std::int8_t>(pakSlots[index].flags << 3) >> 7) == 0)
+    for (index = 0; index < static_cast<std::int32_t>(kPakSlotCount); ++index) {
+        if (pakSlots[index].name && static_cast<std::int8_t>(static_cast<std::int8_t>((pakSlots + index)->flags << 3) >> 7) == 0)
             FreePakSlot(&pakSlots[index]);
     }
-    for (std::int32_t index = 0; index < 4; ++index) {
+    for (index = 0; index < 4; ++index) {
         if (pakPartitions[index].afs) {
             while (UnmountPakAfsPartition(&pakPartitions[index])) {
             }
@@ -1484,16 +1558,24 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
                 return 1;
             return 0;
         case PakPackageOp::IsLoaded:
-            if (!FindPakByEntryName(reinterpret_cast<const char *>(source)))
-                return 0;
-            return 1;
+            if (FindPakByEntryName(reinterpret_cast<const char *>(source)))
+                return 1;
+            return 0;
         case PakPackageOp::Free:
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             FreePakSlot(package);
             break;
-        case PakPackageOp::FinishLoading:
+        case PakPackageOp::FinishLoading: {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             pakLoadFlush();
+#else
+            const std::int32_t budget = GetPakLoadBudget();
+            SetupPakSpace(-1);
+            pakLoadFlush();
+            SetupPakSpace(budget);
+#endif
             break;
+        }
         case PakPackageOp::LoadAfs:
             package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
             if (package || GetPakLoadBuffer())
@@ -1542,13 +1624,19 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             if (!package)
                 return 0;
-            if (GetPakLoadTaskDataPointer() != package)
-                return 0;
-            break;
+            if (GetPakLoadTaskDataPointer() == package)
+                return 1;
+            return 0;
         case PakTaskOp::SetCurrentNamed:
             package = FindPakByEntryName(reinterpret_cast<const char *>(source));
             SetNewPakLoadedBuffer(package);
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case PakTaskOp::SetCurrentAfs:
+            package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
+            SetNewPakLoadedBuffer(package);
+            break;
+#endif
         }
         break;
     case PakCategory::Reserved:
@@ -1557,12 +1645,14 @@ std::intptr_t EV_pakUtils(std::int32_t category, std::uint32_t mode, std::uintpt
         package = FindPakByEntryName(reinterpret_cast<const char *>(target));
         if (package)
             return 0;
-        if (!RequestMapPackage(reinterpret_cast<const char *>(source), reinterpret_cast<const char *>(target), mode))
-            return 0;
-        break;
+        if (RequestMapPackage(reinterpret_cast<const char *>(source), reinterpret_cast<const char *>(target), mode))
+            return 1;
+        return 0;
     case PakCategory::LoadAfsWithMode:
         package = FindPakInAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex);
-        if (package || GetPakLoadBuffer())
+        if (package)
+            return 0;
+        if (GetPakLoadBuffer())
             return 0;
         RequestPakFromAfs(reinterpret_cast<PakAfsPartition *>(source), static_cast<std::int32_t>(target), secondaryIndex, mode);
         break;
@@ -1672,6 +1762,25 @@ PakAfsPartition *MountPakAfs(const char *directory, const char *filename) {
 #endif
 
 // @verified - d
+std::int32_t UnmountPakAfsPartition(PakAfsPartition *partition) {
+    const std::uintptr_t address = reinterpret_cast<std::uintptr_t>(partition);
+    if (address >= reinterpret_cast<std::uintptr_t>(pakPartitions) && address <= reinterpret_cast<std::uintptr_t>(pakPartitions + 3)) {
+        std::int32_t index = 0;
+        while (index < 4 && partition != pakPartitions + index)
+            ++index;
+        AudioPartition *const afs = partition->afs;
+        if (afs) {
+            --partition->references;
+            if (partition->references < 1)
+                ReleaseAudioPartition(afs);
+            ResetPakAfsPartition(partition);
+            return partition->references;
+        }
+    }
+    return 0;
+}
+
+// @verified - d
 std::int32_t IsPakSlotIdle(const PakGlobalData *package) {
     const PakGlobalData *const slot = package;
     if (slot < pakSlots || slot > &pakSlots[kPakSlotCount - 1])
@@ -1696,6 +1805,12 @@ std::int32_t IsPakSlotIdle(const PakGlobalData *package) {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+static inline PakLoadTaskData *GetPakLoadWork() {
+    if (pakLoadTaskData)
+        return pakLoadTaskData;
+    return static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
+}
+
 // @verified - d
 std::int32_t GetPakReadiness(PakGlobalData *package) {
     PakGlobalData *const pak = package;
@@ -1706,9 +1821,10 @@ std::int32_t GetPakReadiness(PakGlobalData *package) {
     if (!pak)
         return -1;
     std::int32_t slot;
-    PakLoadTaskData *work = pakLoadTaskData;
-    if (!work)
-        work = static_cast<PakLoadTaskData *>(HLib::GetTaskParameter(pakLoadTask));
+    PakLoadTaskData *work;
+    do {
+        work = GetPakLoadWork();
+    } while (0);
     for (slot = 0; slot < static_cast<std::int32_t>(kPakSlotCount); ++slot) {
         if (pakSlots + slot != pak)
             continue;
@@ -2007,31 +2123,6 @@ std::uint32_t *FindPakEventCamera(PakGlobalData *package, std::int32_t index) {
     char name[8];
     std::sprintf(name, "%04d", index);
     ++chunk;
-    chunk = FindNativeChunk(name, chunk);
-    if (chunk)
-        ++chunk;
-    return reinterpret_cast<std::uint32_t *>(chunk);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::uint32_t *pakFindEventCam(std::int32_t index) {
-    PakGlobalData *package = GetSelectedPakPackage();
-    if (!package)
-        package = GetPakLoadTaskDataPointer();
-    MapInfoChunk *chunk;
-    if (package) {
-        chunk = reinterpret_cast<MapInfoChunk *>(FindPakEventCamera(package, index));
-        if (chunk)
-            return reinterpret_cast<std::uint32_t *>(chunk);
-    }
-    chunk = GetCurrentEventCameraChunk();
-    if (!chunk)
-        return 0;
-    ++chunk;
-    char name[8];
-    std::sprintf(name, "%04d", index);
     chunk = FindNativeChunk(name, chunk);
     if (chunk)
         ++chunk;

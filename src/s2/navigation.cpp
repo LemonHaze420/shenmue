@@ -42,6 +42,9 @@
 #include "s2/party_companion.hpp"
 #include "s2/scenario_character_query_dc.hpp"
 #include "platform/dc/matrix.hpp"
+#if SHENMUE_S2_GCC295
+#include "platform/dc/mt7.hpp"
+#endif
 #include "platform/dc/screen.hpp"
 #include <float.h>
 #include <math.h>
@@ -199,9 +202,9 @@ bool ConstructNaviMap(std::uint32_t configIndex);
 
 std::uint16_t GetCommonIconTextureHandle(std::uint16_t icon);
 
-std::int32_t naviTextures[5];
+std::int32_t naviTextures[kNaviIconCount];
 
-LegacySpritePacket naviPackets[5], naviOverlayPacket, naviTrailPacket;
+LegacySpritePacket naviPackets[kNaviIconCount], naviOverlayPacket, naviTrailPacket;
 
 std::int32_t naviPhase;
 
@@ -209,7 +212,7 @@ float naviTriggerBlend;
 
 std::uint32_t naviTiltAngle = 0x31c7;
 
-float naviBackgroundWidthScale = 1.56f, naviBackgroundHeightScale = 1.3f;
+float naviBackgroundWidthScale = 1.5600001f, naviBackgroundHeightScale = 1.3f;
 
 std::uint8_t naviTrailStamp;
 
@@ -239,7 +242,7 @@ std::int32_t RasterizeWindowTextLine4bpp(std::byte *destination, std::int32_t wi
 
 namespace {
 
-LegacyIconSprite naviFloorLabelSprite = nativeNaviFloorLabelSprite;
+LegacyIconSprite naviFloorLabelSprite = {0, 0, 1, 1, 3, 0, 0, 0, 0x419, 16, 16, 5, {0}};
 
 } // namespace
 
@@ -247,7 +250,7 @@ LegacyIconSprite naviFloorLabelSprite = nativeNaviFloorLabelSprite;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-std::int32_t naviAreaConfigCount = 57;
+std::int32_t naviAreaConfigCount = sizeof(nativeNaviAreaConfigs) / sizeof(nativeNaviAreaConfigs[0]);
 
 // @verified - d
 std::int32_t navGetNumEntriesFor(shen_name map) {
@@ -270,7 +273,14 @@ void SelectNaviMapMarkers() {
             break;
         }
     }
-    GetQronNextStream();
+    std::int32_t floor = GetQronNextStream();
+    if (floor == -1000)
+        floor = 63;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    floor += 8;
+    if (floor > 63)
+        floor = 63;
+#endif
     std::uint32_t *marker = g_savedNaviMarkers;
     for (std::int32_t index = 0; index < 128; ++index, ++marker) {
         const std::uint32_t value = *marker & ~1U;
@@ -301,7 +311,7 @@ void InitializeNaviIcons() {
         naviTextures[index] = -1;
         INIT_NAVI_PACKET(&packets[index]);
         packets[index].quad.flags |= 0x400U;
-    } while (++index < 5);
+    } while (++index < kNaviIconCount);
     const std::int8_t *rectangle;
     LegacySpritePacket *packet;
     packet = &naviPackets[1];
@@ -332,6 +342,15 @@ void InitializeNaviIcons() {
     packet->uv[1] = static_cast<float>(rectangle[1]) * 0.125f;
     packet->uv[2] = static_cast<float>(rectangle[2]) * 0.125f;
     packet->uv[3] = static_cast<float>(rectangle[3]) * 0.125f;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    packet = &naviPackets[5];
+    naviTextures[5] = GetCommonIconTextureHandle(0x204);
+    rectangle = GetCommonIconRect(0x204);
+    packet->uv[0] = static_cast<float>(rectangle[0]) * 0.125f;
+    packet->uv[1] = static_cast<float>(rectangle[1]) * 0.125f;
+    packet->uv[2] = static_cast<float>(rectangle[2]) * 0.125f;
+    packet->uv[3] = static_cast<float>(rectangle[3]) * 0.125f;
+#endif
     naviBackgroundTexture = -1;
     INIT_NAVI_PACKET(&naviOverlayPacket);
     (&naviOverlayPacket)->quad.flags |= 0x400U;
@@ -432,6 +451,8 @@ std::uint32_t g_savedNaviMarkers[128];
 std::int32_t g_savedNaviMarkerCursor = 0;
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+std::int32_t naviMarkerButtons = 0;
+
 struct NativeNaviTrailPoint {
     std::uint8_t x, y;
 };
@@ -458,33 +479,32 @@ void AppendSavedNaviTrail(std::uint8_t x, std::uint8_t y) {
 }
 
 void ReplaySavedNaviTrail() {
+    const NativeNaviTrailStorage &trail = g_savedNaviTrail;
     std::int32_t remaining = 0;
     std::int32_t scanned = 0;
-    std::int32_t index = g_savedNaviTrail.next;
-    for (;;) {
-        --index;
-        if (scanned > 1023)
-            return;
+    std::int32_t index = trail.next - 1;
+    for (; scanned < 1024; ++scanned, --index) {
         if (index < 0)
             index = 1023;
         if (index < 1022) {
-            if (g_savedNaviTrail.count <= remaining++)
-                return;
-            SetNaviTrailPixel(g_savedNaviTrail.points[index].x, g_savedNaviTrail.points[index].y, 0);
+            if (remaining++ >= trail.count)
+                break;
+            SetNaviTrailPixel(trail.points[index].x, trail.points[index].y, 0);
         }
-        ++scanned;
     }
 }
 
 std::uint32_t CompactSavedNaviMarkers() {
+    std::int32_t count = 0;
     struct MarkerState {
         NativeNaviMarker markers[128];
     } compacted;
     std::memset(&compacted, 0, sizeof(compacted));
     NativeNaviMarker *output = compacted.markers;
-    std::int32_t count = 0;
     for (std::int32_t i = 0; i < 128; ++i) {
-        const std::uint32_t index = (g_savedNaviMarkerCursor + i) & 127;
+        std::int32_t index = i;
+        index += g_savedNaviMarkerCursor;
+        index &= 127;
         if (index < 128) {
             const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(g_savedNaviMarkers + index);
             if (marker.type) {
@@ -502,6 +522,39 @@ std::uint32_t CompactSavedNaviMarkers() {
     *reinterpret_cast<MarkerState *>(g_savedNaviMarkers) = compacted;
     g_savedNaviMarkerCursor = count;
     return count;
+}
+
+void ClearSavedNaviUserMarkers() {
+    NativeNaviMarker *marker = reinterpret_cast<NativeNaviMarker *>(g_savedNaviMarkers);
+    for (std::int32_t index = 0; index < 128; ++index, ++marker) {
+        if (marker->active) {
+            if (!(marker->type & 4)) {
+                marker->active = 0;
+                marker->type = 0;
+            }
+        }
+    }
+    CompactSavedNaviMarkers();
+}
+
+void RemoveLatestSavedNaviUserMarker() {
+    std::int32_t latest = -1;
+    for (std::int32_t i = 0; i < 128; ++i) {
+        const std::int32_t index = (i + g_savedNaviMarkerCursor) & 127;
+        if (index < 128) {
+            const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[index]);
+            if (marker.active) {
+                if (!(marker.type & 4))
+                    latest = index;
+            }
+        }
+    }
+    if (latest != -1) {
+        NativeNaviMarker &marker = *reinterpret_cast<NativeNaviMarker *>(&g_savedNaviMarkers[latest]);
+        marker.active = 0;
+        marker.type = 0;
+        CompactSavedNaviMarkers();
+    }
 }
 
 std::uint32_t SaveNaviMarkers(std::uint32_t *destination) {
@@ -649,7 +702,11 @@ namespace {
 
 // @verified - d
 void BeginNaviClipping(const NaviTaskData &task) {
+#if SHENMUE_S2_GCC295
+    dc::sdk::SetMT7UserClipMode(2);
+#else
     dc::sdk::SetScreenUserClipMode(2);
+#endif
     dc::sdk::SetVertexListClipMode(0x16, 0);
     dc::sdk::SetVertexListClipping(3 - task.clipColumns, 12 - task.clipRows, 5, 14, 0x16);
 }
@@ -665,7 +722,11 @@ namespace {
 // @verified - d
 void EndNaviClipping(const NaviTaskData &task) {
     dc::sdk::SetVertexListClipping(3 - task.clipColumns, 12 - task.clipRows, 5, 14, 0x16);
+#if SHENMUE_S2_GCC295
+    dc::sdk::SetMT7UserClipMode(0);
+#else
     dc::sdk::SetScreenUserClipMode(0);
+#endif
 }
 
 } // namespace
@@ -789,6 +850,7 @@ void DrawNaviFloorNumber(std::int32_t floor) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+// @verified - d
 void PrepareNaviFrame(void *data) {
     NaviTaskData *task = static_cast<NaviTaskData *>(data);
     Vector3 position;
@@ -796,7 +858,9 @@ void PrepareNaviFrame(void *data) {
     Vector3 point, markerPoint, companionPoint, companionPosition;
     LegacySpritePacket packet;
     float centerX, centerY, zoom;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     std::int32_t drawMap;
+#endif
     if (!task)
         return;
     zoom = static_cast<float>(task->trigger) / 255.0f;
@@ -809,7 +873,7 @@ void PrepareNaviFrame(void *data) {
     std::int32_t cameraYaw = camCtrlGetNextRotY();
     plymUpdatePlayerSearchLocation(&position);
     naviTiltAngle = 0x31c7;
-    std::int32_t rows = 3;
+    std::int32_t columns = 3, rows = 3;
     Vector2 origin = *reinterpret_cast<const Vector2 *>(&task->config->originX);
     float scale = task->config->scale;
     float mapScale = 1.25f;
@@ -874,17 +938,18 @@ void PrepareNaviFrame(void *data) {
         naviPackets[1].quad, static_cast<ScreenAlignment>(5), x = static_cast<std::int32_t>(centerX), y = static_cast<std::int32_t>(centerY), size, size);
     if (!NaviIsDisplayable(false) || naviTextures[0] == -1)
         return;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     drawMap = 1;
+#else
+    std::int32_t drawMap = 1;
+#endif
     if (naviFlags & 2U)
         DrawNaviBackground(x, y, zoom);
     naviPackets[0].colour = 0xa0ffffffU;
     naviTrailPacket.colour = 0xa0ffffffU;
-    std::byte *clipSettings = reinterpret_cast<std::byte *>(task) + offsetof(NaviTaskData, clipColumns);
-    *reinterpret_cast<std::int16_t *>(clipSettings) = 3;
-    clipSettings += offsetof(NaviTaskData, clipRows) - offsetof(NaviTaskData, clipColumns);
-    *reinterpret_cast<std::int16_t *>(clipSettings) = rows;
-    clipSettings += offsetof(NaviTaskData, trigger) - offsetof(NaviTaskData, clipRows);
-    if (*reinterpret_cast<const std::uint8_t *>(clipSettings) == 0)
+    task->clipColumns = columns;
+    task->clipRows = rows;
+    if (!task->trigger)
         BeginNaviClipping(*task);
     if (naviFlags & 0x10U) {
         const NativeNaviFloorDefinition *definition = static_cast<const NativeNaviFloorDefinition *>(task->definition);
@@ -896,12 +961,17 @@ void PrepareNaviFrame(void *data) {
         if (!task->trigger)
             dc::sdk::SetVertexListClipMode(0x16, 2);
     }
-    std::int32_t drawn = 0;
+    drawMap = 0;
     matrix_stack::Matrix4x4_Push(0);
     matrix_stack::LoadMatrix(&transform);
     std::int32_t floor = task->stream;
     if (floor == -1000)
         floor = 63;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    floor += 8;
+    if (floor > 63)
+        floor = 63;
+#endif
     float depth = 1.9f;
     float texelScale = 256.0f / (scale * 128.0f);
     float unitsX = 1.0f / texelScale;
@@ -909,23 +979,52 @@ void PrepareNaviFrame(void *data) {
     size = static_cast<std::int32_t>(12.0f * zoom);
     for (std::int32_t index = 0; index < 128; ++index) {
         std::int32_t slot = (g_savedNaviMarkerCursor + index) & 127;
-        const std::int8_t *coordinates = reinterpret_cast<const std::int8_t *>(&g_savedNaviMarkers[slot]);
-        std::uint32_t marker = g_savedNaviMarkers[slot];
-        if ((marker & 1U) && ((marker >> 1) & 7U) && static_cast<std::int32_t>((marker >> 10) & 63U) == floor) {
-            float markerX = coordinates[2], markerZ = coordinates[3];
-            markerPoint.x = markerX * unitsX + offsetX;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+        if (slot > 127)
+            continue;
+        const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[slot]);
+        if (marker.active && marker.type && static_cast<std::int32_t>(marker.floor) == floor) {
+            float markerX = marker.x, markerZ = marker.z;
+            markerPoint.x = markerX * unitsX;
+            markerPoint.x += offsetX;
             markerPoint.y = 0.0f;
-            markerPoint.z = markerZ * unitsZ + offsetZ;
+            markerPoint.z = markerZ * unitsZ;
+            markerPoint.z += offsetZ;
             Matrix4x4::TransformPoint(markerPoint, markerPoint);
-            std::uint32_t type = (g_savedNaviMarkers[slot] >> 1) & 7U;
-            LegacySpritePacket &markerPacket = naviPackets[type + 1];
-            std::int32_t texture = naviTextures[type + 1];
-            depth += 0.00078125f;
+            const std::int32_t shape = (marker.type & 3U) + 1;
+            std::int32_t icon;
+            icon = shape;
+            if (marker.type & 4U)
+                icon = 5;
+            LegacySpritePacket &markerPacket = naviPackets[icon];
+            std::int32_t texture = naviTextures[icon];
+            const float nextDepth = depth + 0.00078125f;
+            depth = nextDepth;
             AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
                 static_cast<std::int32_t>(markerPoint.z), size, size);
             DrawLegacySpritePacket(markerPacket, texture, depth);
-            drawn = 1;
+            drawMap = 1;
         }
+#else
+        const NativeNaviMarker &marker = *reinterpret_cast<const NativeNaviMarker *>(&g_savedNaviMarkers[slot]);
+        if (marker.active && marker.type && static_cast<std::int32_t>(marker.floor) == floor) {
+            float markerX = marker.x, markerZ = marker.z;
+            markerPoint.x = markerX * unitsX;
+            markerPoint.x += offsetX;
+            markerPoint.y = 0.0f;
+            markerPoint.z = markerZ * unitsZ;
+            markerPoint.z += offsetZ;
+            Matrix4x4::TransformPoint(markerPoint, markerPoint);
+            LegacySpritePacket &markerPacket = naviPackets[marker.type + 1];
+            std::int32_t texture = naviTextures[marker.type + 1];
+            const float nextDepth = depth + 0.00078125f;
+            depth = nextDepth;
+            AdjustScreenAspectRatio(markerPacket.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(markerPoint.x),
+                static_cast<std::int32_t>(markerPoint.z), size, size);
+            DrawLegacySpritePacket(markerPacket, texture, depth);
+            drawMap = 1;
+        }
+#endif
     }
     const shen_name companionName = FindNavigationPartyCompanion(shen_name(0));
     if (companionName) {
@@ -940,10 +1039,10 @@ void PrepareNaviFrame(void *data) {
         AdjustScreenAspectRatio(
             packet.quad, static_cast<ScreenAlignment>(5), static_cast<std::int32_t>(companionPoint.x), static_cast<std::int32_t>(companionPoint.z), size, size);
         DrawLegacySpritePacket(packet, texture, 2.0f);
-        drawn = 1;
+        drawMap = 1;
     }
     PopCurrentMatrix(1);
-    if (drawn && !task->trigger)
+    if (drawMap && !task->trigger)
         dc::sdk::SetVertexListClipMode(0x16, 2);
     if (!task->trigger)
         EndNaviClipping(*task);
@@ -982,6 +1081,89 @@ void NAVI_DummyWait_Callback(void *taskData) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+void NAVI_CtrlNavi_Callback(void *data) {
+    NaviTaskData &task = *static_cast<NaviTaskData *>(data);
+    const LegacyInputSlot *const input = ctrlGetPadInputBuffer0(GetMapPadControlEntry());
+    if (input && g_naviTask && HLib::GetTaskParameter(g_naviTask) && NaviIsDisplayable(false) && plymIsSearchable() && !plymIsSearchBlocked() &&
+        !IsScenarioBusy() && !g_fightUiActive && !srchCheckFlags(6) && srchCheckFlags(3) < 0) {
+        switch (naviPhase) {
+        case 0:
+            naviMarkerButtons = 0;
+            if (btnCheck(SHEN_NAME(BTNV)))
+                ++naviPhase;
+            else
+                RegisterButtonMediation(SHEN_NAME(BTNV), 0, 0x20000);
+            break;
+        case 1:
+            if (!(input->held & 0x200U))
+                ++naviPhase;
+            else if ((input->held & 0xf0c0U) || (*reinterpret_cast<const std::int16_t *>(input->triggers) & 0xffff) ||
+                     (*reinterpret_cast<const std::int16_t *>(&input->leftStickX) & 0xffff) != 0x8080)
+                naviPhase = 10;
+            break;
+        case 2:
+            if ((input->held & 0xf0c0U) || (*reinterpret_cast<const std::int16_t *>(input->triggers) & 0xffff) ||
+                (*reinterpret_cast<const std::int16_t *>(&input->leftStickX) & 0xffff) != 0x8080) {
+                naviPhase = 10;
+                break;
+            }
+            naviMarkerButtons = btnCheck(SHEN_NAME(BTMK));
+            if (naviMarkerButtons) {
+                ++naviPhase;
+                if ((naviMarkerButtons & 0x406U) && (input->held & 0x406U) == 0x406U)
+                    naviPhase = 9;
+            }
+            RegisterButtonMediation(SHEN_NAME(BTMK), 0, 0xf0008);
+            break;
+        case 3:
+            ++naviPhase;
+            if ((input->held & 0x406U) == 0x406U)
+                naviPhase = 9;
+            RegisterButtonMediation(SHEN_NAME(BTMK), 0, 0xf0008);
+            break;
+        case 4:
+        case 5:
+            if (naviMarkerButtons) {
+                std::int32_t type = naviMarkerButtons & 0x400 ? 2 : 0;
+                if (naviMarkerButtons & 4U)
+                    type = 3;
+                if (naviMarkerButtons & 2U)
+                    type = 4;
+                if (type)
+                    navCreate(*plymUpdatePlayerSearchLocation(0), type);
+            }
+            naviPhase = 10;
+            break;
+        case 8:
+            RemoveLatestSavedNaviUserMarker();
+            naviPhase = 10;
+            break;
+        case 9:
+            ClearSavedNaviUserMarkers();
+        case 10:
+            if (!(input->held & 0x200U))
+                naviPhase = 0;
+            break;
+        default:
+            naviPhase = 0;
+            break;
+        }
+    } else {
+        naviPhase = 0;
+    }
+    task.trigger = 0;
+    if (input->held & 0x200U) {
+        if (GetNormalTriggerMapping())
+            task.trigger = input->triggers[0];
+        else
+            task.trigger = input->triggers[1];
+    }
+    if (++task.animation > 27)
+        task.animation = 0;
+    HLib::ExecuteCallbackNow(PrepareNaviFrame, &task);
+}
+#else
 // @verified - d
 void NAVI_CtrlNavi_Callback(void *data) {
     NaviTaskData &task = *static_cast<NaviTaskData *>(data);
@@ -1042,6 +1224,7 @@ void NAVI_CtrlNavi_Callback(void *data) {
         task.animation = 0;
     HLib::ExecuteCallbackNow(PrepareNaviFrame, &task);
 }
+#endif
 
 #else
 
@@ -1499,12 +1682,17 @@ void PublishNaviWindowLabel(NaviWindowState &work, const char *label, const char
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
+const char unknownWindowLabel[] = "? ? ? ";
+#else
+const char unknownWindowLabel[] = "\241\251\241\251\241\251";
+#endif
 
 // @verified - d
 static bool BuildNaviWindowHeading(std::int32_t slot, std::int32_t category) {
     bool available = false;
     NativeNaviWindowState *const work = naviWindowWork;
-    const char *label = "\241\251\241\251\241\251";
+    const char *label = unknownWindowLabel;
     const char *secondary = "";
     if (NaviFolderEntryMask(category, 2)) {
         const NativeNaviFolderPage *const folder = navGetFolderPage(category);
@@ -1583,7 +1771,7 @@ static void BuildNaviWindowFolderLabels(NativeNaviWindowState &work, std::int32_
     if (!entries)
         return;
     for (std::int32_t row = 0; row < 5 && row + work.firstVisibleEntry < count; ++row) {
-        const char *label = "\241\251\241\251\241\251", *secondary = "\241\241";
+        const char *label = unknownWindowLabel, *secondary = "\241\241";
         const std::int32_t entry = row + work.firstVisibleEntry;
         if (available & (1U << entry)) {
             label = entries[entry].label;
@@ -1785,44 +1973,45 @@ InitializeNaviWindowResources() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     NativeNaviWindowState &window = *naviWindowWork;
     window.dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
+    if (!window.dummySpriteData)
+        return 0;
+    TextureChunk *const scratch = static_cast<TextureChunk *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
+    std::int32_t result = 0;
+    if (scratch) {
+        for (std::int32_t index = 0; index < 2; ++index) {
+            const std::int32_t size = (index + 1) * 128;
+            ParseGuiPtx(scratch, size, size, SHEN_NAME4('N', 'V', 'T', 'P'), SHEN_NAME4('N', 'V', '0', 0) | ((index + '0') << 24), 0x302);
+            naviWindowPreviewTextures[index] = LoadAndFindTEXN_Wrapper(scratch);
+        }
+        HLib::FreeTaskData(scratch);
+        CreateNaviWindowLabelTextures(window);
+        BuildNaviWindowRootLabels(window);
+        LoadNaviWindowPageSource(&window);
+        RefreshNaviWindowPreview(&window);
+        result = 1;
+    }
+    return result;
 #else
     auto &window = naviWindow;
     std::size_t bytes = 0;
     (void)LoadLegacySprite("sprite", "NV_DUMMY.SPR", NWIN_DUMMY_FILE, window.dummySpriteData, bytes);
-#endif
     if (!window.dummySpriteData)
         return 0;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
-#else
     std::byte *const ptx = static_cast<std::byte *>(HLib::AllocateTaskData(GetTextureStorageSize(0x8081, 256, 256) + 48ULL, NWIN_TEXTURE_SCRATCH));
-#endif
     if (!ptx)
         return 0;
     for (std::uint32_t index = 0; index < 2; ++index) {
         const std::uint16_t size = static_cast<std::uint16_t>(128 + 128 * index);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        ParseGuiPtx(reinterpret_cast<TextureChunk *>(ptx), size, size, SHEN_NAME4('N', 'V', 'T', 'P'),
-            SHEN_NAME4('N', 'V', '0', 0) | ((index + '0') << 24), 0x302);
-        naviWindowPreviewTextures[index] = LoadAndFindTEXN_Wrapper(reinterpret_cast<TextureChunk *>(ptx));
-#else
         ParseGuiPtx(ptx, size, size, NWIN_PREVIEW_TEXTURE.name, ((index + 48U) << 24U) | make_shen_name('N', 'V', '0', '\0'), 0x8081);
         naviWindowPreviewTextures[index] = static_cast<std::int32_t>(ReadTexnTexture(ptx));
-#endif
     }
     HLib::FreeTaskData(ptx);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    CreateNaviWindowLabelTextures(window);
-    BuildNaviWindowRootLabels(window);
-    LoadNaviWindowPageSource(&window);
-    RefreshNaviWindowPreview(&window);
-#else
     AllocateNaviWindowLabelTextures();
     BuildNaviWindowRootLabels(window);
     LoadNaviWindowPageSource();
     RefreshNaviWindowPreview();
-#endif
     return 1;
+#endif
 }
 
 } // namespace
@@ -2375,7 +2564,8 @@ std::int32_t OpenNaviWindow() {
         EV_NPC_NewLoadSw(0);
         EV_ResetFreeTalkFlags();
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        work->dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NV_DUMMY.SPR", SHEN_NAME(NVDY));
+        static const char dummySprite[] = "NV_DUMMY.SPR";
+        work->dummySpriteData = shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), &dummySprite[0], SHEN_NAME(NVDY));
         TextureChunk *const scratch = static_cast<TextureChunk *>(HLib::AllocateTaskData(0x482c, SHEN_NAME(NTMP)));
         if (scratch) {
             for (index = 0; index < 2; ++index) {
@@ -2718,7 +2908,7 @@ static std::int32_t DoesNaviTrailTextureMatch(const TextureChunk *texture) {
 
 // @verified - d
 static void LoadNaviBackground() {
-    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), "NVBACK.SPR", SHEN_NAME(HOKR)));
+    TextureChunk *const data = static_cast<TextureChunk *>(shenLoadFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), naviBackgroundSprite, SHEN_NAME(HOKR)));
     if (data) {
         naviBackgroundTexture = LoadAndFindTEXN_Wrapper(data);
         HLib::FreeTaskData(data);
@@ -2757,8 +2947,8 @@ bool ConstructNaviMap(std::uint32_t configIndex) {
         if (stem) {
             char filename[32];
             std::strcpy(filename, stem);
-            std::strcat(filename, "NAV.SPR");
-            data = static_cast<TextureChunk *>(shenLoadFile("sprite", filename, SHEN_NAME(NAVI)));
+            std::strcat(filename, naviMapSuffix);
+            data = static_cast<TextureChunk *>(shenLoadFile(naviSpriteDirectory, filename, SHEN_NAME(NAVI)));
         } else {
             LoadNaviBackground();
             if (naviRetainedMap && CanReuseNaviTrailTexture(naviRetainedMap, g_currentMap)) {

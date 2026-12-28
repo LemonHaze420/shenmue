@@ -18,6 +18,7 @@ Vector4 g_mt7SpecularChannels = {x : 0.0f, y : 1.0f, z : 1.0f, w : 1.0f};
 #endif
 Callback g_mt7VertexColourCallback = 0;
 std::uint32_t g_mt7AlphaBlendMask = 0;
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 const std::uint8_t g_mt7VertexAngleLookup[128] = {
     0,
     0,
@@ -148,42 +149,9 @@ const std::uint8_t g_mt7VertexAngleLookup[128] = {
     32,
     32,
 };
+#endif
 
 std::byte g_mt7PacketScratch[0x70] __attribute__((aligned(32))) = {};
-std::byte g_mt7FloatingLightWorkspace[0x254] __attribute__((aligned(32))) = {};
-std::byte g_mt7PackedLightWorkspace[0x294] __attribute__((aligned(32))) = {};
-
-// @verified - d
-void InitializeMT7Materials() {
-    g_mt7LightingParameters.ambient = g_mt7AmbientIntensity;
-    g_mt7PaletteData = 0;
-    for (std::int32_t row = 0; row < static_cast<std::int32_t>(kMT7SpecularRows); ++row) {
-        for (std::int32_t sample = 0; sample < static_cast<std::int32_t>(kMT7SpecularSamples); ++sample) {
-            float value = static_cast<float>(sample) * 0.29289299249649048f;
-            value /= 127.0f;
-            value += 0.70710700750350952f;
-            g_mt7SpecularLookup[row][sample] = 0.0f;
-            value *= value;
-            value += value;
-            value -= 1.0f;
-            value *= value;
-            if (row < 2) {
-                g_mt7SpecularLookup[row][sample] = value;
-            } else {
-                float result = 1.0f;
-                for (std::int32_t exponent = 0; exponent < row; ++exponent)
-                    result *= value;
-                g_mt7SpecularLookup[row][sample] = result;
-            }
-        }
-    }
-}
-
-// @verified - d
-void SetMT7AmbientIntensity(float value) {
-    g_mt7AmbientIntensity = value;
-    g_mt7LightingParameters.ambient = value;
-}
 
 // @verified - d
 void SetMT7AlphaBlendMode(std::uint32_t source, std::uint32_t destination) {
@@ -200,20 +168,6 @@ std::int32_t GetMT7VertexColourType() {
     else if (g_mt7VertexColourCallback == ProcessMT7PackedVertexColours)
         type = 2;
     return type;
-}
-
-// @verified - d
-void SetMT7VertexColourType(std::int32_t type) {
-    if (!type)
-        g_mt7VertexColourCallback = 0;
-    else if (type == 1)
-        g_mt7VertexColourCallback = ProcessMT7FloatVertexColours;
-    else if (type == 2)
-        g_mt7VertexColourCallback = ProcessMT7PackedVertexColours;
-}
-
-// @verified - d
-void MT7TexturePreparationNullsub() {
 }
 
 } // namespace sdk

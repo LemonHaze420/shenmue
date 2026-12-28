@@ -1,4 +1,17 @@
 #pragma once
+#if defined(SHENMUE_EVENT_OVERLAY)
+const int kachSelectHandPose[57] = {0, 0, 56072, 0, 0, 64627, 0, 62624, 2912, 0, 0, 60258, 0, 0, 61168, 0, 0, 62988, 0, 546, 1820, 0, 0, 59712, 0, 0, 59894, 0,
+    0, 62624, 0, 546, 2548, 0, 0, 61896, 0, 0, 59166, 0, 0, 0, 0, 546, 2183, 0, 0, 58802, 0, 0, 61532, 0, 0, 65354, 0, 546, 2002};
+const int kachReleaseCoinPose[57] = {0, 0, 61896, 0, 0, 364, 0, 62624, 3640, 0, 0, 60258, 0, 0, 61168, 0, 0, 63352, 0, 546, 2002, 0, 0, 59712, 0, 0, 59894, 0,
+    0, 62806, 0, 546, 2730, 0, 0, 61896, 0, 0, 59166, 0, 0, 64990, 0, 546, 2183, 0, 0, 58802, 0, 0, 61532, 0, 0, 65354, 0, 546, 2002};
+const unsigned int kachIdleMotions[3] = {0x1e08, 0x1e1f, 0x1e25};
+const unsigned int kachRetainedMotions[3] = {0x1e0e, 0x1e22, 0x1e26};
+const unsigned int kachSleepMotions[3] = {0x1e0d, 0x1e21, 0x1e25};
+const unsigned int kachThrowMotions[3] = {0x1e03, 0x1e1d, 0x1e24};
+const unsigned int kachLoseMotions[3] = {0x1e07, 0x1e1e, 0x1e27};
+const unsigned int kachWinMotions[3] = {0x1e08, 0x1e1f, 0x1e23};
+
+#else
 #include "s2/areas/area_kach.hpp"
 namespace shenmue::s2 {
 inline constexpr KachDealerEntry kachDealers[]{
@@ -56,3 +69,5 @@ inline constexpr const char *kachChoiceLabels[]{"\x81\x9c\x97\xce"
 static_assert(sizeof(kachDealers) == 5 * 8 && sizeof(kachNeighbours) == 4 * 8 * 4);
 static_assert(sizeof(kachChoicePositions) == 4 * 12 && sizeof(kachBowlCones) == 4 * 8 && sizeof(kachBowlDisks) == 4 * 12);
 } // namespace shenmue::s2
+
+#endif

@@ -1,21 +1,6 @@
 #include "shenmue.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-#include "s2/motion_registry_dc.hpp"
-#include "s2/event_matrix_dc.hpp"
-#include "s2/file_loader_dc.hpp"
-#include "s2/motion_work_dc.hpp"
-#include "s2/motion_stream_dc.hpp"
-#include "s2/motion_node_dc.hpp"
-#include "s2/model_dc.hpp"
-#include "platform/dc/matrix.hpp"
-#include <cstdio>
-#include <cstring>
-
-#define SHENMUE_MOTION_DATA(name) name
-#define SHENMUE_MOTION_NULL 0
-#define SHENMUE_MOTION_NAME(value) shenmue::shen_name(value)
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 #include "s2/motion.hpp"
 
 #include <shendk/files/animation/motn_reader.h>
@@ -959,13 +944,7 @@ bool MOTPParser(std::int32_t handle) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void DrawMotionParts(Character *character, MotionWork *work);
-std::uint32_t ReadMoti(const char *directory, const char *filename);
-std::int32_t ReadMotiFromDirectory(std::int32_t act, shen_name map, const char *filename);
-std::int32_t ReadMotionPropsFromDirectory(std::int32_t act, shen_name map, const char *filename);
-std::uint32_t DeleteMotion(std::int32_t handle);
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 float DecodeMotnFloat(std::uint16_t raw);
 std::int32_t MotionPropFBX(std::span<const std::byte> motp);
 std::int32_t LoadMotionProps(const char *directory, const char *filename, shen_name allocationName);
@@ -1051,17 +1030,7 @@ bool DeleteMotionInternal(std::int32_t handle, bool releaseStorage);
 } // namespace
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t ReadMotiFromDirectory(std::int32_t act, shen_name map, const char *filename) {
-    char directory[64];
-    std::sprintf(directory, "scene/%02d/%c%c%c%c", act, static_cast<std::int8_t>(map), static_cast<std::int8_t>(map >> 8),
-        static_cast<std::int8_t>(static_cast<std::int32_t>(map << 8) >> 24), static_cast<std::int8_t>(static_cast<std::int32_t>(map) >> 24));
-    return static_cast<std::int32_t>(RegisterMotionBank(shenLoadFile(directory, filename, MOTION_FILE_STORAGE)));
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 std::int32_t ReadMotiFromDirectory(std::int32_t act, shen_name map, const char *filename) {
     char directory[64]{};
@@ -1120,44 +1089,7 @@ bool DeleteMotionInternal(std::int32_t handle, bool releaseStorage) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::uint32_t ReadMoti(const char *directory, const char *filename) {
-    return RegisterMotionBank(ReadFile(directory, filename, MOTION_FILE_STORAGE));
-}
-
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::uint32_t DeleteMotion(std::int32_t handle) {
-    if (static_cast<std::uint8_t>(g_motionBankCount) > handle)
-        return 0;
-    MotionRegistryEntry *bank = &SHENMUE_MOTION_DATA(g_motionRegistry)[static_cast<std::uint8_t>(g_motionBankCount) - 1];
-    while (bank->handle != static_cast<std::uint32_t>(handle)) {
-        if (!bank->next)
-            return 0;
-        bank = bank->next;
-    }
-    std::memset(bank->data, 0, bank->dataSize);
-    FreeMotionFileData(bank->data);
-    if (bank->next)
-        bank->next->previous = bank->previous;
-    if (bank->previous)
-        bank->previous->next = bank->next;
-    g_registeredMotionBytes -= bank->dataSize;
-    RetiredMotionRange *range = SHENMUE_MOTION_DATA(g_retiredMotionRanges);
-    while (range->endAnimation)
-        ++range;
-    range->endAnimation = bank->endAnimation;
-    range->firstAnimation = bank->firstAnimation;
-    ResetMotionBankEntry(bank);
-    return 1;
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 bool DeleteMotion(std::int32_t handle) {
     return DeleteMotionInternal(handle, true);
@@ -1468,17 +1400,7 @@ std::byte *AllocateAndLoadMOTFiles() {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-std::int32_t ReadMotionPropsFromDirectory(std::int32_t act, shen_name map, const char *filename) {
-    char directory[64];
-    std::sprintf(directory, "scene/%02d/%c%c%c%c", act, static_cast<std::int8_t>(map), static_cast<std::int8_t>(map >> 8),
-        static_cast<std::int8_t>(static_cast<std::int32_t>(map << 8) >> 24), static_cast<std::int8_t>(static_cast<std::int32_t>(map) >> 24));
-    return static_cast<std::int32_t>(RegisterMotionPropBank(shenLoadFile(directory, filename, MOTION_FILE_STORAGE)));
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 std::int32_t ReadMotionPropsFromDirectory(std::int32_t act, shen_name map, const char *filename) {
@@ -1519,105 +1441,7 @@ void ReleaseMotionPropTracks(const MotionWork &work) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void DrawMotionParts(Character *character, MotionWork *work) {
-    const std::uint16_t *track;
-    std::int32_t region, entry, count, window;
-    const MotionPropDescriptor *descriptor;
-    std::uint16_t bone;
-    const std::uint16_t *windows;
-    float time, alpha;
-    const Matrix4x4 *matrix;
-    MT7Node *model;
-    const float opacity = character->alpha;
-    for (region = 0; region < 5; ++region) {
-        if (work->regionFlags[region] & 0x40U)
-            continue;
-        if (work->regionTrack[region]) {
-            track = work->regionTrack[region];
-            count = track[0];
-            for (entry = 0; entry < count; ++entry) {
-                descriptor = reinterpret_cast<const MotionPropDescriptor *>(reinterpret_cast<const std::byte *>(track) + track[entry + 1]);
-                if ((descriptor->bone & 0xffU) == 44)
-                    continue;
-                bone = descriptor->bone;
-                if (static_cast<std::uint16_t>(region) != (bone >> 8))
-                    continue;
-                windows = reinterpret_cast<const std::uint16_t *>(descriptor + 1);
-                for (window = 0; window < static_cast<std::int32_t>(descriptor->windowCount) - 1; ++window) {
-                    if (!(windows[window] & 0x8000U))
-                        continue;
-                    if (work->regionFlags[region] & 0x10U) {
-                        alpha = mtwkGetFrame(work, static_cast<MotionRegion>(region)) / static_cast<float>(work->blendTotalFrames[region]);
-                        time = 0.0f > work->layerSampleFrame[region] ? 0.0f : work->layerSampleFrame[region];
-                    } else {
-                        time = mtwkGetFrame(work, static_cast<MotionRegion>(region));
-                        alpha = 1.0f;
-                    }
-                    if (window && static_cast<float>(windows[window] & 0x7fffU) > time)
-                        break;
-                    if (time > static_cast<float>(windows[window + 1] & 0x7fffU))
-                        continue;
-                    matrix = mtwkGetBoneTransform(work, bone & 0xffU);
-                    model = FindMotionProp(descriptor->prop, -1);
-                    if (!matrix || !model)
-                        continue;
-                    matrix_stack::Matrix4x4_Push(0);
-                    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-                    model->position.x = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[0]));
-                    model->position.y = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[1]));
-                    model->position.z = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[2]));
-                    model->rotation.x = descriptor->rotation[0];
-                    model->rotation.y = descriptor->rotation[1];
-                    model->rotation.z = descriptor->rotation[2];
-                    charaPrepareNodesForDraw(model, opacity * alpha);
-                    PopCurrentMatrix(1);
-                }
-            }
-        }
-        if (work->previousRegionTrack[region] && (work->regionFlags[region] & 0x10U)) {
-            track = work->previousRegionTrack[region];
-            count = track[0];
-            for (entry = 0; entry < count; ++entry) {
-                descriptor = reinterpret_cast<const MotionPropDescriptor *>(reinterpret_cast<const std::byte *>(track) + track[entry + 1]);
-                if ((descriptor->bone & 0xffU) == 44)
-                    continue;
-                bone = descriptor->bone;
-                if (static_cast<std::uint16_t>(region) != (bone >> 8))
-                    continue;
-                windows = reinterpret_cast<const std::uint16_t *>(descriptor + 1);
-                for (window = 0; window < static_cast<std::int32_t>(descriptor->windowCount) - 1; ++window) {
-                    if (!(windows[window] & 0x8000U))
-                        continue;
-                    alpha = 1.0f - mtwkGetFrame(work, static_cast<MotionRegion>(region)) / static_cast<float>(work->blendTotalFrames[region]);
-                    time = work->previousLayerSampleFrame[region];
-                    if (window && static_cast<float>(windows[window] & 0x7fffU) > time)
-                        break;
-                    if (time > static_cast<float>(windows[window + 1] & 0x7fffU))
-                        continue;
-                    matrix = mtwkGetBoneTransform(work, bone & 0xffU);
-                    model = FindMotionProp(descriptor->prop, -1);
-                    if (!matrix || !model)
-                        continue;
-                    matrix_stack::Matrix4x4_Push(0);
-                    Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-                    model->position.x = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[0]));
-                    model->position.y = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[1]));
-                    model->position.z = motion_detail::F16ToF32(static_cast<std::int16_t>(descriptor->position[2]));
-                    model->rotation.x = descriptor->rotation[0];
-                    model->rotation.y = descriptor->rotation[1];
-                    model->rotation.z = descriptor->rotation[2];
-                    charaPrepareNodesForDraw(model, opacity * alpha);
-                    PopCurrentMatrix(1);
-                }
-            }
-        }
-    }
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 void DrawMotionParts(Character &character, MotionWork &work, bool forceDisable) {
     const bool previousBusy = SetLegacyBusyPreparingDraw(true);
@@ -2453,23 +2277,3 @@ std::int32_t LoadMOTNPCTable(const char *directory, const char *filename) {
 
 } // namespace s2
 } // namespace shenmue
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReadMotiFromDirectory(std::int32_t act, std::uint32_t map, const char *filename) {
-    return shenmue::s2::ReadMotiFromDirectory(act, SHENMUE_MOTION_NAME(map), filename);
-}
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_ReadMotionPropsFromDirectory(std::int32_t act, std::uint32_t map, const char *filename) {
-    return shenmue::s2::ReadMotionPropsFromDirectory(act, SHENMUE_MOTION_NAME(map), filename);
-}
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_DeleteMotion(std::int32_t handle) {
-    return shenmue::s2::DeleteMotion(handle);
-}
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_DeleteMotionProps(std::int32_t handle) {
-    return shenmue::s2::DeleteMotionProps(handle);
-}
-
-#undef SHENMUE_MOTION_DATA
-#undef SHENMUE_MOTION_NULL
-#undef SHENMUE_MOTION_NAME
-#else
-#endif

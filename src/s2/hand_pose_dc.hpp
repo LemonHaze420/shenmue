@@ -59,8 +59,8 @@ void mhndRunPoseScript(Character *character, MhndPoseScript *script, MhndHand *h
 void MHND_Callback(Character *character, void *data);
 void hmdlSetFlagsFor(Character *character, std::int32_t mode, std::int32_t shape, std::int32_t frames);
 void hmdlSetPoseFor(Character *character, std::int32_t mode, const Vector3i *pose, std::int32_t frames);
-static const std::int32_t mhndIdlePoseScript[10] =
-    {11, 0, 15, 6, 120, 11, 3, 15, 5, 0};
+static const std::int32_t mhndIdlePoseScript[9] =
+    {11, 0, 15, 6, 120, 11, 3, 15, 5};
 void AssignHandPoseScript(Character *character, std::int32_t mode, const std::int32_t *commands);
 void SetupHandPoseScript(Character *character);
 void mhndIdlePoseCallback(Character *character, MhndPoseScript *script, MhndHand *hand);

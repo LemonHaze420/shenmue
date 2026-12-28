@@ -1,9 +1,9 @@
 #include "shenmue.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !(SHENMUE_IS_DC && SHENMUE_IS_S2)
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
 
     .section .text.shenmue_dc_hand_joint_transform,"ax"
-    .align 2
+    .align 5
     .global _shenmue_dc_hand_joint_transform
     .type _shenmue_dc_hand_joint_transform,@function
 // @verified - d
@@ -88,6 +88,116 @@ _shenmue_dc_hand_joint_transform:
 .Lhand_joint_transform_scratch:
     .space 16
 .Lhand_joint_transform_constants:
-    .space 8
+    .float 0.0, 0.0
 
+    .macro store_joint_row first, second
+    fmov \first, @r4
+    add #8, r4
+    fmov \second, @r4
+    add #8, r4
+    .endm
+
+    .macro finish_joint_matrix
+    ftrv xmtrx, fv12
+    store_joint_row dr8, dr10
+    store_joint_row dr12, dr14
+    fmov @r15+, dr14
+    fmov @r15+, dr12
+    fschg
+    rts
+    mov r7, r15
+    .endm
+
+    .align 5
+    .global _PublishHandJointMatrix__Q27shenmue2s2l
+    .type _PublishHandJointMatrix__Q27shenmue2s2l,@function
+_PublishHandJointMatrix__Q27shenmue2s2l:
+    mova .Ljoint_translation_end, r0
+    fschg
+    mov r15, r7
+    mov.l .Ljoint_positions, r1
+    mov #-8, r6
+    mov.l .Ljoint_matrices, r2
+    and r6, r15
+    mov.l .Ljoint_cursor, r3
+    shll2 r4
+    fmov dr12, @-r15
+    mov r4, r6
+    fmov dr14, @-r15
+    shll r4
+    mov.l @r1, r1
+    add r4, r6
+    mov.l @r2, r2
+    shll r4
+    mov.l @r3, r5
+    shll2 r4
+    fmov xd14, @-r0
+    add r1, r6
+    fmov xd12, @-r0
+    add r2, r4
+    mov.l @r0+, r1
+    add #32, r5
+    mov.l @r0+, r2
+    add #12, r6
+    mov.l @r0+, r3
+    mov #7, r0
+    mov.l r3, @-r6
+    tst r0, r5
+    mov.l r2, @-r6
+    bf/s .Ljoint_unaligned
+    mov.l r1, @-r6
+
+    fmov @r5+, dr0
+    fmov @r5+, dr2
+    fmov @r5+, dr4
+    fmov @r5+, dr6
+    ftrv xmtrx, fv0
+    fmov @r5+, dr8
+    fmov @r5+, dr10
+    fmov @r5+, dr12
+    fmov @r5+, dr14
+    ftrv xmtrx, fv4
+    store_joint_row dr0, dr2
+    ftrv xmtrx, fv8
+    store_joint_row dr4, dr6
+    finish_joint_matrix
+
+.Ljoint_unaligned:
+    fschg
+    fmov @r5+, fr0
+    fmov @r5+, fr1
+    fmov @r5+, fr2
+    fmov @r5+, fr3
+    fmov @r5+, fr4
+    fmov @r5+, fr5
+    ftrv xmtrx, fv0
+    fmov @r5+, fr6
+    fmov @r5+, fr7
+    fmov @r5+, fr8
+    fmov @r5+, fr9
+    ftrv xmtrx, fv4
+    fmov @r5+, fr10
+    fmov @r5+, fr11
+    fmov @r5+, fr12
+    fmov @r5+, fr13
+    fmov @r5+, fr14
+    fmov @r5+, fr15
+    fschg
+    ftrv xmtrx, fv8
+    store_joint_row dr0, dr2
+    store_joint_row dr4, dr6
+    finish_joint_matrix
+    .size _PublishHandJointMatrix__Q27shenmue2s2l,.-_PublishHandJointMatrix__Q27shenmue2s2l
+
+    .align 2
+.Ljoint_positions:
+    .long __Q27shenmue2s2.g_handPoseJointPositions
+.Ljoint_cursor:
+    .long __Q27shenmue2s2.g_handPoseJointCursor
+.Ljoint_matrices:
+    .long __Q27shenmue2s2.g_handPoseMatrixOutput
+    .balign 8
+.Ljoint_translation:
+    .space 16
+.Ljoint_translation_end:
 #endif

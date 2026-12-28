@@ -2,118 +2,189 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#include "platform/dc/sdk.hpp"
 #include <cmath>
 
 namespace shenmue { namespace s2 {
 
 // @verified - d
+static void SnapshotFacialEyelidTarget(FacialMorphVertex &vertex, float duration) {
+    float *first = &vertex.start.x;
+    float *second = &vertex.position->x;
+    if (duration != 0.0f) {
+        *first++ = *second++;
+        *first++ = *second++;
+        *first++ = *second++;
+    } else {
+        *first++ = *second++;
+        *first++ = *second++;
+        *first++ = *second++;
+        first = &vertex.target.x;
+        second = &vertex.position->x;
+        *second++ = *first++;
+        *second++ = *first++;
+        *second++ = *first++;
+    }
+}
+
+// @verified - d
 void SnapshotFacialTarget(FacialMorphVertex &vertex, float duration) {
-    vertex.start.x = vertex.position->x;
-    vertex.start.y = vertex.position->y;
-    vertex.start.z = vertex.position->z;
-    if (duration == 0.0f) {
-        vertex.position->x = vertex.target.x;
-        vertex.position->y = vertex.target.y;
-        vertex.position->z = vertex.target.z;
+    float *first = &vertex.start.x;
+    float *second = &vertex.position->x;
+    if (duration != 0.0f) {
+        *first++ = *second++;
+        *first++ = *second++;
+        *first++ = *second++;
+    } else {
+        *first++ = *second++;
+        *first++ = *second++;
+        *first++ = *second++;
+        first = &vertex.target.x;
+        second = &vertex.position->x;
+        *second++ = *first++;
+        *second++ = *first++;
+        *second++ = *first++;
     }
 }
 
 // @verified - d
 void PrepareOuterEyelids(FacialModelData &face, float duration, float first, float second) {
-    float curves[2]= {first < 0.3f ? first : 0.3f, second < 0.3f ? second : 0.3f};
-    float closures[2]= {first, second};
+    float firstCurve = 0.3f > first ? first : 0.3f;
+    float secondCurve = 0.3f > second ? second : 0.3f;
     if (face.shapeCoefficients[29] != 0.0f) {
-        for (std::size_t rangeIndex71 = 0; rangeIndex71 < sizeof(closures) / sizeof((closures)[0]); ++rangeIndex71) {
-        float & closure = (closures)[rangeIndex71];
-
-            if (closure < 0.8f) {
-                closure += face.shapeCoefficients[29];
-                if (closure > 0.8f)
-                    closure = 0.8f;
-            }
-        
-    }
-    }
-    float displacements[2];
-    for (std::uint32_t side = 0; side < 2; ++side) {
-        const float coefficient = face.shapeCoefficients[side + 2];
-        displacements[side] = closures[side] * (coefficient * 0.0024f);
-        if (face.upperExpression == 2)
-            curves[side] *= coefficient * 0.0048f;
-        else if (face.upperExpression == 15)
-            curves[side] *= coefficient * 0.002f;
-    }
-    for (std::uint32_t side = 0; side < 2; ++side) {
-        const std::uint32_t groupIndex = side + 1;
-        const FacialMorphGroup &group = face.groups[groupIndex];
-        if (!group.count)
-            continue;
-        FacialMorphVertex *const vertices = reinterpret_cast<FacialMorphVertex *>(group.offset);
-        for (std::int32_t index = 0; index < group.count; ++index) {
-            FacialMorphVertex &vertex = vertices[index];
-            if (face.upperExpression == 2) {
-                const float phase = ((1.0f - vertex.weight0) * ( 36864.0f) + ( 4096.0f));
-                std::int32_t angle;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-                angle = TruncateToInt32(phase);
-#else
-                asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(angle) : "f"(phase) : "fpul");
-#endif
-                Vector2 values;
-                CalculateFixedSinCos(static_cast<std::uint32_t>(angle), &values);
-                const float curve = values.y + 0.7f;
-                vertex.target.x = vertex.neutral.x;
-                vertex.target.y = vertex.neutral.y;
-                const float height = vertex.neutral.z - displacements[side] * vertex.weight1;
-                vertex.target.z = ((curve) * ( curves[side]) + ( height));
-            } else if (face.upperExpression == 15) {
-                const float position = 1.0f - vertex.weight0;
-                const float difference = position - 0.5f;
-                const float fraction = position > 0.5f ? difference + difference : 0.0f;
-                const float phase = fraction * 16384.0f;
-                std::int32_t angle;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-                angle = TruncateToInt32(phase);
-#else
-                asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(angle) : "f"(phase) : "fpul");
-#endif
-                Vector2 values;
-                CalculateFixedSinCos(static_cast<std::uint32_t>(angle), &values);
-                vertex.target.x = vertex.neutral.x;
-                vertex.target.y = vertex.neutral.y;
-                const float height = vertex.neutral.z - displacements[side] * vertex.weight1;
-                vertex.target.z = height - curves[side] * values.x;
-            } else {
-                vertex.target.x = vertex.neutral.x;
-                vertex.target.y = vertex.neutral.y;
-                vertex.target.z = vertex.neutral.z - displacements[side] * vertex.weight1;
-            }
-            SnapshotFacialTarget(vertex, duration);
+        if (first < 0.8f) {
+            first += face.shapeCoefficients[29];
+            if (first > 0.8f)
+                first = 0.8f;
         }
-        face.flags |= 1U << groupIndex;
+        if (second < 0.8f) {
+            second += face.shapeCoefficients[29];
+            if (second > 0.8f)
+                second = 0.8f;
+        }
+    }
+    first *= face.shapeCoefficients[2] * 0.0024f;
+    second *= face.shapeCoefficients[3] * 0.0024f;
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float curve, position, sine;
+    switch (face.upperExpression) {
+    case 2:
+        firstCurve *= face.shapeCoefficients[2] * 0.0048f;
+        secondCurve *= face.shapeCoefficients[3] * 0.0048f;
+        if ((count = face.groups[1].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[1].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                curve = dc::sdk::njCos(static_cast<std::int32_t>((1.0f - vertex->weight0) * 36864.0f + 4096.0f)) + 0.7f;
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = curve * firstCurve + (vertex->neutral.z - first * vertex->weight1);
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 2U;
+        }
+        if ((count = face.groups[2].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[2].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                curve = dc::sdk::njCos(static_cast<std::int32_t>((1.0f - vertex->weight0) * 36864.0f + 4096.0f)) + 0.7f;
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = curve * secondCurve + (vertex->neutral.z - second * vertex->weight1);
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 4U;
+        }
+        break;
+    case 15:
+        firstCurve *= face.shapeCoefficients[2] * 0.002f;
+        secondCurve *= face.shapeCoefficients[3] * 0.002f;
+        if ((count = face.groups[1].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[1].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                position = 1.0f - vertex->weight0;
+                if (position > 0.5f)
+                    position = (position - 0.5f) + (position - 0.5f);
+                else
+                    position = 0.0f;
+                sine = dc::sdk::njSin(static_cast<std::int32_t>(position * 16384.0f));
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = (vertex->neutral.z - first * vertex->weight1) - firstCurve * sine;
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 2U;
+        }
+        if ((count = face.groups[2].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[2].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                position = 1.0f - vertex->weight0;
+                if (position > 0.5f)
+                    position = (position - 0.5f) + (position - 0.5f);
+                else
+                    position = 0.0f;
+                sine = dc::sdk::njSin(static_cast<std::int32_t>(position * 16384.0f));
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = (vertex->neutral.z - second * vertex->weight1) - secondCurve * sine;
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 4U;
+        }
+        break;
+    default:
+        if ((count = face.groups[1].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[1].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = vertex->neutral.z - first * vertex->weight1;
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 2U;
+        }
+        if ((count = face.groups[2].count) != 0) {
+            vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[2].offset);
+            for (index = 0; index < count; ++index, ++vertex) {
+                vertex->target.x = vertex->neutral.x;
+                vertex->target.y = vertex->neutral.y;
+                vertex->target.z = vertex->neutral.z - second * vertex->weight1;
+                SnapshotFacialEyelidTarget(*vertex, duration);
+            }
+            face.flags |= 4U;
+        }
+        break;
     }
 }
 
 // @verified - d
 void PrepareInnerEyelids(FacialModelData &face, float duration, float first, float second) {
-    const float displacements[2]= {first * (face.shapeCoefficients[4] * 0.0045f), second * (face.shapeCoefficients[5] * 0.0045f)};
-    for (std::uint32_t side = 0; side < 2; ++side) {
-        const float displacement = displacements[side];
-        const float horizontal = displacement * 0.3f;
-        const std::uint32_t groupIndex = side + 4;
-        const FacialMorphGroup &group = face.groups[groupIndex];
-        if (!group.count)
-            continue;
-        FacialMorphVertex *const vertices = reinterpret_cast<FacialMorphVertex *>(group.offset);
-        for (std::int32_t index = 0; index < group.count; ++index) {
-            FacialMorphVertex &vertex = vertices[index];
-            vertex.target.x = ((horizontal) * ( vertex.weight1) + ( vertex.neutral.x));
-            vertex.target.x = u32AsFloat(floatAsU32(vertex.target.x) | 1U);
-            vertex.target.y = vertex.neutral.y;
-            vertex.target.z = ((displacement) * ( vertex.weight1) + ( vertex.neutral.z));
-            SnapshotFacialTarget(vertex, duration);
+    first *= face.shapeCoefficients[4] * 0.0045f;
+    second *= face.shapeCoefficients[5] * 0.0045f;
+    FacialMorphVertex *vertex;
+    std::int32_t count, index;
+    float curve = first * 0.3f;
+    if ((count = face.groups[4].count) != 0) {
+        vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[4].offset);
+        for (index = 0; index < count; ++index, ++vertex) {
+            vertex->target.x = curve * vertex->weight1 + vertex->neutral.x;
+            *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+            vertex->target.y = vertex->neutral.y;
+            vertex->target.z = vertex->neutral.z + first * vertex->weight1;
+            SnapshotFacialEyelidTarget(*vertex, duration);
         }
-        face.flags |= 1U << groupIndex;
+        face.flags |= 0x10U;
+    }
+    curve = second * 0.3f;
+    if ((count = face.groups[5].count) != 0) {
+        vertex = reinterpret_cast<FacialMorphVertex *>(face.groups[5].offset);
+        for (index = 0; index < count; ++index, ++vertex) {
+            vertex->target.x = curve * vertex->weight1 + vertex->neutral.x;
+            *reinterpret_cast<std::uint32_t *>(&vertex->target.x) |= 1U;
+            vertex->target.y = vertex->neutral.y;
+            vertex->target.z = vertex->neutral.z + second * vertex->weight1;
+            SnapshotFacialEyelidTarget(*vertex, duration);
+        }
+        face.flags |= 0x20U;
     }
 }
 

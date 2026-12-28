@@ -3,8 +3,11 @@
 #include "s2/events/event_dc.h"
 #define SAP_PLAYER SHEN_NAME4('R', 'Y', 'O', '_')
 #define SAP_TASK SHEN_NAME4('s', 'a', 'p', '_')
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && !defined(SHENMUE_SAP_COPY_NAMES)
+#define SHENMUE_SAP_BORROWED_NAMES
+#endif
 typedef struct SapEventData {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_SAP_BORROWED_NAMES)
     const char *packageName, *authorBank;
     const shen_name *characters;
 #else

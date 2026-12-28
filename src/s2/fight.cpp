@@ -474,19 +474,6 @@ void SetStreetFightLevel(std::uint8_t level) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void CreateFightStrikeLabels() {
-    g_pFightStage->battleFlags |= 0x20000U;
-    char strikes[] = "\xbb\xc4\xa4\xea";
-    char left[] = "\xc8\xaf";
-    MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    g_vfStrikeLabelSprite = SetupUIElement(control->retainedTaskD, strikes, 64, 65535, 0xf000, 1);
-    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, left, 64, 65535, 0xf000, 1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void FreeFightLoadSprites() {
     FreeLoadSprites();
 }
@@ -535,21 +522,10 @@ void ResetFightHudGlobals() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_DC_HOST
-extern std::uint32_t g_vfBattleBestTimes[32];
-extern std::uint8_t g_vfBattleResults[32];
-#endif
-
 void vfRecordBattleResult(std::uint8_t battle) {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || SHENMUE_DC_HOST
     g_combatStatistics.vfBattleResults[battle] = g_nativePlayerStats.actionState;
-    if (!*(g_combatStatistics.vfBattleBestTimes + battle) || static_cast<std::uint32_t>(accumulatedFightBlur) < g_combatStatistics.vfBattleBestTimes[battle])
-        *(g_combatStatistics.vfBattleBestTimes + battle) = accumulatedFightBlur;
-#else
-    g_vfBattleResults[battle] = g_nativePlayerStats.actionState;
-    if (!*(g_vfBattleBestTimes + battle) || static_cast<std::uint32_t>(accumulatedFightBlur) < g_vfBattleBestTimes[battle])
-        *(g_vfBattleBestTimes + battle) = accumulatedFightBlur;
-#endif
+    if (!g_combatStatistics.vfBattleBestTimes[battle] || static_cast<std::uint32_t>(accumulatedFightBlur) < g_combatStatistics.vfBattleBestTimes[battle])
+        g_combatStatistics.vfBattleBestTimes[battle] = accumulatedFightBlur;
     ApplyMoveProficiencyUsage();
 }
 #endif
@@ -636,25 +612,25 @@ std::uint8_t PublishFightFormation(Character *character, void *blocker, std::uin
             }
         }
         if (!found) {
-            FCMG_t &slot = g_pFightStage->enemySlots[enemyIndex];
-            group.slot = &slot;
-            slot.character = character;
-            slot.group = 0;
-            slot.fighter = 0;
-            slot.actorIndex = 0;
-            slot.state = 0;
-            slot.flags = 0;
-            slot.retained21 = 0;
-            slot.counterGroup = team;
-            slot.fadeAlpha = 1.0f;
-            slot.savedPositionState = -1;
-            slot.positionState = 0;
-            slot.fightEntryIndex = enemyIndex;
-            slot.quadrant = -1;
-            slot.reflectorColour.x = 0.0f;
-            slot.reflectorColour.y = 0.0f;
-            slot.reflectorColour.z = 0.0f;
-            slot.reflectorColour.w = 0.0f;
+            FCMG_t *slot = &g_pFightStage->enemySlots[enemyIndex];
+            group.slot = slot;
+            slot->character = character;
+            slot->group = 0;
+            slot->fighter = 0;
+            slot->actorIndex = 0;
+            slot->state = 0;
+            slot->flags = 0;
+            slot->retained21 = 0;
+            slot->counterGroup = team;
+            slot->fadeAlpha = 1.0f;
+            slot->savedPositionState = -1;
+            slot->positionState = 0;
+            slot->fightEntryIndex = enemyIndex;
+            slot->quadrant = -1;
+            slot->reflectorColour.x = 0.0f;
+            slot->reflectorColour.y = 0.0f;
+            slot->reflectorColour.z = 0.0f;
+            slot->reflectorColour.w = 0.0f;
             g_activeFightData[enemyIndex].character = character;
             g_activeFightData[enemyIndex].status = 0;
             g_activeFightData[enemyIndex].initialHp = 100;
@@ -2312,17 +2288,19 @@ void SuspendFight() {
     FightRuntimePrefix *game;
     if (!task || !(game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task))))
         return;
-    for (std::int32_t index = 0; index < 6; ++index)
+    std::int32_t index;
+    FCMG_t *slot;
+    for (index = 0; index < 6; ++index)
         if (game->characters[index] && game->actors[index])
             mtwkRemoveCallback(game->actors[index]->motion);
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t &slot = g_pFightStage->enemySlots[index];
-        if (slot.character && slot.group && slot.state == 3)
-            mtwkRemoveCallback(slot.motion);
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
+        if (slot->character && slot->group && slot->state == 3)
+            mtwkRemoveCallback(slot->motion);
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
         if (!slot)
             continue;
         if (shenCheckCharaHasAlphaManager(slot->character))
@@ -2352,20 +2330,22 @@ void SetFightFrame(std::int32_t restartActors) {
     FightRuntimePrefix *game;
     if (!task || !(game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task))))
         return;
+    std::int32_t index;
+    FCMG_t *slot;
     HLib::ResolveDeferredCallback(game->task);
     HLib::ResolveDeferredCallback(game->collisionTask);
     HLib::ResolveDeferredCallback(game->gameInfoTask);
-    for (std::int32_t index = 0; index < 6; ++index)
+    for (index = 0; index < 6; ++index)
         if (game->characters[index] && game->actors[index])
             mtwkRegisterGroundTargetCallbacks(game->actors[index]->motion, game->actors[index]);
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t &slot = g_pFightStage->enemySlots[index];
-        if (slot.character && slot.group && slot.state == 3)
-            mtwkRegisterCooldownTargetCallbacks(slot.motion, &slot);
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
+        if (slot->character && slot->group && slot->state == 3)
+            mtwkRegisterCooldownTargetCallbacks(slot->motion, slot);
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
-        FCMG_t *const slot = &g_pFightStage->enemySlots[index];
+    for (index = 0; index < g_pFightStage->enemyCount; ++index) {
+        slot = &g_pFightStage->enemySlots[index];
         if (!slot)
             continue;
         if (slot->savedControlFlags & 0x80000000U)
@@ -2543,6 +2523,11 @@ std::uint32_t EV_vfBattleUtil(std::uint8_t operation, shen_name name, std::int32
         case 10:
             result = actor->moveFlags;
             break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        case 11:
+            result = actor->stateFlags;
+            break;
+#endif
         case 12:
             result = actor->groundContactFlags;
             break;
@@ -2596,6 +2581,34 @@ std::uint32_t EV_vfBattleUtil(std::uint8_t operation, shen_name name, std::int32
     case 7:
         result = vfCheckSkillFlag(name);
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 8: {
+        Character *const character = ctrlGetScenarioChara(name);
+        if (!character)
+            break;
+        if (value > 0) {
+            for (std::int32_t index = 0; index < g_pFightStage->enemyCount; ++index) {
+                if (g_pFightStage->enemySlots[index].character == character) {
+                    g_pFightStage->enemySlots[index].retained21 |= 2U;
+                    break;
+                }
+            }
+        } else if (!value) {
+            SetCharacterUnknownFlag(character, 0);
+        }
+        break;
+    }
+    case 9:
+        actor = btlGetActorByScenarioName(game, name);
+        if (actor) {
+            result = actor->moveFlags & 0x40000U;
+            if (value > 0)
+                actor->moveFlags |= 0x40000U;
+            else if (!value)
+                actor->moveFlags &= ~0x40000U;
+        }
+        break;
+#endif
     }
     return result;
 }
@@ -2606,13 +2619,14 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
     std::int32_t result = -1;
     HLib::Task *const task = HLib::FindNextTaskInQueueByIndexWithDepth(9, 1);
     FightRuntimePrefix *game;
+    FightActorRuntimePrefix *actor;
     if (task)
         game = static_cast<FightRuntimePrefix *>(HLib::GetTaskParameter(task));
     else
         game = 0;
     switch (operation) {
     case 1: {
-        FightActorRuntimePrefix *const actor = btlGetActorByScenarioName(game, name);
+        actor = btlGetActorByScenarioName(game, name);
         if (actor) {
             std::int8_t *const rank = reinterpret_cast<std::int8_t *>(actor) + 0x780;
             result = *rank;
@@ -2645,14 +2659,31 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
             camCtrlSetInterpModeTo(static_cast<std::uint8_t>(payload));
         break;
     case 7: {
-        FightActorRuntimePrefix *const actor = btlGetActorByScenarioName(game, name);
+        actor = btlGetActorByScenarioName(game, name);
         if (actor) {
             std::uint32_t *const values = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(actor) + 0x2fc);
             result = static_cast<std::int32_t>(values[7]);
             if (action > 0) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                 values[7] = payload;
                 values[8] = payload;
                 values[10] = 0;
+#else
+                vfResetReactionProgram(actor);
+                values[7] = payload;
+                values[8] = payload;
+                values[10] = 0;
+                if (*(reinterpret_cast<std::int8_t *>(actor) + 0x31b) == 8 &&
+                    *reinterpret_cast<FightActorRuntimePrefix **>(reinterpret_cast<std::byte *>(actor) + 0x9c4)) {
+                    FightActorRuntimePrefix *const paired = *reinterpret_cast<FightActorRuntimePrefix **>(reinterpret_cast<std::byte *>(actor) + 0x9c4);
+                    vfResetReactionProgram(paired);
+                    std::uint32_t *const pairedValues = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(paired) + 0x2fc);
+                    pairedValues[9] = 0x1000000U;
+                    pairedValues[7] = 0;
+                    pairedValues[8] = 0;
+                    pairedValues[10] = 0;
+                }
+#endif
             } else if (!action) {
                 std::uint32_t *const cleared = reinterpret_cast<std::uint32_t *>(reinterpret_cast<std::byte *>(actor) + 0x2fc);
                 cleared[7] = 0;
@@ -2722,13 +2753,13 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
             g_is_vfm_active = 1;
             result = 1;
         } else if (!action) {
-            result = 0;
             if (g_is_vfm_active) {
                 result = 1;
                 FreeBattleGaugeSprites();
                 FreeLoadSprites();
                 g_is_vfm_active = 0;
-            }
+            } else
+                result = 0;
         } else
             result = g_is_vfm_active;
         break;
@@ -2739,6 +2770,11 @@ std::int32_t vfmDispatchControl(std::uint8_t operation, shen_name name, std::uin
         } else
             result = IsWazamakiInactive();
         break;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 22:
+        result = game->type;
+        break;
+#endif
     }
     return result;
 }
@@ -2941,11 +2977,11 @@ std::uint32_t vfFindCharaIndex(const FightRuntimePrefix *game, const Character *
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 std::uint32_t vfIsLastEnemyForCamera(FightActorRuntimePrefix *actor) {
     if (actor->game->slotTeams[actor->groupIndex] == 1 && !g_pFightStage->secondaryGroupCounters[1] && !g_pFightStage->readyEnemySlots[1]) {
-        if (static_cast<std::int8_t>(g_pFightStage->unknownGroupCounts[1]) == 1 && !(actor->moveFlags & 0x20U))
-            return 1;
-        if (!g_pFightStage->unknownGroupCounts[1] && (actor->moveFlags & 0x20U))
+        if ((g_pFightStage->unknownGroupCounts[1] == 1 && !(actor->moveFlags & 0x20U)) ||
+            (!g_pFightStage->unknownGroupCounts[1] && (actor->moveFlags & 0x20U)))
             return 1;
     }
     return 0;
@@ -3886,157 +3922,5 @@ void FreeFightSmokeEffects() {
 } // namespace shenmue
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetFightStateFlags() {
-    return shenmue::s2::GetFightStateFlags();
-}
 
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetFightFrame() {
-    return shenmue::s2::GetFightFrame();
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetStreetFightProgress() {
-    return shenmue::s2::GetStreetFightProgress();
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_SetStreetFightProgress(std::uint32_t value) {
-    return shenmue::s2::SetStreetFightProgress(value);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AddStreetFightProgress(std::int32_t delta) {
-    return shenmue::s2::AddStreetFightProgress(delta);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_6(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::uint32_t period, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocatePeriodicBattleDialogue(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), period, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_13(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::uint32_t period, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition15(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), period, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_9(
-    std::int16_t priority, std::int16_t dialogue, std::uint32_t character, std::uint32_t otherCharacter, float healthPercent, float probability) {
-    return shenmue::s2::AllocateBattleDialogueCondition2(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), healthPercent, probability);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_8(
-    std::int16_t priority, std::int16_t dialogue, std::uint32_t character, std::uint32_t otherCharacter, std::uint16_t health, float probability) {
-    return shenmue::s2::AllocateBattleDialogueCondition3(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), health, probability);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_4(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogue(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_5(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition5(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_10(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition6(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_14(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition7(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_15(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition13(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_17(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition16(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_7(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition17(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_11(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition10(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_12(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition11(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_2(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition12(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_16(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::uint16_t animation, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateMotionBattleDialogue(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), animation, repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, std::uint32_t reactionMask, std::int16_t repeatEvery, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateReactionBattleDialogue(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), reactionMask, repeatEvery, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_AllocateVCDS_3(std::int16_t priority, std::int16_t dialogue, std::uint32_t character,
-    std::uint32_t otherCharacter, float distance, float probability, std::uint16_t flags) {
-    return shenmue::s2::AllocateBattleDialogueCondition9(
-        priority, dialogue, shenmue::shen_name(character), shenmue::shen_name(otherCharacter), distance, probability, flags);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_SetCameraDialogueTransition(std::int16_t priority, std::int16_t dialogue) {
-    return shenmue::s2::QueueBattleDialogue(priority, dialogue);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetCameraDialogueNodeType(std::uint32_t id, std::uint16_t flags) {
-    shenmue::s2::SetBattleDialogueFlags(id, flags);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_FreeCameraDialogueNode(std::uint32_t id) {
-    shenmue::s2::FreeBattleDialogue(id);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_SetFlagForTaskData() {
-    shenmue::s2::BeginFightDialogueRetirement();
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_vfDisableCameraDialogue(std::uint32_t id) {
-    shenmue::s2::SuspendBattleDialogue(id);
-}
-
-extern "C" void __attribute__((renesas)) shenmue_s2_event_ResetCameraDialogueNode(std::uint32_t id) {
-    shenmue::s2::ResumeBattleDialogue(id);
-}
-
-extern "C" std::int32_t __attribute__((renesas)) shenmue_s2_event_GetCameraDialogueState(std::uint32_t id) {
-    return shenmue::s2::GetBattleDialogueOccurrences(id);
-}
-
-extern "C" std::uint32_t __attribute__((renesas)) shenmue_s2_event_GetCameraDialogueFlags(std::uint32_t id) {
-    return shenmue::s2::GetBattleDialogueCompletions(id);
-}
 #endif

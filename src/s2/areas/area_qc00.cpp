@@ -1,3 +1,196 @@
+#if defined(SHENMUE_EVENT_OVERLAY)
+#include "s2/event_queued_dc.h"
+#include "s2/events/event_magic_room.h"
+#include "s2/areas/area_elevator.hpp"
+typedef struct QronFloorProp {
+    shen_name name;
+    unsigned int floorMasks[4];
+    int aboveEnabled, currentEnabled, belowEnabled;
+    void *node;
+} QronFloorProp;
+typedef struct QronFloorDescriptor {
+    void (*callback)(Vector3 *, unsigned int);
+    QronFloorProp *props;
+} QronFloorDescriptor;
+int areaQC00Reserved;
+void InitPati(void);
+void AreaCleanup(int night);
+void QC00LoadAudio(int night);
+void QC00MainLoopCallback(void *data);
+void SetQC00FloorModel(shen_name name, int enabled);
+void QC00FloorChanged(Vector3 *position, unsigned int floor);
+QronFloorProp floorProps[] = {
+    {SHEN_NAME4('F', '0', '1', '0'), {0x8000, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '1'), {0x8000, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '2'), {0x8000, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '3'), {0x0, 0x800, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '4'), {0x0, 0x800, 0x0, 0x0}, 0, 0, 0, 0},
+    {SHEN_NAME4('R', '1', '0', '3'), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('R', '1', '0', '4'), {0xffff, 0xffff, 0xffff, 0xffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '0', '1'), {0xffff, 0xffdb, 0xffff, 0x1ffff}, 0, 0, 0, 0},
+    {SHEN_NAME4('F', '0', '1', '5'), {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+    {0, {0x0, 0x0, 0x0, 0x0}, 0, 0, 0, 0},
+};
+static QronFloorDescriptor floorDescriptor = {QC00FloorChanged, floorProps};
+static MagicRoomDescriptor roomDescriptors0[] = {
+    {{{177.3000030517578f, 134.8000030517578f}, {171.89999389648438f, 134.8000030517578f}, {171.89999389648438f, 144.0f}, {177.3000030517578f, 144.0f}},
+        {174.60000610351562f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{171.89999389648438f, 134.8000030517578f}, {166.5f, 134.8000030517578f}, {166.5f, 144.0f}, {171.89999389648438f, 144.0f}},
+        {169.1999969482422f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{166.5f, 131.60000610351562f}, {171.89999389648438f, 131.60000610351562f}, {171.89999389648438f, 122.4000015258789f}, {166.5f, 122.4000015258789f}},
+        {169.1999969482422f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{171.89999389648438f, 131.60000610351562f}, {177.3000030517578f, 131.60000610351562f}, {177.3000030517578f, 122.4000015258789f}, {171.89999389648438f, 122.4000015258789f}},
+        {174.60000610351562f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{164.5f, 158.39999389648438f}, {164.5f, 169.1999969482422f}, {173.6999969482422f, 169.1999969482422f}, {173.6999969482422f, 158.39999389648438f}},
+        {170.10000610351562f, 163.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 169.1999969482422f}, {164.5f, 180.0f}, {173.6999969482422f, 180.0f}, {173.6999969482422f, 169.1999969482422f}},
+        {170.10000610351562f, 174.60000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 147.60000610351562f}, {164.5f, 158.39999389648438f}, {173.6999969482422f, 158.39999389648438f}, {173.6999969482422f, 147.60000610351562f}},
+        {170.10000610351562f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+};
+static MagicRoomDescriptor roomDescriptors1[] = {
+    {{{177.3000030517578f, 134.8000030517578f}, {171.89999389648438f, 134.8000030517578f}, {171.89999389648438f, 144.0f}, {177.3000030517578f, 144.0f}},
+        {174.60000610351562f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{171.89999389648438f, 134.8000030517578f}, {166.5f, 134.8000030517578f}, {166.5f, 144.0f}, {171.89999389648438f, 144.0f}},
+        {169.1999969482422f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{166.5f, 131.60000610351562f}, {171.89999389648438f, 131.60000610351562f}, {171.89999389648438f, 122.4000015258789f}, {166.5f, 122.4000015258789f}},
+        {169.1999969482422f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{171.89999389648438f, 131.60000610351562f}, {177.3000030517578f, 131.60000610351562f}, {177.3000030517578f, 122.4000015258789f}, {171.89999389648438f, 122.4000015258789f}},
+        {174.60000610351562f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{164.5f, 147.60000610351562f}, {164.5f, 158.39999389648438f}, {173.6999969482422f, 158.39999389648438f}, {173.6999969482422f, 147.60000610351562f}},
+        {170.10000610351562f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 169.1999969482422f}, {164.5f, 180.0f}, {173.6999969482422f, 180.0f}, {173.6999969482422f, 169.1999969482422f}},
+        {170.10000610351562f, 174.60000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 158.39999389648438f}, {164.5f, 169.1999969482422f}, {173.6999969482422f, 169.1999969482422f}, {173.6999969482422f, 158.39999389648438f}},
+        {170.10000610351562f, 163.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+};
+static MagicRoomDescriptor roomDescriptors2[] = {
+    {{{177.3000030517578f, 134.8000030517578f}, {171.89999389648438f, 134.8000030517578f}, {171.89999389648438f, 144.0f}, {177.3000030517578f, 144.0f}},
+        {174.60000610351562f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{171.89999389648438f, 134.8000030517578f}, {166.5f, 134.8000030517578f}, {166.5f, 144.0f}, {171.89999389648438f, 144.0f}},
+        {169.1999969482422f, 140.39999389648438f}, {5.400000095367432f, 7.199999809265137f}, 32768, 0, 0},
+    {{{166.5f, 131.60000610351562f}, {171.89999389648438f, 131.60000610351562f}, {171.89999389648438f, 122.4000015258789f}, {166.5f, 122.4000015258789f}},
+        {169.1999969482422f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{171.89999389648438f, 131.60000610351562f}, {177.3000030517578f, 131.60000610351562f}, {177.3000030517578f, 122.4000015258789f}, {171.89999389648438f, 122.4000015258789f}},
+        {174.60000610351562f, 126.0f}, {5.400000095367432f, 7.199999809265137f}, 0, 0, 0},
+    {{{164.5f, 147.60000610351562f}, {164.5f, 158.39999389648438f}, {173.6999969482422f, 158.39999389648438f}, {173.6999969482422f, 147.60000610351562f}},
+        {170.10000610351562f, 153.0f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 158.39999389648438f}, {164.5f, 169.1999969482422f}, {173.6999969482422f, 169.1999969482422f}, {173.6999969482422f, 158.39999389648438f}},
+        {170.10000610351562f, 163.8000030517578f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+    {{{164.5f, 169.1999969482422f}, {164.5f, 180.0f}, {173.6999969482422f, 180.0f}, {173.6999969482422f, 169.1999969482422f}},
+        {170.10000610351562f, 174.60000610351562f}, {5.400000095367432f, 7.199999809265137f}, 49152, 0, 0},
+};
+static MagicRoomFloorGroup roomGroups[] = {
+    {7, 0, {107.19999694824219f, 110.69999694824219f}, roomDescriptors0},
+    {6, 7, {110.80000305175781f, 114.29999542236328f}, roomDescriptors0},
+    {6, 14, {114.4000015258789f, 117.89999389648438f}, roomDescriptors0},
+    {7, 21, {118.0f, 121.5f}, roomDescriptors0},
+    {7, 35, {125.19999694824219f, 128.6999969482422f}, roomDescriptors0},
+    {6, 42, {128.8000030517578f, 132.3000030517578f}, roomDescriptors1},
+    {7, 49, {132.39999389648438f, 135.89999389648438f}, roomDescriptors0},
+    {6, 56, {136.0f, 139.5f}, roomDescriptors0},
+    {7, 63, {139.60000610351562f, 143.09999084472656f}, roomDescriptors0},
+    {6, 70, {143.1999969482422f, 146.6999969482422f}, roomDescriptors2},
+    {7, 77, {96.4000015258789f, 99.89999389648438f}, roomDescriptors0},
+    {0, 0, {0.0f, 0.0f}, 0},
+};
+void AreaMain(unsigned int parameters) {
+    EventDateTime date;
+    FTBL.SetMapControlStatusFlag(0, 0);
+    ElevatorStuff();
+    FTBL.SetObjectFlagByIndex(0, 0);
+    FTBL.SetObjectFlagByIndex(1, 0);
+    FTBL.SetObjectFlagByIndex(2, 0);
+    FTBL.SetObjectFlagByIndex(3, 0);
+    FTBL.SetObjectFlagByIndex(4, 0);
+    FTBL.AttachMapLightingPlacement(0, 0);
+    FTBL.AttachMapLightingPlacement(1, 5);
+    FTBL.AttachMapLightingPlacement(1, 10);
+    FTBL.AttachMapLightingPlacement(2, 15);
+    FTBL.AttachMapLightingPlacement(3, 1);
+    FTBL.AttachMapLightingPlacement(4, 2);
+    FTBL.AttachMapLightingPlacement(3, 11);
+    FTBL.AttachMapLightingPlacement(4, 12);
+    FTBL.qronSetFloorDescriptor(&floorDescriptor);
+    FTBL.GetCurrentDateTime((DateTime *)&date);
+    if (FTBL.EV_GetShenmueFlag(255))
+        AreaCleanup(1);
+    else
+        AreaCleanup(0);
+    InitPati();
+    FTBL.HLib_EnqueueTaskWithoutParameter(QC00MainLoopCallback, 4, 11, TASK_EVNT);
+    FTBL.MagicRoom_Enqueue_1("scene/03/stream", "ROOM.afs", roomGroups, 0xc000);
+}
+void AreaCleanup(int night) {
+    Vector3 position = {0, 100.0f, 0};
+    FTBL.EV_SetWeatherInstruction(15, 0);
+    FTBL.EV_SetWeatherInstruction(0x780, 0);
+    FTBL.EV_SetWeatherInstruction(0x1800, 0);
+    FTBL.SetMapModelDataDefaultVertexShader();
+    FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
+    position.y = FTBL.GetQronTemporaryFloorHeight() - position.y;
+    FTBL.SetLightRootPosition(&position);
+    FTBL.PushGlobalLightingProgram();
+    FTBL.CheckIsArgEquZero(1, 1);
+    FTBL.SetAreaFogParams();
+    QC00LoadAudio(night);
+}
+void QC00LoadAudio(int night) {}
+void QC00MainLoopCallback(void *data) {}
+void SetQC00FloorModel(shen_name name, int enabled) {
+    FTBL.ToggleFlagOnFieldEntity(name, enabled);
+    if ((char)name == 'R') {
+        FTBL.SetDoorSubjectEnabled(name, enabled);
+        if ((char)(name >> 8) == '5')
+            FTBL.SetElevatorDisplayMode(name, 0, enabled);
+    } else
+        FTBL.SetDisplayFlagForProp(name, enabled);
+}
+void QC00FloorChanged(Vector3 *position, unsigned int floor) {
+    UpdateAreaElevatorBindings(position, floor);
+    if (floor == 3 || floor == 4) {
+        SetQC00FloorModel(SHEN_NAME4('F', '0', '0', '2'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '5'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '3'), 0);
+        SetQC00FloorModel(SHEN_NAME4('F', '0', '0', '3'), 1);
+        SetQC00FloorModel(SHEN_NAME4('R', '2', '0', '8'), 1);
+        SetQC00FloorModel(SHEN_NAME4('R', '2', '0', '9'), 1);
+    } else {
+        if (floor == 10) {
+            SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '3'), 1);
+            SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '5'), 0);
+        } else {
+            SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '3'), 0);
+            SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '5'), 1);
+        }
+        SetQC00FloorModel(SHEN_NAME4('F', '0', '0', '2'), 1);
+        SetQC00FloorModel(SHEN_NAME4('F', '0', '0', '3'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '2', '0', '8'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '2', '0', '9'), 0);
+    }
+    if (floor == 8) {
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '4'), 1);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '6'), 0);
+    } else {
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '4'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '6'), 1);
+    }
+    if (floor == 12) {
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '5'), 1);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '7'), 0);
+    } else {
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '4', '5'), 0);
+        SetQC00FloorModel(SHEN_NAME4('R', '1', '0', '7'), 1);
+    }
+    if (floor == 3 || floor == 6) {
+        SetQC00FloorModel(SHEN_NAME4('K', '5', '0', '2'), 1);
+        SetQC00FloorModel(SHEN_NAME4('K', '5', '0', '3'), 0);
+    } else {
+        SetQC00FloorModel(SHEN_NAME4('K', '5', '0', '2'), 0);
+        SetQC00FloorModel(SHEN_NAME4('K', '5', '0', '3'), 1);
+    }
+}
+#else
 #include "s2/areas/area_qc00.hpp"
 #include "s2/field_collision.hpp"
 #include "s2/fog.hpp"
@@ -171,3 +364,4 @@ void AreaQC00Cleanup(std::int32_t, std::uint32_t) {
 }
 const GameplayAreaDefinition areaQC00GameplayDefinition{SHEN_NAME(QC00), 0, AreaQC00Init, AreaQC00Main, AreaQC00Cleanup};
 } // namespace shenmue::s2::areas
+#endif

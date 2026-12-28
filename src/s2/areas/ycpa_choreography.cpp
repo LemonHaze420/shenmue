@@ -1,7 +1,7 @@
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_ycpa.hpp"
 #include "s2/areas/ycpa_queued.hpp"
 #include "s2/character.hpp"
@@ -13,7 +13,7 @@
 #include "s2/event_runtime.hpp"
 namespace shenmue::s2::areas {
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_DEPARTURE)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_DEPARTURE)
 #if defined(YCPA_GAMEJAM_SUB)
 void YcpaDepartureFailed(void *data) {
     YcpaWork *work = data;
@@ -35,15 +35,30 @@ void YcpaDepartureFailed(void *data) {
 }
 #endif
 int YcpaElevatorDeparture(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     int time = 840;
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 256.100006f, 121.599998f, 205.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 270.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), -0.5f, 0.0f, 0.600000024f, 0);
+#else
+    int time = 890;
+    EVT_AT_CharaDisp(YCPA_YUA, 0, 0);
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 256.1f, 121.6f, 205.0f, 0);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 270.0f, 0);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, -0.5f, 0, 0.6f, 0);
+#endif
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 266.5f, 121.599998f, 207.899994f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 270.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('B', 'A', '6', '_'), 0xffffffffU, 265.600006f, 121.599998f, 206.899994f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('B', 'A', '6', '_'), 0xffffffffU, 202.5f, 0);
+#else
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 266.5f, 121.6f, 207.9f, 0);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 270.0f, 0);
+    EVT_AT_SetPos(YCPA_BA6, 0xffffffff, 265.6f, 121.6f, 206.9f, 0);
+    EVT_AT_SetAngY(YCPA_BA6, 0xffffffff, 202.5f, 0);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
@@ -51,10 +66,21 @@ int YcpaElevatorDeparture(void) {
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9996, 0.0f, 1.0f, 0x40000000, 0);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9989, 0.0f, 1.0f, 0x40000000, 0);
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10006, 30.0f, 1.0f, 0x60000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10005, 0.0f, 1.0f, 0x20000000, 540);
+#else
+    {
+        int elevatorTime;
+        EVT_AT_SetMot(YCPA_YUA, 10005, 0, 0.7f, 0x20000000, elevatorTime = 640);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('B', 'A', '6', '_'), 9986, 30.0f, 1.0f, 0x40000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('B', 'A', '6', '_'), 9985, 0.0f, 1.0f, 0x40000000, 540);
+#else
+        EVT_AT_SetMot(YCPA_BA6, 9985, 0, 1, 0x40000000, elevatorTime);
+#endif
     EVT_AT_SetCam(1000, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(1001, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, 0, 180);
     EVT_AT_SetCam(1002, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 420);
     EVT_AT_SetCam(1003, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 540);
@@ -77,27 +103,71 @@ int YcpaElevatorDeparture(void) {
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, time + 840);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 268.799988f, 121.599998f, 204.300003f, time);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 270.0f, time);
+#else
+        EVT_AT_SetCam(1001, YCPA_YUAB, YCPA_YUAB, 0, 0, 230);
+        EVT_AT_SetCam(1002, YCPA_RYOB, YCPA_RYOB, 0, 0, 520);
+        EVT_AT_SetCam(1003, YCPA_RYOB, YCPA_RYOB, 0, 0, elevatorTime);
+        EVT_AT_SetCam(1004, YCPA_RYOB, YCPA_RYOB, 0, 0, 800);
+        EVT_AT_SetVoice("0235C020", 0);
+        EVT_AT_SetVoice("0235H001", 100);
+        EVT_AT_SetVoice("0235H002", 140);
+        EVT_AT_SetVoice("0235C021", 230);
+        EVT_AT_SetVoice("0235C022", 300);
+        EVT_AT_SetVoice("0235C026", 380);
+        EVT_AT_SetVoice("0235H003", 420);
+        EVT_AT_SetVoice("0235B027", 520);
+        EVT_AT_SetVoice("0235C023", elevatorTime);
+        EVT_AT_SetVoice("0235H004", 720);
+        EVT_AT_SetVoice("0235B028", 800);
+        EVT_AT_SetVoice("0235A004", 860);
+    }
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 266.8f, 121.6f, 203.4f, time + 890);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, time + 890);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, -0.1f, 0, -1, time + 890);
+    EVT_AT_SetAngY(YCPA_REN, YCPA_RYO, 0, time + 890);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 268.8f, 121.6f, 204.3f, time);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 270, time);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, time);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, time);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, time);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, time);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9994, 0.0f, 1.0f, 0x40000000, time + 840);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9987, 0.0f, 1.0f, 0x40000000, time + 840);
+#else
+    EVT_AT_SetMot(YCPA_RYO, 9994, 0, 1, 0x40000000, time + 890);
+    EVT_AT_SetMot(YCPA_REN, 9987, 0, 1, 0x40000000, time + 890);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10004, 0.0f, 1.0f, 0x40000000, time);
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10004, 450.0f, 1.0f, 0, time + 400);
     EVT_AT_SetCam(1010, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, time);
     EVT_AT_SetCam(1011, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, 0, time + 210);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(1012, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, time + 840);
     QueueEventMessage("●青またエレベーターに乗るのか…", 1240, 60);
     QueueEventMessage("追うぞ！", time + 460, 60);
     QueueEventMessage("●青ああ！", time + 520, 60);
     QueueEventMessage("１階まで降りたな", time + 940, 60);
     QueueEventMessage("●青ああ、行こう", time + 1000, 60);
+#else
+    EVT_AT_SetCam(1012, YCPA_RYOB, YCPA_RYOB, 0, 0, time + 890);
+    EVT_AT_SetVoice("0235C027", time);
+    EVT_AT_SetVoice("0235A017", time + 400);
+    EVT_AT_SetVoice("0235B029", time + 480);
+    EVT_AT_SetVoice("0235A005", time + 520);
+    EVT_AT_SetVoice("0235C028", time + 580);
+    EVT_AT_SetVoice("0235B044", time + 950);
+    EVT_AT_SetVoice("0235B030", time + 990);
+    EVT_AT_SetVoice("0235A018", time + 1070);
+    EVT_AT_CharaDisp(YCPA_YUA, time + 740, 1);
+#endif
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 2, time + 210);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 3, time + 240);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 4, time + 270);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 5, time + 300);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 6, time + 330);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if defined(YCPA_GAMEJAM_SUB)
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 5, time + 660);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '8'), 4, time + 690);
@@ -114,6 +184,27 @@ int YcpaElevatorDeparture(void) {
     QueueYcpaSetDoorMotion(SHEN_NAME4('R', '5', '9', '8'), 61648, time + 360);
     QueueYcpaSetDoorMotion(SHEN_NAME4('R', '5', '9', '8'), 61647, time + 600);
     return time + 970;
+#else
+    QueueYcpaSetLevel(YCPA_R598, 5, time + 740);
+    QueueYcpaSetLevel(YCPA_R598, 4, time + 770);
+    QueueYcpaSetLevel(YCPA_R598, 3, time + 800);
+    QueueYcpaSetLevel(YCPA_R598, 2, time + 830);
+    QueueYcpaSetLevel(YCPA_R598, 1, time + 860);
+    QueueYcpaSetLamp(YCPA_R598, 1, 1, time + 180);
+    QueueYcpaSetLamp(YCPA_R598, 1, 0, time + 420);
+    QueueYcpaSetLamp(YCPA_R598, 2, 1, time + 180);
+    QueueYcpaSetLamp(YCPA_R598, 2, 0, time + 360);
+    QueueYcpaSetLamp(YCPA_R598, 3, 1, time + 580);
+    QueueYcpaSetLamp(YCPA_R598, 3, 0, time + 890);
+    QueueYcpaSetDoorMotion(YCPA_R598, 0xf0d0, time + 360);
+    QueueYcpaSetDoorMotion(YCPA_R598, 0xf0cf, time + 650);
+    EVT_AT_SetSound(0x4b6, time + 330);
+    EVT_AT_SetSound(0x4d3, time + 360);
+    EVT_AT_SetSound(0x4b6, time + 625);
+    EVT_AT_SetSound(0x4bc, time + 645);
+    time += 1080;
+    return time;
+#endif
 }
 #if defined(YCPA_GAMEJAM_SUB)
 int YcpaDepartureSuccess(YcpaWork *work) {
@@ -146,7 +237,7 @@ int YcpaDepartureRetry(YcpaWork *work) {
     return 320;
 }
 #endif
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t YcpaElevatorDeparture() {
     EV_EnableCharacterDisplay(SHEN_NAME(YUA_));
     {
@@ -449,8 +540,9 @@ std::int32_t YcpaElevatorDeparture() {
 
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_DEPARTURE)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_DEPARTURE)
 int YcpaStreetCorner(YcpaWork *work) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 177.5f, 100.0f, 137.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 0.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 178.0f, 100.0f, 138.0f, 1050);
@@ -463,7 +555,23 @@ int YcpaStreetCorner(YcpaWork *work) {
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 90.0f, 1070);
 #endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.5f, 0.0f, 0.400000006f, 0);
+#else
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_RYO), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_RYO), 0, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_REN), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_REN), 0, 1, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_YUA), 0, 0, 0);
+    FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(YCPA_YUA), 0, 1, 0);
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 177.5f, 100, 137, 0);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, 0);
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 178, 100, 138, 1000);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 0, 1000);
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 177.9f, 100, 135.7f, 1050);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 90, 1050);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, 0.5f, 0, 0.4f, 0);
+#endif
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), 0xffffffffU, 0.5f, 0.0f, 0.400000006f, 1050);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), 0xffffffffU, 0.0f, 1050);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 168.699997f, 100.0f, 130.399994f, 0);
@@ -474,27 +582,65 @@ int YcpaStreetCorner(YcpaWork *work) {
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 67.5f, 1070);
     EVT_AT_SetPos(SHEN_NAME4('T', 'B', '3', '_'), 0xffffffffU, 168.699997f, 100.0f, 128.600006f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('T', 'B', '3', '_'), 0xffffffffU, 90.0f, 0);
+#else
+    EVT_AT_SetPos(YCPA_REN, 0xffffffff, 0.5f, 0, 0.4f, 1000);
+    EVT_AT_SetAngY(YCPA_REN, 0xffffffff, 0, 1000);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 168.7f, 100, 130.4f, 0);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 45, 0);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 168.4f, 100, 131.4f, 1000);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 75, 1000);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 166.3f, 100, 130.8f, 1020);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 67.5f, 1020);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 168.3f, 100, 131.7f, 1000);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 67.5f, 1000);
+    EVT_AT_SetPos(YCPA_TB3, 0xffffffff, 168.7f, 100, 128.6f, 0);
+    EVT_AT_SetAngY(YCPA_TB3, 0xffffffff, 90, 0);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), SHEN_NAME4('Y', 'U', 'A', '_'), -90.0f, 720);
+#else
+    EVT_AT_SetAngY(YCPA_YUA, YCPA_YUA, -90, 820);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9996, 0.0f, 1.0f, 0x60000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10044, 0.0f, 1.0f, 0x60000000, 1050);
 #if defined(YCPA_GAMEJAM_SUB)
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10044, 25.0f, 0.0f, 0x64000000, 1140);
 #else
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 10050, 0.0f, 1.0f, 0x40000000, 1070);
 #endif
+#else
+    EVT_AT_SetMot(YCPA_RYO, 10044, 0, 1, 0x60000000, 1000);
+    EVT_AT_SetMot(YCPA_RYO, 10050, 0, 1, 0x40000000, 1050);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9989, 0.0f, 1.0f, 0x60000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 10039, 0.0f, 1.0f, 0x60000000, 1050);
+#else
+    EVT_AT_SetMot(YCPA_REN, 10039, 0, 1, 0x60000000, 1020);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10008, 0.0f, 1.0f, 0x40000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10007, 0.0f, 0.899999976f, 0x60000000, 720);
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10048, 0.0f, 1.0f, 0x40000000, 1050);
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10007, 110.0f, 0.800000012f, 0x60000000, 1070);
+#else
+    EVT_AT_SetMot(YCPA_YUA, 10007, 0, 0.9f, 0x60000000, 820);
+    EVT_AT_SetMot(YCPA_YUA, 10048, 0, 1, 0x40000000, 1000);
+    EVT_AT_SetMot(YCPA_YUA, 10007, 110, 0.6f, 0x60000000, 1020);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('T', 'B', '3', '_'), 10003, 0.0f, 1.0f, 0x40000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('T', 'B', '3', '_'), 10002, 0.0f, 1.0f, 0, 720);
+#else
+    EVT_AT_SetMot(YCPA_TB3, 10002, 0, 1, 0, 820);
+#endif
     EVT_AT_SetCam(1100, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(1101, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, 0, 180);
 #if defined(YCPA_GAMEJAM_SUB)
     EVT_AT_SetCam(1102, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 480);
@@ -530,9 +676,34 @@ int YcpaStreetCorner(YcpaWork *work) {
 #else
     QueueSkQteWait(&work->qteElapsed, 64, 30, 20, YcpaRestartReturn, 0, 1090);
 #endif
+#else
+    EVT_AT_SetCam(1101, YCPA_YUAB, YCPA_YUAB, 0, 0, 240);
+    EVT_AT_SetCam(1108, YCPA_YUAB, YCPA_YUAB, 0, 0, 320);
+    EVT_AT_SetCam(1102, YCPA_RYOB, YCPA_RYOB, 0, 0, 560);
+    EVT_AT_SetCam(1103, YCPA_RYOB, YCPA_RYOB, 0, 0, 820);
+    EVT_AT_SetCam(1104, YCPA_RYOB, YCPA_RYOB, 0, 0, 940);
+    EVT_AT_SetCam(1105, YCPA_RYOB, YCPA_RYOB, 0, 0, 1000);
+    EVT_AT_SetCam(1106, 0xffffffff, 0xffffffff, 0, 0, 1020);
+    EVT_AT_SetVoice("0235C009", 0);
+    EVT_AT_SetVoice("0235F001", 80);
+    EVT_AT_SetVoice("0235F002", 140);
+    EVT_AT_SetVoice("0235C010", 240);
+    EVT_AT_SetVoice("0235F003", 320);
+    EVT_AT_SetVoice("0235C011", 440);
+    EVT_AT_SetVoice("0235B011", 560);
+    EVT_AT_SetVoice("0235B012", 640);
+    EVT_AT_SetVoice("0235A009", 700);
+    EVT_AT_SetVoice("0235B013", 760);
+    EVT_AT_SetVoice("0235C012", 820);
+    EVT_AT_SetVoice("0235F004", 860);
+    EVT_AT_SetVoice("0235B014", 940);
+    EVT_AT_SetVoice("0235A005", 970);
+    EVT_AT_SetVoice("0235C013", 1020);
+    QueueSkQteWait(&work->qteElapsed, 64, 30, 20, YcpaRestartReturn, 0, 1060);
+#endif
     return 0;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t YcpaStreetCorner(YcpaWork &work) {
     SetHighModelXYZ(ctrlGetScenarioChara(SHEN_NAME(RYO_)), 0, 0, 0);
     SetHighModelXYZ(ctrlGetScenarioChara(SHEN_NAME(RYO_)), 0, 1, 0);
@@ -971,15 +1142,27 @@ std::int32_t YcpaStreetCorner(YcpaWork &work) {
 
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_MARKET)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_MARKET)
 int YcpaMarketConversation(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_CharaDisp(SHEN_NAME4('K', 'Y', 'X', '_'), 0, 1);
     EVT_AT_CharaDisp(SHEN_NAME4('K', 'Y', 'X', '_'), 120, 0);
     EVT_AT_CharaDisp(SHEN_NAME4('K', 'Y', 'X', '_'), 270, 1);
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 193.399994f, 100.0f, 99.1999969f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 180.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), -0.699999988f, 0.0f, -0.5f, 0);
+#else
+    Vector3 position;
+    Vector3i rotation;
+    EVT_AT_CharaDisp(YCPA_AM1, 0, 1);
+    EVT_AT_CharaDisp(YCPA_AM1, 120, 0);
+    EVT_AT_CharaDisp(YCPA_AM1, 280, 1);
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 193.4f, 100, 99.2f, 0);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 180, 0);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, -0.7f, 0, -0.5f, 0);
+#endif
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 188.5f, 100.0f, 92.5999985f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 0.0f, 0);
 #if defined(YCPA_GAMEJAM_SUB)
@@ -989,21 +1172,42 @@ int YcpaMarketConversation(void) {
 #endif
     EVT_AT_SetPos(SHEN_NAME4('K', 'Y', 'X', '_'), 0xffffffffU, 190.0f, 100.0f, 91.3000031f, 120);
     EVT_AT_SetAngY(SHEN_NAME4('K', 'Y', 'X', '_'), 0xffffffffU, 150.0f, 120);
+#else
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 188.5f, 100, 92.6f, 0);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 0, 0);
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 197.5f, 100, 97, 860);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 270, 860);
+    EVT_AT_SetPos(YCPA_AM1, 0xffffffff, 190, 100, 91.3f, 120);
+    EVT_AT_SetAngY(YCPA_AM1, 0xffffffff, 150, 120);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0);
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9998, 0.0f, 1.0f, 0x40000000, 0);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9991, 0.0f, 1.0f, 0x40000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9997, 0.0f, 1.10000002f, 0x40000000, 270);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9990, 0.0f, 1.10000002f, 0x40000000, 270);
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9997, 950.0f, 1.0f, 0x40000000, 940);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9990, 950.0f, 1.0f, 0x40000000, 940);
+#else
+    EVT_AT_SetMot(YCPA_RYO, 9997, 0, 1.1f, 0x40000000, 280);
+    EVT_AT_SetMot(YCPA_REN, 9990, 0, 1.1f, 0x40000000, 280);
+    EVT_AT_SetMot(YCPA_RYO, 9997, 950, 1, 0x40000000, 860);
+    EVT_AT_SetMot(YCPA_REN, 9990, 950, 1, 0x40000000, 860);
+#endif
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10027, 0.0f, 1.0f, 0x40000000, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10028, 0.0f, 1.0f, 0x40000000, 820);
     EVT_AT_SetMot(SHEN_NAME4('K', 'Y', 'X', '_'), 10025, 0.0f, 0.800000012f, 0x40000000, 120);
+#else
+    EVT_AT_SetMot(YCPA_YUA, 10028, 0, 1, 0x40000000, 790);
+    EVT_AT_SetMot(YCPA_AM1, 10051, 0, 0.7f, 0x40000000, 120);
+#endif
     EVT_AT_SetCam(1400, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 0);
     EVT_AT_SetCam(1401, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, 0, 90);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetCam(1402, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 270);
     EVT_AT_SetCam(1403, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 430);
     EVT_AT_SetCam(1404, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 820);
@@ -1020,8 +1224,37 @@ int YcpaMarketConversation(void) {
     QueueEventMessage("●青よし、行くぞ！", 940, 60);
     QueueEventMessage("ああ…", 1000, 60);
     return 1030;
+#else
+    EVT_AT_SetCam(1402, YCPA_RYOB, YCPA_RYOB, 0, 0, 280);
+    EVT_AT_SetCam(1403, YCPA_RYOB, YCPA_RYOB, 0, 0, 420);
+    EVT_AT_SetCam(1404, YCPA_RYOB, YCPA_RYOB, 0, 0, 790);
+    EVT_AT_SetCam(1405, YCPA_RYOB, YCPA_RYOB, 0, 0, 860);
+    EVT_AT_SetVoice("0235C034", 90);
+    EVT_AT_SetVoice("0235C035", 150);
+    EVT_AT_SetVoice("0235B051", 280);
+    EVT_AT_SetVoice("0235B052", 340);
+    EVT_AT_SetVoice("0235A035", 420);
+    EVT_AT_SetVoice("0235B053", 480);
+    EVT_AT_SetVoice("0235A036", 520);
+    EVT_AT_SetVoice("0235B054", 620);
+    EVT_AT_SetVoice("0235B055", 660);
+    EVT_AT_SetVoice("0235C036", 790);
+    EVT_AT_SetVoice("0235A037", 860);
+    EVT_AT_SetVoice("0235B039", 890);
+    EVT_AT_SetVoice("0235B056", 900);
+    position.x = 0.17f;
+    position.y = -0.03f;
+    position.z = -0.05f;
+    rotation.x = 0;
+    rotation.y = 0x4000;
+    rotation.z = 0;
+    Queue_EVT_AT_Cling(YCPA_CUP, YCPA_YUA, 14, &position, &rotation, 0, 0);
+    EVT_AT_CharaDisp(YCPA_CUP, 790, 1);
+    Queue_EVT_AT_Cling(YCPA_CUP, 0, 0, 0, 0, 900, 1);
+    return 900;
+#endif
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t YcpaMarketConversation() {
     EV_DisableCharacterDisplay(SHEN_NAME(AM1_));
     {
@@ -1378,14 +1611,25 @@ std::int32_t YcpaMarketConversation() {
 
 
 
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM) && defined(YCPA_NATIVE_ARRIVAL)
+#if defined(SHENMUE_EVENT_OVERLAY) && defined(YCPA_NATIVE_ARRIVAL)
 int YcpaElevatorArrival(void) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 294.0f, 100.0f, 91.3000031f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 180.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.5f, 0.0f, 0.400000006f, 0);
+#else
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 294, 100, 91.3f, 0);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 180, 0);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, 0.5f, 0, 0.4f, 0);
+#endif
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 295.299988f, 100.0f, 100.400002f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('Y', 'U', 'A', '_'), 0xffffffffU, 180.0f, 0);
+#else
+    EVT_AT_SetPos(YCPA_YUA, 0xffffffff, 295.3f, 100, 100.4f, 0);
+    EVT_AT_SetAngY(YCPA_YUA, 0xffffffff, 180, 0);
+#endif
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 0);
     EVT_AT_SetPos(SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', '_'), 0.0f, 0.0f, 0.0f, 0);
@@ -1396,13 +1640,28 @@ int YcpaElevatorArrival(void) {
     EVT_AT_SetMot(SHEN_NAME4('R', 'Y', 'O', '_'), 9994, 0.0f, 1.0f, 0x40000000, 780);
     EVT_AT_SetMot(SHEN_NAME4('R', 'E', 'N', '_'), 9987, 0.0f, 1.0f, 0x40000000, 780);
     EVT_AT_SetMot(SHEN_NAME4('Y', 'U', 'A', '_'), 10004, 450.0f, 1.0f, 0, 400);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_AT_SetPos(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 296.0f, 100.0f, 99.5999985f, 780);
     EVT_AT_SetAngY(SHEN_NAME4('R', 'Y', 'O', '_'), 0xffffffffU, 270.0f, 780);
     EVT_AT_SetPos(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), -0.100000001f, 0.0f, -1.0f, 780);
+#else
+    EVT_AT_SetPos(YCPA_RYO, 0xffffffff, 296, 100, 99.6f, 780);
+    EVT_AT_SetAngY(YCPA_RYO, 0xffffffff, 270, 780);
+    EVT_AT_SetPos(YCPA_REN, YCPA_RYO, -0.1f, 0, -1, 780);
+#endif
     EVT_AT_SetAngY(SHEN_NAME4('R', 'E', 'N', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0.0f, 780);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     QueueEventMessage("●青４階で降りたな…", 880, 60);
     QueueEventMessage("おい！早く追うぞ！", 940, 60);
     QueueEventMessage("●青ああ！", 1000, 60);
+#else
+    EVT_AT_SetVoice("0235C044", 0);
+    EVT_AT_SetVoice("0235C045", 570);
+    EVT_AT_SetVoice("0235B063", 840);
+    EVT_AT_SetVoice("0235A041", 880);
+    EVT_AT_SetVoice("0235B064", 920);
+    EVT_AT_SetVoice("0235A042", 980);
+#endif
     EVT_AT_SetCam(1800, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 0);
     EVT_AT_SetCam(1801, SHEN_NAME4('Y', 'U', 'A', 'B'), SHEN_NAME4('Y', 'U', 'A', 'B'), 0, 0, 210);
     EVT_AT_SetCam(1802, SHEN_NAME4('R', 'Y', 'O', 'B'), SHEN_NAME4('R', 'Y', 'O', 'B'), 0, 0, 780);
@@ -1412,14 +1671,32 @@ int YcpaElevatorArrival(void) {
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 3, 270);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 2, 300);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 1, 330);
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 2, 660);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 3, 690);
     QueueYcpaSetLevel(SHEN_NAME4('R', '5', '9', '4'), 4, 720);
     QueueYcpaSetDoorMotion(SHEN_NAME4('R', '5', '9', '4'), 61648, 360);
     QueueYcpaSetDoorMotion(SHEN_NAME4('R', '5', '9', '4'), 61647, 600);
+#else
+    QueueYcpaSetLevel(YCPA_R594, 2, 690);
+    QueueYcpaSetLevel(YCPA_R594, 3, 720);
+    QueueYcpaSetLevel(YCPA_R594, 4, 750);
+    QueueYcpaSetLamp(YCPA_R594, 0, 1, 190);
+    QueueYcpaSetLamp(YCPA_R594, 0, 0, 420);
+    QueueYcpaSetLamp(YCPA_R594, 3, 1, 190);
+    QueueYcpaSetLamp(YCPA_R594, 3, 0, 330);
+    QueueYcpaSetLamp(YCPA_R594, 2, 1, 570);
+    QueueYcpaSetLamp(YCPA_R594, 2, 0, 780);
+    QueueYcpaSetDoorMotion(YCPA_R594, 0xf0d0, 360);
+    QueueYcpaSetDoorMotion(YCPA_R594, 0xf0cf, 600);
+    EVT_AT_SetSound(0x4b6, 330);
+    EVT_AT_SetSound(0x4d3, 360);
+    EVT_AT_SetSound(0x4bc, 620);
+    EVT_AT_SetSound(0x4b6, 620);
+#endif
     return 970;
 }
-#elif !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif !defined(SHENMUE_EVENT_OVERLAY)
 std::int32_t YcpaElevatorArrival() {
     {
         EventSetPosition cue{.cleanup = 0, .character = YCPA_RYO, .parent = YCPA_INVALID, .position = {.x = 294.0f, .y = 100.0f, .z = 91.3f}, .delay = 0.0f};
@@ -1718,7 +1995,7 @@ std::int32_t YcpaElevatorArrival() {
     return 970;
 }
 #endif
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
 
 
 } // namespace shenmue::s2::areas

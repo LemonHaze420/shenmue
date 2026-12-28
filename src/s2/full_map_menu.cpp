@@ -3,6 +3,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/full_map_menu.hpp"
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+#include "s2/frame_dc.hpp"
+#endif
 #include "s2/event_matrix_dc.hpp"
 #include "s2/navigation.hpp"
 #include "s2/hlib.hpp"
@@ -376,7 +379,6 @@ std::int64_t OpenFullMapMenu() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-// @verified - d
 std::int32_t UpdateFullMapMenu() {
     std::uint32_t trigger;
     std::uint16_t input;
@@ -386,6 +388,26 @@ std::int32_t UpdateFullMapMenu() {
         input = GetPadControlData(0);
     }
     std::int32_t yaw = -playerGetRotY();
+#if SHENMUE_S2_GCC295 && defined(SHENMUE_TARGET_S2_DC_EU)
+    std::int32_t angleStep;
+    float zoomStep;
+    const std::int32_t state = g_renderCallbackState;
+    if (state) {
+        if (state > 0) {
+            angleStep = 218;
+            zoomStep = 0.06f;
+        } else {
+            angleStep = 182;
+            zoomStep = 0.05f;
+        }
+    } else {
+        angleStep = 0;
+        zoomStep = 0.0f;
+    }
+#else
+    const std::int32_t angleStep = 182;
+    const float zoomStep = 0.05f;
+#endif
     if (input & 2U) {
         if (input & 0x1000U)
             fullMapScrollY -= 5.0f;
@@ -397,23 +419,30 @@ std::int32_t UpdateFullMapMenu() {
             fullMapScrollX -= 5.0f;
     } else {
         if (input & 0x4000U)
-            fullMapView.yawDelta += 182;
+            fullMapView.yawDelta += angleStep;
         if (input & 0x8000U)
-            fullMapView.yawDelta -= 182;
+            fullMapView.yawDelta -= angleStep;
         if (input & 0x2000U) {
-            fullMapView.pitch -= 182;
+            fullMapView.pitch -= angleStep;
             if (fullMapView.pitch < -11832)
                 fullMapView.pitch = -11832;
         }
         if (input & 0x1000U) {
-            fullMapView.pitch += 182;
+            fullMapView.pitch += angleStep;
             if (fullMapView.pitch > 11832)
                 fullMapView.pitch = 11832;
         }
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (input & 0x40U)
-            fullMapZoom += 0.05f;
+            fullMapZoom += zoomStep;
         if (input & 0x80U)
-            fullMapZoom -= 0.05f;
+            fullMapZoom -= zoomStep;
+#else
+        if (input & 0x80U)
+            fullMapZoom += zoomStep;
+        if (input & 0x40U)
+            fullMapZoom -= zoomStep;
+#endif
     }
     yaw = (yaw + fullMapView.yawDelta) & 0xffff;
     const float extent = fullMapScale * 384.0f * fullMapTileScale * fullMapZoom;

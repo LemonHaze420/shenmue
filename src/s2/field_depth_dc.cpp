@@ -47,8 +47,13 @@ namespace {
 
 } // namespace
 
-__attribute__((aligned(32))) CameraFieldDepthSample worldFieldDepth[kFieldDepthSampleCount] = {}, cameraFieldDepth[kFieldDepthSampleCount] = {};
-CameraFieldDepthSample *worldFieldDepthSamples = worldFieldDepth, *cameraFieldDepthSamples = cameraFieldDepth;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+CameraFieldDepthSample *worldFieldDepthSamples = reinterpret_cast<CameraFieldDepthSample *>(0x0c014000);
+CameraFieldDepthSample *cameraFieldDepthSamples = reinterpret_cast<CameraFieldDepthSample *>(0x0c015000);
+#else
+CameraFieldDepthSample *worldFieldDepthSamples = reinterpret_cast<CameraFieldDepthSample *>(0x8c015b80);
+CameraFieldDepthSample *cameraFieldDepthSamples = reinterpret_cast<CameraFieldDepthSample *>(0x8c016390);
+#endif
 std::uint32_t fieldDepthPointCount;
 __attribute__((aligned(32))) Matrix4x4 fieldDepthTransform = {}, fieldDepthModelTransform = {};
 MapFieldDepthSlot g_mapFieldDepthSlots[32];
@@ -316,20 +321,16 @@ void PublishFieldDepthSphereSpan(float x, float depth, float radius, std::uint32
     const std::size_t edgeOffset = static_cast<std::size_t>(last) * sizeof(CameraFieldDepthSample);
     const std::uintptr_t samples = reinterpret_cast<std::uintptr_t>(*table);
     std::uintptr_t address = edgeOffset + samples;
-    CameraFieldDepthSample *edge = reinterpret_cast<CameraFieldDepthSample *>(address);
     --last;
-    if (!(edge->depth > depth)) {
-        const std::size_t firstOffset = static_cast<std::size_t>(first) * sizeof(CameraFieldDepthSample);
-        if (reinterpret_cast<CameraFieldDepthSample *>(samples + firstOffset)->id == reinterpret_cast<CameraFieldDepthSample *>(edgeOffset + samples)->id)
+    if (!(reinterpret_cast<CameraFieldDepthSample *>(address)->depth > depth)) {
+        if (reinterpret_cast<CameraFieldDepthSample *>(samples + first * sizeof(CameraFieldDepthSample))->id == reinterpret_cast<CameraFieldDepthSample *>(edgeOffset + samples)->id)
             return;
-        address -= sizeof(CameraFieldDepthSample);
-        last -= first;
     } else {
-        edge->id = id;
-        edge->depth = depth;
+        reinterpret_cast<CameraFieldDepthSample *>(address)->id = id;
+        reinterpret_cast<CameraFieldDepthSample *>(address)->depth = depth;
+    }
         address -= sizeof(CameraFieldDepthSample);
         last -= first;
-    }
     while (last-- >= 0) {
         CameraFieldDepthSample *sample = reinterpret_cast<CameraFieldDepthSample *>(address);
         if (sample->depth > depth) {
@@ -340,6 +341,7 @@ void PublishFieldDepthSphereSpan(float x, float depth, float radius, std::uint32
     }
 }
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void PublishFieldDepthSphere(const Vector4 &sphere, std::uint32_t id) {
     const Vector3 centre = {SHEN_FIELD(x) sphere.x, SHEN_FIELD(y) sphere.y, SHEN_FIELD(z) sphere.z};
@@ -358,6 +360,7 @@ void PublishFieldDepthSphere(const Vector4 &sphere, std::uint32_t id) {
         return;
     PublishFieldDepthSphereSpan(point.x, depth, sphere.w, id);
 }
+#endif
 
 // @verified - d
 bool camCtrlIsModelDepthVisible(const Vector3 &centre, const MT7Node &node, float radius) {
@@ -552,28 +555,29 @@ void PublishFieldDepthWall(std::int32_t cameraOnly, const Vector3 *firstPosition
         return;
     float slope = second.x - first.x;
     slope /= second.z - first.z;
-    const float oldX = first.x, oldDepth = first.z;
+    float startX = first.x, startDepth = first.z;
     if (kFieldDepthNearClip > first.z) {
         first.z = kFieldDepthNearClip;
-        first.x = ((slope) * (kFieldDepthNearClip - oldDepth) + (oldX));
+        first.x = ((slope) * (kFieldDepthNearClip - startDepth) + (startX));
     }
     if (first.z > depth) {
         first.z = depth;
-        first.x = ((slope) * (depth - oldDepth) + (oldX));
+        first.x = ((slope) * (depth - startDepth) + (startX));
     }
     if (kFieldDepthNearClip > second.z) {
         second.z = kFieldDepthNearClip;
-        second.x = ((slope) * (kFieldDepthNearClip - oldDepth) + (oldX));
+        second.x = ((slope) * (kFieldDepthNearClip - startDepth) + (startX));
     }
     if (second.z > depth) {
         second.z = depth;
-        second.x = ((slope) * (depth - oldDepth) + (oldX));
+        second.x = ((slope) * (depth - startDepth) + (startX));
     }
+    std::int32_t x;
     std::int32_t begin = static_cast<std::int32_t>((first.x / first.z) * 128.0f);
     std::int32_t end = static_cast<std::int32_t>((second.x / second.z) * 128.0f);
     if (begin > end) {
         const float savedX = first.x, savedY = first.y, savedZ = first.z;
-        const std::int32_t savedIndex = begin;
+        x = begin;
         first.x = second.x;
         first.y = second.y;
         first.z = second.z;
@@ -581,7 +585,7 @@ void PublishFieldDepthWall(std::int32_t cameraOnly, const Vector3 *firstPosition
         second.x = savedX;
         second.y = savedY;
         second.z = savedZ;
-        end = savedIndex;
+        end = x;
     }
     if (begin > kFieldDepthHalfWidth || end < -kFieldDepthHalfWidth)
         return;
@@ -590,25 +594,26 @@ void PublishFieldDepthWall(std::int32_t cameraOnly, const Vector3 *firstPosition
     if (end > kFieldDepthHalfWidth)
         end = kFieldDepthHalfWidth;
     std::uint32_t id = fieldDepthPointCount;
-    const std::int32_t firstSample = begin + kFieldDepthHalfWidth;
-    CameraFieldDepthSample **samples;
+    x = begin + kFieldDepthHalfWidth;
+    CameraFieldDepthSample *sample;
     if (cameraOnly)
-        samples = &cameraFieldDepthSamples;
+        sample = cameraFieldDepthSamples + x;
     else
-        samples = &worldFieldDepthSamples;
-    CameraFieldDepthSample *sample = *samples + firstSample;
+        sample = worldFieldDepthSamples + x;
     slope = second.z - first.z;
     slope /= second.x - first.x;
-    const float intercept = first.z - slope * first.x;
-    for (std::int32_t x = begin; x <= end; ++x, ++sample) {
-        depth = intercept;
-        depth /= 1.0f - (static_cast<float>(x) * slope) * kFieldDepthPixelScale;
+    startDepth = first.z - slope * first.x;
+    for (x = begin; x <= end; ++x, ++sample) {
+        depth = startDepth;
+        depth /= 1.0f - slope * x * kFieldDepthPixelScale;
         if (!(0.0f > depth) && depth < sample->depth) {
             sample->id = id++;
             sample->depth = depth;
         }
     }
-    fieldDepthPointCount = id;
+    do {
+        fieldDepthPointCount = id;
+    } while (0);
 }
 
 // @verified - d

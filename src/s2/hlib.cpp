@@ -28,7 +28,11 @@ extern "C" void s2_host_update_timer();
 #define SHENMUE_HLIB_VALUE(type, value) type(value)
 #define SHENMUE_HLIB_HEAP dynamicHeap
 #define SHENMUE_HLIB_MEMSET ::memset
+#if SHENMUE_DC_HOST
+#define SHENMUE_HLIB_STATIC_ITERATION for (StaticStorageEntry &storage : staticStorage)
+#else
 #define SHENMUE_HLIB_STATIC_ITERATION for (std::size_t storageIndex = 0; storageIndex < kStaticStorageCount; ++storageIndex)
+#endif
 #define SHENMUE_HLIB_INT_MIN (-2147483647 - 1)
 #define SHENMUE_HLIB_INT_MAX 2147483647
 namespace shenmue {
@@ -86,19 +90,22 @@ const std::uint32_t kTask =
 constexpr std::uint32_t kTask = SHEN_NAME(TASK);
 #endif
 
-#if SHENMUE_S2_GCC295
-std::byte *const dynamicHeap = reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS);
-#elif SHENMUE_IS_DC
-std::span<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS), DYNAMIC_HEAP_SIZE};
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+Task taskStorage[kTaskCount];
+Task *moduleTaskQueue[16];
 #else
-alignas(32) std::array<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{};
-#endif
-#if SHENMUE_S2_GCC295
+#if SHENMUE_DC_HOST
+std::byte *const dynamicHeap = reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS);
 SHENMUE_HLIB_ALIGN StaticStorageEntry staticStorage[kStaticStorageCount];
 SHENMUE_HLIB_ALIGN StaticStorageEntry zeroEntry;
 Task taskStorage[kTaskCount];
 Task *moduleTaskQueue[16];
 #else
+#if SHENMUE_IS_DC
+std::span<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{reinterpret_cast<std::byte *>(DYNAMIC_HEAP_ADDRESS), DYNAMIC_HEAP_SIZE};
+#else
+alignas(32) std::array<std::byte, DYNAMIC_HEAP_SIZE> dynamicHeap{};
+#endif
 alignas(32) std::array<StaticStorageEntry, kStaticStorageCount> staticStorage{};
 alignas(32) StaticStorageEntry zeroEntry{};
 Task rootTask{};
@@ -111,6 +118,7 @@ TaskData *dynamicFirstBlock = SHENMUE_HLIB_NULL;
 TaskData *dynamicListTail = SHENMUE_HLIB_NULL;
 TaskData *permanentFirstBlock = SHENMUE_HLIB_NULL;
 TaskData *permanentListTail = SHENMUE_HLIB_NULL;
+#endif
 #if SHENMUE_IS_DC
 struct TaskQueuePauseState {
 #if SHENMUE_IS_DC
@@ -154,24 +162,16 @@ std::array<void *, 32> postUpdateData{};
 #endif
 std::int32_t postUpdateCount;
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 struct PreservedCallback {
-#if SHENMUE_S2_GCC295
-    Task *task;
-    TaskCallback callback;
-    void *taskData;
-#else
     Task *task{};
     TaskCallback callback{};
     void *taskData{};
-#endif
 };
 
-#if SHENMUE_S2_GCC295
-PreservedCallback preservedCallbacks[256];
-#else
 std::array<PreservedCallback, 256> preservedCallbacks{};
-#endif
 std::int32_t preservedCallbackCount = 0;
+#endif
 #if SHENMUE_IS_DC
 std::int32_t taskTreeCount = 0;
 Task *taskTreeRoot = SHENMUE_HLIB_NULL;
@@ -247,6 +247,12 @@ void markTaskHierarchyForCleanup(Task *task) {
 
 Task *CurrentTask = SHENMUE_HLIB_NULL;
 Task *NextTask = SHENMUE_HLIB_NULL;
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+extern TaskData *dynamicFirstFree;
+extern TaskData *dynamicListHead;
+extern TaskData *permanentFirstBlock;
+extern TaskData *permanentListTail;
+#else
 std::byte *DynamicHeapBase = SHENMUE_HLIB_NULL;
 
 void InitializeAllocator() {
@@ -264,9 +270,6 @@ void InitializeAllocator() {
     zeroEntry.data[3] = static_cast<std::byte>('Z');
 
     SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-        StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
         setEntry(&storage.header, static_cast<std::uint32_t>(' '), 0, static_cast<std::uint32_t>(HLIB_FREE_TOKEN), 0);
 #else
@@ -280,11 +283,7 @@ void InitializeAllocator() {
 #if !SHENMUE_IS_DC
     SHENMUE_HLIB_MEMSET(SHENMUE_HLIB_HEAP, 0, dynamicHeap.size());
 #endif
-#if SHENMUE_S2_GCC295
-    TaskData *const first = reinterpret_cast<TaskData *>(SHENMUE_HLIB_HEAP);
-#else
     auto *const first = reinterpret_cast<TaskData *>(SHENMUE_HLIB_HEAP);
-#endif
     TaskData *const free = addBytes(first, sizeof(TaskData));
     TaskData *const tail = addBytes(first, DYNAMIC_HEAP_SIZE - sizeof(TaskData));
 
@@ -324,9 +323,6 @@ void *AllocateTaskData(std::size_t size, shen_name name) {
 
     if (!SHENMUE_IS_DC && size <= 0x20) {
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             TaskData &entry = storage.header;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             if (static_cast<std::uint32_t>(entry.status) != static_cast<std::uint32_t>(HLIB_USED_TOKEN)) {
@@ -409,9 +405,6 @@ void *AllocateStaticOrDynamicBlock(std::size_t size, shen_name name) {
     if (!SHENMUE_IS_DC && size <= 0x20) {
         allocationSize = 0x20;
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             TaskData &entry = storage.header;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             if (static_cast<std::uint32_t>(entry.status) != static_cast<std::uint32_t>(HLIB_USED_TOKEN)) {
@@ -474,6 +467,7 @@ void *AllocateStaticOrDynamicBlock(std::size_t size, shen_name name) {
 #endif
     return SHENMUE_HLIB_NULL;
 }
+#endif
 
 std::intptr_t AllocateHeapSpace(void *taskData, std::size_t size, shen_name name) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -585,6 +579,7 @@ void ReportAllocationFailure(std::size_t, shen_name, TaskData *) {
 }
 #endif
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 std::intptr_t FreeTaskData(void *taskData) {
     return FreeHeapSpace(taskData, 0);
 }
@@ -616,9 +611,6 @@ std::intptr_t FreeHeapSpace(void *taskData, std::int32_t taskName) {
 
     if (entry->contentSize <= 0x60) {
         SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-            StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
             if (dataFromHeader(&storage.header) == taskData) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
                 storage.header.name = static_cast<std::uint32_t>(HLIB_FREE_TOKEN);
@@ -670,6 +662,7 @@ std::intptr_t FreeHeapSpace(void *taskData, std::int32_t taskName) {
     entry->contentSize = size;
     return 1;
 }
+#endif
 
 static void *GetNextTaskData(void *taskData);
 
@@ -873,6 +866,7 @@ void SetHeapUpperBound(void *taskData) {
 }
 #endif
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 void *FreeUnusedHeapMem() {
 #if SHENMUE_IS_DC
     TaskData *entry = dynamicFirstFree;
@@ -892,9 +886,6 @@ void *FreeUnusedHeapMem() {
         }
     }
     SHENMUE_HLIB_STATIC_ITERATION {
-#if SHENMUE_S2_GCC295
-        StaticStorageEntry &storage = staticStorage[storageIndex];
-#endif
         setEntry(&storage.header, static_cast<std::uint32_t>(' '), 0, HLIB_FREE_TOKEN.name, 0);
     }
     return reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(staticStorage.data()) + sizeof(staticStorage) + offsetof(TaskData, status));
@@ -917,6 +908,7 @@ void ClearTaskDataMark(void *taskData) {
     if (taskData)
         headerFromData(taskData)->alignment &= ~0x10;
 }
+#endif
 
 void *GetDynamicUseStoragePtr() {
 #if SHENMUE_IS_DC
@@ -996,6 +988,7 @@ void *FindTaskDataByName(std::uint32_t name) {
 }
 #endif
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 bool ShrinkTaskData(void *taskData, std::size_t size) {
     if (!taskData)
         return false;
@@ -1038,6 +1031,7 @@ bool ShrinkTaskData(void *taskData, std::size_t size) {
     }
     return true;
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void InitializeTasks(TaskCallback callback) {
@@ -1701,100 +1695,22 @@ Task *GetLastTaskAtIndex(std::int8_t taskIndex) {
 }
 #endif
 
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 std::intptr_t ExecuteCallbackNow(TaskCallback callback, void *taskData) {
-#if defined(SHENMUE_TARGET_S2_DC_EU)
-    if (g_renderCallbackState)
-#endif
     callback(taskData);
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    if ((g_loadingFlag & 0x102U) == 0 && static_cast<std::uint8_t>(GetCurrentTaskIndex() - 3U) <= 10U) {
-        if (preservedCallbackCount >= static_cast<std::int32_t>(SHENMUE_HLIB_COUNT(preservedCallbacks)))
-#else
     const std::uint8_t taskIndex = GetCurrentTaskIndex();
     if ((g_loadingFlag & 0x102U) == 0 && static_cast<std::uint8_t>(taskIndex - 3U) <= 10U) {
         if (preservedCallbackCount >= static_cast<std::int32_t>(SHENMUE_HLIB_COUNT(preservedCallbacks))) {
-#endif
             return 0;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].task = GetCurrentTask();
-        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].callback = callback;
-        preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount)].taskData = taskData;
-        ++preservedCallbackCount;
-#else
         }
         PreservedCallback &preserved = preservedCallbacks[static_cast<std::size_t>(preservedCallbackCount++)];
         preserved.task = GetCurrentTask();
         preserved.callback = callback;
         preserved.taskData = taskData;
-#endif
     }
     return 1;
 }
-
-#if SHENMUE_IS_DC
-void CancelPreservedCallbacks(void *taskData) {
-    for (std::int32_t index = 0; index < preservedCallbackCount; ++index) {
-        if (preservedCallbacks[index].taskData == taskData)
-            preservedCallbacks[index].callback = SHENMUE_HLIB_NULL;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int32_t debugPauseBlinkFrame = 0;
-
-namespace {
-
-void ExecDebugPause_Callback(void *) {
-    const std::uint32_t entryFlags = g_loadingFlag;
-    if (entryFlags & 0xeU) {
-        if (!(entryFlags & 0x10U)) {
-            debugPauseBlinkFrame = (debugPauseBlinkFrame + 1) & 31;
-            if (debugPauseBlinkFrame <= 16) {
-                SetDebugScreenTextPosition(17, 15);
-                shenmue_s2_event_DebugLogToScreen("PAUSE");
-            }
-            if (g_inputBuffer[0].held == 6)
-                g_loadingFlag |= 0x10U;
-        }
-        if ((g_loadingFlag & 0x20U) || (g_inputBuffer[0].pressedPriority & 0x800U)) {
-            g_loadingFlag &= ~0x1eU;
-            if (!(g_loadingFlag & 0x100U))
-                UnpauseTaskEnqueue();
-        }
-    } else {
-        if (!(g_loadingFlag & 0x20U) && (g_inputBuffer[0].pressedPriority & 0x800U)) {
-            g_loadingFlag |= 2U;
-            if (!(g_loadingFlag & 0x100U)) {
-                PauseTaskRangeExecution(3, 13);
-                debugPauseBlinkFrame = 0;
-            }
-        }
-        if (!(g_loadingFlag & 2U)) {
-            g_loadingFlag &= ~0x100U;
-            UnpauseTaskEnqueue();
-        }
-    }
-    if (entryFlags & 0x102U) {
-        Task *const savedCurrentTask = CurrentTask;
-        for (std::int32_t index = 0; index < preservedCallbackCount; ++index) {
-            CurrentTask = preservedCallbacks[index].task;
-            (*preservedCallbacks[index].callback)(preservedCallbacks[index].taskData);
-        }
-        CurrentTask = savedCurrentTask;
-    }
-    if (!(g_loadingFlag & 2U))
-        preservedCallbackCount = 0;
-}
-
-} // namespace
-
-void ExecDebugPause() {
-    g_execPauseTask = EnqueueTaskWithParameter(ExecDebugPause_Callback, 15, 2, sizeof(std::uint32_t), SHEN_NAME4('P', 'A', 'U', 'S'));
-    g_loadingFlag = 1;
-}
-#endif
 
 void ReplayPreservedCallbacks() {
     Task *const savedCurrentTask = CurrentTask;
@@ -1811,6 +1727,7 @@ void ReplayPreservedCallbacks() {
 void ResetPreservedCallbacks() {
     preservedCallbackCount = 0;
 }
+#endif
 
 Task *FindNextTaskInQueueByIndexWithDepth(std::uint8_t nextTaskIndex, std::int32_t searchDepth) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2

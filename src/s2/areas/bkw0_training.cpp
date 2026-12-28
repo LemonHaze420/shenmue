@@ -1,3 +1,4 @@
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/bkw0_sequence.hpp"
 #include "s2/author.hpp"
 #include "s2/blur_figure_pose.hpp"
@@ -12,25 +13,94 @@
 #include "s2/training_seqp.hpp"
 #include "s2/ui.hpp"
 namespace shenmue::s2::areas {
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(BKW0_PRACTICE)
 void Bkw0TrainingSequence(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Thr *thr = data, *child;
+    Bkw0Work *work = ThrGetWork(thr);
+    TrainingStats *control = &work->control;
+    ThrSetDebugId(ThrGetId(thr));
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+#else
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     Bkw0Work &work = *static_cast<Bkw0Work *>(sequence.event);
     sequence.callbackFlag = 0;
     do {
         sequence.continueLoop = 0;
         switch (sequence.mode) {
+#endif
         case 0:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            control->lcdSequence = 0;
+            ThrChangeSeq(thr, 103, 1);
+#else
             work.lcdSequence = nullptr;
             Bkw0Advance(sequence, 103);
+#endif
             break;
         case 103:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            if (!control->lcdSequence)
+                control->lcdSequence = ThrMakeChild(thr, TrainingLcdSequence, BKW0_DLCD, work, 1);
+            ThrMakeChild(thr, Bkw0StartTrainingSequence, SHEN_NAME4('S', '0', '0', '0'), work, 0);
+            ThrSetChildDone(thr, 0, 0);
+            if (work->selector == 1)
+                ThrWaitChildResult(thr, 120, 1, 0);
+            else
+                ThrWaitChildResult(thr, 106, 1, 0);
+#else
             if (!work.lcdSequence)
                 work.lcdSequence = Bkw0Child(sequence, CompiledLcdCountdownCallback, BKW0_LCD, 1);
             Bkw0Child(sequence, Bkw0StartTrainingSequence, BKW0_START, 0);
             sequence.resultSlot = 0;
             Bkw0Wait(sequence, 8, work.selector == 1 ? 120 : 106);
+#endif
             break;
         case 106:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            ThrMakeChild(thr, Bkw0IntroductionSequence, SHEN_NAME4('S', '0', '1', '0'), work, 0);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildResult(thr, 119, 1, 0);
+            break;
+        case 119:
+            FTBL.EV_AT_SetPos(BKW0_BKN, 0x78000000, &bkw0TrainingTeacherPosition);
+            SetTrainingCharacterYaw(BKW0_BKN, bkw0TrainingTeacherYaw);
+            FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(BKW0_BKN), 7939, 0);
+            FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(BKW0_BKN), 71, 0, 0);
+            Bkw0ClearThrowTracking(work);
+            ThrChangeSeq(thr, 120, 1);
+            break;
+        case 120:
+            child = ThrMakeChild(thr, Bkw0PracticeDecisionSequence, SHEN_NAME4('W', 'D', 'M', 'A'), work, 0);
+            ThrSetUserName(child, 0, 0);
+            ThrSetUserName(child, 1, 4);
+            ThrSetUserName(child, 2, -1);
+            ThrSetUserName(child, 3, 121);
+            ThrSetUserName(child, 4, 120);
+            ThrSetUserName(child, 5, 120);
+            ThrSetUserName(child, 6, 119);
+            ThrSetUserName(child, 7, 124);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildSequence(thr, 1, 0);
+            break;
+        case 121:
+            child = ThrMakeChild(thr, Bkw0PracticeDecisionSequence, SHEN_NAME4('W', 'D', 'M', 'A'), work, 0);
+            ThrSetUserName(child, 0, 1);
+            ThrSetUserName(child, 1, 8);
+            ThrSetUserName(child, 2, -1);
+            ThrSetUserName(child, 3, 121);
+            ThrSetUserName(child, 4, 121);
+            ThrSetUserName(child, 5, 121);
+            ThrSetUserName(child, 6, 119);
+            ThrSetUserName(child, 7, 124);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildSequence(thr, 1, 0);
+            break;
+#else
             Bkw0Child(sequence, Bkw0IntroductionSequence, BKW0_INTRO, 0);
             sequence.resultSlot = 0;
             Bkw0Wait(sequence, 8, 119);
@@ -70,17 +140,41 @@ void Bkw0TrainingSequence(void *data) {
             sequence.continueAfterWait = 1;
             break;
         }
+#endif
         case 124:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            ThrMakeChild(thr, Bkw0FinishTrainingSequence, SHEN_NAME4('S', '1', '0', '0'), work, 0);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildResult(thr, 126, 1, 0);
+#else
             Bkw0Child(sequence, Bkw0FinishTrainingSequence, BKW0_FINISH, 0);
             sequence.resultSlot = 0;
             Bkw0Wait(sequence, 8, 126);
+#endif
             break;
         case 126:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            ThrMakeChild(thr, Bkw0AwardMoveSequence, SHEN_NAME4('S', '2', '0', '0'), work, 0);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildResult(thr, 127, 1, 0);
+#else
             Bkw0Child(sequence, Bkw0AwardMoveSequence, BKW0_AWARD, 0);
             sequence.resultSlot = 0;
             Bkw0Wait(sequence, 8, 127);
+#endif
             break;
         case 127:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            work->active = 0;
+            if (control->lcdSequence) {
+                ThrKillChild(thr, BKW0_DLCD, 1);
+                control->lcdSequence = 0;
+                FTBL.lcdmInit(0);
+                FTBL.CheckHelpIcon(2048, 2048, 2);
+            }
+            ThrKillOwn(thr);
+            break;
+#else
             work.active = 0;
             if (work.lcdSequence) {
                 Bkw0KillSequence(sequence.children[1]);
@@ -91,13 +185,64 @@ void Bkw0TrainingSequence(void *data) {
             RetireCompiledSequenceLinks(&sequence);
             HLib::DestroyCurrentTask();
             return;
+#endif
         default:
+#if defined(SHENMUE_EVENT_OVERLAY)
+            ThrProcess(thr);
+            break;
+        }
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+#else
             UpdateCompiledSequenceWait(&sequence);
             break;
         }
     } while (sequence.continueLoop);
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(BKW0_ADVICE)
 void Bkw0StartTrainingSequence(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Thr *thr = data;
+    Bkw0Work *work = ThrGetWork(thr);
+    TrainingStats *control = &work->control;
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+        case 0:
+            ThrChangeSeq(thr, 100, 1);
+            break;
+        case 100:
+            control->firstFailures[0] = 0;
+            control->firstFailures[1] = 0;
+            control->firstFailures[2] = 0;
+            work->adviceFacingCycle = 0;
+            work->learnedMove = 0;
+            work->finalPractice = 0;
+            control->restCount = 0;
+            control->elapsed = 0;
+            control->conversationActive = 0;
+            control->retained5a0 = 0;
+            control->demonstrationCamera = 0;
+            bkw0AdviceIssued = 0;
+            TrainingClearFailures((TrainingWork *)work);
+            ThrMakeChild(thr, Bkw0InitializeTrainingSequence, SHEN_NAME4('I', 'W', 'D', 'E'), work, 0);
+            ThrSetChildDone(thr, 0, 0);
+            ThrWaitChildResult(thr, 105, 1, 0);
+            break;
+        case 105:
+            ThrSignalParent(thr, 1);
+            ThrKillOwn(thr);
+            break;
+        default:
+            ThrProcess(thr);
+            break;
+        }
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+#else
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     Bkw0Work &work = *static_cast<Bkw0Work *>(sequence.event);
     sequence.callbackFlag = 0;
@@ -137,8 +282,46 @@ void Bkw0StartTrainingSequence(void *data) {
             break;
         }
     } while (sequence.continueLoop);
+#endif
 }
 void Bkw0IntroductionSequence(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Thr *thr = data;
+    Bkw0Work *work = ThrGetWork(thr);
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+        case 0:
+            ThrChangeSeq(thr, 100, 1);
+            break;
+        case 100:
+            Bkw0ResetFinalThrowActors(work);
+            Bkw0QueueAuthor(BKW0_AU0);
+            ThrWaitFrames(thr, 101, 1, 2);
+            break;
+        case 101:
+            ThrWaitAuthor(thr, 103, 0);
+            break;
+        case 103:
+            ThrWaitFade(thr, 104, 1);
+            break;
+        case 104:
+            Bkw0ResetReflectors();
+            ThrWaitFrames(thr, 123, 1, 1);
+            break;
+        case 123:
+            FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
+            ThrSignalParent(thr, 1);
+            ThrKillOwn(thr);
+            break;
+        default:
+            ThrProcess(thr);
+            break;
+        }
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+#else
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     sequence.callbackFlag = 0;
     do {
@@ -175,8 +358,32 @@ void Bkw0IntroductionSequence(void *data) {
             break;
         }
     } while (sequence.continueLoop);
+#endif
 }
 void Bkw0FinishTrainingSequence(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Thr *thr = data;
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+        case 0:
+            ThrChangeSeq(thr, 100, 1);
+            break;
+        case 100:
+            FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(BKW0_RYO), 0, 0);
+            FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(BKW0_LKN), 0, 0);
+            FTBL.ProcessAicaCommand(2720, 30);
+            ThrSignalParent(thr, 1);
+            ThrKillOwn(thr);
+            break;
+        default:
+            ThrProcess(thr);
+            break;
+        }
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+#else
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     sequence.callbackFlag = 0;
     do {
@@ -192,8 +399,59 @@ void Bkw0FinishTrainingSequence(void *data) {
         } else
             UpdateCompiledSequenceWait(&sequence);
     } while (sequence.continueLoop);
+#endif
 }
 void Bkw0AwardMoveSequence(void *data) {
+#if defined(SHENMUE_EVENT_OVERLAY)
+    Thr *thr = data;
+    Bkw0Work *work = ThrGetWork(thr);
+    ThrResetLoopCount(thr);
+    do {
+        ThrBeginStep(thr);
+        switch (ThrGetSeq(thr)) {
+        case 0:
+            ThrChangeSeq(thr, 100, 1);
+            break;
+        case 100:
+            ThrWaitFade(thr, 101, 1);
+            break;
+        case 101: {
+            signed char *learnedMove = &work->learnedMove;
+            SHENMUE_EVENT_OPAQUE(learnedMove);
+            if (*learnedMove == -1)
+                ThrChangeSeq(thr, 103, 1);
+            else {
+                work->resultFrames = 150;
+                if (*learnedMove == 4)
+                    FTBL.SetMoveLearningEntry(0, 3, 15, 12);
+                else if (work->learnedMove == 0) {
+                    FTBL.SetMoveLearningEntry(0, 3, 15, 1);
+                    FTBL.SetNewEwzoTypeForMoveLearned(2, 3, 15);
+                }
+                ThrChangeSeq(thr, 102, 1);
+            }
+            break;
+        }
+        case 102: {
+            short *frames = &work->resultFrames;
+            --*frames;
+            if (FTBL.GetCurrentControlInput(1) == 512 || *frames == 0) {
+                FTBL.SetNewEwzoTypeForMoveLearned(1, 0, 0);
+                ThrChangeSeq(thr, 103, 1);
+            }
+            break;
+        }
+        case 103:
+            ThrSignalParent(thr, 1);
+            ThrKillOwn(thr);
+            break;
+        default:
+            ThrProcess(thr);
+            break;
+        }
+        ThrEndStep(thr);
+    } while (ThrIsContinue(thr));
+#else
     CompiledSequenceWork &sequence = *static_cast<CompiledSequenceWork *>(data);
     Bkw0Work &work = *static_cast<Bkw0Work *>(sequence.event);
     sequence.callbackFlag = 0;
@@ -235,5 +493,9 @@ void Bkw0AwardMoveSequence(void *data) {
             break;
         }
     } while (sequence.continueLoop);
+#endif
 }
+#endif
+#if !defined(SHENMUE_EVENT_OVERLAY)
 } // namespace shenmue::s2::areas
+#endif

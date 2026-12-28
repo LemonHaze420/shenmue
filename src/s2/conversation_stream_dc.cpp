@@ -18,9 +18,8 @@
 #include <cstdio>
 #include <cstring>
 extern "C" void ADXT_DestroyAll();
+extern "C" void ADXT_ConfigVsyncSvr(long enabled);
 extern "C" void ADXF_CloseAll();
-extern "C" long ADXF_LoadPartitionNw(long ptid, const char *fname, void *dir, void *ptinfo);
-extern "C" long ADXF_GetPtStat(long ptid);
 #include "s2/directory_cache.hpp"
 #include "s2/face_controller_dc.hpp"
 #include "s2/map_control_dc.hpp"
@@ -59,10 +58,13 @@ std::int32_t g_audioPartitionCount = 0;
 std::int32_t g_streamingAudioInitialized = 0;
 #endif
 
+// @verified - d
 void InitializeStreamingAudio() {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SOND_ConfigureStreamSlots(1, 1, 0);
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    dc::sdk::BindAudioStreams();
+#else
+    SOND_ConfigureStreamSlots(2, 0, 0);
+    ADXT_ConfigVsyncSvr(0);
 #endif
     ADXT_Init();
     ADXF_Init();
@@ -99,6 +101,18 @@ void FinishStreamingAudio() {
 
 void CloseAllAudioFiles() {
     ADXF_CloseAll();
+}
+
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && SHENMUE_S2_GCC295
+extern "C" void ADXT_VsyncProc();
+void UpdateConversationStreams();
+#endif
+
+void UpdateStreamingAudio() {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM && SHENMUE_S2_GCC295
+    UpdateConversationStreams();
+    ADXT_VsyncProc();
+#endif
 }
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -216,6 +230,7 @@ bool StartConversationStream(ConversationStream &stream, std::int32_t partition,
     return true;
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t IsConversationStreamActive(ConversationStream &stream) {
     if (!stream.handle)
@@ -228,6 +243,32 @@ std::int32_t IsConversationStreamActive(ConversationStream &stream) {
     }
     return static_cast<std::uint32_t>(state) - 1U < 4U;
 }
+#else
+// @verified - d
+std::int32_t IsConversationStreamActive(ConversationStream &stream) {
+    if (!stream.handle)
+        return false;
+    const std::int32_t state = ADXT_GetStat(static_cast<ADXT>(stream.handle));
+    long time;
+    long scale;
+    ADXT_GetTime(static_cast<ADXT>(stream.handle), &time, &scale);
+    if (stream.previousPlaybackTime == time && !stream.paused) {
+        nlsndStreamGetCommandResult();
+        if (--stream.remainingFrames < 0) {
+            SOND_ReadDriverWordEC();
+            ADXT_GetNumSctIbuf(static_cast<ADXT>(stream.handle));
+#if !SHENMUE_DC_HOST
+            AdxStreamJoint *const joint = *reinterpret_cast<AdxStreamJoint **>(static_cast<std::uint8_t *>(stream.handle) + kAdxtStreamJointOffset);
+            joint->vtbl->getNumData(joint, 1);
+#endif
+            return false;
+        }
+    } else
+        stream.remainingFrames = 30;
+    stream.previousPlaybackTime = time;
+    return static_cast<std::uint32_t>(state) - 1U < 4U;
+}
+#endif
 
 // @verified - d
 void SetConversationStreamPauseState(ConversationStream *stream, std::int32_t paused) {
@@ -317,67 +358,6 @@ std::int32_t IsConversationPacketReadPending(void *request) {
         return false;
     const std::int32_t state = ADXF_GetStat(static_cast<ADXF>(request));
     return state != 3 && state != 0 && state != 4;
-}
-
-void ReserveAudioPartitionSlot() {
-    ++g_audioPartitionCount;
-}
-
-// @verified - d
-void *AllocateAudioPartitionInfo(std::int32_t entryCount) {
-    return HLib::AllocateTaskData(((static_cast<std::uint32_t>(entryCount) + 0x20U) >> 1) << 2, AUDIO_PARTITION_STORAGE);
-}
-
-// @verified - d
-void ResetAudioPartitions() {
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (std::int32_t index = g_audioPartitionCount; index < 16; ++index)
-#else
-    for (std::int32_t index = g_audioPartitionCount; index < 12; ++index)
-#endif
-        g_audioPartitions[index].id = -1;
-}
-
-AudioPartition *MountAudioPartitionDefault(const char *directory, const char *filename, std::int32_t entries) {
-    return MountAudioPartition(directory, filename, entries, 0);
-}
-
-std::int32_t LoadAudioPartition(const char *directory, const char *filename, void *info, std::int32_t slot);
-
-AudioPartition *MountAudioPartition(const char *directory, const char *filename, std::int32_t entries, void *providedInfo) {
-    std::int32_t index;
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    for (index = 0; index < 16; ++index)
-        if (g_audioPartitions[index].id == -1)
-            break;
-    if (index > 15)
-        return 0;
-#else
-    for (index = 0; index < 12; ++index)
-        if (g_audioPartitions[index].id == -1)
-            break;
-    if (index > 11)
-        return 0;
-#endif
-    AudioPartition *const partition = &g_audioPartitions[index];
-    partition->id = index;
-    if (providedInfo)
-        partition->handle = providedInfo;
-    else
-        partition->handle = HLib::AllocateTaskData(((static_cast<std::uint32_t>(entries) + 0x20U) >> 1) << 2, AUDIO_PARTITION_STORAGE);
-    if (LoadAudioPartition(directory, filename, partition->handle, index))
-        return 0;
-    return partition;
-}
-
-std::int32_t LoadAudioPartition(const char *directory, const char *filename, void *info, std::int32_t slot) {
-    const std::int32_t result = ADXF_LoadPartitionNw(slot, filename, GetCachedDiscDirectory(directory), info);
-    if (result == 0) {
-        do
-            CheckDiscTray();
-        while (ADXF_GetPtStat(slot) != 3);
-    }
-    return result;
 }
 
 } // namespace s2

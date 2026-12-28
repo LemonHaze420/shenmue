@@ -734,43 +734,30 @@ namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void DrawBlurBranch(FigurePose *figure, std::uint8_t mode, float time) {
+    MT7Node *node;
     MT7Node *const root = figure->targetRootInstance;
     if (static_cast<std::uint8_t>(mode - 8U) < 2) {
-        MT7Node *node;
-        do {
-            node = FindMT7Node(root, 5);
-        } while (0);
+        node = FindMT7Node(root, 5);
         if (node)
             node = FindMT7Node(root, 5);
         DrawMT7ProceduralBranch(node, -1, time);
-        do {
+        node = FindMT7Node(root, 10);
+        if (node)
             node = FindMT7Node(root, 10);
-        } while (0);
-        if (node)
-            do {
-                node = FindMT7Node(root, 10);
-            } while (0);
         DrawMT7ProceduralBranch(node, -1, time);
-        if (figure->mode == 9) {
-            do {
+        const std::uint8_t pose = static_cast<std::uint8_t>(figure->mode);
+        if (pose == 9) {
+            node = FindMT7Node(root, 16);
+            if (node)
                 node = FindMT7Node(root, 16);
-            } while (0);
-            if (node)
-                do {
-                    node = FindMT7Node(root, 16);
-                } while (0);
             DrawMT7ProceduralBranch(node, -1, time);
-            do {
-                node = FindMT7Node(root, 21);
-            } while (0);
+            node = FindMT7Node(root, 21);
             if (node)
-                do {
-                    node = FindMT7Node(root, 21);
-                } while (0);
+                node = FindMT7Node(root, 21);
             DrawMT7ProceduralBranch(node, -1, time);
         }
     } else {
-        MT7Node *const node = FindMT7Node(root, blurBranchNodes[mode][0]);
+        node = FindMT7Node(root, blurBranchNodes[mode][0]);
         if (node)
             DrawMT7ProceduralBranch(node, blurBranchNodes[mode][1], time);
     }
@@ -855,13 +842,15 @@ void AttachObjectBlur(Character *character, const CharacterTableRecord *record) 
         figure->targetRootInstance = model;
         break;
     case 2: {
+        static const char blurPackageDirectory[] = "pack";
+        static const char blurSceneDirectory[] = "scene/%02d/%c%c%c%c";
         char directory[32];
         std::strcpy(figure->filename, record->arguments[1].value.string);
         PakGlobalData *const package = GetPakLoadTaskDataPointer();
         if (package) {
             if (FileLoader(package, figure->filename, MODEL_BLUR_PACKAGE_ENTRY)) {
                 figure->targetModelReader = LoadGameModel(package, figure->filename);
-                std::strcpy(directory, "pack");
+                std::memcpy(directory, blurPackageDirectory, sizeof(blurPackageDirectory));
             } else {
                 figure->targetModelReader = 0;
             }
@@ -872,7 +861,7 @@ void AttachObjectBlur(Character *character, const CharacterTableRecord *record) 
                 char text[4];
             } area;
             area.name = g_currentMap;
-            std::sprintf(directory, "scene/%02d/%c%c%c%c", static_cast<int>(g_actNumber), area.text[0], area.text[1], area.text[2], area.text[3]);
+            std::sprintf(directory, &blurSceneDirectory[0], static_cast<int>(g_actNumber), area.text[0], area.text[1], area.text[2], area.text[3]);
             figure->modelFile = shenLoadFile(directory, figure->filename, MEMORY_BLUR_MODEL_FILE);
             figure->targetModelReader = InitializeMT7Model(figure->modelFile);
             figure->targetRootInstance = CloneMT7ModelRoot(figure->targetModelReader);

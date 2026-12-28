@@ -1,5 +1,5 @@
 #pragma once
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/events/event_dc.h"
 #include "s2/event_debug_dc.h"
 #include "s2/event_library_tail_dc.h"
@@ -54,38 +54,43 @@ using YcpaState = std::uint16_t;
 #endif
 struct YcpaWork {
     YcpaTaskPointer task;
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
     YcpaState state, retained06;
 #else
     YcpaState state, reserved0a;
 #endif
     YcpaWord qteElapsed;
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
     YcpaWord countdown;
 #else
     YcpaUnsignedWord reserved10;
 #endif
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
     YcpaState finished, retained12;
 #else
     YcpaState finished, reserved16;
 #endif
     YcpaWord qteSucceeded;
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
     YcpaUnsignedWord reserved1c;
 #endif
     YcpaCharacterWorkPointer characters;
-#if !(defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#if !defined(SHENMUE_EVENT_OVERLAY)
     YcpaWord countdown;
     YcpaUnsignedWord reserved2c;
 #endif
 };
-#if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#if defined(SHENMUE_EVENT_OVERLAY)
 typedef char YcpaWorkSize[sizeof(YcpaWork)==0x1c?1:-1];
 #if !defined(YCPA_MAIN_OWNER)
 extern int ycpaEvent,ycpaSavedEvent;
 #endif
 extern int ycpaPhase;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+#include "s2/areas/area_loop_dc.h"
+extern int ycpaPursuitSucceeded;
+void YcpaChangeAreaAfterAdvice(void *unused);
+#endif
 extern const shen_name *ycpaCharacters;
 void RunYcpa(int entry);
 void YcpaWaitStartupCallback(void *unused);

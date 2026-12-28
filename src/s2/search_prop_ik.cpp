@@ -237,7 +237,7 @@ ConversationBuffer *searchDialogue = 0, *randomSearchDialogue = 0;
 
 __attribute__((aligned(4))) char randomSearchBank[32] = {};
 
-SearchCommand const searchCommands[26] = {SearchCommandEnd, SearchCommandItem, SearchCommandFlagRestore, SearchCommandFlagWait, SearchCommandChangeArea, 0,
+SearchCommand searchCommands[26] = {SearchCommandEnd, SearchCommandItem, SearchCommandFlagRestore, SearchCommandFlagWait, SearchCommandChangeArea, 0,
     SearchCommandFilm, 0, SearchCommandIfStoryFlag, SearchCommandMessage, SearchCommandLight, SearchCommandSetInternalFlag, SearchCommandRandomMessage,
     SearchCommandDialogue, SearchCommandRandomDialogue, SearchCommandWaitProp, SearchCommandButtons, SearchCommandBindProp, SearchCommandReturnProp,
     SearchCommandRestart, SearchCommandChoices, SearchCommandDisableExamine, SearchCommandStepFlag, SearchCommandIfInternalFlag, SearchCommandIfCash,
@@ -479,8 +479,22 @@ static std::int32_t SearchCommandMessage(SearchTaskData &search) {
     if (!reinterpret_cast<std::int16_t *>(command)[2])
         reinterpret_cast<std::int16_t *>(command)[3] = 1;
     if (search.context->strings) {
+#if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
+        const char *text =
+            reinterpret_cast<const char *>(*reinterpret_cast<const std::uint32_t *>(command + 8) + reinterpret_cast<std::uint32_t>(search.context->strings));
+        if (text[0] == '\\' && text[1] == 'b') {
+            text += 2;
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 3);
+#else
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 1);
+#endif
+        } else
+            shenPrepareDialogue(srchMapControl()->scenarioTask, 1, text, 2);
+#else
         SCEN_ShowEventMessage(srchMapControl()->scenarioTask, 1,
             reinterpret_cast<const char *>(*reinterpret_cast<const std::uint32_t *>(command + 8) + reinterpret_cast<std::uint32_t>(search.context->strings)));
+#endif
         search.context->flags |= 4U;
         if (SetPlayerControlEnabled(0))
             search.context->flags |= 0x10U;
@@ -850,11 +864,11 @@ static std::int32_t SearchCommandDisableExamine(SearchTaskData &search) {
 
 // @verified - d
 static std::int32_t SearchCommandStepFlag(SearchTaskData &search) {
-    std::byte *const command = search.context->cursor;
+    std::byte *command = search.context->cursor;
     if (camCtrlIsTransitionActive())
         return srchIsPropIKActive() ? 1 : 3;
-    EV_stepSetFlags(static_cast<std::uint8_t>(*reinterpret_cast<const std::uint32_t *>(command + 4)), *reinterpret_cast<const std::int16_t *>(command + 2));
-    search.context->cursor = command + 8;
+    EV_stepSetFlags(*reinterpret_cast<const std::int16_t *>(command + 2), *reinterpret_cast<const std::uint32_t *>(command + 4));
+    search.context->cursor = command += 8;
     return 2;
 }
 
@@ -1090,6 +1104,12 @@ void SolveStageGrip(SearchTaskData &search, SearchPropIKSlot &slot, std::uint32_
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+inline std::int32_t srchStopCommands(SearchTaskData &search) {
+    search.context->cursor = 0;
+    activeSearchConfig = 0;
+    return 0;
+}
+
 // @verified - d
 std::int32_t srchExecuteCommands(SearchTaskData &search) {
     if (search.context->cursor) {
@@ -1102,9 +1122,9 @@ std::int32_t srchExecuteCommands(SearchTaskData &search) {
             if (command) {
                 result = command(search);
             } else {
-                search.context->cursor = 0;
-                activeSearchConfig = 0;
-                break;
+                result = srchStopCommands(search);
+                if (!result)
+                    break;
             }
             switch (result) {
             case 0:
@@ -1160,8 +1180,13 @@ void srchReadSelectionSounds(const std::byte *configuration) {
         searchPropIKSelection[index].modifier = 0;
     }
     if (configuration) {
-        for (index = 0; index < 3; ++index)
-            std::memcpy(&searchPropIKSelection[index], configuration + index * 6 + 0x10, 6);
+        const std::byte *source = configuration;
+        for (index = 0; index < 3; ++index) {
+            SearchPropIKSelection *selections = searchPropIKSelection;
+            SearchPropIKSelection *selection = selections + index;
+            const std::byte *entry = source + index * 6;
+            std::memcpy(selection, entry + 0x10, 6);
+        }
     }
 }
 
@@ -1275,6 +1300,19 @@ std::int32_t srchGetPropIKLookup(std::uint32_t marker) {
         if (digit == searchPropIKLookup[index])
             return index;
     return -1;
+}
+
+// @verified - d
+float srchGetDefaultModelRadius(std::uint32_t name) {
+    if (static_cast<char>(name) != 'M')
+        return 0.0f;
+    char digit[2];
+    digit[0] = name >> 8;
+    digit[1] = 0;
+    std::int32_t index = digit[0] - '0';
+    if (static_cast<std::uint32_t>(index) > 9U)
+        index = digit[0] - '7';
+    return index < 16 ? searchModelRadii[index] : 0.0f;
 }
 #endif
 
@@ -2044,7 +2082,13 @@ void srchApplyPropTargetTransform(const MT7Node &node, std::uint32_t *yaw) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void UpdatePropFromArm(SearchPropIKSlot &slot) {
+    struct Point {
+        static inline float Sum(float a, float b) { return a + b; }
+        static inline float Half(float value) { return value * .5f; }
+        static inline float Middle(float a, float b) { return Half(Sum(a, b)); }
+    };
     Vector3 point, base;
     Matrix4x4 inverse;
     Vector3 origin;
@@ -2133,7 +2177,8 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
         } else {
             Vector3 offset, rotated;
             offset.x = .1f;
-            offset.z = offset.y = 0;
+            offset.y = 0;
+            offset.z = 0;
             propWristAngles.x = 0;
             propWristAngles.y = 0;
             propWristAngles.z = 0;
@@ -2142,7 +2187,7 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
             matrix_stack::LoadMatrix(mtwkGetSearchArmTransform(1));
             matrix_stack::GetTranslation(&propPairedPivot);
             propPairedPivot.x = (propPairedPivot.x + propArmTransform.rows[3].x) * .5f;
-            propPairedPivot.y = (propPairedPivot.y + propArmTransform.rows[3].y) * .5f;
+            propPairedPivot.y = Point::Middle(propPairedPivot.y, propArmTransform.rows[3].y);
             propPairedPivot.z = (propPairedPivot.z + propArmTransform.rows[3].z) * .5f;
             matrix_stack::LoadMatrix(&propArmTransform);
             Matrix4x4::Transform(offset, rotated);
@@ -2273,19 +2318,6 @@ void UpdatePropFromArm(SearchPropIKSlot &slot) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-Matrix4x4 *GetCurrentMatrixBasis(Matrix4x4 *destination) {
-    if (!destination)
-        return 0;
-    Matrix4x4 current;
-    am2StoreXmtrx(&current);
-    for (std::int32_t row = 2; row >= 0; --row) {
-        destination->rows[row].z = current.rows[row].z;
-        destination->rows[row].y = current.rows[row].y;
-        destination->rows[row].x = current.rows[row].x;
-    }
-    return destination;
-}
-
 void BuildPropTransforms(SearchPropIKSlot &slot) {
     Vector3 origin = {0, 0, 0};
     Vector3 translation;
@@ -2302,10 +2334,24 @@ void BuildPropTransforms(SearchPropIKSlot &slot) {
     am2StoreXmtrx(&slot.transformData[3]);
     PopCurrentMatrix(1);
     Matrix4x4::MultiplyWithPrePassMatrix(&slot.transformData[3]);
-    GetCurrentMatrixBasis(slot.transformData);
+    matrix_stack::GetMatrixBasis(slot.transformData);
     if (slot.leftSide == 2) {
         matrix_stack::GetTranslation(&translation);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        matrix_stack::PushUnitMatrix();
+        am2LoadXmtrxPairs(slot.transformData);
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(translation, translation);
+        translation.x = 0.0f;
+        matrix_stack::InvertMatrix(0);
+        Matrix4x4::TransformPoint(translation, translation);
+        PopCurrentMatrix(1);
+        slot.transformData->rows[3].x = translation.x;
+#endif
         slot.transformData->rows[3].y = translation.y;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        slot.transformData->rows[3].z = translation.z;
+#endif
     }
     matrix_stack::Matrix4x4_Push(slot.transformData);
     matrix_stack::InvertMatrix(0);
@@ -2734,7 +2780,9 @@ void UpdatePropChestAndCamera(SearchPropIKSlot &slot) {
 namespace {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+// @verified - d
 void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
+    std::int32_t axis;
     std::int16_t effective[2];
     std::int16_t rotation[3];
     std::int32_t wrist[3];
@@ -2783,22 +2831,17 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             maximum = 455;
             break;
         }
-        for (std::int32_t i = 0; i < 2; i++)
-            effective[i] = static_cast<std::int16_t>(wrist[reinterpret_cast<const std::int8_t *>(propAxisBytes)[i + configIndex * 22]]) + propAngles[i];
+        for (axis = 0; axis < 2; axis++)
+            effective[axis] = static_cast<std::int16_t>(wrist[propRotationAxes[configIndex].wrist[axis]]) + propAngles[axis];
         if (slot.active & 0x400U) {
-            for (std::int32_t axis = 0; axis < 2; axis++) {
+            for (axis = 0; axis < 2; axis++) {
                 if (::fabsf(static_cast<float>(propAngles[axis])) > maximum * 3) {
-                    if (propAngles[axis] > 0)
-                        searchPropIKRotationVelocity[axis] -= acceleration;
-                    else
-                        searchPropIKRotationVelocity[axis] += acceleration;
+                    searchPropIKRotationVelocity[axis] = (propAngles[axis] > 0 ? -acceleration : acceleration) + searchPropIKRotationVelocity[axis];
                     if (::fabsf(static_cast<float>(searchPropIKRotationVelocity[axis])) > maximum)
                         searchPropIKRotationVelocity[axis] = searchPropIKRotationVelocity[axis] > 0 ? maximum : -maximum;
                 } else if (::fabsf(static_cast<float>(searchPropIKRotationVelocity[axis])) > acceleration) {
-                    if (searchPropIKRotationVelocity[axis] > 0)
-                        searchPropIKRotationVelocity[axis] -= acceleration;
-                    else
-                        searchPropIKRotationVelocity[axis] += acceleration;
+                    searchPropIKRotationVelocity[axis] =
+                        (searchPropIKRotationVelocity[axis] > 0 ? -acceleration : acceleration) + searchPropIKRotationVelocity[axis];
                 } else
                     searchPropIKRotationVelocity[axis] = 0;
             }
@@ -2806,19 +2849,19 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
                 ::fabsf(static_cast<float>(propAngles[1])) <= maximum * 3)
                 slot.active &= ~0x400U;
         } else {
-            for (std::int32_t axis = 0; axis < 2; axis++) {
+            for (axis = 0; axis < 2; axis++) {
                 std::int32_t adjusting = 0;
                 for (std::int32_t direction = 0; direction < 2; direction++) {
-                    if (!(search.input->held & *reinterpret_cast<const std::uint16_t *>(propAxisBytes + 6 + (configIndex * 22 + (axis * 4 + direction * 2)))))
+                    if (!(search.input->held & propRotationAxes[configIndex].buttons[axis][direction]))
                         continue;
-                    if (reinterpret_cast<const std::int8_t *>(propAxisBytes + 2)[axis * 2 + direction + configIndex * 22]) {
-                        if (effective[axis] >= *reinterpret_cast<const std::int16_t *>(propAxisBytes + 14 + (configIndex * 22 + (axis * 4 + direction * 2))))
+                    if (propRotationAxes[configIndex].positive[axis][direction]) {
+                        if (effective[axis] >= propRotationAxes[configIndex].limits[axis][direction])
                             continue;
                         searchPropIKRotationVelocity[axis] += acceleration;
                         if (searchPropIKRotationVelocity[axis] > maximum)
                             searchPropIKRotationVelocity[axis] = maximum;
                     } else {
-                        if (effective[axis] <= *reinterpret_cast<const std::int16_t *>(propAxisBytes + 14 + (configIndex * 22 + (axis * 4 + direction * 2))))
+                        if (effective[axis] <= propRotationAxes[configIndex].limits[axis][direction])
                             continue;
                         searchPropIKRotationVelocity[axis] -= acceleration;
                         if (searchPropIKRotationVelocity[axis] < -maximum)
@@ -2843,8 +2886,8 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
         propAngles[0] += searchPropIKRotationVelocity[0];
         propAngles[1] += searchPropIKRotationVelocity[1];
         rotation[0] = rotation[1] = rotation[2] = 0;
-        for (std::int32_t i = 0; i < 2; i++)
-            rotation[reinterpret_cast<const std::int8_t *>(propAxisBytes)[i + configIndex * 22]] = propAngles[i];
+        for (axis = 0; axis < 2; axis++)
+            rotation[propRotationAxes[configIndex].wrist[axis]] = propAngles[axis];
         if (searchPropIKRotationVelocity[0] || searchPropIKRotationVelocity[1]) {
             mtwkApplyHand(HandIK_HoldTransform, slot.leftSide == 1);
             matrix_stack::Matrix4x4_Push(&propArmTransform);
@@ -2855,6 +2898,8 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             get_x_from_target(&offset, slot.leftSide == 1);
             matrix_stack::TranslateVector(&offset);
             matrix_stack::GetMatrix(&transform);
+            SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
+            PopCurrentMatrix(1);
         } else {
             mtwkApplyHand(HandIK_Disabled, slot.leftSide == 1);
             matrix_stack::Matrix4x4_Push(mtwkGetSearchArmTransform(slot.leftSide == 1));
@@ -2867,9 +2912,9 @@ void RotateHeldProp(SearchTaskData &search, SearchPropIKSlot &slot) {
             get_x_from_target(&offset, slot.leftSide == 1);
             matrix_stack::TranslateVector(&offset);
             matrix_stack::GetMatrix(&transform);
+            SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
+            PopCurrentMatrix(1);
         }
-        SetSearchHandCurrentTransform(&transform, slot.leftSide == 1);
-        PopCurrentMatrix(1);
         break;
     }
     default:
@@ -3427,7 +3472,11 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
                 } else
                     CheckHelpIcon(2, 0, CheckHelpIconOp_FrameOverlay);
             }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (srchGetPropIKLookup(search.currentTarget->name) != -1 && !(search.state & 8)) {
+#else
+            if (!progressed && srchGetPropIKLookup(search.currentTarget->name) != -1 && !(search.state & 8)) {
+#endif
                 if (btnCheck(examineButton)) {
                     srchBindPropIK(search);
                     progressed = true;
@@ -3484,6 +3533,9 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
             slot->active &= ~0x40U;
         }
         SetDefaultVS();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        searchLightConfigPending = 1;
+#endif
         UpdatePropChestAndCamera(*slot);
         return 1;
     }
@@ -3704,7 +3756,13 @@ std::int32_t srchUpdatePropIK(SearchTaskData &search) {
         break;
     case 5: {
         switch (searchPropIKLookup[slot->lookupIndex]) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case 3:
+            ApplyStagePose(*slot, 3);
+            break;
+#else
+        case 3:
+#endif
         case 4:
         case 14:
             if (slot->leftSide != 1)

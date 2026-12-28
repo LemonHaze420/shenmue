@@ -196,6 +196,10 @@ void SetupObjectXForms(Character *character, void *payload) {
         rotation.z = attachment->rotation[2];
         TransformCharacterPoseByMatrix(source, &position, &rotation);
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    SetCharacterWorldPosition(character, &position);
+    charaSetWorldRot(character, rotation);
+#endif
     if (attachment->sourceCharacter) {
         if (attachment->multiplySourceAlpha)
             character->alpha = attachment->sourceCharacter->alpha * character->alpha;
@@ -204,8 +208,13 @@ void SetupObjectXForms(Character *character, void *payload) {
         if (!IsOfThisVisibilityType(attachment->sourceCharacter, CVM_All))
             character->alpha = 0.0f;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetCharacterWorldPosition(character, &position);
     charaSetWorldRot(character, rotation);
+#else
+    else
+        character->alpha = 1.0f;
+#endif
 }
 
 #else
@@ -355,7 +364,12 @@ void RefreshFixoRelativePlacement(Character *character, const Matrix4x4 *transfo
 void AttachFixoPreservingPlacement(Character *target, Character *source, std::int32_t boneIndex) {
     ObjectXFormsParams *const attachment = static_cast<ObjectXFormsParams *>(charFindComp(target, CHARACTER_OBJECT_TRANSFORMS));
     const Matrix4x4 *transform;
-    if (!HasCharacterMotionWork(source) || !(transform = mtwkGetBoneTransform(source, boneIndex))) {
+    if (HasCharacterMotionWork(source) && (transform = mtwkGetBoneTransform(source, boneIndex))) {
+        attachment->mode = 1;
+        attachment->source.motion.boneIndex = boneIndex;
+        attachment->sourceCharacter = source;
+        CaptureFixoRelativePlacement(target, attachment, transform);
+    } else {
         attachment->mode = 3;
         attachment->sourceCharacter = source;
         matrix_stack::PushUnitMatrix();
@@ -364,11 +378,6 @@ void AttachFixoPreservingPlacement(Character *target, Character *source, std::in
         matrix_stack::GetMatrix(&fallback);
         PopCurrentMatrix(1);
         CaptureFixoRelativePlacement(target, attachment, &fallback);
-    } else {
-        attachment->mode = 1;
-        attachment->source.motion.boneIndex = boneIndex;
-        attachment->sourceCharacter = source;
-        CaptureFixoRelativePlacement(target, attachment, transform);
     }
 }
 

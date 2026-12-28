@@ -28,7 +28,7 @@ def main():
             if args.platform == 'linux':
                 lines = data.split(b'\n')
                 for index, line in enumerate(lines):
-                    if not re.search(rb'typedef\s+unsigned\s+long\s+size_t\b', line):
+                    if b'ADXT_GetTime(' not in line and not re.search(rb'typedef\s+unsigned\s+long\s+size_t\b', line):
                         lines[index] = re.sub(rb'(?<!long )(?<!long\t)\blong\b(?!\s+(long|double)\b)', b'int', line)
                 data = b'\n'.join(lines)
             write_changed(args.output / source.relative_to(args.sdk), data)

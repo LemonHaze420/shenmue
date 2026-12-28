@@ -7,6 +7,7 @@
 namespace shenmue {
 namespace s2 {
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 __attribute__((aligned(32))) Matrix4x4 mapCommandMatrix = {}, mapAlphaCommandMatrix = {};
 
 // @verified - d
@@ -18,6 +19,7 @@ void CacheMapCommandMatrix() {
 void CacheAlphaMapCommandMatrix() {
     matrix_stack::GetMatrix(&mapAlphaCommandMatrix);
 }
+#endif
 
 // @verified - d
 void DrawMapCommandCells(std::int32_t visibleCount, const MapCellOffset *visible, const MapModelCommandCell *cells, MapModelClipRecord * SHENMUE_DC_PTR32 const *routing,

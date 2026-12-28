@@ -153,7 +153,6 @@ std::int32_t CanPartyCompanionEnterScenario(shen_name name);
 #endif
 std::int32_t PausePartyConversation(shen_name name);
 std::int32_t ResumePartyConversation(shen_name name);
-static const shen_name kNavigationPartyNames[3] = {SHEN_NAME(REN_), SHEN_NAME(SIN_), SHEN_NAME(JOP_)};
 shen_name FindNavigationPartyCompanion(shen_name name);
 std::int32_t FindPTYCForChara(shen_name name);
 std::int32_t SetPartyCompanionMode(shen_name name, std::int32_t mode);

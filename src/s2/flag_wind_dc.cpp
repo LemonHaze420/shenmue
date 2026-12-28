@@ -18,6 +18,7 @@
 
 #include "platform/dc/sdk.hpp"
 #include <cmath>
+#include <cstring>
 
 namespace shenmue {
 namespace s2 {
@@ -44,59 +45,76 @@ float flagWindMaximumX, flagWindMaximumY, flagWindMaximumZ, flagWindMinimumX, fl
 namespace {
 
 const WindVertexCallback windCountCallbacks[] = {CountWindVertexPositiveXNegativeY, CountWindVertexPositiveX, CountWindVertexAll, CountWindVertexAll,
-    CountWindVertexAll, CountWindVertexAll, CountWindVertexAll, CountWindVertexNegativeY, BindWindVertexPositiveXNegativeY, BindWindVertexPositiveX};
+    CountWindVertexAll, CountWindVertexAll, CountWindVertexAll, CountWindVertexNegativeY};
 
 const WindVertexCallback windBindCallbacks[] = {BindWindVertexPositiveXNegativeY, BindWindVertexPositiveX, BindWindVertexAll, BindWindVertexAll,
-    BindWindVertexAll, BindWindVertexAll, BindWindVertexAll, BindWindVertexNegativeY, reinterpret_cast<WindVertexCallback>(COLB_Module), 0};
+    BindWindVertexAll, BindWindVertexAll, BindWindVertexAll, BindWindVertexNegativeY};
 
-// @verified - d
-std::int32_t VisitWindMeshVertices(void *mesh, WindVertexCallback callback, FlagWindVertex *destination, std::int32_t &count) {
+std::int32_t VisitWindMeshVertices(std::int32_t *cursor, WindVertexCallback callback, FlagWindVertex *destination, std::int32_t &count) {
+    cursor += sizeof(MT7MeshHeader) / sizeof(*cursor);
     flagWindMaximumX = -100.0f;
     flagWindMaximumY = -100.0f;
     flagWindMaximumZ = -100.0f;
     flagWindMinimumX = 100.0f;
     flagWindMinimumY = 100.0f;
     flagWindMinimumZ = 100.0f;
-    count = 0;
-    std::int32_t *cursor = static_cast<std::int32_t *>(mesh) + 6;
+#if SHENMUE_S2_GCC295
+    std::int32_t visited = 0;
+#else
+    std::int32_t &visited = count;
+    visited = 0;
+#endif
+    Vector3 *vertex;
     while (*cursor) {
         const std::int32_t bytes = cursor[19];
         cursor += 20;
         std::int32_t *const end = cursor + bytes / 4;
         while (cursor < end) {
-            const std::int32_t flags = cursor[0];
-            std::int32_t vertices = cursor[1];
+            std::int32_t *header = cursor;
             cursor += 2;
-            if (flags & 8)
+            std::int32_t vertices = header[1];
+            if (header[0] & 8)
                 vertices *= 3;
-            else if (flags & 4)
+            else if (header[0] & 4)
                 vertices *= 4;
             for (std::int32_t index = 0; index < vertices; ++index) {
-                if (*reinterpret_cast<const std::uint8_t *>(cursor) & 1U) {
-                    Vector3 &vertex = *reinterpret_cast<Vector3 *>(cursor);
-                    if (callback)
-                        callback(destination, &vertex, &count);
-                    if (vertex.x > flagWindMaximumX)
-                        flagWindMaximumX = vertex.x;
-                    if (vertex.y > flagWindMaximumY)
-                        flagWindMaximumY = vertex.y;
-                    if (vertex.z > flagWindMaximumZ)
-                        flagWindMaximumZ = vertex.z;
-                    if (flagWindMinimumX > vertex.x)
-                        flagWindMinimumX = vertex.x;
-                    if (flagWindMinimumY > vertex.y)
-                        flagWindMinimumY = vertex.y;
-                    if (flagWindMinimumZ > vertex.z)
-                        flagWindMinimumZ = vertex.z;
+#if SHENMUE_S2_GCC295
+                std::uint32_t vertexFlags;
+                std::memcpy(&vertexFlags, cursor, sizeof(vertexFlags));
+#else
+                const std::uint8_t vertexFlags = *reinterpret_cast<const std::uint8_t *>(cursor);
+#endif
+                if (vertexFlags & 1) {
+                    vertex = reinterpret_cast<Vector3 *>(cursor);
                     cursor += 8;
+                    do {
+                        if (callback)
+                            callback(destination, vertex, &visited);
+                        if (flagWindMaximumX < vertex->x)
+                            flagWindMaximumX = vertex->x;
+                        if (flagWindMaximumY < vertex->y)
+                            flagWindMaximumY = vertex->y;
+                    } while (0);
+                    if (flagWindMaximumZ < vertex->z)
+                        flagWindMaximumZ = vertex->z;
+                    if (flagWindMinimumX > vertex->x)
+                        flagWindMinimumX = vertex->x;
+                    if (flagWindMinimumY > vertex->y)
+                        flagWindMinimumY = vertex->y;
+                    if (flagWindMinimumZ > vertex->z)
+                        flagWindMinimumZ = vertex->z;
                 } else {
-                    if (cursor[1] & 1)
+                    header = cursor;
+                    if (header[1] & 1)
                         return -1;
-                    cursor += 2;
+                    cursor = header + 2;
                 }
             }
         }
     }
+#if SHENMUE_S2_GCC295
+    count = visited;
+#endif
     return 0;
 }
 
@@ -160,60 +178,6 @@ void BindWindVertexAll(FlagWindVertex *destination, Vector3 *vertex, std::int32_
     entry->originalPosition.y = vertex->y;
     entry->originalPosition.z = vertex->z;
     ++*count;
-}
-
-// @verified - d
-void AnimateFlagCallback(Character *character, void *payload) {
-    FlagAnimationObject *const object = static_cast<FlagAnimationObject *>(payload);
-    if (!character)
-        return;
-    float scaled = GetEffectiveWindSpeed(GetWind());
-    GetCurrentWindPhaseAccumulator(GetWind());
-    float amplitude = scaled * 40.0f;
-    scaled = amplitude;
-    if (1.0f > amplitude)
-        amplitude = 1.0f;
-    FlagAnimationPlacement *placement = object->placements;
-    const std::int32_t count = object->placementCount;
-    for (std::int32_t index = 0; index < count; ++placement, ++index) {
-        if (!camCtrlIsSphereVisible(placement->translation, 2.0f) || !camCtrlCheckWorldDepthPosition(placement->translation, 2.0f))
-            continue;
-        float step = static_cast<float>(placement->speed) * scaled;
-        if (5.0f > step)
-            step = 5.0f;
-        placement->phase = (static_cast<std::int32_t>(step) + placement->phase) % 65536;
-        ApplyWaveformTransformSinewave(object->vertices, object->vertexCount, placement->phase, amplitude);
-        if (index) {
-            matrix_stack::Matrix4x4_Push(0);
-            Matrix4x4::preTranslate(placement->translation.x, placement->translation.y, placement->translation.z);
-            if (placement->rotationZ)
-                Matrix4x4::RotateAroundZ_Wrapper(placement->rotationZ);
-            if (placement->rotationY)
-                Matrix4x4::RotateAroundY_Wrapper(placement->rotationY);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-            DrawCharacterModelBranch(object->root);
-#else
-            reinterpret_cast<void (*)(MT7Node *)>(DrawCharacterModelBranch)(object->root);
-#endif
-            PopCurrentMatrix(1);
-        } else {
-            Vector3i rotation;
-            rotation.x = 0;
-            rotation.y = placement->rotationY;
-            rotation.z = placement->rotationZ;
-            SetCharacterWorldPosition(character, &placement->translation);
-            charaSetWorldRot(character, rotation);
-        }
-    }
-}
-
-// @verified - d
-void FreeAnimatedFlag(Character *character, void *payload) {
-    if (character && payload) {
-        FlagAnimationObject *const object = static_cast<FlagAnimationObject *>(payload);
-        if (object->vertices)
-            HLib::FreeTaskData(object->vertices);
-    }
 }
 
 } // namespace
@@ -353,6 +317,64 @@ void DualAxisZone(FlagWindModel *model, float scale) {
     }
 }
 
+namespace {
+
+// @verified - d
+void AnimateFlagCallback(Character *character, void *payload) {
+    FlagAnimationObject *const object = static_cast<FlagAnimationObject *>(payload);
+    if (!character)
+        return;
+    float scaled = GetEffectiveWindSpeed(GetWind());
+    GetCurrentWindPhaseAccumulator(GetWind());
+    float amplitude = scaled * 40.0f;
+    scaled = amplitude;
+    if (1.0f > amplitude)
+        amplitude = 1.0f;
+    FlagAnimationPlacement *placement = object->placements;
+    const std::int32_t count = object->placementCount;
+    for (std::int32_t index = 0; index < count; ++placement, ++index) {
+        if (!camCtrlIsSphereVisible(placement->translation, 2.0f) || !camCtrlCheckWorldDepthPosition(placement->translation, 2.0f))
+            continue;
+        float step = static_cast<float>(placement->speed) * scaled;
+        if (5.0f > step)
+            step = 5.0f;
+        placement->phase = (static_cast<std::int32_t>(step) + placement->phase) % 65536;
+        ApplyWaveformTransformSinewave(object->vertices, object->vertexCount, placement->phase, amplitude);
+        if (index) {
+            matrix_stack::Matrix4x4_Push(0);
+            Matrix4x4::preTranslate(placement->translation.x, placement->translation.y, placement->translation.z);
+            if (placement->rotationZ)
+                Matrix4x4::RotateAroundZ_Wrapper(placement->rotationZ);
+            if (placement->rotationY)
+                Matrix4x4::RotateAroundY_Wrapper(placement->rotationY);
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+            DrawCharacterModelBranch(object->root);
+#else
+            reinterpret_cast<void (*)(MT7Node *)>(DrawCharacterModelBranch)(object->root);
+#endif
+            PopCurrentMatrix(1);
+        } else {
+            Vector3i rotation;
+            rotation.x = 0;
+            rotation.y = placement->rotationY;
+            rotation.z = placement->rotationZ;
+            SetCharacterWorldPosition(character, &placement->translation);
+            charaSetWorldRot(character, rotation);
+        }
+    }
+}
+
+// @verified - d
+void FreeAnimatedFlag(Character *character, void *payload) {
+    if (character && payload) {
+        FlagAnimationObject *const object = static_cast<FlagAnimationObject *>(payload);
+        if (object->vertices)
+            HLib::FreeTaskData(object->vertices);
+    }
+}
+
+} // namespace
+
 // @verified - d
 void AssignAnimatedFlag(shen_name name, FlagAnimationPlacement *placements, std::int32_t count) {
     if (!placements || !count)
@@ -364,7 +386,7 @@ void AssignAnimatedFlag(shen_name name, FlagAnimationPlacement *placements, std:
     MT7Node *const root = character->model;
     void *const mesh = root->child->mesh;
     std::int32_t vertices = 0;
-    if (VisitWindMeshVertices(mesh, CountWindVertexPositiveXNegativeY, 0, vertices))
+    if (VisitWindMeshVertices(static_cast<std::int32_t *>(mesh), CountWindVertexPositiveXNegativeY, 0, vertices))
         return;
     FlagAnimationObject *const object =
         static_cast<FlagAnimationObject *>(AllocateModelComponent(character, shen_name(FLAG_WIND_COMPONENT), sizeof(FlagAnimationObject), AnimateFlagCallback));
@@ -377,7 +399,7 @@ void AssignAnimatedFlag(shen_name name, FlagAnimationPlacement *placements, std:
     object->vertexCount = vertices;
     object->placements = placements;
     object->placementCount = count;
-    VisitWindMeshVertices(mesh, BindWindVertexPositiveXNegativeY, object->vertices, vertices);
+    VisitWindMeshVertices(static_cast<std::int32_t *>(mesh), BindWindVertexPositiveXNegativeY, object->vertices, vertices);
     SetModelComponentCleanup(character, shen_name(FLAG_WIND_COMPONENT), FreeAnimatedFlag);
 }
 
@@ -398,7 +420,7 @@ std::int32_t CollectFlagWindModels(MT7Node *node, FlagWindModel *models, std::in
         models[index].type = node->id - 5000;
         models[index].mesh = node->mesh;
         if (node->mesh)
-            VisitWindMeshVertices(node->mesh, windCountCallbacks[models[index].type], 0, vertices);
+            VisitWindMeshVertices(static_cast<std::int32_t *>(node->mesh), windCountCallbacks[models[index].type], 0, vertices);
         models[index].vertexCount = vertices;
         ++index;
     }
@@ -475,16 +497,6 @@ void UpdateWindForModel(FlagWindObject *object) {
 }
 
 // @verified - d
-void UpdateWindForChara(Character *character, void *payload) {
-    if (character) {
-        Vector3 position;
-        GetCharacterWorldPosition(character, &position);
-        if (camCtrlIsInsideDepthScaledRect(position, GetCharacterDisplayRadius(character)))
-            UpdateWindForModel(static_cast<FlagWindObject *>(payload));
-    }
-}
-
-// @verified - d
 void FreeWindObject(FlagWindObject *payload) {
     if (payload) {
         if (payload->vertices) {
@@ -495,6 +507,16 @@ void FreeWindObject(FlagWindObject *payload) {
             HLib::FreeTaskData(payload->models);
             payload->models = 0;
         }
+    }
+}
+
+// @verified - d
+void UpdateWindForChara(Character *character, void *payload) {
+    if (character) {
+        Vector3 position;
+        GetCharacterWorldPosition(character, &position);
+        if (camCtrlIsInsideDepthScaledRect(position, GetCharacterDisplayRadius(character)))
+            UpdateWindForModel(static_cast<FlagWindObject *>(payload));
     }
 }
 
@@ -521,7 +543,7 @@ std::int32_t PopulateFlagWindObject(MT7Node *root, FlagWindObject &object, std::
     for (std::int32_t modelIndex = 0; modelIndex < static_cast<std::int32_t>(modelCount); ++modelIndex, ++models) {
         FlagWindModel &model = *models;
         model.vertices = cursor;
-        VisitWindMeshVertices(model.mesh, windBindCallbacks[model.type], cursor, count);
+        VisitWindMeshVertices(static_cast<std::int32_t *>(model.mesh), windBindCallbacks[model.type], cursor, count);
         model.phase = static_cast<std::int32_t>(dc::sdk::RandomInt());
         model.speed = static_cast<std::int32_t>(dc::sdk::RandomInt()) % 5 + 10;
         model.maximumX = flagWindMaximumX;

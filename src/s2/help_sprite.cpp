@@ -21,6 +21,9 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::int32_t GetSaveScreenLanguage();
 void DrawMainIconOverlay(std::uint32_t colour, float depth);
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern "C" const char *hdgmSpriteFiles[18];
+#else
 static const char *const hdgmSpriteFiles[18] = {
     "TNPUSH_A.SPR",
     "TNPUSH_A.SPR",
@@ -41,6 +44,7 @@ static const char *const hdgmSpriteFiles[18] = {
     "TNCNGBYE.SPR",
     "TNCNGBYE.SPR",
 };
+#endif
 
 std::int32_t g_hdgmTextures[4];
 std::int32_t g_hdgmActive;
@@ -96,7 +100,8 @@ void LoadHDGMSprite(std::int16_t fadeIn, std::int16_t frames, std::int16_t index
         ReleaseHDGMTextures();
         g_hdgmLanguage = GetSaveScreenLanguage();
         const char *const filename = hdgmSpriteFiles[index * 2 + g_hdgmLanguage];
-        const char *const directory = "sprite";
+        static const char hdgmDirectory[] = "sprite";
+        const char *const directory = &hdgmDirectory[0];
         const std::uint32_t size = shenOpenFile(directory, filename);
         std::byte *const data = static_cast<std::byte *>(HLib::AllocateTaskData(size, SHEN_NAME(HDG0)));
         if (data) {

@@ -3,7 +3,7 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
     .section .text.dc_mt7_packets,"ax"
-    .balign 32
+    .balign 4
     .global _shenmue_dc_mt7_single_packets
     .type _shenmue_dc_mt7_single_packets,@function
     .global _shenmue_dc_mt7_single_packets_alpha
@@ -16,6 +16,8 @@
     .type _shenmue_dc_mt7_alternate_packets,@function
     .global _shenmue_dc_mt7_alternate_packets_alpha
     .type _shenmue_dc_mt7_alternate_packets_alpha,@function
+    .global _shenmue_dc_mt7_modifier_volume_packets
+    .type _shenmue_dc_mt7_modifier_volume_packets,@function
 _shenmue_dc_mt7_single_packets:
     fldi1 fr4
 _shenmue_dc_mt7_single_packets_alpha:
@@ -517,7 +519,7 @@ _shenmue_dc_mt7_single_packets_alpha:
 .Lmt7_packets_block_0028:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0029:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0030:
     .long __Q37shenmue2dc3sdk.g_mt7DiffuseChannels
 .Lmt7_packets_block_0031:
@@ -554,6 +556,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_strip
+    .type _shenmue_dc_mt7_single_strip,@function
+_shenmue_dc_mt7_single_strip:
 .Lmt7_packets_block_0044:
     tst r8,r8
     mov r8,r0
@@ -1023,6 +1028,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     pref @r4
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_clipped_strip
+    .type _shenmue_dc_mt7_single_clipped_strip,@function
+_shenmue_dc_mt7_single_clipped_strip:
 .Lmt7_packets_block_0081:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -1369,6 +1377,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_transform_vertex
+    .type _shenmue_dc_mt7_single_transform_vertex,@function
+_shenmue_dc_mt7_single_transform_vertex:
 .Lmt7_packets_block_0107:
     mov.l @r4,r0
     tst #0x1,r0
@@ -1455,6 +1466,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_emit_vertex
+    .type _shenmue_dc_mt7_single_emit_vertex,@function
+_shenmue_dc_mt7_single_emit_vertex:
 .Lmt7_packets_block_0113:
     fschg
     add #0x20,r6
@@ -1489,6 +1503,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_store_clip_vertex
+    .type _shenmue_dc_mt7_single_store_clip_vertex,@function
+_shenmue_dc_mt7_single_store_clip_vertex:
 .Lmt7_packets_block_0115:
     mov #0x5,r10
     mov r11,r0
@@ -1506,6 +1523,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     fschg
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_copy_clip_colour
+    .type _shenmue_dc_mt7_single_copy_clip_colour,@function
+_shenmue_dc_mt7_single_copy_clip_colour:
 .Lmt7_packets_block_0116:
     mov #0x5,r1
     mov.l .Lmt7_packets_block_0122,r10
@@ -1539,6 +1559,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_emit_clip_vertex
+    .type _shenmue_dc_mt7_single_emit_clip_vertex,@function
+_shenmue_dc_mt7_single_emit_clip_vertex:
 .Lmt7_packets_block_0117:
     and #0x3,r0
     mov #0x5,r2
@@ -1573,6 +1596,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_emit_clip_intersection
+    .type _shenmue_dc_mt7_single_emit_clip_intersection,@function
+_shenmue_dc_mt7_single_emit_clip_intersection:
 .Lmt7_packets_block_0119:
     and #0x3,r0
     shll2 r0
@@ -1655,6 +1681,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_clipped_triangles
+    .type _shenmue_dc_mt7_single_clipped_triangles,@function
+_shenmue_dc_mt7_single_clipped_triangles:
 .Lmt7_packets_block_0123:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -1840,6 +1869,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_classify_triangle
+    .type _shenmue_dc_mt7_single_classify_triangle,@function
+_shenmue_dc_mt7_single_classify_triangle:
 .Lmt7_packets_block_0132:
     mov r4,r1
     mov.l @r4,r0
@@ -1927,6 +1959,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_triangles
+    .type _shenmue_dc_mt7_single_triangles,@function
+_shenmue_dc_mt7_single_triangles:
 .Lmt7_packets_block_0139:
     tst r8,r8
     mov r8,r0
@@ -2849,7 +2884,7 @@ _shenmue_dc_mt7_single_packets_alpha:
 .Lmt7_packets_block_0204:
     .long __Q37shenmue2dc3sdk.g_mt7PacketScratch
 .Lmt7_packets_block_0205:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0206:
     .long __Q37shenmue2dc3sdk.g_mt7DiffuseChannels
 .Lmt7_packets_block_0207:
@@ -2886,6 +2921,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_strip
+    .type _shenmue_dc_mt7_single_reflected_strip,@function
+_shenmue_dc_mt7_single_reflected_strip:
 .Lmt7_packets_block_0220:
     tst r8,r8
     mov r8,r0
@@ -3387,6 +3425,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_clipped_strip
+    .type _shenmue_dc_mt7_single_reflected_clipped_strip,@function
+_shenmue_dc_mt7_single_reflected_clipped_strip:
 .Lmt7_packets_block_0257:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -3733,6 +3774,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_transform_vertex
+    .type _shenmue_dc_mt7_single_reflected_transform_vertex,@function
+_shenmue_dc_mt7_single_reflected_transform_vertex:
 .Lmt7_packets_block_0283:
     mov.l @r4,r0
     tst #0x1,r0
@@ -3819,6 +3863,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     fldi0 fr3
     rts
     cmp/hi r0,r12
+    .global _shenmue_dc_mt7_single_reflected_emit_vertex
+    .type _shenmue_dc_mt7_single_reflected_emit_vertex,@function
+_shenmue_dc_mt7_single_reflected_emit_vertex:
 .Lmt7_packets_block_0289:
     mov #0x50,r0
     fmov.s @(r0,r15),fr0
@@ -3853,6 +3900,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_store_clip_vertex
+    .type _shenmue_dc_mt7_single_reflected_store_clip_vertex,@function
+_shenmue_dc_mt7_single_reflected_store_clip_vertex:
 .Lmt7_packets_block_0291:
     mov #0x50,r0
     fmov.s @(r0,r15),fr0
@@ -3886,6 +3936,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_copy_clip_colour
+    .type _shenmue_dc_mt7_single_reflected_copy_clip_colour,@function
+_shenmue_dc_mt7_single_reflected_copy_clip_colour:
 .Lmt7_packets_block_0292:
     mov #0x5,r1
     mov.l .Lmt7_packets_block_0298,r10
@@ -3919,6 +3972,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_emit_clip_vertex
+    .type _shenmue_dc_mt7_single_reflected_emit_clip_vertex,@function
+_shenmue_dc_mt7_single_reflected_emit_clip_vertex:
 .Lmt7_packets_block_0293:
     and #0x3,r0
     mov #0x5,r2
@@ -3953,6 +4009,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_emit_clip_intersection
+    .type _shenmue_dc_mt7_single_reflected_emit_clip_intersection,@function
+_shenmue_dc_mt7_single_reflected_emit_clip_intersection:
 .Lmt7_packets_block_0295:
     and #0x3,r0
     shll2 r0
@@ -4035,6 +4094,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_clipped_triangles
+    .type _shenmue_dc_mt7_single_reflected_clipped_triangles,@function
+_shenmue_dc_mt7_single_reflected_clipped_triangles:
 .Lmt7_packets_block_0299:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -4220,6 +4282,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_classify_triangle
+    .type _shenmue_dc_mt7_single_reflected_classify_triangle,@function
+_shenmue_dc_mt7_single_reflected_classify_triangle:
 .Lmt7_packets_block_0308:
     mov r4,r1
     mov.l @r4,r0
@@ -4307,6 +4372,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_reflected_triangles
+    .type _shenmue_dc_mt7_single_reflected_triangles,@function
+_shenmue_dc_mt7_single_reflected_triangles:
 .Lmt7_packets_block_0315:
     tst r8,r8
     mov r8,r0
@@ -4792,6 +4860,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0000
     .word 0x0000
     .word 0x0000
+    .global _shenmue_dc_mt7_material_colour_packets
+    .type _shenmue_dc_mt7_material_colour_packets,@function
+_shenmue_dc_mt7_material_colour_packets:
 .Lmt7_packets_block_0352:
     mov #0x43,r0
     shll8 r0
@@ -5090,6 +5161,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_strip
+    .type _shenmue_dc_mt7_material_colour_strip,@function
+_shenmue_dc_mt7_material_colour_strip:
 .Lmt7_packets_block_0364:
     mov.l @r4+,r3
     add #0x20,r6
@@ -5275,6 +5349,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0100
     .word 0x0180
     .word 0x0181
+    .global _shenmue_dc_mt7_material_colour_triangles
+    .type _shenmue_dc_mt7_material_colour_triangles,@function
+_shenmue_dc_mt7_material_colour_triangles:
 .Lmt7_packets_block_0376:
     mov.l @r4+,r9
     add #0x20,r6
@@ -5459,6 +5536,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0100
     .word 0x0180
     .word 0x0181
+    .global _shenmue_dc_mt7_material_colour_clipped_strip
+    .type _shenmue_dc_mt7_material_colour_clipped_strip,@function
+_shenmue_dc_mt7_material_colour_clipped_strip:
 .Lmt7_packets_block_0387:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -5679,6 +5759,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_transform_vertex
+    .type _shenmue_dc_mt7_material_colour_transform_vertex,@function
+_shenmue_dc_mt7_material_colour_transform_vertex:
 .Lmt7_packets_block_0399:
     fmov.s @r4+,fr4
     fmov.s @r4+,fr5
@@ -5813,6 +5896,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0100
     .word 0x0180
     .word 0x0181
+    .global _shenmue_dc_mt7_material_colour_emit_vertex
+    .type _shenmue_dc_mt7_material_colour_emit_vertex,@function
+_shenmue_dc_mt7_material_colour_emit_vertex:
 .Lmt7_packets_block_0408:
     fschg
     add #0x20,r6
@@ -5847,6 +5933,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_store_clip_vertex
+    .type _shenmue_dc_mt7_material_colour_store_clip_vertex,@function
+_shenmue_dc_mt7_material_colour_store_clip_vertex:
 .Lmt7_packets_block_0410:
     mov r11,r0
     mov #0x5,r10
@@ -5864,6 +5953,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     fschg
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_emit_clip_vertex
+    .type _shenmue_dc_mt7_material_colour_emit_clip_vertex,@function
+_shenmue_dc_mt7_material_colour_emit_clip_vertex:
 .Lmt7_packets_block_0411:
     mov #0x5,r1
     mov.l .Lmt7_packets_block_0415,r10
@@ -5898,6 +5990,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_emit_clip_intersection
+    .type _shenmue_dc_mt7_material_colour_emit_clip_intersection,@function
+_shenmue_dc_mt7_material_colour_emit_clip_intersection:
 .Lmt7_packets_block_0413:
     mov #0x5,r1
     mov.l .Lmt7_packets_block_0415,r10
@@ -5980,6 +6075,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_clipped_triangles
+    .type _shenmue_dc_mt7_material_colour_clipped_triangles,@function
+_shenmue_dc_mt7_material_colour_clipped_triangles:
 .Lmt7_packets_block_0417:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -6145,6 +6243,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_material_colour_classify_triangle
+    .type _shenmue_dc_mt7_material_colour_classify_triangle,@function
+_shenmue_dc_mt7_material_colour_classify_triangle:
 .Lmt7_packets_block_0422:
     fmov.s @r4+,fr4
     fmov.s @r4+,fr5
@@ -6194,6 +6295,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0000
     .word 0x0000
     .word 0x0000
+    .global _shenmue_dc_mt7_callback_colour_packets
+    .type _shenmue_dc_mt7_callback_colour_packets,@function
+_shenmue_dc_mt7_callback_colour_packets:
 .Lmt7_packets_block_0423:
     mov.l .Lmt7_packets_block_0433,r2
     mova .Lmt7_packets_block_0432,r0
@@ -6494,6 +6598,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_strip
+    .type _shenmue_dc_mt7_callback_colour_strip,@function
+_shenmue_dc_mt7_callback_colour_strip:
 .Lmt7_packets_block_0438:
     mov.l @r4+,r3
     add #0x20,r6
@@ -6647,6 +6754,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_triangles
+    .type _shenmue_dc_mt7_callback_colour_triangles,@function
+_shenmue_dc_mt7_callback_colour_triangles:
 .Lmt7_packets_block_0447:
     mov.l @r4+,r9
     add #0x20,r6
@@ -6799,6 +6909,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_clipped_strip
+    .type _shenmue_dc_mt7_callback_colour_clipped_strip,@function
+_shenmue_dc_mt7_callback_colour_clipped_strip:
 .Lmt7_packets_block_0455:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -7129,6 +7242,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_transform_vertex
+    .type _shenmue_dc_mt7_callback_colour_transform_vertex,@function
+_shenmue_dc_mt7_callback_colour_transform_vertex:
 .Lmt7_packets_block_0481:
     mov.l @r4,r0
     tst #0x1,r0
@@ -7230,6 +7346,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_emit_vertex
+    .type _shenmue_dc_mt7_callback_colour_emit_vertex,@function
+_shenmue_dc_mt7_callback_colour_emit_vertex:
 .Lmt7_packets_block_0486:
     fschg
     add #0x18,r6
@@ -7264,6 +7383,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_store_clip_vertex
+    .type _shenmue_dc_mt7_callback_colour_store_clip_vertex,@function
+_shenmue_dc_mt7_callback_colour_store_clip_vertex:
 .Lmt7_packets_block_0488:
     mov r11,r0
     mov #0x6,r10
@@ -7281,6 +7403,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     rts
     fschg
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_copy_clip_colour
+    .type _shenmue_dc_mt7_callback_colour_copy_clip_colour,@function
+_shenmue_dc_mt7_callback_colour_copy_clip_colour:
 .Lmt7_packets_block_0489:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0496,r10
@@ -7314,6 +7439,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_emit_clip_vertex
+    .type _shenmue_dc_mt7_callback_colour_emit_clip_vertex,@function
+_shenmue_dc_mt7_callback_colour_emit_clip_vertex:
 .Lmt7_packets_block_0490:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0494,r10
@@ -7364,6 +7492,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_emit_clip_intersection
+    .type _shenmue_dc_mt7_callback_colour_emit_clip_intersection,@function
+_shenmue_dc_mt7_callback_colour_emit_clip_intersection:
 .Lmt7_packets_block_0492:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0494,r10
@@ -7462,6 +7593,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_clipped_triangles
+    .type _shenmue_dc_mt7_callback_colour_clipped_triangles,@function
+_shenmue_dc_mt7_callback_colour_clipped_triangles:
 .Lmt7_packets_block_0497:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -7647,6 +7781,9 @@ _shenmue_dc_mt7_single_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_callback_colour_classify_triangle
+    .type _shenmue_dc_mt7_callback_colour_classify_triangle,@function
+_shenmue_dc_mt7_callback_colour_classify_triangle:
 .Lmt7_packets_block_0506:
     mov r4,r1
     mov.l @r4,r0
@@ -7807,7 +7944,7 @@ _shenmue_dc_mt7_lit_packets_alpha:
     bt .Lmt7_packets_block_0517
     .word 0x0009
 .Lmt7_packets_block_0515:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0516:
     mov.l @(0x28,r15),r3
     mov.l @(0x2c,r15),r0
@@ -8294,6 +8431,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_strip
+    .type _shenmue_dc_mt7_lit_strip,@function
+_shenmue_dc_mt7_lit_strip:
 .Lmt7_packets_block_0566:
     cmp/pz r8
     bt .Lmt7_packets_block_0567
@@ -8743,6 +8883,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_triangles
+    .type _shenmue_dc_mt7_lit_triangles,@function
+_shenmue_dc_mt7_lit_triangles:
 .Lmt7_packets_block_0603:
     cmp/pz r8
     bt .Lmt7_packets_block_0604
@@ -9159,6 +9302,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_clipped_strip
+    .type _shenmue_dc_mt7_lit_clipped_strip,@function
+_shenmue_dc_mt7_lit_clipped_strip:
 .Lmt7_packets_block_0639:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -9483,6 +9629,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x8b92
     .word 0xaf1c
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_transform_vertex
+    .type _shenmue_dc_mt7_lit_transform_vertex,@function
+_shenmue_dc_mt7_lit_transform_vertex:
 .Lmt7_packets_block_0665:
     mov.l @r4,r0
     fschg
@@ -9671,6 +9820,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     fsts FPUL,fr4
     rts
     fschg
+    .global _shenmue_dc_mt7_lit_emit_vertex
+    .type _shenmue_dc_mt7_lit_emit_vertex,@function
+_shenmue_dc_mt7_lit_emit_vertex:
 .Lmt7_packets_block_0682:
     dt r3
     lds r6,FPUL
@@ -9702,6 +9854,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     pref @r6
     rts
     add #0x20,r6
+    .global _shenmue_dc_mt7_lit_store_clip_vertex
+    .type _shenmue_dc_mt7_lit_store_clip_vertex,@function
+_shenmue_dc_mt7_lit_store_clip_vertex:
 .Lmt7_packets_block_0684:
     mov #0x6,r10
     mov r11,r0
@@ -9723,6 +9878,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     fmov.s fr4,@-r10
     rts
     fschg
+    .global _shenmue_dc_mt7_lit_copy_clip_colour
+    .type _shenmue_dc_mt7_lit_copy_clip_colour,@function
+_shenmue_dc_mt7_lit_copy_clip_colour:
 .Lmt7_packets_block_0685:
     mov #0x6,r1
     mov r11,r0
@@ -9749,6 +9907,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     fmov.s fr12,@-r1
     rts
     fschg
+    .global _shenmue_dc_mt7_lit_emit_clip_vertex
+    .type _shenmue_dc_mt7_lit_emit_clip_vertex,@function
+_shenmue_dc_mt7_lit_emit_clip_vertex:
 .Lmt7_packets_block_0686:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0691,r10
@@ -9790,6 +9951,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     fschg
     rts
     add #0x20,r6
+    .global _shenmue_dc_mt7_lit_emit_clip_intersection
+    .type _shenmue_dc_mt7_lit_emit_clip_intersection,@function
+_shenmue_dc_mt7_lit_emit_clip_intersection:
 .Lmt7_packets_block_0688:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0690,r10
@@ -9914,6 +10078,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_clipped_triangles
+    .type _shenmue_dc_mt7_lit_clipped_triangles,@function
+_shenmue_dc_mt7_lit_clipped_triangles:
 .Lmt7_packets_block_0700:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -10099,6 +10266,9 @@ _shenmue_dc_mt7_lit_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_lit_classify_triangle
+    .type _shenmue_dc_mt7_lit_classify_triangle,@function
+_shenmue_dc_mt7_lit_classify_triangle:
 .Lmt7_packets_block_0709:
     mov r4,r1
     mov.l @r4,r0
@@ -10259,7 +10429,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     bt .Lmt7_packets_block_0720
     .word 0x0009
 .Lmt7_packets_block_0718:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0719:
     mov.l @(0x28,r15),r3
     mov.l @(0x2c,r15),r0
@@ -10795,6 +10965,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_strip
+    .type _shenmue_dc_mt7_alternate_strip,@function
+_shenmue_dc_mt7_alternate_strip:
 .Lmt7_packets_block_0770:
     cmp/pz r8
     bt .Lmt7_packets_block_0771
@@ -11260,6 +11433,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_triangles
+    .type _shenmue_dc_mt7_alternate_triangles,@function
+_shenmue_dc_mt7_alternate_triangles:
 .Lmt7_packets_block_0807:
     cmp/pz r8
     bt .Lmt7_packets_block_0808
@@ -11692,6 +11868,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_clipped_strip
+    .type _shenmue_dc_mt7_alternate_clipped_strip,@function
+_shenmue_dc_mt7_alternate_clipped_strip:
 .Lmt7_packets_block_0843:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -12016,6 +12195,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x8b92
     .word 0xaf1c
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_transform_vertex
+    .type _shenmue_dc_mt7_alternate_transform_vertex,@function
+_shenmue_dc_mt7_alternate_transform_vertex:
 .Lmt7_packets_block_0869:
     mov.l @r4,r0
     fschg
@@ -12204,6 +12386,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fsts FPUL,fr4
     rts
     fschg
+    .global _shenmue_dc_mt7_alternate_emit_vertex
+    .type _shenmue_dc_mt7_alternate_emit_vertex,@function
+_shenmue_dc_mt7_alternate_emit_vertex:
 .Lmt7_packets_block_0886:
     dt r3
     lds r6,FPUL
@@ -12254,6 +12439,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     pref @r6
     rts
     add #0x20,r6
+    .global _shenmue_dc_mt7_alternate_store_clip_vertex
+    .type _shenmue_dc_mt7_alternate_store_clip_vertex,@function
+_shenmue_dc_mt7_alternate_store_clip_vertex:
 .Lmt7_packets_block_0890:
     mov #0x6,r10
     mov r11,r0
@@ -12295,6 +12483,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov.s fr4,@-r10
     rts
     fschg
+    .global _shenmue_dc_mt7_alternate_copy_clip_colour
+    .type _shenmue_dc_mt7_alternate_copy_clip_colour,@function
+_shenmue_dc_mt7_alternate_copy_clip_colour:
 .Lmt7_packets_block_0893:
     mov #0x6,r1
     mov r11,r0
@@ -12327,6 +12518,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov.s fr12,@-r1
     rts
     fschg
+    .global _shenmue_dc_mt7_alternate_emit_clip_vertex
+    .type _shenmue_dc_mt7_alternate_emit_clip_vertex,@function
+_shenmue_dc_mt7_alternate_emit_clip_vertex:
 .Lmt7_packets_block_0894:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0899,r10
@@ -12370,6 +12564,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fschg
     rts
     add #0x20,r6
+    .global _shenmue_dc_mt7_alternate_emit_clip_intersection
+    .type _shenmue_dc_mt7_alternate_emit_clip_intersection,@function
+_shenmue_dc_mt7_alternate_emit_clip_intersection:
 .Lmt7_packets_block_0896:
     mov #0x6,r1
     mov.l .Lmt7_packets_block_0898,r10
@@ -12515,6 +12712,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_clipped_triangles
+    .type _shenmue_dc_mt7_alternate_clipped_triangles,@function
+_shenmue_dc_mt7_alternate_clipped_triangles:
 .Lmt7_packets_block_0908:
     mov.l r10,@-r15
     mov.l r11,@-r15
@@ -12700,6 +12900,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_alternate_classify_triangle
+    .type _shenmue_dc_mt7_alternate_classify_triangle,@function
+_shenmue_dc_mt7_alternate_classify_triangle:
 .Lmt7_packets_block_0917:
     mov r4,r1
     mov.l @r4,r0
@@ -12787,6 +12990,8 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0000
     .word 0x0000
     .word 0x0000
+// @verified - d
+_shenmue_dc_mt7_modifier_volume_packets:
     add #0x18,r4
     mov.l .Lmt7_packets_block_0942,r1
     fldi1 fr1
@@ -13046,7 +13251,7 @@ _shenmue_dc_mt7_alternate_packets_alpha:
 .Lmt7_packets_block_0941:
     .long _kmiCurrentVertexBuff
 .Lmt7_packets_block_0942:
-    .long __Q37shenmue2dc3sdk.g_modelScale
+    .long __Q37shenmue2dc3sdk.g_graphicsState+40
 .Lmt7_packets_block_0943:
     .long __Q37shenmue2dc3sdk.g_mt7HorizontalClipScale
 .Lmt7_packets_block_0944:
@@ -14242,6 +14447,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_transform_vertex
+    .type _shenmue_dc_mt7_modifier_volume_transform_vertex,@function
+_shenmue_dc_mt7_modifier_volume_transform_vertex:
 .Lmt7_packets_block_1060:
     fmov.s @r14+,fr12
     dt r3
@@ -14268,6 +14476,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     rts
     lds r0,FPUL
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_store_intersection
+    .type _shenmue_dc_mt7_modifier_volume_store_intersection,@function
+_shenmue_dc_mt7_modifier_volume_store_intersection:
 .Lmt7_packets_block_1062:
     fmov fr4,fr12
     fsub fr8,fr12
@@ -14300,6 +14511,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     add #-0x4,r0
     rts
     fmov fr13,@(r0,r6)
+    .global _shenmue_dc_mt7_modifier_volume_emit_vertex
+    .type _shenmue_dc_mt7_modifier_volume_emit_vertex,@function
+_shenmue_dc_mt7_modifier_volume_emit_vertex:
 .Lmt7_packets_block_1064:
     pref @r6
     mov r6,r0
@@ -14317,6 +14531,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     rts
     pref @r0
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_store_vertex
+    .type _shenmue_dc_mt7_modifier_volume_store_vertex,@function
+_shenmue_dc_mt7_modifier_volume_store_vertex:
 .Lmt7_packets_block_1065:
     tst #0x1,r0
     mov #0x24,r0
@@ -14329,6 +14546,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     add #-0x4,r0
     rts
     fmov fr13,@(r0,r6)
+    .global _shenmue_dc_mt7_modifier_volume_swap_vertices
+    .type _shenmue_dc_mt7_modifier_volume_swap_vertices,@function
+_shenmue_dc_mt7_modifier_volume_swap_vertices:
 .Lmt7_packets_block_1067:
     fmov fr4,fr12
     fmov fr6,fr14
@@ -14336,6 +14556,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov fr10,fr6
     rts
     fmov fr12,fr8
+    .global _shenmue_dc_mt7_modifier_volume_emit_intersection
+    .type _shenmue_dc_mt7_modifier_volume_emit_intersection,@function
+_shenmue_dc_mt7_modifier_volume_emit_intersection:
 .Lmt7_packets_block_1068:
     add #0x20,r6
     pref @r6
@@ -14369,6 +14592,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     rts
     pref @r0
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_emit_previous_intersection
+    .type _shenmue_dc_mt7_modifier_volume_emit_previous_intersection,@function
+_shenmue_dc_mt7_modifier_volume_emit_previous_intersection:
 .Lmt7_packets_block_1069:
     pref @r6
     fmov fr4,fr12
@@ -14400,6 +14626,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     rts
     pref @r0
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_store_packed_vertex
+    .type _shenmue_dc_mt7_modifier_volume_store_packed_vertex,@function
+_shenmue_dc_mt7_modifier_volume_store_packed_vertex:
 .Lmt7_packets_block_1070:
     tst #0x1,r0
     mov #0x10,r0
@@ -14416,6 +14645,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     mov.l r2,@-r0
     rts
     pref @r0
+    .global _shenmue_dc_mt7_modifier_volume_store_saved_vertex
+    .type _shenmue_dc_mt7_modifier_volume_store_saved_vertex,@function
+_shenmue_dc_mt7_modifier_volume_store_saved_vertex:
 .Lmt7_packets_block_1072:
     tst #0x1,r0
     mov #0x10,r0
@@ -14432,6 +14664,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov.s fr14,@-r0
     rts
     fmov.s fr13,@-r0
+    .global _shenmue_dc_mt7_modifier_volume_emit_current_vertex
+    .type _shenmue_dc_mt7_modifier_volume_emit_current_vertex,@function
+_shenmue_dc_mt7_modifier_volume_emit_current_vertex:
 .Lmt7_packets_block_1074:
     pref @r6
     mov r6,r0
@@ -14449,6 +14684,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     rts
     pref @r0
     .word 0x0009
+    .global _shenmue_dc_mt7_modifier_volume_store_current_vertex
+    .type _shenmue_dc_mt7_modifier_volume_store_current_vertex,@function
+_shenmue_dc_mt7_modifier_volume_store_current_vertex:
 .Lmt7_packets_block_1075:
     tst #0x1,r0
     mov #0x28,r0
@@ -14465,6 +14703,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov.s fr14,@-r0
     rts
     fmov.s fr13,@-r0
+    .global _shenmue_dc_mt7_modifier_volume_store_reversed_intersection
+    .type _shenmue_dc_mt7_modifier_volume_store_reversed_intersection,@function
+_shenmue_dc_mt7_modifier_volume_store_reversed_intersection:
 .Lmt7_packets_block_1077:
     fsub fr12,fr4
     fmov fr1,fr0
@@ -14497,6 +14738,9 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     fmov.s fr14,@-r0
     rts
     fmov.s fr13,@-r0
+    .global _shenmue_dc_mt7_modifier_volume_emit_packed_vertex
+    .type _shenmue_dc_mt7_modifier_volume_emit_packed_vertex,@function
+_shenmue_dc_mt7_modifier_volume_emit_packed_vertex:
 .Lmt7_packets_block_1079:
     pref @r6
     mov r6,r0
@@ -14542,5 +14786,111 @@ _shenmue_dc_mt7_alternate_packets_alpha:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .global _shenmue_dc_mt7_single_light_mesh
+    .type _shenmue_dc_mt7_single_light_mesh,@function
+// @verified - d
+_shenmue_dc_mt7_single_light_mesh:
+    mova	.L60d0,r0
+    mov.l	r14,@-r15
+    mov	r0,r14
+    mov.l	@r4,r0
+    sts.l	pr,@-r15
+    cmp/eq	#0,r0
+    mov.l	@(20,r14),r5
+    bf.s	.L60b2
+    cmp/eq	#1,r0
+    mov.l	@(24,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60b2:
+    bf	.L60c4
+    mov.l	@(28,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60c4:
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L60d0:
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	__Q37shenmue2dc3sdk.g_mt7LightingParameters
+    .long	_shenmue_dc_mt7_single_packets
+    .long	_shenmue_dc_mt7_single_packets
+    .long	_PopCurrentMatrix__Q27shenmue2s2l
+    nop
+    nop
+    nop
+    nop
+    nop
+    nop
+    .size _shenmue_dc_mt7_single_light_mesh,.-_shenmue_dc_mt7_single_light_mesh
+
+    .global _shenmue_dc_mt7_single_light_mesh_alpha
+    .type _shenmue_dc_mt7_single_light_mesh_alpha,@function
+// @verified - d
+_shenmue_dc_mt7_single_light_mesh_alpha:
+    mova	.L6140,r0
+    mov.l	r14,@-r15
+    sts.l	pr,@-r15
+    mov	r0,r14
+    mov.l	@r4,r0
+    cmp/eq	#0,r0
+    mov.l	@(20,r14),r5
+    bf.s	.L6122
+    cmp/eq	#1,r0
+    mov.l	@(24,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6122:
+    bf	.L6134
+    mov.l	@(28,r14),r3
+    jsr	@r3
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6134:
+    mov.l	@(32,r14),r14
+    jsr	@r14
+    mov	#1,r4
+    lds.l	@r15+,pr
+    rts
+    mov.l	@r15+,r14
+.L6140:
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	0
+    .long	__Q37shenmue2dc3sdk.g_mt7LightingParameters
+    .long	_shenmue_dc_mt7_single_packets_alpha
+    .long	_shenmue_dc_mt7_single_packets_alpha
+    .long	_PopCurrentMatrix__Q27shenmue2s2l
+    .size _shenmue_dc_mt7_single_light_mesh_alpha,.-_shenmue_dc_mt7_single_light_mesh_alpha
+
 
 #endif

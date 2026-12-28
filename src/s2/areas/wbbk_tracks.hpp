@@ -1,3 +1,4 @@
+#if !defined(SHENMUE_EVENT_OVERLAY)
 #pragma once
 #include "common/math.hpp"
 #include <cstddef>
@@ -9,7 +10,14 @@ struct BookPoseKey {
     std::uint32_t yaw;
 };
 static_assert(sizeof(BookPoseKey) == 0x10);
-inline constexpr BookPoseKey bookInitialCarryTrack0[]{
+#define BOOK_TRACK inline constexpr BookPoseKey
+#define BOOK_TRACK_TABLE inline constexpr const BookPoseKey *
+#define BOOK_TRACK_END
+#define BOOK_TRACK_LONG_END
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(BOOK_INITIAL_TRACKS)
+BOOK_TRACK bookInitialCarryTrack0[] = {
     {.position = {.x = 349.950012f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 349.779999f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 349.459991f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
@@ -36,8 +44,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack0[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack1[]{
+BOOK_TRACK bookInitialCarryTrack1[] = {
     {.position = {.x = 349.369995f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 349.140015f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 348.820007f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
@@ -62,8 +71,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack1[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack2[]{
+BOOK_TRACK bookInitialCarryTrack2[] = {
     {.position = {.x = 348.769989f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 348.5f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 348.179993f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
@@ -86,8 +96,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack2[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack3[]{
+BOOK_TRACK bookInitialCarryTrack3[] = {
     {.position = {.x = 348.170013f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 347.859985f, .y = 127.419998f, .z = 230.940002f}, .yaw = 18432},
     {.position = {.x = 347.549988f, .y = 127.419998f, .z = 230.940002f}, .yaw = 18432},
@@ -108,8 +119,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack3[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack4[]{
+BOOK_TRACK bookInitialCarryTrack4[] = {
     {.position = {.x = 347.519989f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 347.23999f, .y = 127.419998f, .z = 230.940002f}, .yaw = 18688},
     {.position = {.x = 346.920013f, .y = 127.419998f, .z = 230.940002f}, .yaw = 19456},
@@ -128,8 +140,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack4[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack5[]{
+BOOK_TRACK bookInitialCarryTrack5[] = {
     {.position = {.x = 345.299988f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 344.799988f, .y = 127.419998f, .z = 230.940002f}, .yaw = 21504},
     {.position = {.x = 344.519989f, .y = 127.419998f, .z = 230.979996f}, .yaw = 25600},
@@ -141,8 +154,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack5[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack6[]{
+BOOK_TRACK bookInitialCarryTrack6[] = {
     {.position = {.x = 344.630005f, .y = 127.419998f, .z = 230.940002f}, .yaw = 16384},
     {.position = {.x = 344.440002f, .y = 127.419998f, .z = 230.940002f}, .yaw = 20480},
     {.position = {.x = 344.25f, .y = 127.419998f, .z = 231.110001f}, .yaw = 25600},
@@ -153,8 +167,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack6[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack7[]{
+BOOK_TRACK bookInitialCarryTrack7[] = {
     {.position = {.x = 349.950012f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 349.549988f, .y = 127.419998f, .z = 232.710007f}, .yaw = 13824},
     {.position = {.x = 349.23999f, .y = 127.419998f, .z = 232.630005f}, .yaw = 14080},
@@ -180,8 +195,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack7[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack8[]{
+BOOK_TRACK bookInitialCarryTrack8[] = {
     {.position = {.x = 349.369995f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 348.899994f, .y = 127.419998f, .z = 232.729996f}, .yaw = 13312},
     {.position = {.x = 348.589996f, .y = 127.419998f, .z = 232.630005f}, .yaw = 13568},
@@ -205,8 +221,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack8[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack9[]{
+BOOK_TRACK bookInitialCarryTrack9[] = {
     {.position = {.x = 348.769989f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 348.579987f, .y = 127.419998f, .z = 232.610001f}, .yaw = 13056},
     {.position = {.x = 348.279999f, .y = 127.419998f, .z = 232.509995f}, .yaw = 13312},
@@ -231,8 +248,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack9[]{
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack10[]{
+BOOK_TRACK bookInitialCarryTrack10[] = {
     {.position = {.x = 348.170013f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 347.929993f, .y = 127.419998f, .z = 232.75f}, .yaw = 13056},
     {.position = {.x = 347.619995f, .y = 127.419998f, .z = 232.649994f}, .yaw = 13312},
@@ -253,8 +271,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack10[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack11[]{
+BOOK_TRACK bookInitialCarryTrack11[] = {
     {.position = {.x = 347.519989f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 347.279999f, .y = 127.419998f, .z = 232.610001f}, .yaw = 12288},
     {.position = {.x = 346.980011f, .y = 127.419998f, .z = 232.490005f}, .yaw = 12288},
@@ -275,8 +294,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack11[]{
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack12[]{
+BOOK_TRACK bookInitialCarryTrack12[] = {
     {.position = {.x = 345.299988f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 345.170013f, .y = 127.419998f, .z = 232.860001f}, .yaw = 13824},
     {.position = {.x = 344.859985f, .y = 127.419998f, .z = 232.779999f}, .yaw = 11008},
@@ -289,8 +309,9 @@ inline constexpr BookPoseKey bookInitialCarryTrack12[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr BookPoseKey bookInitialCarryTrack13[]{
+BOOK_TRACK bookInitialCarryTrack13[] = {
     {.position = {.x = 344.630005f, .y = 127.419998f, .z = 232.779999f}, .yaw = 16384},
     {.position = {.x = 344.529999f, .y = 127.419998f, .z = 232.889999f}, .yaw = 8192},
     {.position = {.x = 344.299988f, .y = 127.419998f, .z = 232.660004f}, .yaw = 9216},
@@ -301,11 +322,15 @@ inline constexpr BookPoseKey bookInitialCarryTrack13[]{
     {.position = {.x = 342.899994f, .y = 127.199997f, .z = 231.940002f}, .yaw = 15104},
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = -1.0f, .y = 0.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_END
 };
-inline constexpr const BookPoseKey *bookInitialCarryTracks[]{bookInitialCarryTrack0, bookInitialCarryTrack1, bookInitialCarryTrack2, bookInitialCarryTrack3,
+BOOK_TRACK_TABLE bookInitialCarryTracks[] = {bookInitialCarryTrack0, bookInitialCarryTrack1, bookInitialCarryTrack2, bookInitialCarryTrack3,
     bookInitialCarryTrack4, bookInitialCarryTrack5, bookInitialCarryTrack6, bookInitialCarryTrack7, bookInitialCarryTrack8, bookInitialCarryTrack9,
     bookInitialCarryTrack10, bookInitialCarryTrack11, bookInitialCarryTrack12, bookInitialCarryTrack13};
-inline constexpr BookPoseKey bookContinuationCarryTrack0[]{
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY) || defined(BOOK_CONTINUATION_TRACKS)
+BOOK_TRACK bookContinuationCarryTrack0[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 18688},
     {.position = {.x = 341.950012f, .y = 126.970001f, .z = 231.970001f}, .yaw = 20992},
@@ -326,8 +351,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack0[]{
     {.position = {.x = 341.839996f, .y = 126.970001f, .z = 236.179993f}, .yaw = 34048},
     {.position = {.x = 341.839996f, .y = 126.970001f, .z = 236.399994f}, .yaw = 34048},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack1[]{
+BOOK_TRACK bookContinuationCarryTrack1[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 18432},
     {.position = {.x = 341.950012f, .y = 126.970001f, .z = 231.960007f}, .yaw = 20480},
@@ -348,8 +374,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack1[]{
     {.position = {.x = 341.049988f, .y = 126.970001f, .z = 236.220001f}, .yaw = 32768},
     {.position = {.x = 341.049988f, .y = 126.970001f, .z = 236.399994f}, .yaw = 32768},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack2[]{
+BOOK_TRACK bookContinuationCarryTrack2[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 18432},
     {.position = {.x = 341.950012f, .y = 126.970001f, .z = 231.960007f}, .yaw = 20480},
@@ -370,8 +397,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack2[]{
     {.position = {.x = 340.350006f, .y = 126.970001f, .z = 236.190002f}, .yaw = 30464},
     {.position = {.x = 340.350006f, .y = 126.970001f, .z = 236.399994f}, .yaw = 30464},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack3[]{
+BOOK_TRACK bookContinuationCarryTrack3[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 15872},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.880005f}, .yaw = 15360},
@@ -396,8 +424,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack3[]{
     {.position = {.x = 336.769989f, .y = 126.970001f, .z = 229.630005f}, .yaw = 2304},
     {.position = {.x = 336.769989f, .y = 126.970001f, .z = 229.399994f}, .yaw = 2304},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack4[]{
+BOOK_TRACK bookContinuationCarryTrack4[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16128},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.889999f}, .yaw = 15872},
@@ -424,8 +453,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack4[]{
     {.position = {.x = 335.790009f, .y = 126.970001f, .z = 229.710007f}, .yaw = 4096},
     {.position = {.x = 335.790009f, .y = 126.970001f, .z = 229.399994f}, .yaw = 4096},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack5[]{
+BOOK_TRACK bookContinuationCarryTrack5[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
@@ -458,8 +488,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack5[]{
     {.position = {.x = 334.600006f, .y = 126.970001f, .z = 229.660004f}, .yaw = 0},
     {.position = {.x = 334.600006f, .y = 126.970001f, .z = 229.399994f}, .yaw = 0},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack6[]{
+BOOK_TRACK bookContinuationCarryTrack6[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 17408},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.929993f}, .yaw = 18432},
@@ -483,8 +514,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack6[]{
     {.position = {.x = 338.279999f, .y = 126.970001f, .z = 236.0f}, .yaw = 31232},
     {.position = {.x = 338.279999f, .y = 126.970001f, .z = 236.399994f}, .yaw = 31232},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack7[]{
+BOOK_TRACK bookContinuationCarryTrack7[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
@@ -512,8 +544,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack7[]{
     {.position = {.x = 337.23999f, .y = 126.970001f, .z = 236.25f}, .yaw = 32000},
     {.position = {.x = 337.23999f, .y = 126.970001f, .z = 236.399994f}, .yaw = 32000},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack8[]{
+BOOK_TRACK bookContinuationCarryTrack8[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16896},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.919998f}, .yaw = 17408},
@@ -542,8 +575,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack8[]{
     {.position = {.x = 336.48999f, .y = 126.970001f, .z = 236.139999f}, .yaw = 30720},
     {.position = {.x = 336.420013f, .y = 126.970001f, .z = 236.399994f}, .yaw = 31232},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack9[]{
+BOOK_TRACK bookContinuationCarryTrack9[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16640},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.910004f}, .yaw = 16896},
@@ -583,8 +617,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack9[]{
     {.position = {.x = 332.179993f, .y = 126.970001f, .z = 229.669998f}, .yaw = 2304},
     {.position = {.x = 332.179993f, .y = 126.970001f, .z = 229.399994f}, .yaw = 2304},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack10[]{
+BOOK_TRACK bookContinuationCarryTrack10[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
@@ -625,8 +660,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack10[]{
     {.position = {.x = 331.320007f, .y = 126.970001f, .z = 229.690002f}, .yaw = 4096},
     {.position = {.x = 331.320007f, .y = 126.970001f, .z = 229.399994f}, .yaw = 4096},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack11[]{
+BOOK_TRACK bookContinuationCarryTrack11[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16640},
@@ -677,8 +713,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack11[]{
     {.position = {.x = 329.899994f, .y = 126.970001f, .z = 229.509995f}, .yaw = 65280},
     {.position = {.x = 329.899994f, .y = 126.970001f, .z = 229.399994f}, .yaw = 65280},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack12[]{
+BOOK_TRACK bookContinuationCarryTrack12[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
@@ -718,8 +755,9 @@ inline constexpr BookPoseKey bookContinuationCarryTrack12[]{
     {.position = {.x = 334.029999f, .y = 126.970001f, .z = 236.059998f}, .yaw = 32000},
     {.position = {.x = 334.01001f, .y = 126.970001f, .z = 236.399994f}, .yaw = 31232},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr BookPoseKey bookContinuationCarryTrack13[]{
+BOOK_TRACK bookContinuationCarryTrack13[] = {
     {.position = {.x = 342.579987f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 342.26001f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
     {.position = {.x = 341.940002f, .y = 126.970001f, .z = 231.899994f}, .yaw = 16384},
@@ -765,9 +803,18 @@ inline constexpr BookPoseKey bookContinuationCarryTrack13[]{
     {.position = {.x = 332.299988f, .y = 126.970001f, .z = 236.130005f}, .yaw = 33024},
     {.position = {.x = 332.299988f, .y = 126.970001f, .z = 236.399994f}, .yaw = 33024},
     {.position = {.x = 0.0f, .y = -1.0f, .z = 0.0f}, .yaw = 0},
+    BOOK_TRACK_LONG_END
 };
-inline constexpr const BookPoseKey *bookContinuationCarryTracks[]{bookContinuationCarryTrack0, bookContinuationCarryTrack1, bookContinuationCarryTrack2,
+BOOK_TRACK_TABLE bookContinuationCarryTracks[] = {bookContinuationCarryTrack0, bookContinuationCarryTrack1, bookContinuationCarryTrack2,
     bookContinuationCarryTrack3, bookContinuationCarryTrack4, bookContinuationCarryTrack5, bookContinuationCarryTrack6, bookContinuationCarryTrack7,
     bookContinuationCarryTrack8, bookContinuationCarryTrack9, bookContinuationCarryTrack10, bookContinuationCarryTrack11, bookContinuationCarryTrack12,
     bookContinuationCarryTrack13};
+#endif
+
+#if !defined(SHENMUE_EVENT_OVERLAY)
+#undef BOOK_TRACK
+#undef BOOK_TRACK_TABLE
+#undef BOOK_TRACK_END
+#undef BOOK_TRACK_LONG_END
 } // namespace shenmue::s2::areas
+#endif

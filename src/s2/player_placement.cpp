@@ -27,6 +27,10 @@
 #include "s2/party_companion.hpp"
 #include "s2/scenario_character_query_dc.hpp"
 #include "s2/modifier_vertices_dc.hpp"
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#include "s2/character_components_dc.hpp"
+#include "s2/hand_dc.hpp"
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -45,6 +49,8 @@ shen_name GetCameraSpecialTargetName();
 std::int32_t IsNaviActive();
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t plymClearSpecialModeTargetLock();
+std::int32_t IsPartyCompanionPlaced(shen_name name);
+shen_name FindPartyCompanionAtDoor(shen_name name);
 #endif
 
 void OffsetPointAlongYaw(Vector3 *result, const Vector3 *point, float distance, std::int16_t yaw);
@@ -105,6 +111,72 @@ void UpdatePlayerDeltaSpeedRatio(PlayerModelState &state);
 void plymResolveCollisionTurn(PlayerModelState &state);
 std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state);
 void plymUpdateAuthorPlacementTarget(PlayerModelState &state);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const Vector3 plymRayForward;
+float plymProbeSpeedRatio(float distance, float speed);
+PlayerPlacementNode *plymUpdatePlacementChain(PlayerPlacementNode *node);
+void plymBuildInteractionPlacementContext(PlayerModelState &state);
+bool plymConstrainMovementContextYaw(PlayerModelState &state);
+
+std::int32_t plymUpdateMotionInputState(PlayerModelState &state) {
+    if (!state.motionInputState)
+        return 0;
+    switch (static_cast<std::int8_t>(state.motionInputState)) {
+    case 1:
+        state.activeMovementMode = 1;
+        state.desiredYaw = state.currentYaw;
+        state.motionInputEcho = 0.0f;
+        if (IsHeldTransitionReady(state))
+            state.padFlags |= 0x20U;
+        break;
+    case 3:
+        state.activeMovementMode = 3;
+        state.desiredYaw = state.currentYaw;
+        state.motionInputEcho = 0.0f;
+        break;
+    case 2:
+        state.activeMovementMode = state.requestedMovementMode;
+        state.desiredYaw = state.currentYaw;
+        state.motionInputEcho = 0.0f;
+        if (state.activeMovementMode == 4)
+            state.activeMovementMode = 3;
+        break;
+    case 10:
+        plymUpdateInteractionPlacementTarget(state);
+        break;
+    case 7:
+        plymUpdateScriptedPlacementTarget(state);
+        break;
+    case 5:
+    case 8: {
+        const PlayerPlacementNode *const node = plymUpdatePlacementChain(&state.placementRoot);
+        if (node->distance < 0.55f)
+            state.activeMovementMode = 1;
+        else if (IsHeldTransitionReady(state) && node->distance < 0.8f)
+            state.activeMovementMode = 1;
+        else
+            state.activeMovementMode = 3;
+        if (state.activeMovementMode == 3)
+            state.desiredYaw = node->characterBearingYaw;
+        if (state.activeMovementMode == 1 && IsHeldTransitionReady(state)) {
+            state.padFlags |= 0x20U;
+            if (static_cast<std::int8_t>(state.motionInputState) == 5)
+                state.motionInputState = 0;
+        }
+        break;
+    }
+    }
+    return 1;
+}
+
+std::int32_t plymUpdatePlacementInputState(PlayerModelState &state) {
+    if (!state.authorTargetState)
+        return 0;
+    plymBuildInteractionPlacementContext(state);
+    plymUpdateInteractionPlacementTarget(state);
+    return 1;
+}
+#endif
 
 // @verified - d
 void plymSelectActiveMovementMode(PlayerModelState &state) {
@@ -127,6 +199,7 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
     plymUpdateSpecialMode(state);
     if (state.flags & 0x40000U)
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (*reinterpret_cast<const std::int8_t *>(&state.motionInputState)) {
         switch (*reinterpret_cast<const std::int8_t *>(&state.motionInputState)) {
         case 1:
@@ -154,6 +227,16 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
         }
         return;
     }
+#else
+    if (state.motionInputState) {
+        plymUpdateMotionInputState(state);
+        return;
+    }
+    if (state.authorTargetState) {
+        plymUpdatePlacementInputState(state);
+        return;
+    }
+#endif
     if (state.flags & 0x8000000U) {
         plymUpdateLockOnMovement(state);
         return;
@@ -242,6 +325,7 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
         if (state.interpolationValue > 0.1f)
             state.activeMovementMode = 3;
         return;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     case 3:
     case 4: {
         state.activeMovementMode = state.currentMovementMode;
@@ -298,9 +382,17 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
             state.activeMovementMode = 1;
         return;
     }
+#endif
     case 5:
         state.activeMovementMode = 1;
         return;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    case 3:
+    case 4:
+        state.activeMovementMode = state.currentMovementMode;
+        plymConstrainMovementContextYaw(state);
+        return;
+#endif
     default:
         state.activeMovementMode = state.currentMovementMode;
         return;
@@ -308,6 +400,66 @@ void plymSelectActiveMovementMode(PlayerModelState &state) {
 }
 
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void plymResolveMovementMode(PlayerModelState &state) {
+    PlayerMovementState &movement = *reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
+    state.previousMovementResult = state.movementResult;
+    state.movementResult = 0.0f;
+    plymSelectActiveMovementMode(state);
+    if (state.committedYaw != state.desiredYaw) {
+        plymProbeMovementCollision(state);
+        plymProbeDesiredYawCollision(state);
+        UpdatePlayerDeltaSpeedRatio(state);
+    }
+    const std::int16_t yawDelta = static_cast<std::int16_t>(state.desiredYaw - state.currentYaw);
+    state.yawDelta = yawDelta;
+    if (movement.flags & 8U) {
+        if (state.nearestCollisionCharacter) {
+            const float ratio = plymProbeSpeedRatio(state.nearestCharaProbeDistance, state.speedZ);
+            if (state.movementSpeedRatio > ratio)
+                state.movementSpeedRatio = ratio;
+            if (state.nearestCharaProbeDistance < 1.25f)
+                state.movementBlendLimit = 0.0f;
+        }
+        if (state.nearestCharaProbeDistance < 1.25f)
+            state.movementSelectionFlags |= 0x10000000U;
+    }
+    plymResolveCollisionTurn(state);
+    state.movementSelectionFlags &= ~0x10000000U;
+    std::uint32_t mode = state.activeMovementMode;
+    switch (mode) {
+    case 0:
+    case 5:
+        break;
+    case 1:
+        if (state.interpolationValue > 0.1f)
+            mode = 0;
+        break;
+    case 3:
+    case 4:
+        movement.targetYaw = state.desiredYaw;
+        if (!(state.flags & 0x8000000U) && state.movementSpeedRatio < 0.01f) {
+            mode = 1;
+            if (!movement.dispatchMode) {
+                if (state.desiredYaw - state.currentYaw >= 0 ? state.desiredYaw - state.currentYaw > 910 : state.currentYaw - state.desiredYaw > 910)
+                    mode = 2;
+            }
+            if (mode == 1 && state.interpolationValue > 0.1f)
+                mode = 3;
+        }
+        break;
+    case 6:
+        if (state.movementSubtype)
+            *reinterpret_cast<std::int8_t *>(&movement.retained46) = state.movementSubtype;
+    case 2:
+    default:
+        movement.targetYaw = state.desiredYaw;
+        break;
+    }
+    movement.requestedMode = mode;
+    movement.movementResult = state.movementResult;
+}
+#else
 // @verified - d
 void plymResolveMovementMode(PlayerModelState &state) {
     PlayerMovementState &movement = *reinterpret_cast<PlayerMovementState *>(&state.retainedSecondaryController);
@@ -352,19 +504,42 @@ void plymResolveMovementMode(PlayerModelState &state) {
     movement.requestedMode = mode;
     movement.movementResult = state.movementResult;
 }
+#endif
 
 
 std::int32_t plymUpdateRegionInteraction(PlayerModelState &state) {
     PlayerMovementState *const movement = state.movementState;
     if (!(state.flags & 2U))
         return 0;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (plymIsSearchBlocked())
+        return 0;
+#endif
     Vector3 ingress, position, buttonPosition;
     switch (static_cast<signed char>(state.regionInteractionState)) {
     case 0:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (srchHasActiveLockonTarget())
+            return 0;
+        if (FindPartyCompanionAtDoor(0))
+            return 0;
+        if (state.motionState == 9) {
+            std::int32_t yaw = static_cast<std::int16_t>(state.movementState->rootYawOffset);
+            if (yaw < 0)
+                yaw = -yaw;
+            if (yaw > 0x4000)
+                return 0;
+        }
+#endif
         if (GetMediatedButtonBindings(SHEN_NAME(BTDR)) && state.searchRegionKey &&
                 btnCheck(SHEN_NAME(BTDR)) && ClaimDoor(shen_name(state.searchRegionKey), ctrlGetScenarioCharaName(state.character))) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             drBeginEntry(shen_name(state.searchRegionKey));
             return 0;
+#else
+            if (drBeginEntry(shen_name(state.searchRegionKey)))
+                return 0;
+#endif
         }
         GetCharacterWorldPosition(state.character, &position);
         OffsetPointAlongYaw(&position, &position, 0.40000001f, state.currentYaw);
@@ -374,8 +549,10 @@ std::int32_t plymUpdateRegionInteraction(PlayerModelState &state) {
         if (state.searchRegionKey) {
             if (srchCheckFlags(6) && static_cast<std::uint32_t>(srchCheckFlags(6)) != state.searchRegionKey)
                 return 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (srchHasActiveLockonTarget())
                 return 0;
+#endif
             matrix_stack::Matrix4x4_Push(0);
             matrix_stack::LoadMatrix(doorFindEntryTransform(shen_name(state.searchRegionKey)));
             Matrix4x4::preTranslate(0.44999999f, 0.89999998f, 0.0f);
@@ -661,10 +838,13 @@ PlayerPlacementNode *plymUpdatePlacementChain(PlayerPlacementNode *node) {
 float plymGetApproachStepDistance(float previous, const Vector3 &delta) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-    float change = NativeSqrt(delta.x * delta.x + delta.z * delta.z) - previous;
-    change = (change < -0.050000001f ? -0.050000001f : change) < 0.050000001f ? (change < -0.050000001f ? -0.050000001f : change) : 0.050000001f;
-    previous = InterpolateTo(previous + change, previous, 0.5f);
-    return previous < 0.18000001f ? previous : 0.18000001f;
+    float change = NativeSqrt(delta.x * delta.x + delta.z * delta.z);
+    change -= previous;
+    change = PLACEMENT_MIN(PLACEMENT_MAX(-0.05f, change), 0.05f);
+    const float target = previous + change;
+    change = InterpolateTo(target, previous, 0.5f);
+    previous = PLACEMENT_MIN(change, 0.18000001f);
+    return previous;
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -676,6 +856,7 @@ float plymGetApproachStepDistance(float previous, const Vector3 &delta) {
 }
 
 
+// @verified - d
 int plymResolvePlacementMovement(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     PlayerPlacementNode *const node = state.selectedPlacementNode;
@@ -710,6 +891,8 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
         SetDebugScreenTextPosition(10, 11);
         float ratio;
         float amount;
+        int turn;
+        int limit;
         if (node->flags & 2U) {
             if (PLACEMENT_ABS(target) < 0x1555) {
                 if (node->distance > 3.0f) {
@@ -720,8 +903,9 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
                     mode = 3;
                     ratio = x / 3.0f;
                     const float scale = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
-                    const std::int16_t maximum = static_cast<std::int16_t>(scale * 45.0f * 8192.0f / 45.0f);
-                    yaw = static_cast<std::int16_t>(state.currentYaw + ClampPlacementAngle(facing, maximum));
+                    limit = static_cast<std::int16_t>(scale * 45.0f * 8192.0f / 45.0f);
+                    turn = ClampPlacementAngle(facing, limit);
+                    yaw = static_cast<std::int16_t>(state.currentYaw + turn);
                     ratio = z / 3.0f;
                     amount = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
                     result = state.approachStepDistance * (1.0f - amount) * 0.89999998f;
@@ -754,13 +938,15 @@ int plymResolvePlacementMovement(PlayerModelState &state) {
             } else {
                 ratio = x / 3.0f;
                 ratio = PLACEMENT_MIN(PLACEMENT_MAX(0.0f, ratio), 1.0f);
-                int limit = 0x1555;
-                yaw = static_cast<std::int16_t>(state.currentYaw + ClampPlacementAngle(facing, limit));
+                limit = 0x1555;
+                turn = ClampPlacementAngle(facing, limit);
+                yaw = static_cast<std::int16_t>(state.currentYaw + turn);
                 yaw = static_cast<std::int16_t>(static_cast<int>(static_cast<float>(static_cast<std::int16_t>(node->targetYaw - yaw)) * (1.0f - ratio)) + yaw);
                 if (PLACEMENT_ABS(facing) < 0x2000)
                     result = state.approachStepDistance;
                 else {
-                    ratio = PLACEMENT_MIN(PLACEMENT_MAX(0.5f, 1.0f - x), 1.0f);
+                    const float half = 0.5f;
+                    ratio = PLACEMENT_MIN(PLACEMENT_MAX(*&half, 1.0f - x), 1.0f);
                     result = ratio * state.approachStepDistance;
                 }
                 ratio = z / 3.0f;
@@ -1209,7 +1395,10 @@ bool plymRecordPlacementHistory(PlayerModelState &state, const Vector3 &position
             record = true;
     }
     if (record) {
-        state.placementHistory[state.placementHistoryWriteIndex] = position;
+        const std::int32_t index = state.placementHistoryWriteIndex;
+        const std::size_t offset = index * sizeof(Vector3);
+        std::byte *base = reinterpret_cast<std::byte *>(&state);
+        *reinterpret_cast<Vector3 *>(base + offset + offsetof(PlayerModelState, placementHistory)) = position;
         if (++state.placementHistoryWriteIndex > 31)
             state.placementHistoryWriteIndex = 0;
         if (++state.placementHistoryCount > 32)
@@ -1249,8 +1438,8 @@ const Vector3 *plymGetPlacementFromHistory(const PlayerModelState &state, std::i
 }
 
 
-static const Vector3 plymRayRightStart = {0.34999999f, 0.0f, 0.0f};
-static const Vector3 plymRayLeftStart = {-0.34999999f, 0.0f, 0.0f};
+extern const Vector3 plymRayRightStart;
+extern const Vector3 plymRayLeftStart;
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1306,6 +1495,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
     elevated.x = selected.x;
     elevated.y = selected.y + 0.40000001f;
     elevated.z = selected.z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    state.collisionFlags |= 4U;
+#endif
     ccmUpdateEntityFlag(character);
     std::int32_t blocked = flddRaycastScene(state, state.worldPosition, elevated);
     if (blocked) {
@@ -1322,6 +1514,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
             elevated.x = history->x;
             elevated.y = history->y + 0.40000001f;
             elevated.z = history->z;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            state.collisionFlags |= 4U;
+#endif
             ccmUpdateEntityFlag(character);
             blocked = flddRaycastScene(state, state.worldPosition, elevated);
             if (!blocked) {
@@ -1354,6 +1549,9 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
     if (distance < 2.0f)
         state.movementResult = state.approachStepDistance * 0.94999999f;
     std::int32_t mode = state.currentMovementMode;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int16_t yaw = node->characterBearingYaw;
+#endif
     switch (mode) {
     case 3:
     case 4:
@@ -1373,12 +1571,41 @@ void plymUpdateLockOnMovement(PlayerModelState &state) {
         if (QueryNpcRouteLiveState(name) == 11 && distance > 1.75f)
             mode = 3;
     }
-    if (mode == 3 && (distance > 6.0f || !visible))
-        state.motionInputEcho = 1.0f;
+    if (mode == 3) {
+        if (distance > 6.0f)
+            state.motionInputEcho = 1.0f;
+        else if (!visible)
+            state.motionInputEcho = 1.0f;
+    }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (distance < 3.0f && !GetNpcRouteMotionMode(name))
         state.motionInputEcho = 0.0f;
     state.activeMovementMode = mode;
     state.desiredYaw = node->characterBearingYaw;
+#else
+    if (distance < 3.0f)
+        state.motionInputEcho = 0.0f;
+    if (IsHeldTransitionReady(state)) {
+        if (distance < 1.75f) {
+            mode = 1;
+            state.motionInputEcho = 0.0f;
+        }
+    } else if (distance < 1.25f) {
+        mode = 1;
+        state.motionInputEcho = 0.0f;
+    }
+    if (mode == 1 && QueryNpcRouteLiveState(name) == 11) {
+        std::int32_t delta = static_cast<std::int16_t>(node->characterBearingYaw - state.currentYaw);
+        if (delta < 0)
+            delta = -delta;
+        if (delta > 0x2aaa) {
+            mode = 2;
+            yaw = node->characterBearingYaw;
+        }
+    }
+    state.activeMovementMode = mode;
+    state.desiredYaw = yaw;
+#endif
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -1462,6 +1689,7 @@ selectedHistory:
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
     PlayerMovementState *const movement = state.movementState;
@@ -1753,8 +1981,370 @@ std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
     }
     return result;
 }
+#else
+static std::int32_t playerSpecialLeftHandPoseCommand[19][3] = {
+    {0, 0, 46607}, {0, 2183, 64444}, {0, 0, 1456}, {0, 64080, 49155}, {0, 909, 44239}, {0, 0, 53341}, {0, 0, 0},
+    {0, 1456, 54797}, {0, 0, 43693}, {0, 727, 50974}, {0, 0, 0}, {0, 2912, 54798}, {0, 182, 44421}, {0, 1456, 50246},
+    {0, 0, 0}, {2912, 910, 51337}, {726, 726, 47517}, {0, 2003, 50974}, {65518, 65427, 0},
+};
+static std::int32_t playerSpecialRightHandPoseCommand[19][3] = {
+    {1999, 65354, 62444}, {1638, 180, 63900}, {546, 64719, 3366}, {0, 64810, 60985}, {0, 64627, 61894}, {0, 0, 64261},
+    {0, 0, 64628}, {0, 0, 60075}, {0, 0, 59711}, {0, 65172, 63353}, {0, 0, 65354}, {0, 729, 61166}, {0, 65173, 58073},
+    {0, 65172, 64445}, {0, 0, 0}, {0, 547, 57162}, {0, 1639, 61166}, {0, 64810, 64081}, {64080, 182, 0},
+};
+
+std::int32_t plymUpdateSpecialMode(PlayerModelState &state) {
+    PlayerMovementState *const movement = state.movementState;
+    const std::uint32_t entryFlags = state.specialModeFlags;
+    std::int16_t yaw;
+    std::int32_t delta;
+    if ((entryFlags & 8U) && state.motionState != 9)
+        state.specialModeFlags = entryFlags & ~8U;
+    if (state.motionState != 9)
+        state.padFlags &= ~0x80U;
+    if (!(state.flags & 0x40000U))
+        return 0;
+    if (state.specialModeFlags & 0x1000U) {
+        state.specialModeFlags &= ~0x1000U;
+        if (state.specialModeTargetCharacter && QueryNpcCameraMotionProfile(state.specialModeTargetCharacter, 4))
+            state.specialModeState = 8;
+        if (camCtrlGetState() == 0x18)
+            state.lookAroundState = 0;
+        state.padFlags &= ~0x01000000U;
+    }
+    std::uint32_t flags = state.specialModeFlags;
+    if ((flags & 1U) == 0) {
+        if (flags & 0x2000U) {
+            state.specialModeFlags = flags &= ~0x2000U;
+            if (flags & 0x800U)
+                state.specialModeState = 9;
+        }
+        if (!state.specialModeState && !(state.specialModeFlags & 0x400U)) {
+            if (state.specialModeFlags & 0x40U) {
+                state.specialModeFlags &= ~0x40U;
+                yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+                if ((delta < 0 ? -delta : delta) > 910)
+                    state.specialModeState = 6;
+                else
+                    state.padFlags &= ~0x80U;
+            }
+        }
+    }
+    if (state.specialModeFlags & 0x40U) {
+        yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+        delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+        if ((delta < 0 ? -delta : delta) > 910) {
+            state.padFlags |= 0x80U;
+            state.retainedYaw = yaw;
+        }
+    }
+    if ((state.specialModeFlags & 0x100U) && !state.specialModeState && !(state.specialModeFlags & 0x400U) && !HasScenarioCharacterControl()) {
+        plymEndSpecialMode(-1);
+        return 0;
+    }
+    if (state.interactionTarget == SHEN_NAME4('S', 'I', 'N', '_') && !(state.placementRoot.flags & 0x10000U))
+        state.padFlags |= 0x80000U;
+    state.activeMovementMode = 1;
+    if (state.specialModeFlags & 2U) {
+        plymBuildAuthorPlacementContext(state);
+        plymUpdateAuthorPlacementTarget(state);
+    }
+    switch (static_cast<std::int8_t>(state.specialModeState)) {
+    case 0:
+    default:
+        state.specialModeState = 0;
+        break;
+    case 1:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x10U;
+        break;
+    case 2: {
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x10U;
+        state.specialModeFlags &= ~0x4000U;
+        state.specialModeFlags &= ~0x80U;
+        state.specialModeFlags &= ~0x20000U;
+        yaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+        delta = static_cast<std::int16_t>(yaw - state.currentYaw);
+        if (state.specialModeFlags & 2U)
+            break;
+        if (entryFlags & 0x4000U) {
+            state.specialModeFlags |= 0x400U;
+            state.specialModeCounter = 11;
+            state.specialModeAuxState = 0;
+        } else if (entryFlags & 0x20000U) {
+            if ((delta < 0 ? -delta : delta) > 0x4000 && IsHeldTransitionReady(state)) {
+                state.activeMovementMode = 2;
+                state.desiredYaw = yaw;
+                Character *const character = ctrlGetScenarioChara(GetCameraSpecialTargetName());
+                if (character) {
+                    Vector3 position;
+                    GetCharacterWorldPosition(character, &position);
+                    yaw = CopyHeading(position, state.specialModeTargetPosition);
+                    delta = static_cast<std::int16_t>(CopyHeading(state.searchLocation, position) - yaw);
+                    if (delta < 0)
+                        delta = -0x4000;
+                    else
+                        delta = 0x4000;
+                    state.desiredYaw = static_cast<std::int16_t>(yaw + delta);
+                }
+            } else if (!IsHeldTransitionReady(state) && (delta < 0 ? -delta : delta) > 0x4000) {
+                state.specialModeFlags |= 0x20000U;
+                state.specialModeTurnSide = 2;
+            }
+            state.specialModeFlags |= 0x40U;
+        } else {
+            std::int32_t limit = 0x3555;
+            if (!(state.specialModeFlags & 0x800U)) {
+                if (static_cast<std::int8_t>(state.retainedHeldFlags) > 1)
+                    limit = 0x4e38;
+                if ((delta < 0 ? -delta : delta) > limit && IsHeldTransitionReady(state)) {
+                    state.activeMovementMode = 2;
+                    state.desiredYaw = yaw;
+                }
+            }
+        }
+        break;
+    }
+    case 5:
+        state.specialModeState = 0;
+        state.placementRoot.flags |= 0x200U;
+        break;
+    case 3:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x404U;
+        state.specialModeCounter = 9;
+        state.specialModeAuxState = 0;
+        break;
+    case 4:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 9;
+        state.specialModeAuxState = 3;
+        break;
+    case 6:
+        state.specialModeState = 0;
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 20;
+        state.specialModeAuxState = 0;
+        break;
+    case 7:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 1;
+        state.specialModeAuxState = 0;
+        break;
+    case 8:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 10;
+        state.specialModeAuxState = 0;
+        break;
+    case 9:
+        state.specialModeFlags |= 0x400U;
+        state.specialModeCounter = 10;
+        state.specialModeAuxState = 3;
+        break;
+    }
+    state.specialModeState = 0;
+    if (state.specialModeFlags & 0x10U) {
+        state.padFlags |= 0x100U;
+        state.lookAtPosition.x = state.specialModeTargetPosition.x;
+        state.lookAtPosition.y = state.specialModeTargetPosition.y;
+        state.lookAtPosition.z = state.specialModeTargetPosition.z;
+        state.lookTargetFlags |= 4U;
+        if (static_cast<std::int8_t>(state.retainedHeldFlags) > 1 && state.motionState != 9)
+            state.lookTargetFlags |= 8U;
+    }
+    if (state.specialModeFlags & 0x400U) {
+        switch (static_cast<std::int8_t>(state.specialModeCounter)) {
+        case 0:
+        default:
+            state.specialModeFlags &= ~0x400U;
+            break;
+        case 1:
+            switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+            case 0:
+                if (movement->playerMotionId == 0xf11eU)
+                    ++state.specialModeAuxState;
+                else
+                    movement->pendingMotionRequest = 0xf11eU;
+                break;
+            case 1: {
+                CharacterHandComponent *hand = AllocateHNDL(state.character);
+                if (hand)
+                    ParseHandPoseCommand(*hand, reinterpret_cast<std::byte *>(playerSpecialLeftHandPoseCommand), 15);
+                hand = AllocateHNDR(state.character);
+                if (hand)
+                    ParseHandPoseCommand(*hand, reinterpret_cast<std::byte *>(playerSpecialRightHandPoseCommand), 15);
+                ++state.specialModeAuxState;
+            }
+            case 2:
+                ++state.specialModeAuxState;
+            case 3:
+                if (movement->flags & 0x400U) {
+                    state.specialModeFlags &= ~0x400U;
+                    state.specialModeCounter = 0;
+                }
+                break;
+            }
+            state.specialModeFlags &= ~0x10U;
+            if (state.padFlags & 0x100U) {
+                state.padFlags &= ~0x100U;
+                state.lookTargetMode = 5;
+            }
+            break;
+        case 9: {
+            float margin = GetCharacterCollisionCapsuleMargin(state.character);
+            if (margin < 0.55000001f) {
+                margin += 0.003f;
+                if (margin > 0.55000001f)
+                    margin = 0.55000001f;
+            }
+            SetCharacterCollisionCapsuleMargin(state.character, margin);
+            std::uint32_t motion;
+            switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+            default:
+                return 0;
+            case 0:
+                state.specialModeFlags |= 4U;
+                motion = 0xf019U;
+                if (state.specialModeFlags & 0x800U)
+                    motion = 0xf12aU;
+                if (movement->playerMotionId == motion) {
+                    ++state.specialModeAuxState;
+                    return 0;
+                }
+                movement->flags |= 2U;
+                goto requestMotion;
+            case 1:
+                if (movement->flags & 0x400U) {
+                    motion = 0xf0f7U;
+                    if (state.specialModeFlags & 0x800U)
+                        motion = 0xf129U;
+                    movement->pendingMotionRequest = motion;
+                    ++state.specialModeAuxState;
+                }
+                return 0;
+            case 2:
+                state.specialModeFlags &= ~0x400U;
+                return 0;
+            case 3:
+                motion = 0xf018U;
+                if (state.specialModeFlags & 0x800U)
+                    motion = 0xf128U;
+                if (movement->playerMotionId == motion) {
+                    ++state.specialModeAuxState;
+                    return 0;
+                }
+            requestMotion:
+                movement->pendingMotionRequest = motion;
+                return 0;
+            case 4:
+                if (movement->flags & 0x400U) {
+                    movement->flags &= ~2U;
+                    state.specialModeFlags &= ~4U;
+                    state.specialModeFlags &= ~0x400U;
+                    if (state.specialModeFlags & 0x800U) {
+                        movement->flags |= 2U;
+                        state.specialModeFlags |= 0x400U;
+                        state.specialModeCounter = 10;
+                        state.specialModeAuxState = 1;
+                    }
+                }
+                return 0;
+            }
+        }
+        case 10:
+            switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+            case 0:
+                state.specialModeFlags |= 0x800U;
+                state.specialModeFlags &= ~0x10000U;
+                if (movement->playerMotionId == 0xf12dU)
+                    ++state.specialModeAuxState;
+                else {
+                    movement->flags |= 2U;
+                    movement->pendingMotionRequest = 0xf12dU;
+                }
+                break;
+            case 1:
+                if (movement->flags & 0x400U) {
+                    movement->pendingMotionRequest = 0xf12cU;
+                    ++state.specialModeAuxState;
+                }
+                break;
+            case 2:
+                state.specialModeFlags &= ~0x400U;
+                break;
+            case 3:
+                if (movement->playerMotionId == 0xf12bU)
+                    ++state.specialModeAuxState;
+                else {
+                    movement->flags |= 2U;
+                    movement->pendingMotionRequest = 0xf12bU;
+                }
+                break;
+            case 4:
+                if (movement->flags & 0x400U) {
+                    movement->flags &= ~2U;
+                    state.flags &= ~0x800U;
+                    state.specialModeFlags &= ~0x400U;
+                    ++state.specialModeAuxState;
+                    state.specialModeCounter = 0;
+                }
+                break;
+            }
+            break;
+        case 11:
+            switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+            case 0:
+                if (!IsHeldTransitionReady(state))
+                    break;
+                ++state.specialModeAuxState;
+            case 1:
+                if (state.motionState != 9) {
+                    state.activeMovementMode = 2;
+                    state.desiredYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                    state.movementSelectionFlags |= 0x40000000U;
+                } else {
+                    ++state.specialModeAuxState;
+                    state.specialModeCounter = 0;
+                }
+                break;
+            }
+            break;
+        case 20:
+            switch (static_cast<std::int8_t>(state.specialModeAuxState)) {
+            case 0:
+                state.padFlags |= 0x80U;
+                state.retainedYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                if (!IsHeldTransitionReady(state))
+                    break;
+                ++state.specialModeAuxState;
+            case 1:
+                state.activeMovementMode = 2;
+                state.desiredYaw = CopyHeading(state.searchLocation, state.specialModeTargetPosition);
+                state.padFlags |= 0x80U;
+                state.retainedYaw = state.desiredYaw;
+                state.movementSelectionFlags |= 0x40000000U;
+                if (state.motionState != 9)
+                    break;
+                ++state.specialModeAuxState;
+                state.specialModeFlags |= 8U;
+            case 2:
+                state.specialModeFlags &= ~0x400U;
+                state.specialModeCounter = 0;
+                break;
+            }
+            break;
+        }
+    }
+    return 0;
+}
+#endif
 
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     PlayerPlacementNode &root = state.placementRoot;
     Vector3 candidate, target, local, hit, player, delta, previous;
@@ -1791,9 +2381,11 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     const float minimum = state.specialModeOrbitMinimum;
     const float halfRange = (state.specialModeOrbitMaximum - minimum) * 0.5f;
     const float longitudinal = halfRange * (dc::sdk::SinFixed(static_cast<std::int32_t>(phase)) + 1.0f) + minimum;
-    const float cosine = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f)) + 1.0f;
+    float value = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f));
+    const float cosine = value + 1.0f;
     float lateral = 0.69999999f;
-    lateral += 0.15000001f * cosine;
+    value = 0.15000001f;
+    lateral += value * cosine;
     if (local.x > 0.0f)
         lateral *= -1.0f;
     matrix_stack::PushUnitMatrix();
@@ -1834,6 +2426,163 @@ std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
     root.targetYaw = CameraLerpAngle(bearing, previousYaw, 0.40000001f);
     return 0;
 }
+#else
+// @verified - d
+std::int32_t plymBuildAuthorPlacementContext(PlayerModelState &state) {
+    Vector3 candidate, target, local, hit, player, delta, previous;
+    Vector3 sample;
+    std::int16_t sampledYaw;
+    Character *author;
+    std::int16_t authorYaw;
+    PlayerPlacementNode &root = state.placementRoot;
+    PlayerPlacementNode *const scratch = &state.placementScratch;
+    std::int16_t bearing;
+    std::int32_t found = 0;
+    std::int32_t blocked;
+    root.flags |= 0x80000000U;
+    if (!state.specialModeTargetCharacter)
+        return -1;
+    author = ctrlGetScenarioChara(state.specialModeTargetCharacter);
+    if (!author)
+        return -1;
+    GetCharacterWorldPosition(state.character, &player);
+    player.y += 0.40000001f;
+    GetCharacterWorldPosition(author, &target);
+    root.targetCharacterPosition = target;
+    target.y += 0.40000001f;
+    authorYaw = static_cast<std::int16_t>(GetCharacterWorldYaw(author));
+    bearing = plymGetAuthorPlacementYaw(state.specialModeTargetCharacter);
+    am2Vector3Subtract(&delta, &root.targetPosition, &target);
+    root.targetPosition = target;
+    ccmGetFrameDisplacement(author, &delta);
+    if (plymGetPartyAuthorStatus(state.specialModeTargetCharacter) > 0)
+        root.flags |= 0x80000U;
+    root.flags &= 0xfffedfffU;
+    if (am2Vector3LengthSquared(&delta) < 0.000225f) {
+        root.flags |= 0x12000U;
+        root.targetYaw = CopyHeading(root.position, target);
+        return 0;
+    }
+    am2Vector3Subtract(&local, &player, &target);
+    matrix_stack::PushUnitMatrix();
+    Matrix4x4::RotateAroundY_Wrapper(-bearing);
+    Matrix4x4::Transform(local, local);
+    PopCurrentMatrix(1);
+    std::int16_t &orbitPhase = *reinterpret_cast<std::int16_t *>(&state.specialModeOrbitPhase);
+    const float phase = orbitPhase;
+    orbitPhase += 182;
+    const float minimum = state.specialModeOrbitMinimum;
+    const float halfRange = (state.specialModeOrbitMaximum - minimum) * 0.5f;
+    const float longitudinal = halfRange * (dc::sdk::SinFixed(static_cast<std::int32_t>(phase)) + 1.0f) + minimum;
+    float value = dc::sdk::CosFixed(static_cast<std::int32_t>(phase * 1.5f));
+    const float cosine = value + 1.0f;
+    float lateral = 0.69999999f;
+    value = 0.15000001f;
+    lateral += value * cosine;
+    if (local.x > 0.0f)
+        lateral *= -1.0f;
+    matrix_stack::PushUnitMatrix();
+    matrix_stack::TranslateVector(&target);
+    Matrix4x4::RotateAroundY_Wrapper(bearing);
+    Matrix4x4::preTranslate(-lateral, 0.0f, longitudinal);
+    matrix_stack::GetTranslation(&candidate);
+    PopCurrentMatrix(1);
+    flddToggleFlag(8);
+    blocked = FindFieldSegmentOffsetInWorld(&hit, &candidate, &target);
+    if (blocked) {
+        lateral *= -1.0f;
+        matrix_stack::PushUnitMatrix();
+        matrix_stack::TranslateVector(&target);
+        Matrix4x4::RotateAroundY_Wrapper(bearing);
+        Matrix4x4::preTranslate(-lateral, 0.0f, longitudinal);
+        matrix_stack::GetTranslation(&candidate);
+        PopCurrentMatrix(1);
+        flddToggleFlag(8);
+        blocked = FindFieldSegmentOffsetInWorld(&hit, &candidate, &target);
+        if (blocked) {
+            matrix_stack::PushUnitMatrix();
+            matrix_stack::TranslateVector(&target);
+            Matrix4x4::RotateAroundY_Wrapper(bearing);
+            Matrix4x4::preTranslate(0.0f, 0.0f, longitudinal);
+            matrix_stack::GetTranslation(&candidate);
+            PopCurrentMatrix(1);
+        }
+    }
+    previous = root.previousPosition;
+    std::int16_t previousYaw = root.targetYaw;
+    if (root.flags & 0x200U) {
+        root.flags &= ~0x200U;
+        previous = target;
+        previousYaw = authorYaw;
+    }
+    root.position.x = InterpolateTo(candidate.x, previous.x, 0.2f);
+    root.position.y = InterpolateTo(candidate.y, previous.y, 0.2f);
+    root.position.z = InterpolateTo(candidate.z, previous.z, 0.2f);
+    root.targetYaw = CameraLerpAngle(bearing, previousYaw, 0.40000001f);
+    flddToggleFlag(0x428);
+    blocked = GlobalRayIntersectionTest(player, root.position, 0.375f);
+    const std::int32_t guide = PartyGuideCallbackInitialize();
+    if (guide) {
+        PartyGuideCallbackRouteHint(state.placementQueryHandle);
+        state.placementQueryHandle = PartyGuideCallbackPick(&state.searchLocation);
+    }
+    if (blocked && guide) {
+        PartyGuideCallbackInitialize();
+        PartyGuideCallbackRouteHint(GetPartyCompanionRouteIndex(state.interactionTarget));
+        PartyGuideCallbackPick(&target);
+        PartyGuideCallbackRouteHint(state.placementQueryHandle);
+        PartyGuideCallbackFind(&player);
+        PartyGuideCallbackDirection();
+        while (PartyGuideCallbackEndState() < 1) {
+            PartyGuideCallbackSample(&sample, &sampledYaw);
+            sample.y += 0.40000001f;
+            flddToggleFlag(0x428);
+            blocked = GlobalRayIntersectionTest(player, sample, 0.375f);
+            ccmUpdateEntityFlag(state.character), ccmUpdateEntityFlag(author);
+            blocked |= CheckPointInCylinder(&player, &sample);
+            if (!blocked) {
+                found = 1;
+                scratch->position = sample;
+                break;
+            }
+            PartyGuideCallbackAdvance(4.0f);
+        }
+        if (!found) {
+            PartyGuideCallbackInitialize();
+            PartyGuideCallbackRouteHint(state.placementQueryHandle);
+            PartyGuideCallbackPick(&player);
+            PartyGuideCallbackRouteHint(GetPartyCompanionRouteIndex(state.interactionTarget));
+            PartyGuideCallbackFind(&target);
+            PartyGuideCallbackDirection();
+            PartyGuideCallbackAdvance(10.0f);
+            PartyGuideCallbackRouteHint(state.placementQueryHandle);
+            PartyGuideCallbackFind(&player);
+            PartyGuideCallbackDirection();
+            for (;;) {
+                PartyGuideCallbackSample(&sample, &sampledYaw);
+                sample.y += 0.40000001f;
+                flddToggleFlag(0x428);
+                blocked = GlobalRayIntersectionTest(player, sample, 0.375f);
+                ccmUpdateEntityFlag(state.character), ccmUpdateEntityFlag(author);
+                blocked |= CheckPointInCylinder(&player, &sample);
+                if (!blocked) {
+                    found = 1;
+                    scratch->position = sample;
+                    break;
+                }
+                if (PartyGuideCallbackEndState() > 0)
+                    break;
+                PartyGuideCallbackAdvance(1.0f);
+            }
+        }
+        if (!found)
+            root.flags |= 8U;
+        if (found)
+            root.next = scratch;
+    }
+    return 0;
+}
+#endif
 
 
 // @verified - d
@@ -1917,6 +2666,10 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
         return;
     }
     Vector3 position;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    PlayerPlacementNode *node;
+    int facing;
+#endif
     GetCharacterWorldPosition(character, &position);
     GetCharacterWorldYaw(character);
     const int yaw = plymGetAuthorPlacementYaw(state.interactionTarget);
@@ -1938,9 +2691,15 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
         state.activeMovementMode = 1;
         return;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     PlayerPlacementNode *const node = plymUpdatePlacementChain(&state.placementRoot);
     state.selectedPlacementNode = node;
     const int facing = static_cast<std::int16_t>(node->characterBearingYaw - state.currentYaw);
+#else
+    node = plymUpdatePlacementChain(&state.placementRoot);
+    state.selectedPlacementNode = node;
+    facing = static_cast<std::int16_t>(node->characterBearingYaw - state.currentYaw);
+#endif
     state.approachStepDistance = plymGetApproachStepDistance(state.approachStepDistance, root.delta);
     const float distance = GetPlanarDistance(&state.searchLocation, &position);
     Vector3 local;
@@ -1949,6 +2708,22 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
     matrix_stack::TranslateInverseVector(&position);
     Matrix4x4::TransformPoint(state.searchLocation, local);
     PopCurrentMatrix(1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    float sideClearance = 10.0f;
+    position.y += 0.40000001f;
+    Vector3 right, left, hit;
+    matrix_stack::PushUnitMatrix();
+    matrix_stack::TranslateVector(&position);
+    Matrix4x4::RotateAroundY_Wrapper(yaw + 0x4000);
+    Matrix4x4::TransformPoint(plymRayForward, right);
+    Matrix4x4::RotateAroundY_Wrapper(0x8000);
+    Matrix4x4::TransformPoint(plymRayForward, left);
+    PopCurrentMatrix(1);
+    if (FindFieldSegmentOffsetInWorld(&hit, &right, &position))
+        sideClearance = GetPlanarDistance(&position, &hit);
+    if (FindFieldSegmentOffsetInWorld(&hit, &left, &position))
+        GetPlanarDistance(&position, &hit);
+#endif
     float ratio = 0.0f;
     const float halfRange = range * 0.5f;
     if (distance > halfRange) {
@@ -1993,6 +2768,10 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
             latch = true;
         if (!(ratio < 0.9f))
             latch = true;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!IsPartyCompanionPlaced(state.interactionTarget))
+            latch = false;
+#endif
         if (IsNaviActive())
             latch = false;
         if (latch) {
@@ -2000,6 +2779,10 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
             if ((facing < 0 ? -facing : facing) > 0x4000)
                 state.padFlags |= 0x100000U;
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (local.z < 0.5f && distance < 7.5f)
+            mode = 1;
+#endif
     } else {
         bool keep = true;
         if (ratio < 0.85f) {
@@ -2011,6 +2794,10 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
             keep = false;
         if ((state.padFlags & 0x2000000U) && ratio < 0.85f)
             keep = false;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (!IsPartyCompanionPlaced(state.interactionTarget))
+            keep = false;
+#endif
         if (!keep) {
             state.padFlags &= ~0x280000U;
             state.padFlags &= ~0x100000U;
@@ -2018,7 +2805,12 @@ void plymUpdateInteractionPlacementTarget(PlayerModelState &state) {
         if (local.z < 1.8f && !(state.padFlags & 8U))
             state.padFlags |= 0x4000000U;
     }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if ((local.x < 0.0f ? -local.x : local.x) < 4.0f) {
+#else
+    const float lateralLimit = sideClearance + 2.0f;
+    if (-lateralLimit < local.x && lateralLimit > local.x) {
+#endif
         const int turn = static_cast<std::int16_t>(node->targetYaw - state.currentYaw);
         if ((turn < 0 ? -turn : turn) < 0x4000 && local.z < 2.0f)
             state.motionInputEcho = 0.0f;
@@ -2329,16 +3121,22 @@ void plymBuildInteractionPlacementContext(PlayerModelState &state) {
     candidate.y = InterpolateTo(candidate.y, previous.y, 0.2f);
     candidate.z = InterpolateTo(candidate.z, previous.z, 0.2f);
     am2Vector3Subtract(&delta, &candidate, &target);
-    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
+    // As on PC, the original placement checks X, Z and Z again.
+    if (std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)
         am2Vector3Subtract(&delta, &player, &target);
-    if (!(std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)) {
+    if (!(std::fabs(delta.x) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f && std::fabs(delta.z) < 0.00000011920929f)) {
         dc::sdk::SetVectorLength(&delta, &delta, am2Vector3Length(&offset));
         am2Vector3Add(&candidate, &target, &delta);
     }
     root->position = candidate;
     root->targetYaw = CameraLerpAngle(bearing, previousYaw, 0.4f);
     flddToggleFlag(0x428);
-    blocked = GlobalRayIntersectionTest(player, candidate, 0.35f);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const float radius = 0.35f;
+#else
+    const float radius = 0.375f;
+#endif
+    blocked = GlobalRayIntersectionTest(player, candidate, radius);
     const std::int32_t guide = PartyGuideCallbackInitialize();
     if (guide) {
         PartyGuideCallbackRouteHint(state.placementQueryHandle);
@@ -2356,9 +3154,8 @@ void plymBuildInteractionPlacementContext(PlayerModelState &state) {
         PartyGuideCallbackSample(&sample, &sampledYaw);
         sample.y += 0.4f;
         flddToggleFlag(0x428);
-        blocked = GlobalRayIntersectionTest(player, sample, 0.35f);
-        ccmUpdateEntityFlag(state.character);
-        ccmUpdateEntityFlag(character);
+        blocked = GlobalRayIntersectionTest(player, sample, radius);
+        ccmUpdateEntityFlag(state.character), ccmUpdateEntityFlag(character);
         blocked |= CheckPointInCylinder(&player, &sample);
         if (!blocked) {
             found = 1;
@@ -2382,9 +3179,8 @@ void plymBuildInteractionPlacementContext(PlayerModelState &state) {
             PartyGuideCallbackSample(&sample, &sampledYaw);
             sample.y += 0.4f;
             flddToggleFlag(0x428);
-            blocked = GlobalRayIntersectionTest(player, sample, 0.35f);
-            ccmUpdateEntityFlag(state.character);
-            ccmUpdateEntityFlag(character);
+            blocked = GlobalRayIntersectionTest(player, sample, radius);
+            ccmUpdateEntityFlag(state.character), ccmUpdateEntityFlag(character);
             blocked |= CheckPointInCylinder(&player, &sample);
             if (!blocked) {
                 found = 1;

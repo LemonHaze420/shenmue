@@ -2,7 +2,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-    .section .text.dc_mt7_float_lights,"ax"
+    .section .text.shenmue_dc_mt7_select_float_lights,"ax"
     .balign 32
     .global _shenmue_dc_mt7_select_float_lights
     .type _shenmue_dc_mt7_select_float_lights,@function
@@ -126,5 +126,10 @@ _shenmue_dc_mt7_select_float_lights:
     .word 0x0009
     .word 0x0009
     .word 0x0009
+    .size _shenmue_dc_mt7_select_float_lights,.-_shenmue_dc_mt7_select_float_lights
+    .global __Q37shenmue2dc3sdk.g_mt7FloatingLightWorkspace
+__Q37shenmue2dc3sdk.g_mt7FloatingLightWorkspace:
+    .space 0x254
+    .space 0xc
 
 #endif

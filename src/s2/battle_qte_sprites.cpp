@@ -212,7 +212,7 @@ std::int32_t g_battleSpriteTextures[13] = {};
 BattleQteSpriteDimensions battleQteSpriteDimensions[13] = {{64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 3}, {64, 64, 1, 4},
     {128, 128, 1, 1}, {16, 16, 1, 2.5f}, {16, 16, 1, 2}, {64, 128, 1, 1}, {16, 16, 1, 2}, {16, 16, 1, 2.5f}, {64, 64, 1, 2}};
 
-std::uint32_t battleQteSpriteColours[11] = {0x4040ffU, 0x10c010U, 0, 0xf01010U, 0xc0c0c0U, 0xd0d010U, 0x9050ffU, 0xff9000U, 0x70e0ffU, 0xff90ffU, 0x40200000U};
+std::uint32_t battleQteSpriteColours[10] = {0x4040ffU, 0x10c010U, 0, 0xf01010U, 0xc0c0c0U, 0xd0d010U, 0x9050ffU, 0xff9000U, 0x70e0ffU, 0xff90ffU};
 
 LegacyIconSprite battleEventSprite;
 
@@ -224,7 +224,7 @@ std::uint8_t g_vfMotnNibbles[16];
 void LoadFBQTE();
 void fbLoadGauge();
 void FreeBattleGaugeSprites();
-void SetupLoadSprite();
+void CreateFightLoadMessage();
 void FreeLoadSprites();
 void DrawFightLoadDigit(std::int32_t index);
 void ControlFightLoadSprites(std::int32_t mode, std::int32_t index);
@@ -255,24 +255,7 @@ void DrawBattleQteSprite(
 void EV_FBQTE_Util(std::int32_t mode, std::int16_t icon, float x, float y, std::int32_t scaleBits, float alpha, std::int32_t rotation, std::int32_t flags);
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void SetupLoadSprite() {
-    char glyph[] = "\241\247";
-    for (std::int32_t index = 0; index < 6; ++index)
-        g_fightLoadSprites[index].textureIndex = -1;
-    SetFightLoadSprite(0, glyph, 32, 32);
-    for (std::int32_t index = 0; index < 24; ++index)
-        g_fightLoadDigits[index] = -1;
-    const std::uint32_t size = shenOpenFile("sprite", "LOADNUM.SPR");
-    void *const allocation = HLib::AllocateTaskData(size, SHEN_NAME(LDTD));
-    shenLoadFile("sprite", "LOADNUM.SPR", allocation, size);
-    ReadTitleSpriteTextures(allocation, size, g_fightLoadDigits);
-    HLib::FreeTaskData(allocation);
-}
-
-#else
+#if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 
 // @verified - p
 std::int64_t SetupLoadSprite() {
@@ -347,13 +330,6 @@ void FreeLoadSprites() {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-
-// @verified - d
-void CreateFightLoadMessage() {
-    char message[] = "\310\257";
-    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, message, 64, 65535, 0xf000, 1);
-}
 
 // @verified - d
 void DrawFightLoadDigit(std::int32_t index) {

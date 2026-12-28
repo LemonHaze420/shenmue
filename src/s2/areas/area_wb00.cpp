@@ -583,16 +583,12 @@ void ApplyDoors(std::uint32_t *)
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_AREA_WB00_BOOKS)
 #include "s2/event_queued_dc.h"
-typedef struct BookPartTransform {
-    Vector3 position;
-    Vector3i rotation;
-    unsigned int following;
-} BookPartTransform;
+#include "wb00_books_dc.h"
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static shen_name books[5];
 static int bookReserved;
 #endif
-static Vector3 bookSinglePositions[] = {
+Vector3 bookSinglePositions[] = {
     {342.1000061035156f, 127.44999694824219f, 237.36000061035156f},
     {341.20001220703125f, 127.44999694824219f, 237.36000061035156f},
     {340.29998779296875f, 127.44999694824219f, 237.36000061035156f},
@@ -608,7 +604,7 @@ static Vector3 bookSinglePositions[] = {
     {334.0f, 127.44999694824219f, 237.36000061035156f},
     {332.20001220703125f, 127.44999694824219f, 237.36000061035156f},
 };
-static Vector3 bookPositions[] = {
+Vector3 bookPositions[] = {
 #include "wb00_book_positions.inc"
 };
 int bookPlacementMode = 1;
@@ -616,10 +612,7 @@ BookPartTransform bookParts[] = {
 #include "wb00_book_parts.inc"
 };
 Vector3 bookPlacementOrigin = {0, 0, 0}, bookPlacementOffset = {0, 0, 0};
-struct BookPlacement {
-    float offset, depth;
-    int yaw, index;
-} bookPlacementSamples[] = {
+BookPlacement bookPlacementSamples[] = {
     {-0.44999998807907104f, 237.1699981689453f, 0, 0},
     {-0.12999999523162842f, 237.1699981689453f, 0, 2},
     {-9999.0f, 0.0f, 0, 3},

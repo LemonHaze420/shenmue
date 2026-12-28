@@ -53,7 +53,9 @@ struct HikiTextureHeader {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 namespace shenmue { namespace s2 {
 extern std::int32_t g_hikiTextureIndex;
-extern void *g_hikiAllocation0, *g_hikiAllocation1, *g_hikiRetainedView;
+extern std::uint8_t *g_hikiAllocation0;
+extern std::uint32_t *g_hikiAllocation1;
+extern HikiModelNode *g_hikiRetainedView;
 void ResetHikiTaskData();
 void HIKI_Enqueue();
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -62,13 +64,18 @@ extern float g_hikiOpacity;
 extern HikiWaveVertex g_hikiWaveVertices[HIKI_ALPHA_GRID_SIZE];
 extern std::uint32_t g_effectDiffuseMask;
 void RelocateHikiModel(HikiModelNode &node, const void *image);
-void InitializeHikiWaveHeights(const float *heights, std::uint32_t diffuse);
+void ResetHikiTextures();
+void InitializeHikiWaveHeights(std::uint32_t diffuse);
 void ParseHikiData(const std::uint8_t *alpha);
 void InitializeHikiTextureCoordinates(std::int32_t u, std::int32_t v, HikiModelEntity &entity);
 void ApplyHikiTexture(std::int32_t texture, HikiModelEntity &entity);
-void ScrollHikiTexture(std::int32_t texture, std::int16_t u, std::int16_t v, HikiModelEntity &entity);
+void ScrollHikiTexture(std::int32_t texture, std::int32_t u, std::int32_t v, HikiModelEntity &entity);
+void SetHikiDiffuseMask(std::uint32_t mask);
+#if SHENMUE_S2_GCC295 && !SHENMUE_DC_HOST
+extern "C" void DrawLegacyEffectEntity(HikiModelEntity &entity) asm("_shenmue_dc_draw_model_strips");
+#else
 void DrawLegacyEffectEntity(HikiModelEntity &entity);
-const float *GetWaveHeights();
+#endif
 #endif
 } } // namespace shenmue::s2
 #else

@@ -37,14 +37,12 @@
 namespace shenmue {
 namespace s2 {
 
-namespace {
-
-std::int16_t HandSignedAngle(std::uint16_t bits);
-
-} // namespace
-
 extern const char handModelSuffixes[2][8];
 const char handModelSuffixes[2][8] = {"_TL.MT7", "_TR.MT7"};
+static const char handDirectModelSuffixes[2][8] = {"_UL.MT7", "_UR.MT7"};
+#if SHENMUE_S2_GCC295
+extern const char handMotionSuffix[] = "_HM.BIN";
+#endif
 
 std::int32_t CompareCharacterTableTokens(const char *left, const char *right);
 
@@ -84,13 +82,13 @@ CharacterHandComponent *GetCharacterHand(Character *character, std::int32_t side
 
 void GetHandPrimaryNodeRotation(const CharacterHandComponent &hand, Vector3i &rotation);
 
-MT7Model *QueryHandModelCacheNullsub(const char *);
+MT7Model *FindPreloadedCharacterImageNullsub(const char *);
 
 std::uint32_t GetNumHandModelChunks(const HandMeshHeader *mesh);
 
 void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z);
 
-#define SHENMUE_HAND_ANGLE HandSignedAngle
+static std::int16_t handCommandJointIds[19] = {19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1};
 
 HandPoseBank handPoseBanks SHENMUE_HAND_INITIALIZE{};
 
@@ -99,14 +97,6 @@ Matrix4x4 *handPoseMatrices = SHENMUE_HAND_NULL;
 void *handCalculationWork = SHENMUE_HAND_NULL, *handProbeWork = SHENMUE_HAND_NULL;
 
 CharacterHandComponent *g_temporaryHNDL = SHENMUE_HAND_NULL, *g_temporaryHNDR = SHENMUE_HAND_NULL;
-
-const HandPoseModelJoint *g_handPoseJointCursor = SHENMUE_HAND_NULL;
-
-const HandPoseChannel *g_handPoseChannelCursor = SHENMUE_HAND_NULL;
-
-std::int16_t (*g_handPoseOutputAngles)[3] = SHENMUE_HAND_NULL;
-
-std::int32_t g_handPoseEvaluationFrame;
 
 Character *g_searchHandCharacter = SHENMUE_HAND_NULL;
 
@@ -128,59 +118,9 @@ std::int16_t handGripMeshWords;
 
 std::int32_t gripDisabled = 0;
 
-namespace {
-
-std::int16_t HandSignedAngle(std::uint16_t bits) {
-    std::int16_t value;
-    std::memcpy(&value, &bits, sizeof(value));
-    return value;
-}
-
-} // namespace
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
-bool mtwkIsSearchHandActive(const MotionWork *work) {
-    if (work == g_searchHandMotionWork) {
-        if ((work->sequenceFlags & MSF_SearchHand) == 0)
-            return false;
-        return true;
-    }
-    return false;
+void ColdMapInitializationNullsub() {
 }
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-bool mtwkClearSearchHandRequests(MotionWork *work) {
-    if (!mtwkIsSearchHandActive(work))
-        return false;
-    for (std::int32_t region = 0; region < 5; ++region) {
-        work->queuedMotionId[region] = 0;
-        work->pendingLayerStartFrame[region] = -1.0f;
-        work->layerLoopStartTime[region] = -1.0f;
-        work->layerEndFrame[region] = -1.0f;
-        work->parentBoneSelector = 9;
-        work->requestedRootYawOffset = 0;
-        work->overrideBlendTime = -1.0f;
-    }
-    for (std::int32_t target = 0; target < 9; ++target) {
-        work->activeConstraintTarget[target] = SHENMUE_HAND_NULL;
-        work->latchedConstraintTarget[target] = SHENMUE_HAND_NULL;
-    }
-    return true;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkAssignCallbacks(MotionWork *work) {
-    if (mtwkIsSearchHandActive(work))
-        SetCustomMotionOverride(&g_searchHandMotionOverride);
-    g_searchHandPreviousSolveStatus = g_searchHandSolveStatus;
-    g_searchHandSolveStatus = 0;
-}
-#endif
 
 // @verified - d
 void InitializeHandWork() {
@@ -195,19 +135,6 @@ void InitializeHandWork() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     InitializeHandPoseNullsub();
 #endif
-}
-
-// @verified - d
-void ResetSearchHandState() {
-    g_searchHandCharacter = SHENMUE_HAND_NULL;
-    g_searchHandMotionWork = SHENMUE_HAND_NULL;
-    g_searchHandOverrideEnabled = 0;
-    g_searchHandChestOverrideEnabled = 0;
-}
-
-// @verified - d
-HandIKMode getSearchHandConfigModeFor(std::uint8_t side) {
-    return g_searchHandMotionWork ? static_cast<HandIKMode>(g_searchHandConfigurations[side].mode) : HandIK_Unavailable;
 }
 
 void *LoadHandPoseBank(std::int32_t act, shen_name area, const char *filename) {
@@ -351,11 +278,11 @@ void AttachCharacterHandComponents(Character *character, const char *left, const
     } else if (names[0][0]) {
         std::uint8_t selector = 0;
         CharacterHandComponent *hand = 0;
-        if (!CompareCharacterTableTokens(names[0] + 3, "_UL.MT7")) {
+        if (!CompareCharacterTableTokens(names[0] + 3, handDirectModelSuffixes[0])) {
             selector = 3;
             hand = static_cast<CharacterHandComponent *>(AllocateModelComponent(character, CHARACTER_LEFT_HAND, sizeof(CharacterHandComponent), UpdateHand));
             SetModelComponentCleanup(character, CHARACTER_LEFT_HAND, CleanupHand);
-        } else if (!CompareCharacterTableTokens(names[0] + 3, "_UR.MT7")) {
+        } else if (!CompareCharacterTableTokens(names[0] + 3, handDirectModelSuffixes[1])) {
             selector = 4;
             hand = static_cast<CharacterHandComponent *>(AllocateModelComponent(character, CHARACTER_RIGHT_HAND, sizeof(CharacterHandComponent), UpdateHand));
             SetModelComponentCleanup(character, CHARACTER_RIGHT_HAND, CleanupHand);
@@ -372,6 +299,7 @@ void AttachCharacterHandComponents(Character *character, const char *left, const
     }
 }
 
+// @verified - d
 void ComputeHandTransformedProbes(const Vector3 *positions, void *) {
     Vector3 transformed[72];
     const Vector3 *source = positions;
@@ -385,11 +313,13 @@ void ComputeHandTransformedProbes(const Vector3 *positions, void *) {
     for (index = 0; index < 10; ++index) {
         const float firstWeight = handGripProbes[index].firstWeight;
         const float secondWeight = 1.0f - firstWeight;
-        HandGripProbe *const output = static_cast<HandGripProbe *>(handProbeWork) + index;
-        output->position.x = firstWeight * transformed[handGripProbes[index].firstJoint].x + transformed[handGripProbes[index].secondJoint].x * secondWeight;
-        output->position.y = firstWeight * transformed[handGripProbes[index].firstJoint].y + transformed[handGripProbes[index].secondJoint].y * secondWeight;
-        output->position.z = firstWeight * transformed[handGripProbes[index].firstJoint].z + transformed[handGripProbes[index].secondJoint].z * secondWeight;
-        output->radius = handGripProbes[index].radius;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.x =
+            firstWeight * transformed[handGripProbes[index].firstJoint].x + transformed[handGripProbes[index].secondJoint].x * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.y =
+            firstWeight * transformed[handGripProbes[index].firstJoint].y + transformed[handGripProbes[index].secondJoint].y * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].position.z =
+            firstWeight * transformed[handGripProbes[index].firstJoint].z + transformed[handGripProbes[index].secondJoint].z * secondWeight;
+        static_cast<HandGripProbe *>(handProbeWork)[index].radius = handGripProbes[index].radius;
     }
 }
 
@@ -469,26 +399,75 @@ void UpdateHand(Character *character, void *payload) {
 }
 
 // @verified - d
+void CleanupHand(Character *character, void *payload) {
+    CharacterHandComponent &hand = *static_cast<CharacterHandComponent *>(payload);
+    if (!character)
+        return;
+    HandPoseState &pose = hand.pose;
+    if (hand.primaryNode && pose.meshCopy && pose.meshBackup) {
+        HLib::FreeTaskData(pose.meshCopy);
+        hand.primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(pose.meshBackup);
+        pose.meshBackup = 0;
+        pose.meshCopy = 0;
+    }
+    if (static_cast<std::uint8_t>(pose.selector - 1U) < 2) {
+        if (hand.primaryFile && hand.primaryModel)
+            ReleaseMT7Model(hand.primaryModel);
+        if (hand.secondaryFile && hand.secondaryModel)
+            ReleaseMT7Model(hand.secondaryModel);
+    }
+    hand.primaryNode = 0;
+    hand.primaryModel = 0;
+    hand.primaryFile = 0;
+    hand.secondaryNode = 0;
+    hand.secondaryModel = 0;
+    hand.secondaryFile = 0;
+    if (hand.pose.extendedPoseWork) {
+        HLib::FreeTaskData(hand.pose.extendedPoseWork);
+        hand.pose.extendedPoseWork = 0;
+    }
+    hand.pose.modelData = 0;
+}
+
+// @verified - d
 std::int32_t GetHandAngleDifference(std::int32_t target, std::int32_t current) {
     const std::uint32_t difference = static_cast<std::uint32_t>(target) - static_cast<std::uint32_t>(current);
     return difference & 0x8000U ? static_cast<std::int32_t>(difference | 0xffff0000U) : static_cast<std::int32_t>(difference & 0x7fffU);
 }
 
 // @verified - d
-CharacterHandComponent *AllocateHNDL(Character *character) {
-    return static_cast<CharacterHandComponent *>(charFindComp(character, CHARACTER_LEFT_HAND));
+void CharacterHandDrawClosure(Character *character) {
+    g_temporaryHNDL = AllocateHNDL(character);
+    CharacterHandComponent *hand = g_temporaryHNDL;
+    g_temporaryHNDR = AllocateHNDR(character);
+    if (g_temporaryHNDR)
+        hand = g_temporaryHNDR;
+    if (character->model && hand && hand->previousCore)
+        hand->previousCore(character);
+    g_temporaryHNDL = g_temporaryHNDR = 0;
 }
 
 // @verified - d
-void InitializeHandPoseNullsub() {
+void CharacterHandDirectCore(Character *character) {
+    CharacterHandComponent *hand = AllocateHNDL(character);
+    if (!hand)
+        hand = AllocateHNDR(character);
+    if (!hand)
+        return;
+    if (hand->primaryNode) {
+        HandPoseState *state = &hand->pose;
+        if (hand->pose.region || hand->pose.previousRegion)
+            hand->primaryNode->mesh = state->meshCopy;
+        else
+            hand->primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(state->meshBackup);
+    }
+    if (hand->previousCore)
+        hand->previousCore(character);
 }
 
-std::int32_t HandStateUnusedNullsubA() {
-    return 0;
-}
-
-std::int32_t HandStateUnusedNullsubB() {
-    return 0;
+// @verified - d
+CharacterHandComponent *AllocateHNDL(Character *character) {
+    return static_cast<CharacterHandComponent *>(charFindComp(character, CHARACTER_LEFT_HAND));
 }
 
 // @verified - d
@@ -529,36 +508,6 @@ void ApplyHandBodyTransform(Character *character, CharacterHandComponent *hand) 
                 node = node->child;
         }
     }
-}
-
-// @verified - d
-void CharacterHandDrawClosure(Character *character) {
-    g_temporaryHNDL = AllocateHNDL(character);
-    CharacterHandComponent *hand = g_temporaryHNDL;
-    g_temporaryHNDR = AllocateHNDR(character);
-    if (g_temporaryHNDR)
-        hand = g_temporaryHNDR;
-    if (character->model && hand && hand->previousCore)
-        hand->previousCore(character);
-    g_temporaryHNDL = g_temporaryHNDR = 0;
-}
-
-// @verified - d
-void CharacterHandDirectCore(Character *character) {
-    CharacterHandComponent *hand = AllocateHNDL(character);
-    if (!hand)
-        hand = AllocateHNDR(character);
-    if (!hand)
-        return;
-    if (hand->primaryNode) {
-        HandPoseState *state = &hand->pose;
-        if (hand->pose.region || hand->pose.previousRegion)
-            hand->primaryNode->mesh = state->meshCopy;
-        else
-            hand->primaryNode->mesh = const_cast<std::uint32_t * SHENMUE_DC_PTR32 >(state->meshBackup);
-    }
-    if (hand->previousCore)
-        hand->previousCore(character);
 }
 
 // @verified - d
@@ -773,10 +722,12 @@ void UpdateHandGripBounds(CharacterHandComponent *hand) {
     } else {
         BuildHandGripGeometry(hand, model);
         UpdateMeshHandGripBounds(hand);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         for (group = 0; group < 5; ++group) {
             SetDebugScreenTextPosition(30, group + 7);
             shenmue_s2_event_DebugLogToScreen("%0*.5f", 11, hand->pose.bounds[group]);
         }
+#endif
     }
     PopCurrentMatrix(1);
 }
@@ -815,79 +766,6 @@ void ResetCharacterHandComponent(CharacterHandComponent &hand) {
     hand.pose.step = 0.0f;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void ParseHandPoseJoint() {
-    std::int32_t values[3], base[3];
-    const HandPoseModelJoint *joint = g_handPoseJointCursor;
-    const std::int32_t id = joint->id;
-    std::int32_t children = joint->childCount;
-    values[0] = base[0] = joint->rotation.x;
-    values[1] = base[1] = joint->rotation.y;
-    values[2] = base[2] = joint->rotation.z;
-    if (g_handPoseChannelCursor) {
-        if (g_handPoseChannelCursor[0].keyCount > 0)
-            values[0] = InterpolateHandPoseChannel(g_handPoseChannelCursor[0].keyCount, g_handPoseChannelCursor[0].keys, g_handPoseEvaluationFrame);
-        if (g_handPoseChannelCursor[1].keyCount > 0)
-            values[1] = InterpolateHandPoseChannel(g_handPoseChannelCursor[1].keyCount, g_handPoseChannelCursor[1].keys, g_handPoseEvaluationFrame);
-        if (g_handPoseChannelCursor[2].keyCount > 0)
-            values[2] = InterpolateHandPoseChannel(g_handPoseChannelCursor[2].keyCount, g_handPoseChannelCursor[2].keys, g_handPoseEvaluationFrame);
-        g_handPoseChannelCursor += 3;
-    }
-    std::int16_t *output = g_handPoseOutputAngles[id];
-    output[0] = static_cast<std::int16_t>(values[0]) - static_cast<std::int16_t>(base[0]);
-    output[1] = static_cast<std::int16_t>(values[1]) - static_cast<std::int16_t>(base[1]);
-    output[2] = static_cast<std::int16_t>(values[2]) - static_cast<std::int16_t>(base[2]);
-    ++g_handPoseJointCursor;
-    while (children-- > 0)
-        ParseHandPoseJoint();
-}
-#else
-// @verified - d
-void ParseHandPoseJoint() {
-    const HandPoseModelJoint &joint = *g_handPoseJointCursor;
-    const std::int32_t children = joint.childCount;
-    std::int32_t values[3];
-    for (std::int32_t axis = 0; axis < 3; ++axis) {
-        std::int32_t value = joint.rotation[axis];
-        if (g_handPoseChannelCursor && g_handPoseChannelCursor[axis].keyCount > 0)
-            value = InterpolateHandPoseChannel(g_handPoseChannelCursor[axis].keyCount, g_handPoseChannelCursor[axis].keys, g_handPoseEvaluationFrame);
-        values[axis] = value;
-    }
-    if (g_handPoseChannelCursor)
-        g_handPoseChannelCursor += 3;
-    for (std::int32_t axis = 0; axis < 3; ++axis)
-        g_handPoseOutputAngles[joint.id][axis] =
-            SHENMUE_HAND_ANGLE(static_cast<std::uint16_t>(static_cast<std::uint32_t>(values[axis]) - static_cast<std::uint32_t>(joint.rotation[axis])));
-    ++g_handPoseJointCursor;
-    for (std::int32_t child = 0; child < children; ++child)
-        ParseHandPoseJoint();
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-// @verified - d
-void EvaluateHandPoseJoints(std::int32_t frame, HandPoseState *state) {
-    g_handPoseEvaluationFrame = frame;
-    g_handPoseJointCursor = reinterpret_cast<const HandPoseModelJoint *>(state->modelData + 8);
-    g_handPoseChannelCursor = state->channels;
-    g_handPoseOutputAngles = state->targetJointAngles;
-    ParseHandPoseJoint();
-}
-#endif
-
-// @verified - d
-void ParseHandPoseFrame(std::int32_t frame, HandPoseState *state, Matrix4x4 *) {
-#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    EvaluateHandPoseJoints(frame, state);
-#else
-    g_handPoseEvaluationFrame = frame;
-    g_handPoseJointCursor = reinterpret_cast<const HandPoseModelJoint *>(state->modelData + 8);
-    g_handPoseChannelCursor = state->channels;
-    g_handPoseOutputAngles = state->targetJointAngles;
-    ParseHandPoseJoint();
-#endif
-}
-
 // @verified - d
 void SetCharacterHandRegionEnabled(CharacterHandComponent *hand, std::int8_t region, std::int16_t pose, std::int8_t alphaPolicy) {
     if (!((hand->primaryNode && region >= 0) || (hand->secondaryNode && region <= 0)))
@@ -903,27 +781,61 @@ void SetCharacterHandRegionEnabled(CharacterHandComponent *hand, std::int8_t reg
         ConfigureHandPoseSequence(*hand, pose, 0, 0, 0, HandPoseLoop, 1.0f, 0);
     if (region && !pose) {
         HandPoseState *const state = &hand->pose;
-        const std::int16_t *const jointIds = handCommandJointIds;
-        std::int32_t index;
+        std::int32_t index, offset;
         for (index = 0; index < 72; ++index) {
             state->currentJointAngles[index][0] = 0;
             state->currentJointAngles[index][1] = 0;
             state->currentJointAngles[index][2] = 0;
         }
         for (index = 0; index < 19; ++index) {
-            state->currentJointAngles[jointIds[index]][0] = static_cast<std::int16_t>(handDefaultJointAngles[index][0]);
-            state->currentJointAngles[jointIds[index]][1] = static_cast<std::int16_t>(handDefaultJointAngles[index][1]);
-            state->currentJointAngles[jointIds[index]][2] = static_cast<std::int16_t>(handDefaultJointAngles[index][2]);
+            state->currentJointAngles[handCommandJointIds[index]][0] = static_cast<std::int16_t>(handDefaultJointAngles[index][0]);
+            state->currentJointAngles[handCommandJointIds[index]][1] = static_cast<std::int16_t>(handDefaultJointAngles[index][1]);
+            state->currentJointAngles[handCommandJointIds[index]][2] = static_cast<std::int16_t>(handDefaultJointAngles[index][2]);
         }
         for (index = 0; index < 72; ++index) {
-            std::int16_t *const target = state->targetJointAngles[index];
-            std::memcpy(target, state->currentJointAngles[index], 6);
+            offset = index * 6;
+            char *const target = reinterpret_cast<char *>(state) + offset;
+            offset = index * 6;
+            const char *const source = reinterpret_cast<const char *>(state) + offset;
+            std::memcpy(target + offsetof(HandPoseState, targetJointAngles), source + offsetof(HandPoseState, currentJointAngles), 6);
         }
         state->poseMode = 1;
         state->poseTicks = 1;
     }
 }
 
+// @verified - d
+std::int32_t IsCharacterHandRegionEnabled(const CharacterHandComponent *hand) {
+    if (hand)
+        return (*reinterpret_cast<const std::uint32_t *>(&hand->pose.region) & 0xffff) != 0;
+    return 0;
+}
+
+// @verified - d
+void GetHandPrimaryNodeRotation(const CharacterHandComponent &hand, Vector3i &rotation) {
+    MT7Node *const node = hand.primaryNode;
+    if (!node) {
+        rotation.z = 0;
+        rotation.y = 0;
+        rotation.x = 0;
+    } else {
+        rotation.x = node->rotation.x;
+        rotation.y = node->rotation.y;
+        rotation.z = node->rotation.z;
+    }
+}
+
+// @verified - d
+void SetHandPrimaryRotation(CharacterHandComponent *hand, std::int32_t x, std::int32_t y, std::int32_t z) {
+    MT7Node *const node = hand->primaryNode;
+    if (!node)
+        return;
+    node->rotation.x = x;
+    node->rotation.y = y;
+    node->rotation.z = z;
+}
+
+// @verified - d
 void ConfigureHandPoseSequence(CharacterHandComponent &hand, std::int16_t pose, std::int32_t first, std::int32_t last, std::int16_t start, std::uint16_t flags,
     float step, std::int16_t ticks) {
     HandPoseState &state = hand.pose;
@@ -934,10 +846,14 @@ void ConfigureHandPoseSequence(CharacterHandComponent &hand, std::int16_t pose, 
     while (bank && (pose < bank->first || pose > bank->last))
         bank = bank->next;
     if (bank) {
-        hand.sequence = bank->poses[pose - bank->first + 1];
-        state.frameCount = hand.sequence->frameCount / 2;
-        state.jointCount = hand.sequence->jointCount;
-        state.channels = reinterpret_cast<const HandPoseChannel *>(hand.sequence + 1);
+        std::uint32_t entry = pose - bank->first + 1;
+        entry = reinterpret_cast<std::uint32_t>(bank->poses[entry]);
+        const HandPoseSequenceHeader *const sequence = reinterpret_cast<const HandPoseSequenceHeader *>(entry);
+        hand.sequence = sequence;
+        state.frameCount = sequence->frameCount / 2;
+        const std::int16_t *const jointCount = &sequence->jointCount;
+        state.jointCount = *jointCount;
+        state.channels = reinterpret_cast<const HandPoseChannel *>(sequence + 1);
     } else {
         hand.sequence = SHENMUE_HAND_NULL;
         state.frameCount = 0;
@@ -976,98 +892,13 @@ void ConfigureHandPoseSequence(CharacterHandComponent &hand, std::int16_t pose, 
     hand.pose.secondaryPoseWork = SHENMUE_HAND_NULL;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-std::int32_t mtwkGetCustomOverrideFlags(const MotionWork *work) {
-    if (!work || !g_searchHandMotionWork || !mtwkIsSearchHandActive(work) || !g_searchHandOverrideEnabled)
-        return 0;
-    return g_searchHandMotionOverride.flags;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void GetSearchHandWristAngles(MotionWork &work, std::int16_t (&angles)[4]) {
-    g_motionInterpolationType = (work.sequenceFlags >> 24U) & MI_Linear;
-    if (mtwkIsSearchHandActive(&work)) {
-        if (g_searchHandMotionOverride.flags & 1U) {
-            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[7] * 57.29578f * 182.04443f));
-            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[0].jointAngles[6] * 57.29578f * 182.04443f));
-        } else {
-            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
-            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
-            angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-            angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        }
-        if (g_searchHandMotionOverride.flags & 2U) {
-            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[7] * 57.29578f * 182.04443f));
-            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(g_searchHandConfigurations[1].jointAngles[6] * 57.29578f * 182.04443f));
-        } else {
-            g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
-            g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
-            angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-            angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-                SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        }
-    } else {
-        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.current.ticksTime * 0.033333335f;
-        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.clock.authored.maxTime * 0.033333335f;
-        angles[0] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-        angles[1] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.rightArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-        g_motionCurrentAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.current.ticksTime * 0.033333335f;
-        g_motionMaximumAnimTime = reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.clock.authored.maxTime * 0.033333335f;
-        angles[2] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[2].channel) * 57.29578f * 182.04443f));
-        angles[3] = static_cast<std::int16_t>(static_cast<std::int32_t>(
-            SampleMotionRigChannelAdvance(reinterpret_cast<MotionWorkBindings &>(work).rig.leftArm.wristRotation[1].channel) * 57.29578f * 182.04443f));
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkResetBlends() {
-    if (g_searchHandMotionWork) {
-        MotionWork &work = *g_searchHandMotionWork;
-        work.sequenceFlags &= ~MSF_SearchHand;
-        work.lowerBodyClock.playbackSpeed = 1.0f;
-        work.chestClock.playbackSpeed = 1.0f;
-        work.headClock.playbackSpeed = 1.0f;
-        work.rightArmClock.playbackSpeed = 1.0f;
-        work.leftArmClock.playbackSpeed = 1.0f;
-    }
-    if (g_searchHandCharacter) {
-        if (g_searchHandMotionOverride.flags & 1U) {
-            if (CharacterHandComponent *const hand = AllocateHNDR(g_searchHandCharacter))
-                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
-        }
-        if (g_searchHandMotionOverride.flags & 2U) {
-            if (CharacterHandComponent *const hand = AllocateHNDL(g_searchHandCharacter))
-                SetCharacterHandRegionEnabled(hand, 0, 0, 1);
-        }
-    }
-    g_searchHandCharacter = SHENMUE_HAND_NULL;
-    g_searchHandMotionWork = SHENMUE_HAND_NULL;
-    g_searchHandOverrideEnabled = 0;
-    g_searchHandChestOverrideEnabled = 0;
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 bool IsHandPoseInactive(const CharacterHandComponent &hand) {
     if ((hand.pose.flags & HandPoseInactive) != 0)
         return true;
     return false;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetHandPoseFlags(CharacterHandComponent &hand, std::int16_t enabled, std::uint16_t flags) {
     const std::int32_t reverse = hand.pose.flags & HandPoseReverse;
@@ -1089,17 +920,13 @@ void SetHandPoseFlags(CharacterHandComponent &hand, std::int16_t enabled, std::u
         hand.pose.frame = static_cast<float>(hand.pose.currentFrame);
     }
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetHandPoseStep(CharacterHandComponent &hand, float step) {
     if (step > 0.0f)
         hand.pose.step = step;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void GetHandEndpointPosition(const CharacterHandComponent &hand, std::int32_t endpoint, Vector3 &position) {
     const Vector3 &source = hand.pose.jointPositions[handEndJointIds[endpoint]];
@@ -1107,9 +934,7 @@ void GetHandEndpointPosition(const CharacterHandComponent &hand, std::int32_t en
     position.y = source.y;
     position.z = source.z;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ParseHandPoseCommand(CharacterHandComponent &hand, std::byte *command, std::int16_t ticks) {
     HandPoseState &state = hand.pose;
@@ -1145,9 +970,7 @@ void ParseHandPoseCommand(CharacterHandComponent &hand, std::byte *command, std:
         state.poseTicks = 1;
     }
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ParseHandPoseDegreeCommand(CharacterHandComponent &hand, const std::int8_t *degrees, float ticks) {
     HandPoseState &state = hand.pose;
     std::int32_t index;
@@ -1171,17 +994,7 @@ void ParseHandPoseDegreeCommand(CharacterHandComponent &hand, const std::int8_t 
         StageHandPose(0, &state, handPoseMatrices);
     }
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void ApplyCharacterHandPoseCommand(Character *character, std::int32_t side, std::byte *command, std::int32_t ticks) {
-    if (CharacterHandComponent *const hand = GetCharacterHand(character, side))
-        ParseHandPoseCommand(*hand, command, ticks);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void WriteHandPoseCommand(const CharacterHandComponent *hand, std::byte *command) {
     const HandPoseState *const state = &hand->pose;
@@ -1193,9 +1006,7 @@ void WriteHandPoseCommand(const CharacterHandComponent *hand, std::byte *command
         values[2] = angles[2];
     }
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t GetHandPoseAnimationResult(const CharacterHandComponent &hand) {
     if (hand.pose.poseMode)
@@ -1203,9 +1014,7 @@ std::int32_t GetHandPoseAnimationResult(const CharacterHandComponent &hand) {
     else
         return hand.pose.currentFrame + 1;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SetHandSecondaryPoseWork(CharacterHandComponent &hand, Character *work) {
     if (hand.pose.secondaryPoseWork == work)
@@ -1214,27 +1023,6 @@ void SetHandSecondaryPoseWork(CharacterHandComponent &hand, Character *work) {
     for (std::int32_t index = 0; index < 16; ++index)
         hand.pose.bounds[index] = SHENMUE_HAND_MAX_FLOAT;
 }
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetHighModelXYZ(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose) {
-    if (CharacterHandComponent *const hand = GetCharacterHand(character, side)) {
-        SetCharacterHandRegionEnabled(hand, region, pose, 1);
-        SetHandPrimaryRotation(hand, 0, 0, 0);
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetHandRegionXYZWithFlags(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose, std::int8_t alphaPolicy) {
-    if (CharacterHandComponent *const hand = GetCharacterHand(character, side)) {
-        SetCharacterHandRegionEnabled(hand, region, pose, alphaPolicy);
-        SetHandPrimaryRotation(hand, 0, 0, 0);
-    }
-}
-#endif
 
 // @verified - d
 void TransformHandGripMesh(const HandMeshHeader *mesh, std::uint32_t *destination) {
@@ -1342,9 +1130,12 @@ void BuildHandGripNodeGeometry(CharacterHandComponent *hand, MT7Node *node) {
         const std::uint32_t words = GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(node->mesh));
         if (words && static_cast<std::int32_t>(static_cast<std::uint32_t>(handGripMeshWords) + words) < handGripMeshCapacityWords) {
             std::uint32_t *const destination = static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords;
-            std::memcpy(destination, node->mesh, words * 4U);
-            TransformHandGripMesh(reinterpret_cast<const HandMeshHeader *>(node->mesh), static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords);
-            handGripMeshWords = static_cast<std::int16_t>(static_cast<std::uint32_t>(handGripMeshWords) + words);
+            do {
+                std::memcpy(destination, node->mesh, words * 4U);
+                TransformHandGripMesh(
+                    reinterpret_cast<const HandMeshHeader *>(node->mesh), static_cast<std::uint32_t *>(handCalculationWork) + handGripMeshWords);
+                handGripMeshWords = static_cast<std::int16_t>(static_cast<std::uint32_t>(handGripMeshWords) + words);
+            } while (0);
         }
     }
     if (node->child)
@@ -1364,37 +1155,77 @@ void BuildHandGripGeometry(CharacterHandComponent *hand, MT7Node *node) {
         static_cast<std::uint32_t *>(handCalculationWork)[handGripMeshWords + index] = 0;
 }
 
+// @verified - d
 void IntersectHandGripMesh(float *bounds, const HandMeshHeader *mesh, const HandGripProbe *probes) {
     const std::uint32_t *cursor = reinterpret_cast<const std::uint32_t *>(mesh);
-    do {
-        if (static_cast<std::int32_t>(cursor[0]) < 0 || !cursor[6])
-            return;
-    } while (0);
+    if (static_cast<std::int32_t>(cursor[0]) < 0 || !cursor[6])
+        return;
     cursor += 6;
+    std::uint32_t index;
+    std::uint32_t word = *cursor;
     std::uint32_t stride = 8;
-    if (*cursor)
-        do {
-            if (static_cast<std::int32_t>(*cursor) < 0) {
-                const std::uint32_t *const header = cursor;
-                cursor += 20;
-                stride = header[9] == 0xfffffffeU ? 14 : 8;
-                continue;
-            }
-            const std::uint32_t command = *cursor;
-            std::uint32_t count;
-            std::uint32_t winding;
-            std::int32_t strip = 0;
-            const Vector3 *vertices[3];
-            if ((command & 0x18U) != MT7PrimitiveTriangleList) {
-                count = cursor[1];
-                strip = 1;
-                winding = command & 3U;
+    while (word) {
+        if (static_cast<std::int32_t>(word) < 0) {
+            const std::uint32_t *const header = cursor;
+            cursor += 20;
+            stride = header[9] == 0xfffffffeU ? 14 : 8;
+            word = *cursor;
+            continue;
+        }
+        const std::uint32_t command = *cursor;
+        std::uint32_t count;
+        std::uint32_t winding;
+        std::int32_t strip = 0;
+        const Vector3 *vertices[3];
+        if ((command & 0x18U) != MT7PrimitiveTriangleList) {
+            count = cursor[1];
+            strip = 1;
+            winding = command & 3U;
+        } else {
+            count = cursor[1];
+            winding = 2;
+        }
+        cursor += 2;
+        if (strip) {
+            if (*cursor & 1U) {
+                vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
+                cursor += stride;
             } else {
-                count = cursor[1];
-                winding = 2;
+                vertices[1] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                cursor += 2;
             }
-            cursor += 2;
-            if (strip) {
+            if (*cursor & 1U) {
+                vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
+                cursor += stride;
+            } else {
+                vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                cursor += 2;
+            }
+            for (index = 0; index < count - 2U; ++index) {
+                if (*cursor & 1U) {
+                    vertices[0] = vertices[1];
+                    vertices[1] = vertices[2];
+                    vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
+                    cursor += stride;
+                } else {
+                    vertices[0] = vertices[1];
+                    vertices[1] = vertices[2];
+                    vertices[2] =
+                        reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                    cursor += 2;
+                }
+                UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
+                winding ^= 1U;
+            }
+        } else {
+            for (index = 0; index < count; ++index) {
+                if (*cursor & 1U) {
+                    vertices[0] = reinterpret_cast<const Vector3 *>(cursor);
+                    cursor += stride;
+                } else {
+                    vertices[0] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
+                    cursor += 2;
+                }
                 if (*cursor & 1U) {
                     vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
                     cursor += stride;
@@ -1409,53 +1240,11 @@ void IntersectHandGripMesh(float *bounds, const HandMeshHeader *mesh, const Hand
                     vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
                     cursor += 2;
                 }
-                std::uint32_t vertex = 0;
-                if (count != 2) {
-                    do {
-                        if (*cursor & 1U) {
-                            vertices[0] = vertices[1];
-                            vertices[1] = vertices[2];
-                            vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
-                            cursor += stride;
-                        } else {
-                            vertices[0] = vertices[1];
-                            vertices[1] = vertices[2];
-                            vertices[2] =
-                                reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                            cursor += 2;
-                        }
-                        UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
-                        winding ^= 1U;
-                        ++vertex;
-                    } while (vertex < count - 2U);
-                }
-            } else {
-                for (std::uint32_t triangle = 0; triangle < count; ++triangle) {
-                    if (*cursor & 1U) {
-                        vertices[0] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[0] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    if (*cursor & 1U) {
-                        vertices[1] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[1] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    if (*cursor & 1U) {
-                        vertices[2] = reinterpret_cast<const Vector3 *>(cursor);
-                        cursor += stride;
-                    } else {
-                        vertices[2] = reinterpret_cast<const Vector3 *>(reinterpret_cast<const std::byte *>(cursor) + static_cast<std::int32_t>(cursor[1]) + 8);
-                        cursor += 2;
-                    }
-                    UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
-                }
+                UpdateHandGripTriangleBounds(bounds, vertices, winding, probes);
             }
-        } while (*cursor);
+        }
+        word = *cursor;
+    }
 }
 
 // @verified - d
@@ -1527,7 +1316,6 @@ void AdvanceGripAngles(CharacterHandComponent *hand, std::int32_t collide, std::
     }
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 static void UpdateGripPose(CharacterHandComponent *hand, std::uint32_t flags) {
     HandPoseState *state = &hand->pose;
@@ -1542,9 +1330,6 @@ static void UpdateGripPose(CharacterHandComponent *hand, std::uint32_t flags) {
         hand->pose.flags |= HandPoseInactive;
 }
 
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void SolveHandGripPose(CharacterHandComponent *hand, const Matrix4x4 *base, MT7Node *geometry, const Matrix4x4 *, std::int32_t flags, std::byte *beginCommand,
     std::byte *endCommand) {
@@ -1598,7 +1383,6 @@ void *GetHandExtendedPoseWork(Character *character, std::int32_t side) {
         return hand->pose.extendedPoseWork;
     return 0;
 }
-#endif
 
 // @verified - d
 std::uint32_t GetLoadedHandModelFlags(Character *character) {
@@ -1612,7 +1396,6 @@ std::uint32_t GetLoadedHandModelFlags(Character *character) {
     return flags;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::uint32_t GetLoadedSecondaryHandModelFlags(Character *character) {
     std::uint32_t flags = 0;
     CharacterHandComponent *hand = AllocateHNDL(character);
@@ -1623,29 +1406,27 @@ std::uint32_t GetLoadedSecondaryHandModelFlags(Character *character) {
         flags |= 1;
     return flags;
 }
-#endif
 
 // @verified - d
 std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *hand) {
     PakGlobalData *package = GetPakLoadFlags() ? GetPakLoadTaskDataPointer() : 0;
     HandPoseState &state = hand->pose;
     std::uint32_t result = 2;
+    std::int32_t index;
     if (!hand->primaryNode && !hand->secondaryNode) {
         state.meshWordCount = 0;
         state.meshBackup = 0;
         state.meshCopy = 0;
         if (static_cast<std::uint8_t>(state.selector - 3U) < 2) {
-            std::int16_t id = 68;
-            if (state.selector == 3)
-                id = 69;
+            index = state.selector == 3 ? 69 : 68;
             hand->primaryNode = character->model;
-            while (hand->primaryNode && hand->primaryNode->id != id)
+            while (hand->primaryNode && hand->primaryNode->id != index)
                 hand->primaryNode = hand->primaryNode->child;
         } else {
             char directory[32], filename[16];
-            std::sprintf(directory, "scene/%02ld/model/hand", g_actNumber);
+            std::sprintf(directory, "scene/%02d/model/hand", static_cast<int>(g_actNumber));
             std::strcpy(filename, hand->filename);
-            MT7Model *model = QueryHandModelCacheNullsub(filename);
+            MT7Model *model = FindPreloadedCharacterImageNullsub(filename);
             if (!model) {
                 package = 0;
                 while ((package = GetNextReadyModelPackage(package))) {
@@ -1661,16 +1442,14 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
                 hand->primaryModel = InitializeMT7Model(hand->primaryFile);
             }
             if (hand->primaryModel) {
-                std::int16_t id = 68;
-                if (state.selector == 1)
-                    id = 69;
+                index = state.selector == 1 ? 69 : 68;
                 hand->primaryNode = hand->primaryModel->root;
-                while (hand->primaryNode && hand->primaryNode->id != id)
+                while (hand->primaryNode && hand->primaryNode->id != index)
                     hand->primaryNode = hand->primaryNode->child;
             }
             if (hand->pose.secondaryEnabled) {
                 filename[4] = 'X';
-                model = QueryHandModelCacheNullsub(filename);
+                model = FindPreloadedCharacterImageNullsub(filename);
                 if (!model && package)
                     model = LoadGameModel(package, filename);
                 if (model) {
@@ -1685,8 +1464,9 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
             }
         }
         const MT7Node *const node = hand->primaryNode;
-        if (node && node->mesh) {
-            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(reinterpret_cast<const HandMeshHeader *>(hand->primaryNode->mesh)));
+        const HandMeshHeader *const mesh = reinterpret_cast<const HandMeshHeader *>(node->mesh);
+        if (node && mesh) {
+            state.meshWordCount = static_cast<std::int16_t>(GetNumHandModelChunks(mesh));
             state.meshBackup = reinterpret_cast<const std::uint32_t *>(hand->primaryNode->mesh);
             state.meshCopy = static_cast<std::uint32_t *>(HLib::AllocateTaskData(state.meshWordCount * 4, HAND_MESH_MEMORY));
             if (state.meshBackup && state.meshCopy)
@@ -1696,17 +1476,33 @@ std::uint32_t AllocateHandModels(Character *character, CharacterHandComponent *h
     if (state.meshWordCount > 0 && state.meshBackup && state.meshCopy) {
         const std::uint32_t *source = state.meshBackup;
         std::uint32_t *destination = state.meshCopy;
-        for (std::int32_t index = 0; index < state.meshWordCount; ++index)
+        for (index = 0; index < state.meshWordCount; ++index)
             *destination++ = *source++;
     }
-    const shen_name *const chunk = reinterpret_cast<const shen_name *>(hand->primaryNode + 1);
-    if (*chunk == HAND_MODEL_CHUNK)
-        hand->pose.modelData = reinterpret_cast<const std::byte *>(chunk);
+    if (reinterpret_cast<const MT7NodeDataHeader *>(hand->primaryNode + 1)->type == HAND_MODEL_CHUNK)
+        hand->pose.modelData = reinterpret_cast<const std::byte *>(hand->primaryNode + 1);
     SetCharacterHandRegionEnabled(hand, 0, 0, 1);
     SetHandPrimaryRotation(hand, 0, 0, 0);
     hand->pose.previousRegion = 0;
     hand->pose.alpha = 0.0f;
     return result;
+}
+
+// @verified - d
+std::uint32_t GetNumHandModelChunks(const HandMeshHeader *mesh) {
+    if (static_cast<std::int32_t>(mesh->flags) < 0)
+        return 0;
+    if (!reinterpret_cast<const MT7MeshMaterialCommand *>(mesh + 1)->flags)
+        return 0;
+    const std::byte *cursor = reinterpret_cast<const std::byte *>(mesh + 1);
+    while (reinterpret_cast<const MT7MeshMaterialCommand *>(cursor)->flags) {
+        const MT7MeshMaterialCommand *const command = reinterpret_cast<const MT7MeshMaterialCommand *>(cursor);
+        cursor += sizeof(*command);
+        cursor += command->vertexBytes;
+    }
+    cursor += 8;
+    const std::uint32_t bytes = static_cast<std::uint32_t>(cursor - reinterpret_cast<const std::byte *>(mesh));
+    return bytes >> 2;
 }
 
 // @verified - d
@@ -1721,7 +1517,6 @@ std::uint32_t SetLowQualityHands(Character *character) {
     return result;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &hand) {
     if (!character)
@@ -1755,9 +1550,7 @@ std::uint32_t RetireHandModels(Character *character, CharacterHandComponent &han
     hand.secondaryFile = 0;
     return result;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::uint32_t hndlSetFlags(Character *character) {
     std::uint32_t result = 0;
@@ -1767,9 +1560,7 @@ std::uint32_t hndlSetFlags(Character *character) {
         result = RetireHandModels(character, *hand);
     return result;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void GetCharacterHandRotation(Character *character, std::int32_t right, Vector3i *rotation) {
     rotation->z = 0;
     rotation->y = 0;
@@ -1814,7 +1605,6 @@ void GetCharacterHandRotation(Character *character, std::int32_t right, Vector3i
         rotation->z = node->rotation.z;
     }
 }
-#endif
 
 // @verified - d
 float hmdlGetDrawAlphaScaleEffect(const MT7Node *node, float alpha) {
@@ -1914,73 +1704,10 @@ std::int32_t hndlDrawSecondaryHand(CharacterHandComponent *hand, float alpha) {
 #undef SHENMUE_HAND_INITIALIZE
 #undef SHENMUE_HAND_MAX_FLOAT
 #undef SHENMUE_HAND_FMA
-#undef SHENMUE_HAND_ANGLE
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_ApplyCharacterHandPoseCommand(
-    shenmue::s2::Character *character, std::int32_t side, std::byte *command, std::int16_t ticks) {
-    shenmue::s2::ApplyCharacterHandPoseCommand(character, side, command, ticks);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_imgmGetPosXYZ(shenmue::s2::Character *character, std::int32_t side, shenmue::Vector3i *rotation) {
-    if (const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::GetHandPrimaryNodeRotation(*hand, *rotation);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_getSpecialBonePos(
-    shenmue::s2::Character *character, std::int32_t side, std::int32_t endpoint, shenmue::Vector3 *position) {
-    if (const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::GetHandEndpointPosition(*hand, endpoint, *position);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetHighModelXYZ(shenmue::s2::Character *character, std::int8_t region, std::int32_t side, std::int16_t pose) {
-    shenmue::s2::SetHighModelXYZ(character, region, side, pose);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetHandRegionXYZWithFlags(
-    shenmue::s2::Character *character, std::int8_t region, std::int32_t side, std::int16_t pose, std::int8_t alphaPolicy) {
-    shenmue::s2::SetHandRegionXYZWithFlags(character, region, side, pose, alphaPolicy);
-}
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimation(shenmue::s2::Character *character, std::int32_t side, std::int16_t pose,
-    std::int16_t first, std::int16_t last, std::int16_t start, std::uint16_t flags, float step, std::int16_t ticks) {
-    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::ConfigureHandPoseSequence(*hand, pose, first, last, start, static_cast<std::uint16_t>(flags), step, ticks);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_IsScenarioCharacterAnimationPaused(shenmue::s2::Character *character, std::int32_t side) {
-    const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side);
-    return hand ? shenmue::s2::IsHandPoseInactive(*hand) : -1;
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationFlags(
-    shenmue::s2::Character *character, std::int32_t side, std::int16_t enabled, std::uint16_t flags) {
-    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::SetHandPoseFlags(*hand, enabled, flags);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationSpeed(shenmue::s2::Character *character, std::int32_t side, float step) {
-    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::SetHandPoseStep(*hand, step);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacterAnimationFrame(shenmue::s2::Character *character, std::int32_t side) {
-    const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side);
-    if (!hand)
-        return -1;
-    return shenmue::s2::GetHandPoseAnimationResult(*hand);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationFrame(
-    shenmue::s2::Character *character, std::int32_t side, shenmue::s2::Character *work) {
-    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
-        shenmue::s2::SetHandSecondaryPoseWork(*hand, work);
-}
-
-__attribute__((renesas)) shenmue::s2::CharacterHandComponent *shenmue_s2_event_GetLeftOrRight(shenmue::s2::Character *character, std::int32_t side) {
-    return shenmue::s2::GetCharacterHand(character, side);
-}
 }
 #endif
 

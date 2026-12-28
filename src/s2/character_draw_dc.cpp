@@ -56,97 +56,6 @@ std::int32_t g_characterMirroredTransformEnabled;
 const shen_name CHARACTER_MIRROR_STORAGE = SHEN_NAME4('M', 'I', 'R', 'M');
 #endif
 
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-Matrix4x4 *characterMirroredControllerMatrices = 0;
-#endif
-
-} // namespace
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetScenarioCharacterDrawControl(shen_name name, std::int32_t mode, std::int32_t argument) {
-    Character *character;
-    if (name) {
-        const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-        character = scenFindChara(control->scenarioTask, name);
-    } else {
-        character = 0;
-    }
-    switch (mode) {
-    case 0:
-        SetCharacterDrawControlEnabled(character, 0);
-        break;
-    case 1:
-        SetCharacterDrawControlEnabled(character, 1);
-        break;
-    case 2:
-        SetCharacterDrawControlEnabled(character, argument > 0);
-        break;
-    case 3:
-    default:
-        break;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-ReflectorBoardWork *SetScenarioReflectorBoardValues(shen_name name, const Vector4 *values) {
-    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    return SetReflectorBoardValues(scenFindChara(control->scenarioTask, name), values);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void SetScenarioReflectorBoardMode(shen_name name, std::int32_t sector) {
-    const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    ResetReflectorBoardMode(scenFindChara(control->scenarioTask, name), sector);
-}
-#endif
-
-// @verified - d
-void EV_SetMapModelAlternateTraversalEnabled(std::uint32_t enabled, std::int32_t index) {
-    SetMapModelAlternateTraversalEnabled(enabled, index);
-}
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-void EV_SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *rotation) {
-    SetCharacterMirrorPlane(plane, rotation);
-}
-#endif
-
-namespace {
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void AllocateCharacterMirrorMatrices(std::int32_t enabled) {
-    if (enabled) {
-        characterMirroredControllerMatrices = static_cast<Matrix4x4 *>(HLib::AllocateTaskData(0x780, shen_name(SHEN_NAME4('M', 'I', 'R', 'M'))));
-    } else if (characterMirroredControllerMatrices) {
-        HLib::FreeTaskData(characterMirroredControllerMatrices);
-        characterMirroredControllerMatrices = 0;
-    }
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void BindMirroredMotionNode(MT7Node *model, std::int16_t id, const Matrix4x4 *matrix, std::int32_t index) {
-    MT7Node *const node = FindMT7Node(model, id);
-    if (node) {
-        matrix_stack::LoadMatrix(GetCharacterMirrorMatrix());
-        Matrix4x4::MultiplyWithPrePassMatrix(matrix);
-        matrix_stack::GetMatrix(characterMirroredControllerMatrices + index);
-        node->transformOverride = characterMirroredControllerMatrices + index;
-    }
-}
-#endif
-
-} // namespace
-
 void ResetCharacterMirrorAdmission() {
     g_characterMirroredTransformEnabled = 0;
     dc::sdk::SetMirroredModelDrawMode(0);
@@ -185,6 +94,69 @@ static void ApplyCharacterMirrorPlane(const CharacterMirrorPlane *plane) {
 }
 
 // @verified - d
+void ProjectOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane) {
+    Matrix4x4 projection;
+    float x = plane->normal.x;
+    float square = x * x;
+    projection.rows[0].x = 1.0f - square;
+    float &diagonalY = projection.rows[1].y;
+    float y = plane->normal.y;
+    square = y * y;
+    diagonalY = 1.0f - square;
+    float &diagonalZ = projection.rows[2].z;
+    const float z = plane->normal.z;
+    square = z * z;
+    diagonalZ = 1.0f - square;
+    float &xy = projection.rows[0].y;
+    float &yx = projection.rows[1].x;
+    x = -x;
+    xy = yx = x * y;
+    projection.rows[0].z = projection.rows[2].x = x * z;
+    projection.rows[1].z = projection.rows[2].y = -y * z;
+    const float distance = am2Vector3Dot(&plane->position, &plane->normal);
+    projection.rows[3].x = plane->normal.x * distance;
+    projection.rows[3].y = plane->normal.y * distance;
+    projection.rows[3].z = plane->normal.z * distance;
+    projection.rows[0].w = 0.0f;
+    projection.rows[1].w = 0.0f;
+    projection.rows[2].w = 0.0f;
+    projection.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&projection);
+}
+
+// @verified - d
+void ProjectAlongDirectionOntoCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3 *origin, const Vector3 *target) {
+    Matrix4x4 projection;
+    Vector3 direction;
+    direction.x = target->x - origin->x;
+    direction.y = target->y - origin->y;
+    direction.z = target->z - origin->z;
+    const float scale = 1.0f / (plane->normal.x * direction.x + plane->normal.y * direction.y + plane->normal.z * direction.z);
+    float factor = scale * plane->normal.x;
+    projection.rows[0].x = 1.0f - factor * direction.x;
+    projection.rows[0].y = -direction.y * factor;
+    projection.rows[0].z = -direction.z * factor;
+    factor = scale * plane->normal.y;
+    projection.rows[1].x = -direction.x * factor;
+    projection.rows[1].y = 1.0f - direction.y * factor;
+    projection.rows[1].z = -direction.z * factor;
+    factor = scale * plane->normal.z;
+    projection.rows[2].x = -direction.x * factor;
+    projection.rows[2].y = -direction.y * factor;
+    projection.rows[2].z = 1.0f - direction.z * factor;
+    factor = am2Vector3Dot(&plane->position, &plane->normal) * scale;
+    projection.rows[3].x = direction.x * factor;
+    projection.rows[3].y = direction.y * factor;
+    projection.rows[3].z = direction.z * factor;
+    projection.rows[0].w = 0.0f;
+    projection.rows[1].w = 0.0f;
+    projection.rows[2].w = 0.0f;
+    projection.rows[3].w = 1.0f;
+    Matrix4x4::MultiplyWithPrePassMatrix(&projection);
+    matrix_stack::TranslateVector(origin);
+}
+
+// @verified - d
 void SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *rotation) {
     matrix_stack::PushUnitMatrix();
     if (!plane) {
@@ -205,51 +177,6 @@ void SetCharacterMirrorPlane(const CharacterMirrorPlane *plane, const Vector3i *
         ApplyCharacterMirrorPlane(plane);
     }
     matrix_stack::GetMatrix(&characterMirrorMatrix);
-    PopCurrentMatrix(1);
-}
-#endif
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void mtwkBindMirroredControllerMatricesToModelNodes(MotionWork *work, MT7Node *model) {
-    matrix_stack::Matrix4x4_Push(0);
-    ClearShadowNodeTransforms(model);
-    std::int32_t index = 0;
-    BindMirroredMotionNode(model, 1, &reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.upperChestWorld, index++);
-    BindMirroredMotionNode(model, -67, &reinterpret_cast<MotionWorkBindings *>(work)->rig.head.headWorld, index++);
-    BindMirroredMotionNode(model, 2, &reinterpret_cast<MotionWorkBindings *>(work)->rig.head.neckWorld, index++);
-    BindMirroredMotionNode(model, 4, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.shoulderWorld, index++);
-    BindMirroredMotionNode(model, 5, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.upperArmWorld, index++);
-    BindMirroredMotionNode(model, 6, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.forearmWorld, index++);
-    BindMirroredMotionNode(model, -65, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.handWorld, index++);
-    BindMirroredMotionNode(model, 9, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.shoulderWorld, index++);
-    BindMirroredMotionNode(model, 10, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.upperArmWorld, index++);
-    BindMirroredMotionNode(model, 11, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.forearmWorld, index++);
-    BindMirroredMotionNode(model, -66, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.handWorld, index++);
-    BindMirroredMotionNode(model, 14, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.hipsWorld, index++);
-    BindMirroredMotionNode(model, 16, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftThighWorld, index++);
-    BindMirroredMotionNode(model, 17, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftShinWorld, index++);
-    BindMirroredMotionNode(model, 18, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftAnkleWorld, index++);
-    BindMirroredMotionNode(model, 21, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightThighWorld, index++);
-    BindMirroredMotionNode(model, 22, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightShinWorld, index++);
-    BindMirroredMotionNode(model, 23, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightAnkleWorld, index++);
-
-    if (!reinterpret_cast<MotionWorkBindings *>(work)->rig.useOverride) {
-        BindMirroredMotionNode(model, 0, &reinterpret_cast<MotionWorkBindings *>(work)->rig.chest.chestWorld, index++);
-        BindMirroredMotionNode(model, 7, &reinterpret_cast<MotionWorkBindings *>(work)->rig.rightArm.wristWorld, index++);
-        BindMirroredMotionNode(model, 12, &reinterpret_cast<MotionWorkBindings *>(work)->rig.leftArm.wristWorld, index++);
-    } else {
-        BindMirroredMotionNode(model, 0, &reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisWorld, index++);
-        BindMirroredMotionNode(model, 15, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.leftHipWorld, index++);
-        BindMirroredMotionNode(model, 20, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightHipWorld, index++);
-        BindMirroredMotionNode(model, 55, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe1World, index++);
-        BindMirroredMotionNode(model, 56, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe2World, index++);
-        BindMirroredMotionNode(model, 57, reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.rightToe3World, index++);
-        BindMirroredMotionNode(model, -79, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.aimSourceWorld, index++);
-        BindMirroredMotionNode(model, 58, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeAWorld, index++);
-        BindMirroredMotionNode(model, 59, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeBWorld, index++);
-        BindMirroredMotionNode(model, 119, reinterpret_cast<MotionWorkBindings *>(work)->rig.head.nodeCWorld, index++);
-    }
     PopCurrentMatrix(1);
 }
 #endif
@@ -280,12 +207,6 @@ void DrawKnifeCharacter(Character *character) {
     }
 }
 #endif
-
-// @verified - d
-void SetScenarioCharacterType(shen_name name, std::int32_t type) {
-    MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    SetCharacterType(scenFindChara(control->scenarioTask, name), type);
-}
 
 // @verified - d
 const Matrix4x4 *GetCharacterMirrorMatrix() {

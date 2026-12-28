@@ -7,15 +7,6 @@
 #include "s2/character_yaw_dc.hpp"
 #include "s2/character_placement_dc.hpp"
 #include "s2/shadow_dc.hpp"
-#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-namespace shenmue {
-namespace s2 {
-static const char *shadowModelTokens[7] = {
-#include "s2/shadow_model_tokens.inc"
-};
-} // namespace s2
-} // namespace shenmue
-#endif
 #include "s2/face_eye_control_dc.hpp"
 #include "s2/character_pose_dc.hpp"
 #include "s2/player_ground_state_dc.hpp"
@@ -286,9 +277,17 @@ float characterHumanDrawBudget = 10.0f;
 std::int32_t characterPluralControlOffState = 2;
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern const std::int8_t characterMouthExpressions[6] = {0, 3, 2, 5, 4, 1};
+#endif
+std::int32_t characterDrawLimitOverrides[2] = {-1, -1};
+float characterAmbientColourOverride[3] = {-1.0f, -1.0f, -1.0f}, characterLightColourOverride[3] = {-1.0f, -1.0f, -1.0f};
+#endif
+
 std::int32_t npcPoolSizingModeOrOverride = -5, characterLightAuthorOverride = 0;
 
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
 float characterMinimumRed = 0.2f, characterMinimumGreen = 0.2f, characterMinimumBlue = 0.2f;
 #endif
 
@@ -3453,7 +3452,7 @@ void SetupCharacterLightFrame() {
     GetGlobalLighting(minimum);
     Vector4 *const normalized = &characterAmbientLighting;
 #endif
-#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM && !SHENMUE_S2_GCC295
     if (minimum->y < characterMinimumRed)
         minimum->y = characterMinimumRed;
     if (minimum->z < characterMinimumGreen)
@@ -3489,8 +3488,12 @@ void SetupCharacterLightFrame() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 float GetReservedWeatherOverride0();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+float GetReservedWeatherOverride1();
+#endif
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+// @verified - d
 void DrawLights(Character *character, CharacterDrawTaskParameters *data) {
 #else
 void UpdateCharacterLighting(Character *character) {
@@ -3511,15 +3514,15 @@ void UpdateCharacterLighting(Character *character) {
             control->intensities[0] = 1.0f;
             control->ids[1] = -1;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-            reinterpret_cast<std::int8_t *>(control)[1] = 0;
+            control->updated = 0;
 #endif
         }
         return;
     }
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    if (reinterpret_cast<std::int8_t *>(control)[1] <= 0)
+    if (control->updated <= 0)
         control->ids[0] = -1;
-    reinterpret_cast<std::int8_t *>(control)[1] = 1;
+    control->updated = 1;
 #endif
     std::int16_t rankedIds[kCharacterLightCount];
     float rankedScores[kCharacterLightCount], rankedAttenuation[kCharacterLightCount];
@@ -3706,17 +3709,19 @@ void UpdateCharacterLighting(Character *character) {
                         break;
                     }
                 }
-                if (j < count && intensities[i] > 0.0009f) {
-                    if (j < fadeLimit) {
-                        weights[i] += kCharacterLightFadeStep;
-                        if (weights[i] > 1.0f)
-                            weights[i] = 1.0f;
+                do {
+                    if (j < count && intensities[i] > 0.0009f) {
+                        if (j < fadeLimit) {
+                            weights[i] += kCharacterLightFadeStep;
+                            if (weights[i] > 1.0f)
+                                weights[i] = 1.0f;
+                        } else {
+                            weights[i] -= kCharacterLightFadeStep;
+                        }
                     } else {
-                        weights[i] -= kCharacterLightFadeStep;
+                        weights[i] = 0.0f;
                     }
-                } else {
-                    weights[i] = 0.0f;
-                }
+                } while (0);
             } else if (useDefaultLight) {
                 weights[i] += kCharacterLightFadeStep;
                 if (weights[i] > 1.0f)
@@ -3749,8 +3754,15 @@ void UpdateCharacterLighting(Character *character) {
                     ids[j] = rankedIds[i];
                     weights[j] = j < fadeLimit ? 1.0f : 0.0f;
                     intensities[j] = rankedAttenuation[i];
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     if (++j < kCharacterLightCount)
                         ids[j] = -1;
+#else
+                    do {
+                        if (++j < kCharacterLightCount)
+                            ids[j] = -1;
+                    } while (0);
+#endif
                     break;
                 }
             }
@@ -3773,6 +3785,7 @@ else {
 #else
 }
 
+// @verified - d
 void DrawLights(Character *character) {
     CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
     if (!control)
@@ -3782,7 +3795,7 @@ void DrawLights(Character *character) {
     std::int16_t *const ids = control->ids;
     float *const weights = control->weights;
     float *const intensities = control->intensities;
-    const std::int32_t mode = *reinterpret_cast<const std::uint8_t *>(control) & 1U;
+    const std::int32_t mode = control->state & 1U;
     std::int32_t i, j;
     float intensity, level;
     LightRuntimeEntry *light;
@@ -3805,8 +3818,13 @@ void DrawLights(Character *character) {
     if (ids[0] == 0) {
         SetCurrentActiveLight(1);
         *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = g_lightRuntimeEntries[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].y *= weights[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].z *= weights[0];
+        reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[1].x *= weights[0];
         SelectLightForFrame(0, reinterpret_cast<LightRuntimeEntry *>(entryStorage));
+        SetLightKind(0, 2);
         SetSelectedLightEnabled(0, 1);
+        SetSelectedLightSceneIntensity(0, GetReservedWeatherOverride1());
         colour.x = colour.y = colour.z = colour.w = GetReservedWeatherOverride0();
         UpdateGlobalLighting(colour);
         j = 1;
@@ -3840,10 +3858,12 @@ void DrawLights(Character *character) {
                     direction.x = position.x - source.x;
                     direction.y = position.y - source.y;
                     direction.z = position.z - source.z;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
                     if ((offset.x < 0.0f ? -offset.x : offset.x) < kCharacterLightNormalizationThreshold &&
                         (offset.y < 0.0f ? -offset.y : offset.y) < kCharacterLightNormalizationThreshold &&
                         (offset.z < 0.0f ? -offset.z : offset.z) < kCharacterLightNormalizationThreshold)
                         offset.y = -kCharacterLightNormalizationThreshold;
+#endif
                     break;
                 default:
                     direction = *reinterpret_cast<const Vector3 *>(light->values2c);
@@ -3861,10 +3881,12 @@ void DrawLights(Character *character) {
             }
         }
         if (j) {
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if ((offset.x < 0.0f ? -offset.x : offset.x) < kCharacterLightNormalizationThreshold &&
                 (offset.y < 0.0f ? -offset.y : offset.y) < kCharacterLightNormalizationThreshold &&
                 (offset.z < 0.0f ? -offset.z : offset.z) < kCharacterLightNormalizationThreshold)
                 offset.y = -kCharacterLightNormalizationThreshold;
+#endif
             am2Vector3NormalizeFast(&offset);
             if (0.0f > colour.y)
                 colour.y = 0.0f;
@@ -3930,8 +3952,8 @@ void DrawLights(Character *character) {
 #else
             if (weights[i] > kCharacterLightNormalizationThreshold) {
 #endif
-                const LightRuntimeEntry *const selected = &g_lightRuntimeEntries[ids[i]];
-                *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = *selected;
+                std::uint32_t row = ids[i] * sizeof(LightRuntimeEntry), table = reinterpret_cast<std::uint32_t>(g_lightRuntimeEntries);
+                *reinterpret_cast<LightRuntimeEntry *>(entryStorage) = *reinterpret_cast<LightRuntimeEntry *>(row + table);
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].y *= weights[i];
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[0].z *= weights[i];
                 reinterpret_cast<LightRuntimeEntry *>(entryStorage)->vectors[1].x *= weights[i];
@@ -4315,11 +4337,13 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
     Character *const character = static_cast<Character *>(HLib::GetTaskParameter(task));
     character->name = CHARACTER_ENTITY;
     CharacterNode *const node = &character->node;
+    do {
     node->parent = 0;
     node->position.x = node->position.y = node->position.z = 0.0f;
     node->rotation.x = node->rotation.y = node->rotation.z = 0;
     node->layer = 0;
     node->collision = 0;
+    } while (0);
     character->positionDelta.x = character->positionDelta.y = character->positionDelta.z = 0.0f;
     character->scale.x = character->scale.y = character->scale.z = 1.0f;
     character->shadowOffset.x = character->shadowOffset.y = character->shadowOffset.z = 0.0f;
@@ -4341,6 +4365,9 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
     character->auxiliaryComponentStorage = 0;
     character->retainedComponentState[0] = -1;
     character->retainedComponentState[1] = -1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    character->retainedRenderByte = 0;
+#endif
     character->radius = 1.8f;
     character->componentAllocationBytes = sizeof(Character);
 #if SHENMUE_DC_HOST
@@ -4350,6 +4377,9 @@ Character *EnqueueCharacterHandler(std::int8_t index, HLib::Task **outputTask) {
 #endif
     character->alpha = 1.0f;
     character->retainedLightState = 1;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    character->retainedLightUpdate = 0;
+#endif
     character->retainedLightEnabled = 1;
     character->retainedLightMode = 1;
     for (std::int32_t index = 0; index < 6; ++index) {
@@ -4764,7 +4794,7 @@ void coliPositionAdd(Character *character, const Vector3 *delta) {
     }
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void InverseRotateVectorByCharacterNode(const CharacterNode *node, Vector3 *vector) {
     matrix_stack::GetMatrix(&g_characterNodeSavedTransform);
@@ -4903,7 +4933,11 @@ void scenCreateModel(Character *character, const CharacterTableArgument *argumen
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             type = static_cast<std::int32_t>(value);
 #else
+#if SHENMUE_DC_HOST
+            type = static_cast<std::int32_t>(value);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(type) : "f"(value) : "fpul");
+#endif
 #endif
             if (type > 11)
                 type = 0;
@@ -4932,7 +4966,11 @@ void scenCreateModel(Character *character, const CharacterTableArgument *argumen
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
             angle = static_cast<std::int32_t>(degrees);
 #else
+#if SHENMUE_DC_HOST
+            angle = static_cast<std::int32_t>(degrees);
+#else
             asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(angle) : "f"(degrees) : "fpul");
+#endif
 #endif
             SetCharacterShadowYaw(character, static_cast<std::uint16_t>(angle));
             break;
@@ -5188,21 +5226,27 @@ std::int32_t GatherObjectDrawList(Character *character, void *payload) {
 }
 
 #else
+// @verified - d
 void DrawHumanList(CharacterDrawTaskParameters *data, std::int32_t requestedCount) {
-    Character **character = data->humans;
-    std::int32_t index;
-    if (npcFillType == 2) {
-        const std::int32_t count = data->humanCount;
-        std::int32_t firstActive = count - requestedCount;
-        if (firstActive < 0)
-            firstActive = 0;
-        character += count - 1;
-        for (index = count; index > firstActive; --index)
-            SetCharacterDrawActivation(*character--, 1);
-        for (; index > 0; --index)
-            SetCharacterDrawActivation(*character--, 0);
-    } else if (npcFillType != 3) {
-        const std::int32_t count = data->humanCount;
+    Character **character;
+    std::int32_t index, count;
+    switch (npcFillType) {
+    case 2:
+        count = data->humanCount;
+        character = data->humans + count - 1;
+        requestedCount = count - requestedCount;
+        if (requestedCount < 0)
+            requestedCount = 0;
+        for (index = count; index > requestedCount; --index, --character)
+            SetCharacterDrawActivation(*character, 1);
+        for (; index > 0; --index, --character)
+            SetCharacterDrawActivation(*character, 0);
+        break;
+    case 3:
+        break;
+    default:
+        count = data->humanCount;
+        character = data->humans;
         if (requestedCount > count)
             requestedCount = count;
         index = 0;
@@ -5210,9 +5254,10 @@ void DrawHumanList(CharacterDrawTaskParameters *data, std::int32_t requestedCoun
             SetCharacterDrawActivation(*character++, 1);
         for (; index < count; ++index)
             SetCharacterDrawActivation(*character++, 0);
+        break;
     }
     character = data->humans;
-    const std::int32_t count = data->humanCount;
+    count = data->humanCount;
     npcUpdatedLastTick = 0;
     for (index = 0; index < count; ++index, ++character) {
         UpdateCharacterLighting(*character);
@@ -5242,15 +5287,20 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
         if (charFindMotionwork(character)) {
             if (IsOfThisVisibilityType(character, CVM_All)) {
                 float distance = character->drawDistance;
+                const float *sort = data->humanSortDistance;
+                const std::int32_t count = data->humanCount;
                 if (distance < 0.0f)
                     distance = -distance;
-                const std::int32_t count = data->humanCount;
                 std::int32_t index;
                 for (index = 0; index < count; ++index) {
-                    if (data->humanSortDistance[index] > distance) {
+                    if (*sort++ > distance) {
+                        Character **source = &data->humans[count];
+                        float *sourceDistance = &data->humanSortDistance[count];
+                        Character **destination = source + 1;
+                        float *destinationDistance = sourceDistance + 1;
                         for (std::int32_t move = count; move > index; --move) {
-                            data->humans[move] = data->humans[move - 1];
-                            data->humanSortDistance[move] = data->humanSortDistance[move - 1];
+                            *--destination = *--source;
+                            *--destinationDistance = *--sourceDistance;
                         }
                         break;
                     }
@@ -5265,8 +5315,7 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
         } else {
             RunModelComponentCoreCallbacks(character);
             if (IsOfThisVisibilityType(character, CVM_All) && character->alpha > 0.001f) {
-                data->objects[data->objectCount] = character;
-                ++data->objectCount;
+                data->objects[data->objectCount++] = character;
                 if (data->objectCount > 100)
                     data->objectCount = 100;
             } else
@@ -5279,10 +5328,10 @@ std::int32_t GatherCharacterDrawLists(Character *character, void *payload) {
 }
 
 void InvalidateCharacterLighting(Character *character) {
-    std::uint32_t *const control = GetControllerForNode(character);
+    CharacterLightControl *const control = reinterpret_cast<CharacterLightControl *>(GetControllerForNode(character));
     if (control) {
-        reinterpret_cast<std::int16_t *>(control)[2] = -1;
-        reinterpret_cast<std::int8_t *>(control)[1] = -1;
+        control->ids[0] = -1;
+        control->updated = -1;
     }
 }
 
@@ -5349,6 +5398,7 @@ void CharDrawObject_Callback(void *) {
 }
 
 #else
+// @verified - d
 void CharDrawHuman_Callback(void *) {
     if (!authGetLoaded() && (GetCurrentWeatherInstruction() & 3U) == 3U) {
         characterLightAuthorOverride = mapAllowsAuthorSpawn;
@@ -5360,22 +5410,24 @@ void CharDrawHuman_Callback(void *) {
     if (g_worldDrawingEnabled) {
         CharacterDrawTaskParameters *const data = static_cast<CharacterDrawTaskParameters *>(HLib::GetTaskParameter(characterDrawTask));
         std::int32_t count = (32000 - static_cast<std::int32_t>(g_frameMicroseconds - characterHumanDrawBudget)) * npcUpdatedLastTick /
-            static_cast<std::int32_t>(characterHumanDrawBudget) - 1;
+            static_cast<std::int32_t>(characterHumanDrawBudget);
         const std::uint32_t started = *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
+        --count;
         if (count < 6)
             count = 6;
         ForEachLiveCharacterInMapOrder(data, GatherCharacterDrawLists, 0);
-        if (characterHumanDrawLimit >= 0)
-            count = characterHumanDrawLimit;
-        else if (npcPoolSizingModeOrOverride >= 0) {
-            npcPoolTarget = (count + 1) * 2;
-            if (scenFindMapRegionName(0) == SHEN_NAME(WSKB)) {
-                npcPoolTarget = npcPoolSizingModeOrOverride;
-                count = 49;
+        if (characterHumanDrawLimit < 0) {
+            if (npcPoolSizingModeOrOverride >= 0) {
+                npcPoolTarget = (count + 1) * 2;
+                if (scenFindMapRegionName(0) == SHEN_NAME(WSKB)) {
+                    npcPoolTarget = npcPoolSizingModeOrOverride;
+                    count = 49;
+                }
+                if (g_currentMap == SHEN_NAME4('A', 'R', '0', '1'))
+                    npcPoolTarget = npcPoolSizingModeOrOverride;
             }
-            if (g_currentMap == SHEN_NAME(AR01))
-                npcPoolTarget = npcPoolSizingModeOrOverride;
-        }
+        } else
+            count = characterHumanDrawLimit;
         DrawHumanList(data, count);
         const std::uint32_t elapsed = started - *reinterpret_cast<volatile std::uint32_t *>(kFrameTimerCounterRegister);
         characterHumanDrawBudget = static_cast<float>(elapsed) * 0.08f;
@@ -5394,6 +5446,7 @@ void CharDrawObject_Callback(void *) {
 
 #endif
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void charaCore(Character *character) {
     if (!character->model)
@@ -5420,6 +5473,36 @@ void charaCore(Character *character) {
     }
     PopCurrentMatrix(1);
 }
+#else
+shen_name g_charaCoreName;
+
+// @verified - d
+void charaCore(Character *character) {
+    g_charaCoreName = scenGetCharaName(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->scenarioTask, character);
+    if (!character->model)
+        return;
+    matrix_stack::Matrix4x4_Push(0);
+    ApplyRecursiveCharacterNodeTransforms(&character->node);
+    if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+        Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+    SetModelDrawScale(character->scale.x);
+    const CharacterUpdateCallback callback = GetMotionCallback(character);
+    callback(character->model, character->alpha);
+    if (IsCharacterMirroredForDraw(character)) {
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::MultiplyWithPrePassMatrix(GetCharacterMirrorMatrix());
+        ApplyRecursiveCharacterNodeTransforms(&character->node);
+        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+            Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+        SetModelDrawScale(character->scale.x);
+        dc::sdk::SetMirroredModelDrawMode(1);
+        callback(character->model, 1.0f);
+        dc::sdk::SetMirroredModelDrawMode(0);
+    }
+    PopCurrentMatrix(1);
+}
+#endif
 
 void DrawDummyCharacterCore(Character *character) {
     if (!character->model)
@@ -5468,7 +5551,11 @@ void charaCollisionDistanceChecks(void *data) {
         groundY = FindFieldIntersectionHeight(&probe);
         if (groundY < -1000.0f)
             groundY = position.y;
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         else if (groundY > position.y)
+#else
+        else if (groundY > position.y + 0.1f)
+#endif
             groundY = position.y;
         groundY += 0.01f;
     } else
@@ -5751,6 +5838,7 @@ std::uint16_t GetCharacterComponentAllocationBytes(const Character *character) {
     return 0;
 }
 
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 bool InsertNameTree(NameTreeNode * SHENMUE_DC_PTR32 *root, NameTreeNode *node) {
     node->higher = 0;
@@ -5797,6 +5885,7 @@ NameTreeNode *FindNameTree(NameTreeNode *root, shen_name name) {
         root = static_cast<std::int32_t>(name) > static_cast<std::int32_t>(root->name) ? root->higher : root->lower;
     return root;
 }
+#endif
 
 // @verified - d
 shen_name GetCharacterResourceOwner(const Character *character) {
@@ -5944,7 +6033,11 @@ void AT_SetEyeCtrl(Character *character, float transitionFrames, float leftWeigh
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     duration = static_cast<std::int32_t>(transitionFrames);
 #else
+#if SHENMUE_DC_HOST
+    duration = static_cast<std::int32_t>(transitionFrames);
+#else
     asm volatile("ftrc %1,fpul\n\tsts fpul,%0" : "=r"(duration) : "f"(transitionFrames) : "fpul");
+#endif
 #endif
     face->eyelidDuration = duration;
 }
@@ -5986,6 +6079,7 @@ void CharacterParentToWorldSpace(Character *character, const Vector3 *position, 
         TransformPointByCharacterNode(parent, output);
 }
 
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 // @verified - d
 void DrawImageModelSelection(Character *character, std::uint32_t flags) {
     MT7Node *const root = character->model;
@@ -6034,6 +6128,51 @@ void DrawImageModelSelection(Character *character, std::uint32_t flags) {
     }
     PopCurrentMatrix(1);
 }
+#else
+// @verified - d
+void DrawImageModelSelection(Character *character, std::uint32_t flags) {
+    MT7Node *frame;
+    MT7Node *const root = character->model;
+    if (!root)
+        return;
+    const std::int32_t frameIndex = flags & 0xffU;
+    MT7Node *group = root->child;
+    for (std::uint32_t index = (flags >> 8U) & 15U; index; --index)
+        group = group->sibling;
+    frame = group->child;
+    CharacterUpdateCallback drawBranch = reinterpret_cast<CharacterUpdateCallback>(DrawCharacterModelBranch);
+    for (std::int32_t index = 0; index < frameIndex; ++index)
+        frame = frame->sibling;
+    matrix_stack::Matrix4x4_Push(0);
+    ApplyRecursiveCharacterNodeTransforms(&character->node);
+    if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+        Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+    const CharacterUpdateCallback callback = GetMotionCallback(character);
+    SetModelDrawScale(character->scale.x);
+    callback(root, GetCharacterAlpha(character));
+    SetModelDrawScale(character->scale.x);
+    callback(group, GetCharacterAlpha(character));
+    SetModelDrawScale(character->scale.x);
+    drawBranch(frame, GetCharacterAlpha(character));
+    if (IsCharacterMirroredForDraw(character)) {
+        PopCurrentMatrix(1);
+        matrix_stack::Matrix4x4_Push(0);
+        Matrix4x4::MultiplyWithPrePassMatrix(GetCharacterMirrorMatrix());
+        ApplyRecursiveCharacterNodeTransforms(&character->node);
+        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+            Matrix4x4::Scale(character->scale.x, character->scale.y, character->scale.z);
+        dc::sdk::SetMirroredModelDrawMode(1);
+        SetModelDrawScale(character->scale.x);
+        callback(root, 1.0f);
+        SetModelDrawScale(character->scale.x);
+        callback(group, 1.0f);
+        SetModelDrawScale(character->scale.x);
+        drawBranch(frame, 1.0f);
+        dc::sdk::SetMirroredModelDrawMode(0);
+    }
+    PopCurrentMatrix(1);
+}
+#endif
 
 // @verified - d
 std::int32_t SetPluralControlFor(Character *character, std::int16_t state) {
@@ -6122,18 +6261,21 @@ void SetNewNpcBatchCountOverride(std::int32_t mode, std::int32_t count) {
 }
 
 void SetChildObjectFlagByIndex(Character *character, std::uint8_t mode) {
-    if (mode >= 5 || !character->model)
+    if (mode > 4)
         return;
-    MT7Node *const right = FindMT7Node(character->model, 5);
+    MT7Node *const model = character->model;
+    if (!model)
+        return;
+    MT7Node *const right = FindMT7Node(model, 5);
     if (!right)
         return;
-    MT7Node *const left = FindMT7Node(character->model, 10);
+    MT7Node *const left = FindMT7Node(model, 10);
     if (!left)
         return;
-    std::uint32_t *const rightFlags = reinterpret_cast<std::uint32_t *>(right) + 0x21;
-    std::uint32_t *const leftFlags = reinterpret_cast<std::uint32_t *>(left) + 0x21;
-    *rightFlags = (*rightFlags & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
-    *leftFlags = (*leftFlags & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
+    std::uint32_t *const rightFlags = reinterpret_cast<std::uint32_t *>(right);
+    std::uint32_t *const leftFlags = reinterpret_cast<std::uint32_t *>(left);
+    rightFlags[0x21] = (rightFlags[0x21] & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
+    leftFlags[0x21] = (leftFlags[0x21] & 0xffffU) | (static_cast<std::uint32_t>(mode) << 16);
 }
 
 #endif

@@ -195,7 +195,7 @@ SHENMUE_CAMERA_LAYOUT(sizeof(FieldDepthSavedScale) == 0x0c);
 
 extern CameraRuntime g_cameraStorage;
 extern CameraRuntime *g_cameraControl;
-extern CameraPreset g_cameraCachedPresets[3];
+extern CameraPreset g_cameraCachedPresets[2];
 extern FieldDepthScale fieldDepthScale;
 extern FieldDepthSavedScale fieldDepthSavedScale;
 void camCtrlInitialize(CameraRuntime &camera);
@@ -272,6 +272,7 @@ float camCtrlSetNearDistance(float distance);
 float camCtrlSetNpcRadius(float radius);
 Vector3 *camCtrlGetNextCamPos(Vector3 *position);
 Vector3 *camCtrlGetTargetPosition(Vector3 *position);
+Vector3 *camCtrlGetBackwardsDir(Vector3 *direction);
 void shenSetDepthScale(float farDistance, float nearDistance, float npcRadius, float horizontalTangent, float verticalTangent);
 bool camCtrlIsInsideDepthScaledRect(const Vector3 &position, float radius);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM

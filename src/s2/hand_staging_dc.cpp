@@ -16,7 +16,6 @@
 #define SHENMUE_HAND_NULL 0
 #define SHENMUE_HAND_INITIALIZE =
 #define SHENMUE_HAND_MAX_FLOAT FLT_MAX
-#define SHENMUE_HAND_FMA(a, b, c) ((a) * (b) + (c))
 #include "s2/file_loader_dc.hpp"
 #include "s2/pak_dc.hpp"
 #include <cstdio>
@@ -46,6 +45,10 @@ std::int32_t g_handPosePositiveXY;
 Vector3 *g_handPoseJointPositions = 0;
 const std::int16_t *g_handPoseWristAngles = 0;
 Matrix4x4 *g_handPoseMatrixOutput = 0;
+const HandPoseModelJoint *g_handPoseJointCursor = SHENMUE_HAND_NULL;
+const HandPoseChannel *g_handPoseChannelCursor = SHENMUE_HAND_NULL;
+std::int16_t (*g_handPoseOutputAngles)[3] = SHENMUE_HAND_NULL;
+std::int32_t g_handPoseEvaluationFrame;
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 #define SHENMUE_HAND_ANGLE HandSignedAngle
@@ -54,7 +57,7 @@ Matrix4x4 *g_handPoseMatrixOutput = 0;
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 #define SHENMUE_HAND_ANGLE HandSignedAngle
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if (!SHENMUE_S2_GCC295 || SHENMUE_DC_HOST)
 // @verified - d
 void BuildHandJointTransform(float positionX, float positionY, float positionZ, std::int32_t x, std::int32_t y, std::int32_t z) {
     Vector2 yValues, xValues, zValues;
@@ -93,7 +96,6 @@ void BuildHandJointTransform(float positionX, float positionY, float positionZ, 
     std::memcpy(&transform, rows, sizeof(transform));
     Matrix4x4::Multiply(&transform);
 }
-#endif
 
 // @verified - d
 void PublishHandJointMatrix(std::int32_t joint) {
@@ -114,6 +116,7 @@ void PublishHandJointMatrix(std::int32_t joint) {
     }
 #endif
 }
+#endif
 
 std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyframe *keys, std::int32_t frame) {
     std::int32_t upper = count;
@@ -129,32 +132,27 @@ std::int32_t InterpolateHandPoseChannel(std::int32_t count, const HandCubicKeyfr
     if (!upper)
         angle = keys[0].degrees;
     else if (upper == count)
-        angle = (keys + upper)[-1].degrees;
-    else if ((keys + upper)[-1].frame == frame)
-        angle = (keys + upper)[-1].degrees;
+        angle = keys[upper - 1].degrees;
+    else if (keys[upper - 1].frame == frame)
+        angle = keys[upper - 1].degrees;
     else {
-        const HandCubicKeyframe &last = keys[upper];
-        const HandCubicKeyframe &first = (&last)[-1];
-        const float duration = static_cast<float>(last.frame - first.frame);
-        const float t = static_cast<float>(frame - first.frame) / duration;
+        const float duration = static_cast<float>(keys[upper].frame - keys[upper - 1].frame);
+        const float t = static_cast<float>(frame - keys[upper - 1].frame) / duration;
         const float square = t * t;
         const float cube = square * t;
-        const float twiceCube = cube + cube;
-        const float threeSquare = square * 3.0f;
-        const float firstBasis = (twiceCube - threeSquare) + 1.0f;
-        const float firstDegrees = first.degrees;
-        const float lastBasis = SHENMUE_HAND_FMA(cube, -2.0f, threeSquare);
-        angle = SHENMUE_HAND_FMA(firstBasis, firstDegrees, lastBasis * last.degrees);
-        const float firstSlope = (cube - (square + square)) + t;
-        const float tangent = SHENMUE_HAND_FMA(firstSlope, first.outgoing, (cube - square) * last.incoming);
-        angle = SHENMUE_HAND_FMA(tangent, duration, angle);
+        angle = ((cube + cube - square * 3.0f + 1.0f) * keys[upper - 1].degrees + (-2.0f * cube + square * 3.0f) * keys[upper].degrees)
+            + ((cube - (square + square) + t) * keys[upper - 1].outgoing + (cube - square) * keys[upper].incoming) * duration;
     }
     const float fixed = (65536.0f * angle) / 360.0f;
     std::int32_t result;
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     result = static_cast<std::int32_t>(fixed);
 #else
+#if SHENMUE_DC_HOST
+    result = static_cast<std::int32_t>(fixed);
+#else
     asm volatile("ftrc %1,FPUL\n\tsts FPUL,%0" : "=r"(result) : "f"(fixed) : "fpul");
+#endif
 #endif
     return result;
 }
@@ -228,6 +226,55 @@ void StageHandJoint(std::int32_t publishMatrices) {
     }
 }
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+void ParseHandPoseJoint() {
+    std::int32_t values[3], base[3];
+    const HandPoseModelJoint *joint = g_handPoseJointCursor;
+    const std::int32_t id = joint->id;
+    std::int32_t children = joint->childCount;
+    values[0] = base[0] = joint->rotation.x;
+    values[1] = base[1] = joint->rotation.y;
+    values[2] = base[2] = joint->rotation.z;
+    if (g_handPoseChannelCursor) {
+        if (g_handPoseChannelCursor[0].keyCount > 0)
+            values[0] = InterpolateHandPoseChannel(g_handPoseChannelCursor[0].keyCount, g_handPoseChannelCursor[0].keys, g_handPoseEvaluationFrame);
+        if (g_handPoseChannelCursor[1].keyCount > 0)
+            values[1] = InterpolateHandPoseChannel(g_handPoseChannelCursor[1].keyCount, g_handPoseChannelCursor[1].keys, g_handPoseEvaluationFrame);
+        if (g_handPoseChannelCursor[2].keyCount > 0)
+            values[2] = InterpolateHandPoseChannel(g_handPoseChannelCursor[2].keyCount, g_handPoseChannelCursor[2].keys, g_handPoseEvaluationFrame);
+        g_handPoseChannelCursor += 3;
+    }
+    std::int16_t (*const output)[3] = g_handPoseOutputAngles;
+    output[id][0] = static_cast<std::int16_t>(values[0]) - static_cast<std::int16_t>(base[0]);
+    output[id][1] = static_cast<std::int16_t>(values[1]) - static_cast<std::int16_t>(base[1]);
+    output[id][2] = static_cast<std::int16_t>(values[2]) - static_cast<std::int16_t>(base[2]);
+    ++g_handPoseJointCursor;
+    while (children-- > 0)
+        ParseHandPoseJoint();
+}
+#else
+// @verified - d
+void ParseHandPoseJoint() {
+    const HandPoseModelJoint &joint = *g_handPoseJointCursor;
+    const std::int32_t children = joint.childCount;
+    std::int32_t values[3];
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        std::int32_t value = joint.rotation[axis];
+        if (g_handPoseChannelCursor && g_handPoseChannelCursor[axis].keyCount > 0)
+            value = InterpolateHandPoseChannel(g_handPoseChannelCursor[axis].keyCount, g_handPoseChannelCursor[axis].keys, g_handPoseEvaluationFrame);
+        values[axis] = value;
+    }
+    if (g_handPoseChannelCursor)
+        g_handPoseChannelCursor += 3;
+    for (std::int32_t axis = 0; axis < 3; ++axis)
+        g_handPoseOutputAngles[joint.id][axis] =
+            SHENMUE_HAND_ANGLE(static_cast<std::uint16_t>(static_cast<std::uint32_t>(values[axis]) - static_cast<std::uint32_t>(joint.rotation[axis])));
+    ++g_handPoseJointCursor;
+    for (std::int32_t child = 0; child < children; ++child)
+        ParseHandPoseJoint();
+}
+#endif
+
 // @verified - d
 void BuildHandPoseMatrices(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices, std::int32_t publishMatrices) {
     matrix_stack::Matrix4x4_Push(0);
@@ -245,6 +292,17 @@ void BuildHandPoseMatrices(std::int32_t frame, HandPoseState *state, Matrix4x4 *
     PopCurrentMatrix(1);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+// @verified - d
+void EvaluateHandPoseJoints(std::int32_t frame, HandPoseState *state) {
+    g_handPoseEvaluationFrame = frame;
+    g_handPoseJointCursor = reinterpret_cast<const HandPoseModelJoint *>(state->modelData + 8);
+    g_handPoseChannelCursor = state->channels;
+    g_handPoseOutputAngles = state->targetJointAngles;
+    ParseHandPoseJoint();
+}
+#endif
+
 // @verified - d
 void StageHandPose(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices) {
     BuildHandPoseMatrices(frame, state, matrices, 1);
@@ -253,6 +311,19 @@ void StageHandPose(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices
 
 void BuildHandPoseMatricesNoPublish(std::int32_t frame, HandPoseState *state, Matrix4x4 *matrices) {
     BuildHandPoseMatrices(frame, state, matrices, 0);
+}
+
+// @verified - d
+void ParseHandPoseFrame(std::int32_t frame, HandPoseState *state, Matrix4x4 *) {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    EvaluateHandPoseJoints(frame, state);
+#else
+    g_handPoseEvaluationFrame = frame;
+    g_handPoseJointCursor = reinterpret_cast<const HandPoseModelJoint *>(state->modelData + 8);
+    g_handPoseChannelCursor = state->channels;
+    g_handPoseOutputAngles = state->targetJointAngles;
+    ParseHandPoseJoint();
+#endif
 }
 
 } // namespace s2

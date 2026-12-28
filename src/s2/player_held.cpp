@@ -41,6 +41,13 @@ void padEnableTask();
 std::int32_t SetupControlSpeakAndUI(std::int16_t *choices, std::int16_t timeout, std::uint16_t defaultChoice, std::uint16_t mode);
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool srchIsPropIKActive();
+void SetScenarioFollowCharacter(shen_name character);
+void ReleaseNpcScriptRouteOwner();
+void srchRequestLockonExit();
+#endif
+
 namespace player_detail {
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)
@@ -128,6 +135,44 @@ void QueueHeldSceneChange(PlayerModelState &state, std::int16_t act, shen_name a
 
 // @verified - d
 void plymUpdateDuringSearchRequest(PlayerModelState &state) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    bool searchBusy = false;
+    if (!(g_playerRuntimePointer->flags & 2U) || state.heldStateMode || IsScenarioBusy() || HasScenarioCharacterControl() || scenCheckActiveRecordBusy())
+        return;
+    std::int32_t hour = g_currentDateTime.hour;
+    if (hour < 6)
+        hour += 24;
+    std::int32_t minute = hour * 60;
+    minute += g_currentDateTime.minute;
+    if (srchCheckFlags(3) >= 0 || srchCheckFlags(6) != 0 || srchIsPropIKActive())
+        searchBusy = true;
+    if ((state.heldStateFlags & 0x10U) && !searchBusy && minute >= state.scheduledTransitionMinute) {
+        state.heldStateMode = 3;
+        return;
+    }
+    if (state.heldStateFlags & 0x4000U) {
+        bool blocked = searchBusy;
+        if (state.heldStateFlags & 0x8000U)
+            blocked = false;
+        if (minute >= state.heldStateTriggerMinute && !blocked) {
+            state.heldStateMode = 6;
+            state.heldStateStep = 0;
+        }
+    }
+    if (state.heldStateMode)
+        return;
+    if (minute >= state.holdWindowEndMinute) {
+        if (!(state.heldStateFlags & 4U))
+            state.heldStateMode = 2;
+    } else if (minute >= state.holdWindowStartMinute) {
+        if (minute < state.holdWindowStartMinute + 10 && !searchBusy) {
+            if (!(state.heldStateFlags & 2U))
+                state.heldStateMode = 1;
+        } else if (!(state.heldStateFlags & 2U)) {
+            state.heldStateFlags |= 2U;
+        }
+    }
+#else
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     bool searchBusy = false;
@@ -222,6 +267,7 @@ void plymUpdateDuringSearchRequest(PlayerModelState &state) {
     } else if ((flags & heldMode2Latched) == 0) {
         SetHeldStateMode(state, HeldStateMode::WristwatchSceneChange);
     }
+#endif
 #endif
 }
 
@@ -331,7 +377,6 @@ void plymUpdateHeldStateCallback(PlayerModelState &state) {
 }
 
 
-// @verified - d
 void plymUpdateHeldState(PlayerModelState &state) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -368,6 +413,10 @@ void plymUpdateHeldState(PlayerModelState &state) {
                 state.heldStateMode = 0;
             }
         }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        else
+            state.pendingHeldStateMode = 0;
+#endif
     }
     switch (state.heldStateMode) {
     case 1:
@@ -403,13 +452,23 @@ void plymUpdateHeldState(PlayerModelState &state) {
             runtime->field08 |= 2;
             Loop3DSoundEffect(0x8a9U);
             padEnableTask();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            SetScenarioFollowCharacter(shen_name());
+            reinterpret_cast<void (*)(std::int32_t)>(ReleaseNpcScriptRouteOwner)(0);
+            srchRequestLockonExit();
+#endif
             ++state.heldStateStep;
             state.heldStateTimer = 25;
         case 1:
             if (--state.heldStateTimer < 0)
                 state.heldStateTimer = 0;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             if (!IsHeldTransitionReady(state) || state.lookAroundState || state.heldStateTimer > 0)
                 return;
+#else
+            if (!IsHeldTransitionReady(state) || state.lookAroundState || state.heldStateTimer > 0 || srchIsPropIKActive())
+                return;
+#endif
             ++state.heldStateStep;
             SetupWZ2_CtrlWazamaki();
             CloseActiveMemo();
@@ -425,6 +484,16 @@ void plymUpdateHeldState(PlayerModelState &state) {
                 mtwkRequestMotion(state.motion, 0xf0f5U, static_cast<MotionRegion>(2));
                 mtwkRequestMotion(state.motion, 0xf0f5U, static_cast<MotionRegion>(3));
                 mtwkRequestMotion(state.motion, 0xf0f5U, static_cast<MotionRegion>(4));
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+                mtwkSetRegionEvalTime(state.motion, 0.0f, static_cast<MotionRegion>(1));
+                mtwkSetRegionEvalTime(state.motion, 0.0f, static_cast<MotionRegion>(2));
+                mtwkSetRegionEvalTime(state.motion, 0.0f, static_cast<MotionRegion>(3));
+                mtwkSetRegionEvalTime(state.motion, 0.0f, static_cast<MotionRegion>(4));
+                mtwkSetLayerEndFrame(state.motion, 40.0f, static_cast<MotionRegion>(1));
+                mtwkSetLayerEndFrame(state.motion, 40.0f, static_cast<MotionRegion>(2));
+                mtwkSetLayerEndFrame(state.motion, 40.0f, static_cast<MotionRegion>(3));
+                mtwkSetLayerEndFrame(state.motion, 40.0f, static_cast<MotionRegion>(4));
+#endif
                 state.heldStateTimer = 0;
                 return;
             }
@@ -455,9 +524,13 @@ void plymUpdateHeldState(PlayerModelState &state) {
             return;
         case 8:
             WaitForNextTask_0(HeldScreenFilm(), 1, 30);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             ExecuteAicaCommand(0xaa0U, 1, 30);
             ExecuteAicaCommand(0xaa0U, 2, 30);
             ExecuteAicaCommand(0xaa0U, 3, 30);
+#else
+            spmFadeOut(0);
+#endif
             ++state.heldStateStep;
             return;
         case 9:
@@ -468,6 +541,9 @@ void plymUpdateHeldState(PlayerModelState &state) {
         case 10:
             Loop3DSoundEffect(0x8aaU);
             CaptureCurrentAreaJumpState();
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            AdvanceAreaJumpTimeForDestination(state.sceneAreaId, state.sceneEntryId);
+#endif
             runtime->field08 |= 8;
             shenQueueChangeModuleAndScene(SystemModule_Game, state.sceneActId, state.sceneAreaId, state.sceneEntryId);
             ++state.heldStateStep;
@@ -497,9 +573,13 @@ void plymUpdateHeldState(PlayerModelState &state) {
             return;
         case 3:
             WaitForNextTask_0(HeldScreenFilm(), 1, 30);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             ExecuteAicaCommand(0xaa0U, 1, 30);
             ExecuteAicaCommand(0xaa0U, 2, 30);
             ExecuteAicaCommand(0xaa0U, 3, 30);
+#else
+            spmFadeOut(0);
+#endif
             ++state.heldStateStep;
             return;
         case 4:
@@ -514,6 +594,9 @@ void plymUpdateHeldState(PlayerModelState &state) {
                 record.second = 0;
                 SetCurrentDateTimeTo(record);
             }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            CaptureCurrentAreaJumpState();
+#endif
             shenQueueChangeModuleAndScene(SystemModule_Game, state.requestedActId, state.requestedAreaId, state.requestedEntryId);
             ++state.heldStateStep;
             return;
@@ -544,9 +627,13 @@ void plymUpdateHeldState(PlayerModelState &state) {
             return;
         case 3:
             WaitForNextTask_0(HeldScreenFilm(), 1, 30);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             ExecuteAicaCommand(0xaa0U, 1, 30);
             ExecuteAicaCommand(0xaa0U, 2, 30);
             ExecuteAicaCommand(0xaa0U, 3, 30);
+#else
+            spmFadeOut(0);
+#endif
             ++state.heldStateStep;
             return;
         case 4:
@@ -554,6 +641,9 @@ void plymUpdateHeldState(PlayerModelState &state) {
                 ++state.heldStateStep;
             return;
         case 5:
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+            CaptureCurrentAreaJumpState();
+#endif
             shenQueueChangeModuleAndScene(SystemModule_Game, state.retryActId, state.retryAreaId, state.retryEntryId);
             ++state.heldStateStep;
             return;
@@ -711,7 +801,7 @@ void plymUpdateHeldState(PlayerModelState &state) {
             g_playerRuntime.field08 |= 2;
             Loop3DSoundEffect(0x8a9U);
             padEnableTask();
-            SetScenarioFollowCharacter(shen_name{});
+            SetScenarioFollowCharacter(shen_name());
             ReleaseNpcScriptRouteOwner();
             srchRequestLockonExit();
             ++state.heldStateStep;

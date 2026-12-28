@@ -223,47 +223,24 @@ std::int32_t RotateCharacter(Character *character, std::uint32_t flags, const Ve
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 bool charRequestMotion(Character *character, std::int32_t motion, MotionRegion region);
 std::uint32_t charSetMotionRegionFlag(Character *character, std::uint32_t flag, std::int32_t operation, MotionRegion region);
-
-std::int32_t ExecuteMotionworkUtility(Character *character, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
-    const std::uint32_t currentYaw = static_cast<std::uint32_t>(shenGetRotYFromNode(character));
-    angle *= 8192.0f;
-    angle /= 45.0f;
-    const std::uint32_t angleMask = 0xffffU;
-    const std::uint32_t delta = static_cast<std::uint32_t>(static_cast<std::int32_t>(angle)) & angleMask;
-    shenSetRotY(character, static_cast<std::int32_t>((currentYaw + delta) & angleMask));
-    if (!charSetMotionRegionFlag(character, 65, 1, static_cast<MotionRegion>(0)))
-        return 0;
-    shenSetRotY(character, static_cast<std::int32_t>(yaw));
-    if (flags & EventTransformFlags::CustomIdleMotion) {
-        const volatile std::uint16_t *motions = static_cast<const std::uint16_t *>(motionData);
-        if (!motions)
-            motions = scenarioTurnAnimations;
-        charRequestMotion(character, motions[7], static_cast<MotionRegion>(0));
-    } else {
-        charRequestMotion(character, scenarioTurnAnimations[7], static_cast<MotionRegion>(0));
-    }
-    return 0x10000;
-}
 #endif
 
 float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std::uint16_t *customMotions, std::uint32_t flags) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::uint16_t rounded = static_cast<std::uint16_t>(static_cast<std::uint32_t>(yaw) - charGetMotionWorkYaw(character) + 0x1000U);
     const std::uint32_t direction = (static_cast<std::uint32_t>(rounded) >> 13) & 7U;
-    std::int32_t difference;
+    float degrees;
     float duration;
     if (!direction) {
         if (flags & EventTransformFlags::CustomIdleMotion) {
-            if (customMotions) {
+            if (!customMotions)
+                duration = static_cast<float>(GetMotionFrameCount(scenarioTurnAnimations[7]));
+            else
                 duration = static_cast<float>(GetMotionFrameCount(customMotions[7]));
-            } else {
-                const volatile std::uint16_t *const defaultMotions = scenarioTurnAnimations;
-                duration = static_cast<float>(GetMotionFrameCount(defaultMotions[7]));
-            }
         } else {
-            duration = static_cast<float>(GetMotionFrameCount(scenarioTurnAnimations[7]));
+            duration = static_cast<float>(GetMotionFrameCount(0xf003));
         }
-        difference = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - charGetMotionWorkYaw(character));
+        degrees = static_cast<float>(yaw - charGetMotionWorkYaw(character)) / 182.04445f;
     } else {
         if (!customMotions) {
             MotionWork *const work = charFindMotionwork(character);
@@ -272,16 +249,13 @@ float AssignCharacterMotionYaw(Character *character, std::int32_t yaw, const std
             duration = static_cast<float>(GetMotionFrameCount(animation));
         } else {
             MotionWork *const work = charFindMotionwork(character);
-            const std::uint16_t *const animation = customMotions + direction - 1;
-            mtwkRequestMotion(work, *animation, static_cast<MotionRegion>(0));
-            duration = static_cast<float>(GetMotionFrameCount(*animation));
+            mtwkRequestMotion(work, customMotions[direction - 1], static_cast<MotionRegion>(0));
+            duration = static_cast<float>(GetMotionFrameCount(customMotions[direction - 1]));
         }
         const std::int32_t currentYaw = charGetMotionWorkYaw(character);
-        const std::uint16_t base = static_cast<std::uint16_t>(static_cast<std::uint32_t>(scenarioTurnYawOffsets[direction - 1]) + currentYaw);
-        yaw = static_cast<std::int32_t>(static_cast<std::uint32_t>(yaw) - base);
-        difference = yaw;
+        const std::uint32_t base = (static_cast<std::uint32_t>(scenarioTurnYawOffsets[direction - 1]) + currentYaw) & 0xffffU;
+        degrees = static_cast<float>(yaw - static_cast<std::int32_t>(base)) / 182.04445f;
     }
-    float degrees = static_cast<float>(difference) / 182.04445f;
     if (!(degrees < 180.0f))
         degrees -= 360.0f;
     else if (!(degrees > -180.0f))
@@ -507,6 +481,28 @@ std::int32_t scenMotionworkUtil(shen_name name, std::uint32_t yaw, float angle, 
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     return ExecuteMotionworkUtility(scenFindChara(control->scenarioTask, name), yaw, angle, flags, motionData);
 }
+
+std::int32_t ExecuteMotionworkUtility(Character *character, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
+    std::uint32_t currentYaw = static_cast<std::uint32_t>(shenGetRotYFromNode(character));
+    angle *= 8192.0f;
+    angle /= 45.0f;
+    const std::uint32_t angleMask = 0xffffU;
+    const std::uint32_t delta = static_cast<std::uint32_t>(static_cast<std::int32_t>(angle)) & angleMask;
+    currentYaw = (currentYaw + delta) & angleMask;
+    shenSetRotY(character, static_cast<std::int32_t>(currentYaw));
+    if (charSetMotionRegionFlag(character, 65, 1, static_cast<MotionRegion>(0))) {
+        shenSetRotY(character, static_cast<std::int32_t>(yaw));
+        if (flags & EventTransformFlags::CustomIdleMotion) {
+            if (!motionData)
+                charRequestMotion(character, scenarioTurnAnimations[7], static_cast<MotionRegion>(0));
+            else
+                charRequestMotion(character, static_cast<const std::uint16_t *>(motionData)[7], static_cast<MotionRegion>(0));
+        } else
+            charRequestMotion(character, 0xf003, static_cast<MotionRegion>(0));
+        return 0x10000;
+    }
+    return 0;
+}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -564,8 +560,11 @@ void ApplyTranslationRotationScaleXYZToCharaByID(shen_name name, std::int32_t, c
 void DrawScenarioModelChild(shen_name name, std::int32_t ordinal, const Vector3 *position, const Vector3i *rotation, const Vector3 *scale) {
     const MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     Character *const dummy = scenFindChara(control->scenarioTask, SHEN_NAME(dumy));
-    control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-    MT7Node *node = scenFindChara(control->scenarioTask, name)->model->child->child;
+    MT7Node *node;
+    do {
+        control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        node = scenFindChara(control->scenarioTask, name)->model->child->child;
+    } while (0);
     for (std::int32_t index = 0; index < ordinal; ++index)
         node = node->sibling;
     matrix_stack::Matrix4x4_Push(0);
@@ -603,75 +602,10 @@ void TransformScenarioMotionBonePose(shen_name character, std::int32_t bone, Vec
 
 extern "C" {
 
-void __attribute__((renesas)) shenmue_s2_event_EV_AT_SetPos(std::uint32_t name, std::uint32_t flags, const shenmue::Vector3 *position) {
-    shenmue::s2::EV_AT_SetPos(shenmue::shen_name(name), flags, *position);
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_GetMTWK_NodeParent_0(
-    std::uint32_t name, std::uint32_t flags, std::int32_t selector, const shenmue::Vector3 *position) {
-    return shenmue::s2::SetScenarioCharacterMotionTarget(shenmue::shen_name(name), flags, selector, position);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_GetCharaPosition(std::uint32_t name, std::uint32_t bone, shenmue::Vector3 *position, std::uint32_t flags) {
-    shenmue::s2::EV_GetCharaPosition(shenmue::shen_name(name), bone, position, flags);
-}
-
-shenmue::s2::ObjectXFormsParams *__attribute__((renesas)) shenmue_s2_event_AttachScenarioCharacterWithTransform(
-    std::uint32_t target, std::uint32_t source, std::int32_t bone, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    return shenmue::s2::AttachScenarioCharacterPreservingPlacement(shenmue::shen_name(target), shenmue::shen_name(source), bone, position, rotation);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_AttachScenarioCharacter(
-    std::uint32_t target, std::uint32_t source, std::int32_t bone, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    shenmue::s2::AttachScenarioCharacter(shenmue::shen_name(target), shenmue::shen_name(source), bone, position, rotation);
-}
-
-shenmue::s2::ObjectXFormsParams *__attribute__((renesas)) shenmue_s2_event_ResetScenarioCharacterAttachment(std::uint32_t name) {
-    return shenmue::s2::ResetScenarioCharacterAttachment(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_scenSetCharaPosRotById(std::uint32_t name, const shenmue::Vector3 *position, const shenmue::Vector3i *rotation) {
-    shenmue::s2::SetScenarioCharacterInversePlacement(shenmue::shen_name(name), position, rotation);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterPositionAndYaw(std::uint32_t name, std::int16_t childId) {
-    return shenmue::s2::SetScenarioCharacterInverseChildPlacement(shenmue::shen_name(name), childId);
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_EV_AT_SetAngY_0(
-    std::uint32_t name, std::uint32_t flags, const shenmue::Vector3i *rotation, const std::uint16_t *customMotions) {
-    return shenmue::s2::EV_AT_SetAngY(shenmue::shen_name(name), flags, *rotation, customMotions);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacterEulerAngles(std::uint32_t name, shenmue::Vector3i *rotation, std::uint32_t flags) {
-    shenmue::s2::GetScenarioCharacterEulerAngles(shenmue::shen_name(name), rotation, flags);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_AT_SetLocalBaseChara(std::uint32_t name, std::uint32_t base) {
-    shenmue::s2::AT_SetLocalBaseChara(shenmue::shen_name(name), shenmue::shen_name(base));
-}
-
-std::uint32_t __attribute__((renesas)) shenmue_s2_event_SCEN_FindChar_Wrapper(std::uint32_t name) {
-    return shenmue::s2::EV_SCEN_FindChar_Wrapper(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_scenApplyPosOrRotToChildId(
-    std::uint32_t name, std::uint16_t part, shenmue::Vector3 *position, shenmue::Vector3i *rotation, std::int32_t mode) {
-    shenmue::s2::EV_scenApplyPosOrRotToPartOf(
-        shenmue::shen_name(name), part, position, rotation, static_cast<shenmue::s2::EventCharacterPartTransformMode>(mode));
-}
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) std::int32_t shenmue_s2_event_scenMotionworkUtil(
-    std::uint32_t name, std::uint32_t yaw, float angle, std::uint32_t flags, const void *motionData) {
-    return shenmue::s2::scenMotionworkUtil(shenmue::shen_name(name), yaw, angle, flags, motionData);
-}
-__attribute__((renesas)) std::int32_t shenmue_s2_event_TurnScenarioCharacterTowardPosition(
-    std::uint32_t name, const shenmue::Vector3 *target, const std::uint16_t *customMotions, std::uint32_t *yaw, float *angularStep, std::uint32_t flags) {
-    return shenmue::s2::TurnScenarioCharacterTowardPosition(shenmue::shen_name(name), target, customMotions, yaw, angularStep, flags);
-}
 }
 #endif
 

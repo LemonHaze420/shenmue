@@ -6,6 +6,7 @@
 #include "platform/dc/mt7.hpp"
 #include "s2/camera_dc.hpp"
 #include "s2/hlib.hpp"
+#include "s2/math.hpp"
 #include <cmath>
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -135,7 +136,7 @@ void LightTask_Callback(void *) {
                 if (transformed.z > light->vectors[1].z * 1.5f)
                     distance = 1000000.0f;
                 else
-                    distance = am2Vector3DistanceSquared(&camera, GetRuntimeLightWorldPosition(light));
+                    distance = GetSquaredEuclideanDistance(&camera, GetRuntimeLightWorldPosition(light));
             }
             if (distance > distanceLimit)
                 continue;

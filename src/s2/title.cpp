@@ -1902,6 +1902,10 @@ bool ReturnToTitlePressStartTask() {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+extern std::uint32_t g_movieBootStatus;
+#endif
+
 // @verified - d
 void TitleModule(void *data) {
     SystemModuleTaskData &module = *static_cast<SystemModuleTaskData *>(data);
@@ -1910,63 +1914,131 @@ void TitleModule(void *data) {
     ResetTempTextureReferences();
     ResetLegacySpriteSlotDrawState();
     g_gamePauseState = 1;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     SetTitleMenuUIState(0);
+#endif
     InitializeTitleWarnings();
     const shen_name previousMap = g_currentMap;
     g_currentMap = TITLE_AREA;
     ResetMapRenderState();
     g_currentMap = previousMap;
-    HLib::Task *task = HLib::EnqueueTaskWithParameter(TitleControl, 8, 0, sizeof(TitleControlData), TITLE_CONTROL_TASK);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::uint32_t controlSize = sizeof(TitleControlData);
+#else
+    const std::uint32_t controlSize = 0xa01c;
+#endif
+    HLib::Task *task = HLib::EnqueueTaskWithParameter(TitleControl, 8, 0, controlSize, TITLE_CONTROL_TASK);
     TitleControlData &control = *static_cast<TitleControlData *>(HLib::GetTaskParameter(task));
-    std::memset(&control, 0, sizeof(control));
+    std::memset(&control, 0, controlSize);
     titleControlTask = task;
     TitleModuleWork &work = *static_cast<TitleModuleWork *>(module.work);
     work.frames = 300;
     work.screenFilmTask = Queue_SCF_Callback_ScreenFilmTaskEntry(15);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    control.screenFilmTask = work.screenFilmTask;
+#endif
     InitCalendar();
     InitShotsImages();
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     ResetTitleMenuSelection();
+#else
+    LoadAreaSpriteImages();
+#endif
     HPLG_Enqueue();
     HPLG_RegisterCallback(TitleBackupCallback);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     logoFlags |= 0x80U;
+#else
+    RefreshTitleMenuSelection();
+    logoFlags = (logoFlags & 4U) | 0x80U;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const std::int32_t intro = 1, pressStart = 2;
+#else
+    const std::int32_t intro = 4, pressStart = 5;
+#endif
     if (g_loadedActNumber == 1) {
         needsTitleSequenceDraw = 8;
         if (module.previousModule == SystemModule_Hot) {
-            titleLoopSequence = 1;
+            titleLoopSequence = intro;
         } else if (module.previousModule == SystemModule_Logo) {
             titleLoopSequence = 9;
-        } else if (g_entryPoint == 49 && titleLoopSequence == 1) {
-            titleLoopSequence = 2;
+        } else if (g_entryPoint == 49 && titleLoopSequence == intro) {
+            titleLoopSequence = pressStart;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             SetTitleMenuUIState(1);
+#endif
             forceAlpha = true;
             ResetTitleMenuState();
             control.state = 2;
             resumedIntro = true;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             logoFlags &= ~0x80U;
-        } else if (g_entryPoint == 0 && titleLoopSequence == 1) {
+        } else if (g_entryPoint == 0 && titleLoopSequence == intro) {
             titleLoopSequence = 3;
+#else
+            g_gamePauseState = 0;
+            logoFlags &= ~0xc0U;
+        } else if (g_entryPoint == 0 && titleLoopSequence == intro) {
+            titleLoopSequence = 6;
+#endif
         } else if (g_entryPoint == 49 && titleLoopSequence == 6) {
-            titleLoopSequence = 1;
+            titleLoopSequence = intro;
         } else if (titleLoopSequence == 6) {
             titleLoopSequence = 7;
         } else {
-            titleLoopSequence = 1;
+            titleLoopSequence = intro;
         }
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         logoFlags |= 0x40U;
+#else
+        logoFlags |= 0x140U;
+#endif
         setPressStartPending = 1;
     } else {
-        titleLoopSequence = 2;
-        needsTitleSequenceDraw = 2;
-        setPressStartPending = 2;
+        titleLoopSequence = pressStart;
+        needsTitleSequenceDraw = pressStart;
+        setPressStartPending = pressStart;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        if (g_movieBootStatus) {
+            resumedIntro = true;
+            ResetTitleMenuState();
+            control.state = 2;
+            g_gamePauseState = 0;
+            logoFlags &= ~0x80U;
+            switch (static_cast<std::int32_t>(g_movieBootStatus)) {
+            case 1:
+                SetTitleMenuSelection(3);
+                break;
+            case 10:
+            case 11:
+                SetTitleMenuSelection(2);
+                break;
+            }
+        }
+#endif
         forceAlpha = true;
         logoFlags &= ~0x40U;
     }
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    g_movieBootStatus = 0;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_US)
     if (module.previousModule == SystemModule_Hot && (g_inputBuffer[0].held & 0xc0U) == 0xc0U)
         titleLoopSequence = 0;
+#endif
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     titleSequenceTime = titleSequenceDurations[titleLoopSequence];
+#else
+    titleSequenceTime = titleSequence[titleLoopSequence].duration;
+#endif
     Queue_KeyRepeat(0);
     HLib::SetCurrentTaskTo(NativeTitleNoOp);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     task = HLib::EnqueueTaskWithParameter(titleDisplayCallbacks[titleLoopSequence], 9, 0, sizeof(TitleDisplayData), TITLE_DISPLAY_TASK);
+#else
+    task = HLib::EnqueueTaskWithParameter(titleSequence[titleLoopSequence].callbacks.display, 9, 0, sizeof(TitleDisplayData), TITLE_DISPLAY_TASK);
+#endif
     control.titleSequenceTask = task;
     TitleDisplayData &display = *static_cast<TitleDisplayData *>(HLib::GetTaskParameter(task));
     control.display = &display;
@@ -1978,10 +2050,12 @@ void TitleModule(void *data) {
         display.stateFrame = 0.062745102f;
     }
     dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM || defined(SHENMUE_TARGET_S2_DC_US)
     InitializeTitleAreaSelection();
     titleDebugSelection = 0;
     titleDebugAreaCharacter = -1;
     titleCurrentCoreModule = 0;
+#endif
     SM_Init_Enqueue(1);
     CVS_CtrlConversTask_Enqueue(0);
     QueueSoundProgramControl();
@@ -1990,6 +2064,12 @@ void TitleModule(void *data) {
         LoadTitleSoundProgram(0);
     else
         LoadTitleSoundProgram(-1);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (titleLoopSequence == 2)
+        logoFlags |= 0x400U;
+    else if (titleLoopSequence == 7)
+        logoFlags |= 0x200U;
+#endif
     if (forceAlpha) {
         display.currentStateFrame = 1.0f;
         display.stateFrame = -0.062745102f;

@@ -1,5 +1,12 @@
 #include "s2/scene_data.hpp"
 
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "platform/dc/am2_vector.hpp"
+#include "s2/file_loader_dc.hpp"
+#include "s2/hlib.hpp"
+#include <string.h>
+#endif
+
 #if SHENMUE_IS_DC
 #include "s2/scene_state_dc.hpp"
 #define SHENMUE_SCENE_DIRECTORY "/SCENE"
@@ -116,22 +123,122 @@ const char *Filepath_Gen(FilepathGenMode mode) {
 #if defined(SHENMUE_TARGET_S2_DC_EU)
 std::int32_t GetGameLanguage();
 
+#if defined(__sh__) || defined(__SH4__)
+static char spriteDirectory[12] = {};
+#endif
+
 const char *GetLocalizedSpriteDirectory() {
+#if !defined(__sh__) && !defined(__SH4__)
+    char *const spriteDirectory = directory;
+#endif
     switch (GetGameLanguage()) {
     case 1:
-        ::sprintf(directory, "GERMAN");
+        ::sprintf(spriteDirectory, "GERMAN");
         break;
     case 2:
-        ::sprintf(directory, "FRENCH");
+        ::sprintf(spriteDirectory, "FRENCH");
         break;
     case 3:
-        ::sprintf(directory, "SPANISH");
+        ::sprintf(spriteDirectory, "SPANISH");
         break;
     default:
-        ::sprintf(directory, "SPRITE");
+        ::sprintf(spriteDirectory, "SPRITE");
         break;
     }
-    return directory;
+    return spriteDirectory;
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S2
+namespace {
+const char legacyModelExtension[] = ".MT5";
+const char convertedModelExtension[] = ".MT7";
+} // namespace
+
+// @verified - d
+std::int32_t shenLoadFile(const char *directory, const char *filename, void *destination, std::uint32_t size) {
+    char normalized[16];
+    ::strcpy(normalized, filename);
+    if (char *const extension = ::strstr(normalized, legacyModelExtension))
+        ::memcpy(extension, convertedModelExtension, 5);
+    FileState *const file = Archive_GetNextUnusedFileState();
+    if (!file || !OpenFile(file, directory, normalized))
+        return 0;
+    CopyFileToHLibMemory(file, destination, size);
+    FileStatAndProcessIfExists(file);
+    CloseFile(file);
+    return 1;
+}
+
+// @verified - d
+void *shenLoadFile(const char *directory, const char *filename, shen_name allocationName) {
+    char normalized[16];
+    void *memory = 0;
+    ::strcpy(normalized, filename);
+    if (char *const extension = ::strstr(normalized, legacyModelExtension))
+        ::memcpy(extension, convertedModelExtension, 5);
+    const std::uint32_t size = shenOpenFile(directory, normalized);
+    if (size && (memory = HLib::AllocateTaskData(size, allocationName)) != 0) {
+        FileState *const file = Archive_GetNextUnusedFileState();
+        if (!file || !OpenFile(file, directory, normalized)) {
+            HLib::FreeTaskData(memory);
+            return 0;
+        } else {
+            CopyFileToHLibMemory(file, memory, size);
+            FileStatAndProcessIfExists(file);
+            CloseFile(file);
+        }
+    }
+    return memory;
+}
+
+// @verified - d
+void *ReadFile(const char *directory, const char *filename, shen_name allocationName) {
+    char normalized[16];
+    ::strcpy(normalized, filename);
+    if (char *const extension = ::strstr(normalized, legacyModelExtension))
+        ::memcpy(extension, convertedModelExtension, 5);
+    const std::uint32_t size = shenOpenFile(directory, normalized);
+    if (!size)
+        return 0;
+    void *const memory = HLib::AllocateStaticOrDynamicBlock(size, allocationName);
+    if (!memory)
+        return 0;
+    if (!shenLoadFile(directory, normalized, memory, size)) {
+        HLib::FreeTaskData(memory);
+        return 0;
+    }
+    return memory;
+}
+
+void *shenLoadCompressedFile(const char *directory, const char *filename, shen_name allocationName) {
+    char normalized[16];
+    ::strcpy(normalized, filename);
+    if (char *const extension = ::strstr(normalized, legacyModelExtension))
+        ::memcpy(extension, convertedModelExtension, 5);
+    const std::uint32_t size = shenOpenFile(directory, normalized);
+    void *const compressed = HLib::AllocateStaticOrDynamicBlock(size, allocationName);
+    if (compressed) {
+        void *const scratch = HLib::AllocateStaticOrDynamicBlock(0x4000, COMPRESSED_FILE_WORK);
+        if (scratch) {
+            std::byte *const scratchEnd = static_cast<std::byte *>(scratch) + 0x4000;
+            if (shenLoadFile(directory, normalized, compressed, size)) {
+                const std::uint32_t outputBytes = am2ReadUnalignedLe32(compressed, static_cast<std::int32_t>(size));
+                if (outputBytes != 0) {
+                    void *const output = HLib::AllocateTaskData(outputBytes, allocationName);
+                    if (output) {
+                        am2Inflate(compressed, output, scratch, scratchEnd, outputBytes);
+                        HLib::FreeTaskData(compressed);
+                        HLib::FreeTaskData(scratch);
+                        return output;
+                    }
+                }
+            }
+            HLib::FreeTaskData(scratch);
+        }
+        HLib::FreeTaskData(compressed);
+    }
+    return 0;
 }
 #endif
 

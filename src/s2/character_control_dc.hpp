@@ -11,7 +11,7 @@ using ::shenmue::shen_name;
 #define CHARACTER_CONTROL shen_name(SHEN_NAME4('C', 'C', 'M', '_'))
 #define MODEL_FIGURE_POSE shen_name(SHEN_NAME4('F', 'I', 'G', 'P'))
 static const std::uint32_t figurePoseDataSize = 0x38;
-static const char *const characterCollisionTokens[] = {"Level", "Adjust", "Contact", "Size", "Weight", 0};
+extern "C" const char *characterCollisionTokens[6];
 typedef std::uint32_t CharacterControlModelFlags;
 enum {
     CCMF_UpdateHeight = 1,
@@ -23,6 +23,12 @@ enum {
     CCMF_FieldDataDebug = 0x100,
     CCMF_RootOwner = 0x200,
     CharacterControlPairImmovable = 0x800,
+    CCMF_Moving = 0x2000,
+    CCMF_Immovable = 0x4000,
+    CCMF_LookMode = 0x8000,
+    CCMF_IntersectionHit = 0x00020000,
+    CCMF_NoGround = 0x00040000,
+    CCMF_SearchBlocked = 0x00080000,
     CCMF_ResetMotion = 0x00200000,
     CCMF_AlternateProbe = 0x00400000,
     CCMF_HeightStep = 0x01000000,
@@ -39,7 +45,7 @@ struct CharacterControlModel {
     Vector3 appliedMovement;
     Vector3 collisionAdjustment;
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    std::byte retained34[12];
+    Vector3 residualMovement;
 #endif
     Character * SHENMUE_DC_PTR32 owner;
     float groundHeight, previousGroundHeight, adjustedGroundHeight, previousAdjustedGroundHeight;

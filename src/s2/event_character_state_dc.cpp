@@ -143,11 +143,12 @@ void *charFindComp(const Character *character, shen_name token);
 void (*charaAssignCoreCallback(Character *character, void (*callback)(Character *)))(Character *);
 void *charFindComp(const Character *character, shen_name token);
 
-// @verified - d
+#if !SHENMUE_S2_GCC295
 void SetMapModelSlotEnabled(std::int32_t enabled, std::int32_t index) {
     if (index < 32)
         g_mapModelSlots[index].enabled = static_cast<std::uint32_t>(enabled);
 }
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
@@ -330,6 +331,42 @@ void SetCharacterFaceSecondaryParameters(const Character *character, std::uint8_
     }
 }
 
+// @verified - d
+void ApplyCharacterHandPoseCommand(Character *character, std::int32_t side, std::byte *command, std::int32_t ticks) {
+    if (CharacterHandComponent *const hand = GetCharacterHand(character, side))
+        ParseHandPoseCommand(*hand, command, ticks);
+}
+
+// @verified - d
+void SetHighModelXYZ(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose) {
+    if (CharacterHandComponent *const hand = GetCharacterHand(character, side)) {
+        SetCharacterHandRegionEnabled(hand, region, pose, 1);
+        SetHandPrimaryRotation(hand, 0, 0, 0);
+    }
+}
+
+// @verified - d
+void SetHandRegionXYZWithFlags(Character *character, std::int32_t region, std::int32_t side, std::int32_t pose, std::int8_t alphaPolicy) {
+    if (CharacterHandComponent *const hand = GetCharacterHand(character, side)) {
+        SetCharacterHandRegionEnabled(hand, region, pose, alphaPolicy);
+        SetHandPrimaryRotation(hand, 0, 0, 0);
+    }
+}
+
+} // namespace s2
+} // namespace shenmue
+
+extern "C" {
+
+void __attribute__((renesas)) shenmue_s2_event_imgmGetPosXYZ(shenmue::s2::Character *character, std::int32_t side, shenmue::Vector3i *rotation) {
+    if (const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::GetHandPrimaryNodeRotation(*hand, *rotation);
+}
+}
+
+namespace shenmue {
+namespace s2 {
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void ApplyCharacterHandRotation(Character *character, std::int32_t side, std::uint32_t flags, const Vector3i *rotation) {
@@ -361,6 +398,56 @@ void ApplyCharacterHandRotation(Character *character, std::int32_t side, std::ui
 #endif
 }
 #endif
+
+} // namespace s2
+} // namespace shenmue
+
+extern "C" {
+
+void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimation(shenmue::s2::Character *character, std::int32_t side, std::int16_t pose,
+    std::int16_t first, std::int16_t last, std::int16_t start, std::uint16_t flags, float step, std::int16_t ticks) {
+    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::ConfigureHandPoseSequence(*hand, pose, first, last, start, static_cast<std::uint16_t>(flags), step, ticks);
+}
+
+std::int32_t __attribute__((renesas)) shenmue_s2_event_IsScenarioCharacterAnimationPaused(shenmue::s2::Character *character, std::int32_t side) {
+    const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side);
+    return hand ? shenmue::s2::IsHandPoseInactive(*hand) : -1;
+}
+
+void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationFlags(
+    shenmue::s2::Character *character, std::int32_t side, std::int16_t enabled, std::uint16_t flags) {
+    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::SetHandPoseFlags(*hand, enabled, flags);
+}
+
+void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationSpeed(shenmue::s2::Character *character, std::int32_t side, float step) {
+    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::SetHandPoseStep(*hand, step);
+}
+
+std::int32_t __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacterAnimationFrame(shenmue::s2::Character *character, std::int32_t side) {
+    const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side);
+    if (!hand)
+        return -1;
+    return shenmue::s2::GetHandPoseAnimationResult(*hand);
+}
+
+void __attribute__((renesas)) shenmue_s2_event_getSpecialBonePos(
+    shenmue::s2::Character *character, std::int32_t side, std::int32_t endpoint, shenmue::Vector3 *position) {
+    if (const shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::GetHandEndpointPosition(*hand, endpoint, *position);
+}
+
+void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterAnimationFrame(
+    shenmue::s2::Character *character, std::int32_t side, shenmue::s2::Character *work) {
+    if (shenmue::s2::CharacterHandComponent *const hand = shenmue::s2::GetCharacterHand(character, side))
+        shenmue::s2::SetHandSecondaryPoseWork(*hand, work);
+}
+}
+
+namespace shenmue {
+namespace s2 {
 
 // @verified - d
 std::uint32_t ExchangeMapModelEnabled(std::int32_t index, std::uint32_t enabled) {
@@ -425,57 +512,10 @@ void ResetCharacterGeometryLighting(Character *character) {
 
 extern "C" {
 
-bool __attribute__((renesas)) shenmue_s2_event_IsScenarioCharacterDisplayEnabled(std::uint32_t name) {
-    return shenmue::s2::IsScenarioCharacterDisplayEnabled(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_EnableCharacterDisplay(std::uint32_t name) {
-    shenmue::s2::EV_EnableCharacterDisplay(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_DisableCharacterDisplay(std::uint32_t name) {
-    shenmue::s2::EV_DisableCharacterDisplay(shenmue::shen_name(name));
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterKillMode(std::uint32_t name, std::int32_t mode) {
-    shenmue::s2::SetScenarioCharacterKillMode(shenmue::shen_name(name), mode);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_EV_EnsureCharacterDraw(std::uint32_t name) {
-    shenmue::s2::EV_EnsureCharacterDraw(shenmue::shen_name(name));
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_GetScenarioCharacter(std::uint32_t name) {
-    return shenmue::s2::IsScenarioCharacterActive(shenmue::shen_name(name));
-}
-
-bool __attribute__((renesas)) shenmue_s2_event_DoesScenarioCharacterExist(std::uint32_t name) {
-    return shenmue::s2::DoesScenarioCharacterExist(shenmue::shen_name(name));
-}
-
-std::int32_t __attribute__((renesas)) shenmue_s2_event_EV_SetCharacterAlphaEnabled(std::uint32_t name, std::int32_t enabled) {
-    return shenmue::s2::EV_SetCharacterAlphaEnabled(shenmue::shen_name(name), enabled);
-}
-
-void __attribute__((renesas)) shenmue_s2_event_SetScenarioCharacterTransparency(std::uint32_t name, float alpha) {
-    shenmue::s2::SetScenarioCharacterTransparency(shenmue::shen_name(name), alpha);
-}
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 extern "C" {
-__attribute__((renesas)) shenmue::s2::Character *shenmue_s2_event_ctrlGetCharaByName(std::uint32_t name) {
-    return shenmue::s2::ctrlGetCharaByName(shenmue::shen_name(name));
-}
-__attribute__((renesas)) bool shenmue_s2_event_CheckIsArgEquZero(std::int32_t value) {
-    return shenmue::s2::CheckIsArgEquZero(value);
-}
-__attribute__((renesas)) void shenmue_s2_event_SetScenarioCharacterDrawControl(std::uint32_t name, std::int32_t mode, std::int32_t argument) {
-    shenmue::s2::SetScenarioCharacterDrawControl(shenmue::shen_name(name), mode, argument);
-}
-__attribute__((renesas)) shenmue::s2::ReflectorBoardWork *shenmue_s2_event_SetScenarioReflectorBoardValues(std::uint32_t name, const shenmue::Vector4 *values) {
-    return shenmue::s2::SetScenarioReflectorBoardValues(shenmue::shen_name(name), values);
-}
 }
 #endif
 

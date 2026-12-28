@@ -29,6 +29,10 @@ namespace s2 {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void AllocateFIXO(Character *character);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+void InitializeObject(MT7Node *root);
+extern shen_name g_doorEntrySubject;
+#endif
 
 PartyCompanion *FindPartyCompanionByName(shen_name name);
 #endif
@@ -36,6 +40,34 @@ PartyCompanion *FindPartyCompanionByName(shen_name name);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t plymGetPartyAuthorStatus(shen_name name) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    const PartyCompanion *const party = FindPartyCompanionByName(name);
+    if (!party)
+        return 0;
+    if (party->mode == 2) {
+        if (party->placement.flags & 0x20U) {
+            if (!party->behaviorState)
+                return 2;
+            if (!party->motionState)
+                return 2;
+            return 1;
+        }
+        if (!(party->flags & 0x40000U))
+            return 0;
+        if (!party->behaviorState)
+            return 2;
+        if (party->motionState)
+            return 1;
+        return 2;
+    }
+    if (!party->behaviorState)
+        return 1;
+    do {
+        if (party->motionState)
+            return 0;
+    } while (0);
+    return 1;
+#else
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const PartyCompanion *const party = FindPartyCompanionByName(name);
     if (!party)
@@ -70,8 +102,9 @@ std::int32_t plymGetPartyAuthorStatus(shen_name name) {
     if (party->behaviorState)
         return 0;
     return 1;
-}
 #endif
+#endif
+}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
@@ -127,12 +160,10 @@ void modelFree(Character *character, void *payload) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+extern const char ryoBagModel[] = "RYBG2H2G.MT7";
+
 // @verified - d
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mode) {
-#else
-std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mode) {
-#endif
     shen_name name;
     const char *filename;
     RyoBagForm *form;
@@ -140,7 +171,11 @@ std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mod
     default:
     case 1:
         name = SHEN_NAME(RCKO);
-        filename = "RYBG2H2G.MT7";
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        filename = ryoBagModel;
+#else
+        filename = "RYBG2H3G.MT7";
+#endif
         break;
     case 2:
         name = SHEN_NAME(RCKF);
@@ -151,7 +186,11 @@ std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mod
         form = static_cast<RyoBagForm *>(charFindComp(state.helperCharacter, SHEN_NAME(FORM)));
         if (form && form->name == name)
             return 1;
-        ctrlAssignCharaHandlerFor(state);
+        do {
+            do {
+                ctrlAssignCharaHandlerFor(state);
+            } while (0);
+        } while (0);
     }
     Character *const character = AddCharacterHandler(3);
     if (!character)
@@ -168,6 +207,9 @@ std::int64_t plymCreateRyoBagCharacter(PlayerModelState &state, std::int32_t mod
     SetCharacterAlpha(character, 1.0f);
     EV_SetCharDisplay(character, CVM_DisplayEnabled, 0);
     imgmAssignUpdateCallback(character, charaPrepareNodesForDraw);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    InitializeObject(model->root);
+#endif
     form->name = name;
     form->model = model;
     state.helperCharacter = character;
@@ -233,44 +275,57 @@ void plymSelectRyoBagMode(PlayerModelState &state) {
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
-void plymReleaseRyoBag(PlayerModelState &state, MotionWork *motion) {
+static inline void DetachRyoBag(PlayerModelState &state, MotionWork *motion) {
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (state.helperCharacter)
+        ResetCharaFixo(state.helperCharacter);
+#else
     ResetCharaFixo(state.helperCharacter);
+#endif
     mtwkInitFlags(motion, 0);
     ctrlAssignCharaHandlerFor(state);
     SetupHandPoseScript(state.character);
+}
+
+#if SHENMUE_S2_GCC295
+inline
+#endif
+void plymReleaseRyoBag(PlayerModelState &state, MotionWork *motion) {
+    DetachRyoBag(state, motion);
     state.helperFlags &= ~2U;
 }
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-// @verified - d
 void plymApplyPendingRyoBagMode(PlayerModelState &state) {
     MotionWork *const motion = state.motion;
     if (state.pendingHelperMode == -1 || !motion || !(state.padFlags & 2U))
         return;
     const std::int8_t pending = state.pendingHelperMode;
     state.pendingHelperMode = -1;
-    if (static_cast<std::int8_t>(state.activeHelperMode) != 0 && pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending) {
-        ResetCharaFixo(state.helperCharacter);
-        mtwkInitFlags(motion, 0);
-        ctrlAssignCharaHandlerFor(state);
-        SetupHandPoseScript(state.character);
-        state.helperFlags &= ~2U;
-    }
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    if (pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending)
+#else
+    if (static_cast<std::int8_t>(state.activeHelperMode) != 0 && pending != 0 && static_cast<std::int8_t>(state.activeHelperMode) != pending)
+#endif
+        plymReleaseRyoBag(state, motion);
     switch (pending) {
     case 0:
-        ResetCharaFixo(state.helperCharacter);
-        mtwkInitFlags(motion, 0);
-        ctrlAssignCharaHandlerFor(state);
-        SetupHandPoseScript(state.character);
+        DetachRyoBag(state, motion);
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        state.activeHelperMode = pending;
+#endif
         state.helperFlags &= ~2U;
         break;
     case 1: {
         mtwkRequestMotion(motion, 0xf007, static_cast<MotionRegion>(4));
         plymCreateRyoBagCharacter(state, pending);
         Vector3 position;
+#if SHENMUE_S2_GCC295 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+        position.x = -0.092499994f;
+#else
         position.x = -0.105f;
+#endif
         position.y = 0.19f;
         position.z = -0.067000002f;
         const std::int32_t rotation[3] = {58892, 44638, 51628};
@@ -324,7 +379,13 @@ void plymUpdateRyoBagVisibility(PlayerModelState &state) {
         }
     }
     state.helperCharacter->alpha = alpha;
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (alpha != 1.0f)
+#else
+    if (!(state.flags & 2U))
+        alpha = 1.0f;
+    if (alpha != 1.0f)
+#endif
         SetFixoAlphaPropagation(state.helperCharacter, 1);
     else
         SetFixoAlphaPropagation(state.helperCharacter, 0);
@@ -560,6 +621,112 @@ std::int32_t npcGetPosFor(shen_name name, Vector3 *position);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void UpdatePlayerPartyCompanions(PlayerModelState *model) {
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    PlayerModelState &state = *model;
+    PlayerRuntimeState *const runtime = g_playerRuntimePointer;
+    bool following = false;
+    std::int32_t requested = (runtime->flags & 0x400002U) == 2U;
+    std::int32_t changed = 0;
+    if (g_doorEntrySubject && !(runtime->flags & 0x400000U))
+        requested = 1;
+    if (GetPartyCompanionTransitionPending() && !(runtime->flags & 0x400000U))
+        requested = 1;
+    if (runtime->flags & 0x1000U) {
+        if (!(runtime->flags & 0x400000U))
+            requested = 1;
+    }
+    if (EV_GetPlayerFlag(PlayerFlagReadMode_Internal, 1014))
+        requested = 0;
+    shen_name name = SHEN_NAME(REN_);
+    PlayerModelState *const party = &state;
+    if (requested && EV_GetShenmueFlag(400)) {
+        if (!FindPTYCForChara(name)) {
+            ActivatePartyCompanion(name);
+            changed = 1;
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+    } else if (requested && EV_GetShenmueFlag(401)) {
+        Vector3 position;
+        if (npcGetPosFor(name, &position)) {
+            const float distance = CalculateDistanceBetweenPoints(&position, &party->searchLocation);
+            if (distance >= 15.0f)
+                plymRequestRetryScene(3, SHEN_NAME(QR00), 97);
+        }
+    } else {
+        if (EV_GetShenmueFlag(401) || EV_GetShenmueFlag(400))
+            SetPartyNpcRouteReload(name, 1);
+        if (FindPTYCForChara(name)) {
+            ptycCharaUnlock(name);
+        } else if ((party->padFlags & 0x40000U) && (EV_GetShenmueFlag(400) || EV_GetShenmueFlag(401))) {
+            changed = -1;
+            FreeInactivePartyCompanion(name);
+        }
+    }
+    name = SHEN_NAME(JOP_);
+    if (requested && EV_GetShenmueFlag(404)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+        if (FindPTYCForChara(name))
+            SetPartyCompanionMode(name, 1);
+    } else if (FindPTYCForChara(name)) {
+        ptycCharaUnlock(name);
+    } else if ((party->padFlags & 0x40000U) && EV_GetShenmueFlag(404)) {
+        changed = -1;
+        FreeInactivePartyCompanion(name);
+    }
+    name = SHEN_NAME(SIN_);
+    if (requested && EV_GetShenmueFlag(402)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+        }
+        if (FindPTYCForChara(name)) {
+            SetPartyCompanionMode(name, 2);
+            following = true;
+            if (party->authorTargetState != 1) {
+                party->authorTargetState = 1;
+                party->interactionTarget = name;
+                party->primaryInteractionDistanceLimit = 20.0f;
+                party->idleNearTargetFrames = 30;
+            }
+        }
+    } else if (requested && EV_GetShenmueFlag(403)) {
+        if (!FindPTYCForChara(name)) {
+            changed = 1;
+            ActivatePartyCompanion(name);
+            if (FindPTYCForChara(name))
+                SetPartyCompanionMode(name, 1);
+        }
+        if (FindPTYCForChara(name))
+            SetPartyCompanionMode(name, 1);
+    } else {
+        if (EV_GetShenmueFlag(402) || EV_GetShenmueFlag(403))
+            SetPartyNpcRouteReload(name, 1);
+        if (FindPTYCForChara(name)) {
+            ptycCharaUnlock(name);
+        } else if ((party->padFlags & 0x40000U) && (EV_GetShenmueFlag(402) || EV_GetShenmueFlag(403))) {
+            changed = -1;
+            FreeInactivePartyCompanion(name);
+        }
+    }
+    if (!following) {
+        if (static_cast<std::int8_t>(party->motionInputState) == 10 || static_cast<std::int8_t>(party->motionInputState) == 7) {
+            shenToggleAreaFlags(0);
+            plymAddFlags(0x10000000U);
+        }
+        if (party->authorTargetState)
+            party->authorTargetState = 0;
+    }
+    if (changed == 1)
+        party->padFlags |= 0x40000U;
+    if (changed == -1)
+        party->padFlags &= ~0x40000U;
+#else
     PlayerModelState &state = *model;
     bool following = false;
     PlayerRuntimeState *const runtime = g_playerRuntimePointer;
@@ -649,6 +816,7 @@ void UpdatePlayerPartyCompanions(PlayerModelState *model) {
         state.padFlags |= 0x40000U;
     if (changed == -1)
         state.padFlags &= ~0x40000U;
+#endif
 }
 #endif
 

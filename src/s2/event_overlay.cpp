@@ -76,48 +76,7 @@ extern "C" void SetEventCacheControl(std::uint32_t control) {
 #else
 // The cache-control tails must execute through P2, with no cached stack accesses while CCR changes.
 asm("\n"
-    "    .text\n"
-    "    .align 2\n"
-    "    .global s2_dc_copy_event_words\n"
-    "    .type s2_dc_copy_event_words,@function\n"
-    "s2_dc_copy_event_words:\n"
-    "    add #3,r6\n"
-    "    shlr2 r6\n"
-    ".Levent_copy_words:\n"
-    "    mov.l @r5+,r0\n"
-    "    dt r6\n"
-    "    mov.l r0,@r4\n"
-    "    bf/s .Levent_copy_words\n"
-    "    add #4,r4\n"
-    "    rts\n"
-    "    nop\n"
-    "    .size s2_dc_copy_event_words,.-s2_dc_copy_event_words\n"
-    "\n"
-    "    .align 2\n"
-    "    .global s2_dc_copy_event_aligned\n"
-    "    .type s2_dc_copy_event_aligned,@function\n"
-    "s2_dc_copy_event_aligned:\n"
-    "    add #31,r6\n"
-    "    mov #-5,r0\n"
-    "    add #32,r4\n"
-    "    shld r0,r6\n"
-    "    fschg\n"
-    ".Levent_copy_aligned:\n"
-    "    fmov @r5+,dr0\n"
-    "    fmov @r5+,dr2\n"
-    "    fmov @r5+,dr4\n"
-    "    fmov @r5+,dr6\n"
-    "    dt r6\n"
-    "    fmov dr6,@-r4\n"
-    "    fmov dr4,@-r4\n"
-    "    fmov dr2,@-r4\n"
-    "    fmov dr0,@-r4\n"
-    "    bf/s .Levent_copy_aligned\n"
-    "    add #64,r4\n"
-    "    rts\n"
-    "    fschg\n"
-    "    .size s2_dc_copy_event_aligned,.-s2_dc_copy_event_aligned\n"
-    "\n"
+    "    .section .text.s2_dc_flush_event_operand_cache,\"ax\",@progbits\n"
     "    .align 2\n"
     "    .global s2_dc_flush_event_operand_cache\n"
     "    .type s2_dc_flush_event_operand_cache,@function\n"
@@ -292,26 +251,8 @@ bool LoadAreaFunc_Wrapper_0(const char *name, std::int32_t force) {
     return true;
 }
 
-inline void SetEventInterruptMask(std::uint32_t level) {
-    std::uint32_t status;
-#if SHENMUE_DC_HOST
-    status = s2_host_get_status();
-#else
-    asm volatile("stc sr,%0" : "=r"(status));
-#endif
-    status = (status & ~0xf0U) | level;
-#if SHENMUE_DC_HOST
-    s2_host_set_status(status);
-#else
-    asm volatile("ldc %0,sr" : : "r"(status));
-#endif
-}
-
 inline void RunEventOverlay(std::uint32_t slot, std::uintptr_t argument) {
-    SetEventInterruptMask(0xe0U);
-    FlushEventOperandCache();
-    SetEventCacheControl(0x105);
-    SetEventInterruptMask(0);
+    PrepareEventExecution();
 #if SHENMUE_DC_HOST
     s2_host_run_event(slot, argument);
 #else
@@ -365,28 +306,8 @@ void InitializeEventExecutionRegions() {
 #endif
 }
 
+#if !SHENMUE_IS_S2
 const void *InstallEventOverlay(const void *payload, const char *stem, std::size_t length, EventFunctionType functionType) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-    void *const destination = GetEventExecutionRegion(functionType);
-    if (!destination)
-        return SHENMUE_EVENT_NULL;
-    if (reinterpret_cast<std::uintptr_t>(payload) & 7U)
-        CopyEventOverlayWords(destination, payload, length);
-    else
-        CopyEventOverlayAligned(destination, payload, length);
-    char eventFile[16];
-    char suffix[8];
-    ::strncpy(eventFile, stem, 8);
-    eventFile[8] = '\0';
-    ::sprintf(suffix, ".EV%01d", static_cast<std::int32_t>(functionType));
-    ::strcat(eventFile, suffix);
-#if SHENMUE_DC_HOST
-    if (!s2_host_install_event(static_cast<unsigned>(functionType), eventFile, payload, static_cast<unsigned>(length)))
-        return SHENMUE_EVENT_NULL;
-#endif
-    shenLoadEventFrom(eventFile, functionType);
-    return payload;
-#else
     void *const destination = GetEventExecutionRegion(functionType);
     if (!destination)
         return SHENMUE_EVENT_NULL;
@@ -402,8 +323,8 @@ const void *InstallEventOverlay(const void *payload, const char *stem, std::size
 #endif
     shenLoadEventFrom(eventFile, functionType);
     return payload;
-#endif
 }
+#endif
 
 void ExecuteEventOverlay(std::uint32_t slot, std::uintptr_t argument) {
     RunEventOverlay(slot, argument);
@@ -481,6 +402,9 @@ static void InitMapAndCharaFlags() {
 
 // @verified - d
 void Queue_EI_Startup_EventFade1() {
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    ScreenFilmColourRequest request;
+#endif
     startupFadeTask = HLib::EnqueueTaskWithoutParameter(EI_Startup_EventFade1_Callback, 3, 0x0b, static_cast<std::int32_t>(AREA_STARTUP_TASK));
     startupFadeState.retained[0] = 0;
     startupFadeState.retained[1] = 0;
@@ -491,17 +415,33 @@ void Queue_EI_Startup_EventFade1() {
     HLib::SetupTimedTask(startupFadeTask, 0);
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
 void EI_Startup_EventFade1_Callback(void *) {
     EI_Startup_BeginEventFade();
     HLib::SetCurrentTaskTo(EI_Startup_EventFade2_Callback);
 }
+#else
+std::uint32_t GetLoadingPhaseFlags();
+void SetLoadingPhaseFlags(std::uint32_t flags);
+std::int32_t NpcWait();
+
+void EI_Startup_EventFade1_Callback(void *) {
+    if ((GetLoadingPhaseFlags() & 0x100U) && NpcWait())
+        return;
+    EI_Startup_BeginEventFade();
+    HLib::SetCurrentTaskTo(EI_Startup_EventFade2_Callback);
+}
+#endif
 
 // @verified - d
 void EI_Startup_EventFade2_Callback(void *) {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     if (DoesScreenFilmColourExist(control->filmTask))
         return;
+#if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
+    SetLoadingPhaseFlags(GetLoadingPhaseFlags() & ~0x100U);
+#endif
     shenSetTimeSimulationTo(1);
     EV_setHoldStatesFlags(1);
     if (startupFadeState.nextTask)
@@ -509,6 +449,7 @@ void EI_Startup_EventFade2_Callback(void *) {
     HLib::DestroyCurrentEventTask();
 }
 
+#if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void EI_Startup_BeginEventFade() {
     const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     HLib::Task *const film = control->filmTask;
@@ -527,6 +468,28 @@ void EI_Startup_BeginEventFade() {
     ST_LoadTitleFade();
     pakLoadFlush();
 }
+#else
+void EI_Startup_BeginEventFade() {
+    if ((GetLoadingPhaseFlags() & 1U) == 0) {
+        ScreenFilmColourRequest request;
+        *reinterpret_cast<std::uint32_t *>(request.start) = 0;
+        *reinterpret_cast<std::uint32_t *>(request.target) = 0;
+        request.start[0] = 255;
+#if SHENMUE_TARGET_S2_DC_EU
+        request.durationFrames = 37;
+#else
+        request.durationFrames = 31;
+#endif
+        const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
+        WaitForNextTask(control->filmTask, request, 0);
+    }
+    EV_spmBeginSampleExecute(0);
+    if (!(GetLoadingPhaseFlags() & 0x200U))
+        ST_LoadTitleFade();
+    if (!(GetLoadingPhaseFlags() & 0x100U))
+        pakLoadFlush();
+}
+#endif
 
 // @verified - d
 void QueueImmediateNextFadeTask(HLib::Task *task) {
@@ -541,11 +504,6 @@ void QueueImmediateNextFadeTask(HLib::Task *task) {
 } // namespace s2
 } // namespace shenmue
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-extern "C" void __attribute__((renesas)) shenmue_s2_event_QueueImmediateNextFadeTask(shenmue::s2::HLib::Task *task) {
-    shenmue::s2::QueueImmediateNextFadeTask(task);
-}
-#endif
 
 #undef SHENMUE_EVENT_NULL
 

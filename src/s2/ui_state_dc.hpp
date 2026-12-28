@@ -33,6 +33,7 @@ struct IconPadControls {
     PadControlEntry * SHENMUE_DC_PTR32 current, * SHENMUE_DC_PTR32 previous;
 };
 extern IconPadControls g_iconPads;
+extern const char unknownWindowLabel[];
 struct SleepActionState {
     std::uint8_t phase, retained01;
     std::int8_t targetSelection, currentSelection;
@@ -112,7 +113,6 @@ UI_LAYOUT(offsetof(QuickIconState, maximumFrames) == 8);
 UI_LAYOUT(offsetof(QuickIconState, elapsedFrames) == 0x0c);
 UI_LAYOUT(offsetof(QuickIconState, currentStatus) == 0x10);
 UI_DATA std::uint16_t kQuickIconButtonTypes[11] UI_INIT{3, 7, 23, 11, 55, 67, 131, 135, 151, 769, 1047};
-UI_DATA std::uint16_t kQuickIconFaceIcons[5] UI_INIT{0x700, 0x701, 0x702, 0x703, 0};
 extern QuickIconState g_quickIconState;
 extern std::int8_t g_quickIconUnpressed;
 extern std::int8_t g_quickIconBlinkPhase;
@@ -146,10 +146,10 @@ UI_LAYOUT(offsetof(NativeItemSelectorState, context) == 0x1c);
 UI_LAYOUT(offsetof(NativeItemSelectorState, selectedItem) == 0x20);
 struct NativeUniqueItemAction {
     std::int32_t item;
-    std::int32_t (* SHENMUE_DC_PTR32 begin)();
-    std::int32_t (* SHENMUE_DC_PTR32 update)();
-    void (* SHENMUE_DC_PTR32 complete)();
-    void (* SHENMUE_DC_PTR32 cancel)(std::int32_t force);
+    std::int32_t (*begin)();
+    std::int32_t (*update)();
+    void (*complete)();
+    std::int32_t (*cancel)(std::int32_t force);
 };
 UI_LAYOUT(sizeof(NativeUniqueItemAction) == 0x14);
 UI_LAYOUT(offsetof(NativeUniqueItemAction, begin) == 4);
@@ -167,15 +167,29 @@ struct NativeItemLookState {
     MT7Node * SHENMUE_DC_PTR32 root;
     MT7Model * SHENMUE_DC_PTR32 model;
     PadControlEntry * SHENMUE_DC_PTR32 previousPad, * SHENMUE_DC_PTR32 pad;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::int32_t weatherMode, mode;
+#endif
     std::uint32_t itemFlags;
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+    std::uint32_t npcLoadState;
+    std::int32_t restoreNpcLoad;
+#endif
 };
+#if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 UI_LAYOUT(sizeof(NativeItemLookState) == 0x68);
+UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x64);
+#else
+UI_LAYOUT(sizeof(NativeItemLookState) == 0x78);
+UI_LAYOUT(offsetof(NativeItemLookState, weatherMode) == 0x64);
+UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x6c);
+UI_LAYOUT(offsetof(NativeItemLookState, restoreNpcLoad) == 0x74);
+#endif
 UI_LAYOUT(offsetof(NativeItemLookState, eventPosition) == 0x1c);
 UI_LAYOUT(offsetof(NativeItemLookState, lightYaw) == 0x28);
 UI_LAYOUT(offsetof(NativeItemLookState, eye) == 0x3c);
 UI_LAYOUT(offsetof(NativeItemLookState, root) == 0x54);
 UI_LAYOUT(offsetof(NativeItemLookState, pad) == 0x60);
-UI_LAYOUT(offsetof(NativeItemLookState, itemFlags) == 0x64);
 extern NativeItemSelectorState g_itemSelectorState;
 extern NativeItemLookState g_itemLookState, *g_itemLook;
 extern std::uint8_t g_itemLookShortcutRequest, g_itemLookHelpTopic, g_itemLookHelpMode;
@@ -208,6 +222,9 @@ void ICIT_UniqAction_Callback(void *data);
 void ICSU_InitItemLook_Callback(void *data);
 void ICSU_CtrlItemLook_Callback(void *data);
 bool OpenItemLook(std::int32_t item);
+#if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
+bool OpenSelectedItemLook(std::int32_t item, std::int32_t mode);
+#endif
 void BeginItemSelector();
 std::int32_t RequestTitleMenu();
 void UpdateSelectedItemStateFlag(std::int16_t item);
@@ -225,7 +242,11 @@ void CtrlQuickIcon_Callback(void *data);
 std::uint16_t GetPadControlData(std::uint8_t mode);
 extern ItemEffectPosition quickIconPosition;
 void InitNowQte(std::int8_t queue);
+#if defined(SHENMUE_TARGET_S2_DC_EU)
+void HP_SetUpHelpIcon();
+#else
 HLib::Task *HP_SetUpHelpIcon();
+#endif
 std::uint8_t GetSleepActionIconFlags();
 void tmx_CtrlHandWatch(std::int8_t queue);
 void MM_MemoCtrl(std::int8_t queue);
@@ -252,6 +273,11 @@ void CloseMoneyIcon();
 #endif
 void SetPlayerCashOrMoney(std::int32_t amount, std::int32_t mode);
 void SetMoneyRelatedUIElement(std::int16_t maximum, std::int16_t duration, std::int16_t step);
+#if SHENMUE_S2_GCC295
+void SetMoneyRelatedUIElementCopy(std::int16_t maximum, std::int16_t duration, std::int16_t step);
+void SetMoneyRelatedUIElement_0Wrapper(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags);
+extern std::int32_t moneyIconFixedStep;
+#endif
 void SetMoneyRelatedUIElement_0(std::int32_t maximum, std::int16_t duration, std::int32_t step, std::uint32_t flags);
 bool GetShouldRenderIcons(RenderIconSlot slot);
 std::uint8_t GetParentMenu();

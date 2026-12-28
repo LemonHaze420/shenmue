@@ -91,11 +91,11 @@ void PawnShopControl(void *data);
 void PawnShopDraw(void *data);
 void PawnShopRelease(void *data);
 HLib::Task *Queue_pw_CtrlPawnWindow();
-std::int32_t OpenPawnWindow(float transition);
+std::int32_t OpenPawnWindow();
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 std::int32_t ClosePawnWindow(std::int32_t force);
 #endif
-bool IsPawnWindowOpen();
+std::int32_t IsPawnWindowOpen();
 void PWIN_Callback(void *data);
 void PWIN_Update(void *data);
 } // namespace s2
