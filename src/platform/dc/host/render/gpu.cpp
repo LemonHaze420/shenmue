@@ -333,15 +333,17 @@ float NativeMipLevel(Output value, uint levels) {
     return min(float(levels - 1U), max(0.0, floor(log2(max(d, 1.0)))));
 }
 float4 NativeTextureSample(Output value) {
-    if ((textured & 8192U) && ((nativeTsp >> 13U) & 3U) >= 2U)
+    if ((textured & 8192U) && ((nativeTsp >> 13U) & 3U) >= 2U) {
         return image.Sample(imageSampler, value.uv);
-    float level = 0;
-    if (textured & 8192U) {
-        uint width = 1, height = 1, levels = 1;
-        image.GetDimensions(0, width, height, levels);
-        level = NativeMipLevel(value, levels);
+    } else {
+        float level = 0;
+        if (textured & 8192U) {
+            uint width = 1, height = 1, levels = 1;
+            image.GetDimensions(0, width, height, levels);
+            level = NativeMipLevel(value, levels);
+        }
+        return image.SampleLevel(imageSampler, value.uv, level);
     }
-    return image.SampleLevel(imageSampler, value.uv, level);
 }
 
 float4 ps_main(Output value):SV_TARGET {
