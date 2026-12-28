@@ -106,7 +106,7 @@ void BuildMT7ViewportTransform(Matrix4x4 *matrix) {
     const float half = 0.5f;
     const float height = matrix_stack::g_projectionViewportHeight;
 #if SHENMUE_DC_HOST
-    y = ::fmaf(height, half, y);
+    y = host_math::Fmac(height, half, y);
 #else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(y) : "f"(height), "f"(half) : "fr0");
 #endif

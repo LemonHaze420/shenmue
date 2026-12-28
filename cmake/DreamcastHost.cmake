@@ -1,6 +1,11 @@
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-macro(shenmue_host_mods)
+option(SHENMUE_DC_HOST_SH4_MATH "Use SH-4 vector and approximation instructions on the native host" OFF)
+
+macro(shenmue_host_options)
+  if(SHENMUE_DC_HOST_SH4_MATH)
+    list(APPEND _host_defines --define SHENMUE_DC_HOST_SH4_MATH=1)
+  endif()
   if(SHENMUE_DC_MODS AND NOT SHENMUE_DC_TARGET STREQUAL "WHATS")
     list(APPEND _host_defines --define SHENMUE_DC_MODS=1)
     shenmue_host_object(src/enhancements/mods_menu_dc.c resident)
@@ -138,7 +143,7 @@ function(shenmue_host_object relative mode)
   set_source_files_properties("${object}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
   set(_host_objects ${_host_objects} "${object}" PARENT_SCOPE)
 endfunction()
-shenmue_host_mods()
+shenmue_host_options()
 
 file(READ "${_host_tools}/sources.json" _host_sources)
 string(JSON _host_source_count LENGTH "${_host_sources}")

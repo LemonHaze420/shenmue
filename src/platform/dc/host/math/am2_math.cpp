@@ -49,7 +49,7 @@ void am2Vector3Add(Vector3 *out, const Vector3 *a, const Vector3 *b) {
     *out = {a->x + b->x, a->y + b->y, a->z + b->z};
 }
 void am2Vector3Combine(const Vector3 *a, const Vector3 *b, float as, float bs, Vector3 *out) {
-    *out = {::fmaf(bs, b->x, as * a->x), ::fmaf(bs, b->y, as * a->y), ::fmaf(bs, b->z, as * a->z)};
+    *out = {hm::Fmac(bs, b->x, as * a->x), hm::Fmac(bs, b->y, as * a->y), hm::Fmac(bs, b->z, as * a->z)};
 }
 float am2Vector3Dot(const Vector3 *a, const Vector3 *b) {
     return hm::Dot3(*a, *b);
@@ -59,7 +59,7 @@ float am2Vector3Distance(const Vector3 *a, const Vector3 *b) {
 }
 void am2Vector3Cross(const Vector3 *first, const Vector3 *second, Vector3 *out) {
     const Vector3 a = *first, b = *second;
-    *out = {::fmaf(a.y, b.z, -a.z * b.y), ::fmaf(a.z, b.x, -a.x * b.z), ::fmaf(a.x, b.y, -a.y * b.x)};
+    *out = {hm::Fmac(a.y, b.z, -a.z * b.y), hm::Fmac(a.z, b.x, -a.x * b.z), hm::Fmac(a.x, b.y, -a.y * b.x)};
 }
 float am2Vector3CrossLength(const Vector3 *a, const Vector3 *b) {
     Vector3 v;
@@ -120,7 +120,7 @@ const HandSkinRemapHeader *NormalizeHandSkinVertices(HandSkinVertex *vertices, c
     const int normalCount = header->normalCount > 0 ? header->normalCount : 0;
     for (int i = 0; i < normalCount; ++i) {
         Vector3 &normal = vertices[i].deformedNormal;
-        const float inverse = 1.0f / ::sqrtf(host_math::Dot3(normal, normal));
+        const float inverse = host_math::InverseSqrt(host_math::Dot3(normal, normal));
         normal.x *= inverse;
         normal.y *= inverse;
         normal.z *= inverse;

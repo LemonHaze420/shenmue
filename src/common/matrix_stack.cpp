@@ -1147,7 +1147,7 @@ void Matrix4x4::NormalizeAndSetTransformMatrix() {
         const float *axis = matrix.rows[index].data();
         float inverse;
 #if SHENMUE_DC_HOST
-        inverse = 1.0f / ::sqrtf(host_math::Dot4(axis, axis));
+        inverse = host_math::InverseSqrt(host_math::Dot4(axis, axis));
 #else
         asm volatile("fmov @%1+,fr4\n\tfmov @%1+,fr5\n\tfmov @%1+,fr6\n\tfmov @%1,fr7\n\tfipr fv4,fv4\n\tfsrra fr7\n\tfmov fr7,%0"
             : "=&f"(inverse), "+r"(axis)

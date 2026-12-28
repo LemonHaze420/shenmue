@@ -3,6 +3,9 @@
 #ifndef SHENMUE_DC_HOST
 #define SHENMUE_DC_HOST 0
 #endif
+#ifndef SHENMUE_DC_HOST_SH4_MATH
+#define SHENMUE_DC_HOST_SH4_MATH 0
+#endif
 #ifndef SHENMUE_TARGET_ORIGINAL
 #define SHENMUE_TARGET_ORIGINAL 0
 #endif

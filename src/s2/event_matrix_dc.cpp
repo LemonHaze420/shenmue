@@ -79,7 +79,7 @@ float FixedAngleSin(std::uint16_t angle) {
     const float doubled = tangent + tangent;
     float denominator = 1.0f;
 #if SHENMUE_DC_HOST
-    denominator = ::fmaf(tangent, tangent, denominator);
+    denominator = host_math::Fmac(tangent, tangent, denominator);
 #else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%1,%0" : "+f"(denominator) : "f"(tangent) : "fr0");
 #endif

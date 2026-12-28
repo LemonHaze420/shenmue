@@ -7,16 +7,32 @@ static float (*NinjaMatrix(Matrix4x4 *matrix))[4] {
     return matrix ? (float (*)[4])matrix : dc_host_xmtrx;
 }
 
+#if !SHENMUE_DC_HOST_SH4_MATH
 static float NinjaAngle(int32_t angle) {
     return (float)((uint16_t)(angle)) * (6.283185482025146484375f / 65536.0f);
+}
+#endif
+
+static inline void NinjaSinCos(int32_t angle, float *s, float *c) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    sh4_fsca_f(angle, 0, s, c);
+#else
+    *s = sinf(NinjaAngle(angle));
+    *c = cosf(NinjaAngle(angle));
+#endif
 }
 
 static void NinjaMultiply(float (*m)[4], const float (*r)[4]) {
     float result[4][4];
+#if SHENMUE_DC_HOST_SH4_MATH
+    for (int row = 0; row < 4; ++row)
+        dc_host_transform(m, r[row], result[row]);
+#else
     int32_t row, column;
     for (row = 0; row < 4; ++row)
         for (column = 0; column < 4; ++column)
             result[row][column] = r[row][0] * m[0][column] + r[row][1] * m[1][column] + r[row][2] * m[2][column] + r[row][3] * m[3][column];
+#endif
     memcpy(m, result, sizeof(result));
 }
 
@@ -49,9 +65,14 @@ void njUnitMatrix(Matrix4x4 *matrix) {
 
 void njTranslate(Matrix4x4 *matrix, float x, float y, float z) {
     float (*m)[4] = NinjaMatrix(matrix);
+#if SHENMUE_DC_HOST_SH4_MATH
+    const float translation[4] = {x, y, z, 1.0f};
+    dc_host_transform(m, translation, m[3]);
+#else
     int32_t column;
     for (column = 0; column < 4; ++column)
         m[3][column] = m[0][column] * x + m[1][column] * y + m[2][column] * z + m[3][column];
+#endif
 }
 
 void njScale(Matrix4x4 *matrix, float x, float y, float z) {
@@ -65,41 +86,62 @@ void njScale(Matrix4x4 *matrix, float x, float y, float z) {
 }
 
 void njRotateX(Matrix4x4 *matrix, int32_t angle) {
-    const float s = sinf(NinjaAngle(angle)), c = cosf(NinjaAngle(angle));
+    float s, c;
+    NinjaSinCos(angle, &s, &c);
     const float r[4][4] = {{1, 0, 0, 0}, {0, c, s, 0}, {0, -s, c, 0}, {0, 0, 0, 1}};
     NinjaMultiply(NinjaMatrix(matrix), r);
 }
 
 void njRotateY(Matrix4x4 *matrix, int32_t angle) {
-    const float s = sinf(NinjaAngle(angle)), c = cosf(NinjaAngle(angle));
+    float s, c;
+    NinjaSinCos(angle, &s, &c);
     const float r[4][4] = {{c, 0, -s, 0}, {0, 1, 0, 0}, {s, 0, c, 0}, {0, 0, 0, 1}};
     NinjaMultiply(NinjaMatrix(matrix), r);
 }
 
 void njRotateZ(Matrix4x4 *matrix, int32_t angle) {
-    const float s = sinf(NinjaAngle(angle)), c = cosf(NinjaAngle(angle));
+    float s, c;
+    NinjaSinCos(angle, &s, &c);
     const float r[4][4] = {{c, s, 0, 0}, {-s, c, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     NinjaMultiply(NinjaMatrix(matrix), r);
 }
 
 void njCalcPoint(Matrix4x4 *matrix, Vector3 *source, Vector3 *destination) {
     float (*m)[4] = NinjaMatrix(matrix);
+#if SHENMUE_DC_HOST_SH4_MATH
+    const float v[4] = {source->x, source->y, source->z, 1.0f};
+    float result[4];
+    dc_host_transform(m, v, result);
+    memcpy(destination, result, sizeof(*destination));
+#else
     const float x = source->x, y = source->y, z = source->z;
     destination->x = x * m[0][0] + y * m[1][0] + z * m[2][0] + m[3][0];
     destination->y = x * m[0][1] + y * m[1][1] + z * m[2][1] + m[3][1];
     destination->z = x * m[0][2] + y * m[1][2] + z * m[2][2] + m[3][2];
+#endif
 }
 
 void njCalcVector(Matrix4x4 *matrix, Vector3 *source, Vector3 *destination) {
     float (*m)[4] = NinjaMatrix(matrix);
+#if SHENMUE_DC_HOST_SH4_MATH
+    const float v[4] = {source->x, source->y, source->z, 0.0f};
+    float result[4];
+    dc_host_transform(m, v, result);
+    memcpy(destination, result, sizeof(*destination));
+#else
     const float x = source->x, y = source->y, z = source->z;
     destination->x = x * m[0][0] + y * m[1][0] + z * m[2][0];
     destination->y = x * m[0][1] + y * m[1][1] + z * m[2][1];
     destination->z = x * m[0][2] + y * m[1][2] + z * m[2][2];
+#endif
 }
 
 float njInnerProduct(const Vector3 *first, const Vector3 *second) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    return dc_host_dot3(&first->x, &second->x);
+#else
     return first->x * second->x + first->y * second->y + first->z * second->z;
+#endif
 }
 
 float njScalor(const Vector3 *vector) {
@@ -116,11 +158,19 @@ float njUnitVector(Vector3 *vector) {
 }
 
 float njSin(int32_t angle) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    return dc_host_sin(angle);
+#else
     return sinf(NinjaAngle(angle));
+#endif
 }
 
 float njCos(int32_t angle) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    return dc_host_cos(angle);
+#else
     return cosf(NinjaAngle(angle));
+#endif
 }
 
 void njTransposeMatrix(Matrix4x4 *matrix) {
@@ -187,7 +237,11 @@ void njMirror(Matrix4x4 *matrix, const void *plane) {
 }
 
 float njInvertSqrt(float value) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    return sh4_fsrra_f(value, 0);
+#else
     return 1.0f / sqrtf(value);
+#endif
 }
 
 float njSqrt(float value) {
@@ -195,9 +249,15 @@ float njSqrt(float value) {
 }
 
 float njOuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *output) {
+#if SHENMUE_DC_HOST_SH4_MATH
+    const float x = dc_host_fmac(first->y, second->z, -first->z * second->y);
+    const float y = dc_host_fmac(first->z, second->x, -first->x * second->z);
+    const float z = dc_host_fmac(first->x, second->y, -first->y * second->x);
+#else
     const float x = first->y * second->z - first->z * second->y;
     const float y = first->z * second->x - first->x * second->z;
     const float z = first->x * second->y - first->y * second->x;
+#endif
     output->x = x;
     output->y = y;
     output->z = z;

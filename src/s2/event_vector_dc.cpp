@@ -44,9 +44,9 @@ void GetVector3CrossProduct(const Vector3 &first, const Vector3 &second, Vector3
     const Vector3 left = first, right = second;
     float z = -(left.y * right.x), y = -(left.x * right.z), x = -(left.z * right.y);
 #if SHENMUE_DC_HOST
-    z = ::fmaf(left.x, right.y, z);
-    y = ::fmaf(left.z, right.x, y);
-    x = ::fmaf(left.y, right.z, x);
+    z = host_math::Fmac(left.x, right.y, z);
+    y = host_math::Fmac(left.z, right.x, y);
+    x = host_math::Fmac(left.y, right.z, x);
 #else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(z) : "f"(left.x), "f"(right.y) : "fr0");
     asm volatile("fmov %1,fr0\n\tfmac fr0,%2,%0" : "+f"(y) : "f"(left.z), "f"(right.x) : "fr0");
@@ -130,7 +130,7 @@ std::int32_t Vector3_ToFixed16EulerAngles(const Vector3 &direction, Vector3s &an
     const float x = direction.x;
     float planar = direction.z * direction.z;
 #if SHENMUE_DC_HOST
-    planar = ::sqrtf(::fmaf(x, x, planar));
+    planar = ::sqrtf(host_math::Fmac(x, x, planar));
 #else
     asm volatile("fmov %1,fr0\n\tfmac fr0,%1,%0\n\tfsqrt %0" : "+&f"(planar) : "f"(x) : "fr0");
 #endif

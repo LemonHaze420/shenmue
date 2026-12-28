@@ -28,8 +28,13 @@ extern "C" void njUnitMatrix(Matrix4x4 *matrix) {
 }
 extern "C" void njTranslate(Matrix4x4 *matrix, float x, float y, float z) {
     Matrix4x4 &m = matrix ? *matrix : host_math::current;
+#if SHENMUE_DC_HOST_SH4_MATH
+    const Vector4 translation = {x, y, z, 1.0f};
+    dc_host_transform(&m, translation.data(), m.rows[3].data());
+#else
     for (int c = 0; c < 4; ++c)
         m.rows[3][c] = ((m.rows[0][c] * x + m.rows[1][c] * y) + m.rows[2][c] * z) + m.rows[3][c];
+#endif
 }
 extern "C" void njScale(Matrix4x4 *matrix, float x, float y, float z) {
     Matrix4x4 &m = matrix ? *matrix : host_math::current;
@@ -56,15 +61,29 @@ extern "C" void njRotateZ(Matrix4x4 *matrix, int angle) {
 }
 extern "C" void njCalcPoint(Matrix4x4 *matrix, Vector3 *source, Vector3 *destination) {
     const Matrix4x4 &m = matrix ? *matrix : host_math::current;
+#if SHENMUE_DC_HOST_SH4_MATH
+    const Vector4 v = {source->x, source->y, source->z, 1.0f};
+    Vector4 result;
+    dc_host_transform(&m, v.data(), result.data());
+    *destination = {result.x, result.y, result.z};
+#else
     const Vector3 v = *source;
     for (int i = 0; i < 3; ++i)
         (*destination)[i] = ((v.x * m.rows[0][i] + v.y * m.rows[1][i]) + v.z * m.rows[2][i]) + m.rows[3][i];
+#endif
 }
 extern "C" void njCalcVector(Matrix4x4 *matrix, Vector3 *source, Vector3 *destination) {
     const Matrix4x4 &m = matrix ? *matrix : host_math::current;
+#if SHENMUE_DC_HOST_SH4_MATH
+    const Vector4 v = {source->x, source->y, source->z, 0.0f};
+    Vector4 result;
+    dc_host_transform(&m, v.data(), result.data());
+    *destination = {result.x, result.y, result.z};
+#else
     const Vector3 v = *source;
     for (int i = 0; i < 3; ++i)
         (*destination)[i] = (v.x * m.rows[0][i] + v.y * m.rows[1][i]) + v.z * m.rows[2][i];
+#endif
 }
 extern "C" void njTransposeMatrix(Matrix4x4 *matrix) {
     Matrix4x4 &m = matrix ? *matrix : host_math::current;
@@ -110,7 +129,7 @@ extern "C" float njScalor(const Vector3 *vector) {
     return ::sqrtf(host_math::Dot3(*vector, *vector));
 }
 extern "C" float njInvertSqrt(float value) {
-    return 1.0f / ::sqrtf(value);
+    return host_math::InverseSqrt(value);
 }
 extern "C" float njUnitVector(Vector3 *vector) {
     const float length = njScalor(vector);
@@ -128,7 +147,7 @@ extern "C" float njInnerProduct(const Vector3 *first, const Vector3 *second) {
 }
 extern "C" float njOuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *output) {
     const Vector3 a = *first, b = *second;
-    *output = {::fmaf(a.y, b.z, -a.z * b.y), ::fmaf(a.z, b.x, -a.x * b.z), ::fmaf(a.x, b.y, -a.y * b.x)};
+    *output = {host_math::Fmac(a.y, b.z, -a.z * b.y), host_math::Fmac(a.z, b.x, -a.x * b.z), host_math::Fmac(a.x, b.y, -a.y * b.x)};
     return njScalor(output);
 }
 extern "C" float njSin(int angle) {

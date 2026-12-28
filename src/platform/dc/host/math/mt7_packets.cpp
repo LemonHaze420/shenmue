@@ -150,7 +150,7 @@ void Shade(const DrawContext &context, const Vector3 &position, const Vector3 &n
                     continue;
                 if (!(square > 0.0f))
                     continue;
-                const float inverse = 1.0f / ::sqrtf(square);
+                const float inverse = host_math::InverseSqrt(square);
                 amount = host_math::Dot3(normal, delta) * inverse;
                 if (!(amount > 0.0f))
                     continue;
@@ -272,7 +272,7 @@ std::uint32_t PackBumpLighting(const DrawContext &context, const std::byte *reco
     static const std::uint16_t angleOctants[8] = {0x0000, 0x0101, 0x0081, 0x0080, 0x01ff, 0x0100, 0x0180, 0x0181};
     const std::uint16_t quadrant = angleOctants[octant];
     const float ratio = across / along;
-    const unsigned sample = static_cast<std::uint32_t>(TruncateSH4(::fmaf(128.0f, ratio, 0.5f))) & 255U;
+    const unsigned sample = static_cast<std::uint32_t>(TruncateSH4(host_math::Fmac(128.0f, ratio, 0.5f))) & 255U;
     if (sample > 128)
         Error("bump angle table index outside native range", sample);
     const unsigned delta = sample == 128 ? 32U : g_mt7VertexAngleLookup[sample];

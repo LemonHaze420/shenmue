@@ -26,7 +26,7 @@ float ReduceRadiansTangent(float angle, std::int32_t *quadrant) {
     const float turns = static_cast<float>(fixed);
     float reduced = angle - 1.57080078125f * turns;
 #if SHENMUE_DC_HOST
-    reduced = ::fmaf(turns, 4.454454938240815e-06f, reduced);
+    reduced = host_math::Fmac(turns, 4.454454938240815e-06f, reduced);
 #else
     asm("fmac fr0,%1,%0" : "+f"(reduced) : "f"(4.454454938240815e-06f), "w"(turns));
 #endif
@@ -44,7 +44,7 @@ float SinRadians(float angle) {
     const float numerator = tangent + tangent;
     float denominator = 1.0f;
 #if SHENMUE_DC_HOST
-    denominator = ::fmaf(tangent, tangent, denominator);
+    denominator = host_math::Fmac(tangent, tangent, denominator);
 #else
     asm("fmac fr0,%1,%0" : "+f"(denominator) : "f"(tangent), "w"(tangent));
 #endif

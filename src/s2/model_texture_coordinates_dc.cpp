@@ -129,8 +129,8 @@ void UpdateMT7MeshTextureCoordinates(void *mesh) {
                         const float scale = packedNormal ? 0.00390625f : 0.5f;
                         float u = 0.5f, v = 0.5f;
 #if SHENMUE_DC_HOST
-                        u = ::fmaf(scale, transformed.x, u);
-                        v = ::fmaf(scale, transformed.y, v);
+                        u = host_math::Fmac(scale, transformed.x, u);
+                        v = host_math::Fmac(scale, transformed.y, v);
 #else
                         asm volatile("fmov %2,fr0\n\tfmac fr0,%3,%0\n\tfmac fr0,%4,%1"
                             : "+&f"(u), "+&f"(v)
