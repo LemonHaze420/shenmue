@@ -12,6 +12,11 @@ int32_t dc_host_aica_complete_transfer(uint32_t bank, const uint32_t *data, uint
 int32_t dc_host_aica_consume_event(void);
 #endif
 int32_t dc_host_aica_initialize(const uint32_t *, uint32_t);
+void dc_host_aica_load_stream_levels(const uint32_t *driver);
+float dc_host_adx_gain(int32_t volume, int headerLevel);
+float dc_host_aica_send_gain(unsigned level);
+void dc_host_aica_pan(float *matrix, unsigned channels, unsigned pan, float gain);
+void dc_host_adx_set_master_gain(float gain);
 int32_t dc_host_aica_main_command(uint32_t);
 int32_t dc_host_aica_load_bank(const void *, uint32_t, uint32_t, uint32_t);
 int32_t dc_host_aica_replace_bank(const void *, uint32_t, uint32_t, uint32_t);

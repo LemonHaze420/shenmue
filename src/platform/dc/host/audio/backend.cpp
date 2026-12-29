@@ -30,6 +30,7 @@ S2AudioSettings settings;
 AicaBackendRequestSink requestSink;
 IXAudio2 *engine;
 IXAudio2MasteringVoice *master;
+float masterGain = 1.0f;
 IXAudio2SubmixVoice *wetOutput;
 std::atomic<HRESULT> criticalError{};
 struct EngineCallback : IXAudio2EngineCallback {
@@ -58,6 +59,7 @@ struct NativeStream {
     bool attached{}, configured{}, playing{};
 };
 NativeStream nativeStreams[8];
+std::uint8_t streamLevels[128];
 struct BankUpload {
     std::vector<std::uint8_t> data;
     std::uint32_t bank{}, reserved{}, copied{};
@@ -81,12 +83,13 @@ bool InitializeOutput() {
         return false;
     }
     engine->RegisterForCallbacks(&engineCallback);
-    if (FAILED(engine->CreateMasteringVoice(&master, 6, 48000))) {
+    if (FAILED(engine->CreateMasteringVoice(&master, 2, 48000))) {
         engine->UnregisterForCallbacks(&engineCallback);
         engine->Release();
         engine = nullptr;
         return false;
     }
+    shen_audio_voice_set_volume(master, masterGain, 0);
     IUnknown *effect = nullptr;
     if (FAILED(XAudio2CreateReverb(&effect)))
         return false;
@@ -171,21 +174,19 @@ void RefreshStreamData(NativeStream &stream) {
     }
 }
 float StreamGain(unsigned level) {
-    const unsigned attenuation = 255 - ((level & 127) * 2);
+    level &= 127;
+    const unsigned attenuation = 255 - (streamLevels[127] ? streamLevels[level] : level * 2);
     return attenuation == 255 ? 0 : std::pow(10.0f, -static_cast<float>(attenuation) * 0.375f / 20.0f);
 }
 void StreamLevels(NativeStream &stream) {
     if (!stream.voice)
         return;
-    float matrix[12]{};
+    float matrix[4]{};
     for (unsigned channel = 0; channel < stream.channels; ++channel) {
-        const unsigned level = stream.configuration[49 + channel * 4], pan = stream.configuration[50 + channel * 4] & 31;
-        const float gain = StreamGain(level), left = pan >= 16 ? gain : gain * std::pow(10.0f, -3.0f * pan / 20.0f);
-        const float right = pan < 16 ? gain : gain * std::pow(10.0f, -3.0f * (pan - 16) / 20.0f);
-        matrix[channel] = left;
-        matrix[stream.channels + channel] = right;
+        const auto *send = &stream.configuration[48 + channel * 4];
+        dc_host_aica_pan(matrix + channel, stream.channels, send[2], StreamGain(send[1]) * dc_host_aica_send_gain(send[0]));
     }
-    shen_audio_voice_set_matrix(stream.voice, master, stream.channels, 6, matrix, 0);
+    shen_audio_voice_set_matrix(stream.voice, master, stream.channels, 2, matrix, 0);
 }
 void Stop(Voice &voice, bool release) {
     const unsigned index = static_cast<unsigned>(&voice - voices);
@@ -347,7 +348,7 @@ void SetRawSoundEffectLowPassFrequency(void *handle, float frequency, float q) {
 }
 void SetRawSoundEffectOutputMatrix(void *handle, const float *matrix, std::uint32_t source, std::uint32_t output) {
     if (Voice *voice = Find(handle); voice && voice->voice && source == voice->channels && (output == 1 || output == 6))
-        shen_audio_voice_set_matrix(voice->voice, output == 1 ? static_cast<IXAudio2Voice *>(wetOutput) : master, source, output, matrix, 0);
+        shen_audio_voice_set_matrix(voice->voice, output == 1 ? static_cast<IXAudio2Voice *>(wetOutput) : master, source, output == 1 ? 1 : 2, matrix, 0);
 }
 void SetDialogueStreamsPaused(bool paused) {
     for (Voice &voice : voices)
@@ -370,18 +371,54 @@ void StopSourceVoiceAndFlush_0(std::uint32_t index, bool release) {
     s2::aica::StopRawSoundEffectPlayback(s2::aica::GetRawSoundEffectVoice(index), release);
 }
 } // namespace shenmue::s1
+extern "C" void dc_host_aica_load_stream_levels(const std::uint32_t *driver) {
+    using namespace shenmue::s2;
+    const std::uint32_t version = driver[0xc4 / 4];
+    const unsigned offset = version == 0x6cc ? 0x750c : version == 0x6f4 ? 0x7e4c : 0;
+    const auto *data = reinterpret_cast<const std::uint8_t *>(driver);
+    if (offset && driver[0x54 / 4] >= offset + sizeof(streamLevels) && data[offset] == 0 && data[offset + 127] == 254)
+        std::memcpy(streamLevels, data + offset, sizeof(streamLevels));
+    else
+        std::memset(streamLevels, 0, sizeof(streamLevels));
+}
+extern "C" float dc_host_aica_send_gain(unsigned level) {
+    level &= 15;
+    return level ? std::exp2((static_cast<int>(level) - 15) * 0.5f) : 0.0f;
+}
+extern "C" void dc_host_aica_pan(float *matrix, unsigned channels, unsigned pan, float gain) {
+    const float attenuated = gain * dc_host_aica_send_gain(15 - (pan & 15));
+    matrix[0] = (pan & 16) ? gain : attenuated;
+    matrix[channels] = (pan & 16) ? attenuated : gain;
+}
+extern "C" float dc_host_adx_gain(std::int32_t volume, int headerLevel) {
+    if (headerLevel >= 0)
+        return shenmue::s2::StreamGain(headerLevel);
+    const int attenuation = -std::clamp(volume, -959, 0);
+    const int level = 127 - 2 * ((attenuation * 255 + 128) / 959);
+    return shenmue::s2::StreamGain(std::max(0, level));
+}
 extern "C" int dc_host_aica_initialize(const std::uint32_t *driver, std::uint32_t mode) {
     if (!driver || driver[0xc4 / 4] < 0x6f4 || (mode != 0 && mode != 0x200))
         return -1;
     if (!shenmue::s2::InitializeOutput())
         return -2;
+    dc_host_aica_load_stream_levels(driver);
     return shenmue::s2::InitializeS2AicaMiddleware() ? 0 : -3;
 }
 extern "C" int dc_host_aica_main_command(std::uint32_t command) {
     if ((command & 0xff) == 0xa1 || (command & 0xff) == 0xa2)
         return dc_host_aica_stream_command(command);
     const shenmue::s2::AicaBackendRequest request{.operation = shenmue::s2::AicaBackendOperation::MainCommand, .command = command};
-    return shenmue::s2::SubmitAicaBackendRequest(request);
+    const int result = shenmue::s2::SubmitAicaBackendRequest(request);
+    if (result == 0 && (command & 0xffff) == 0x1ba0) {
+        using namespace shenmue::s2;
+        const std::lock_guard<std::recursive_mutex> lock(audioMutex);
+        masterGain = dc_host_aica_send_gain(command >> 16);
+        if (master)
+            shen_audio_voice_set_volume(master, masterGain, 0);
+        dc_host_adx_set_master_gain(masterGain);
+    }
+    return result;
 }
 extern "C" int dc_host_aica_load_bank(const void *data, std::uint32_t bytes, std::uint32_t bank, std::uint32_t reserved) {
     using namespace shenmue::s2;

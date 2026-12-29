@@ -57,7 +57,9 @@ std::int32_t SNDFunc(std::uint32_t command);
 std::uint8_t AllocateAicaVoice(std::uint8_t list);
 std::int32_t ReturnAicaVoice(std::uint8_t list, std::uint8_t slotIndex);
 std::int32_t AicaLevelToHundredthDecibels(std::uint32_t level);
+#if !SHENMUE_DC_HOST
 float AicaLevelToGain(std::uint32_t level);
+#endif
 void SetVolumeForAicaForXAudio(std::uint32_t physicalId, float volume, float masterVolume);
 void UpdateAicaPlaybackVolume(std::size_t index);
 bool AicaBankPointerValid(const std::uint8_t *bankData, std::size_t bankSize, const std::uint8_t *pointer, std::size_t bytes);
@@ -228,10 +230,26 @@ std::int32_t AicaLevelToHundredthDecibels(std::uint32_t level) {
     return hundredthDb;
 }
 
+#if SHENMUE_DC_HOST
+float NativeToneGain(std::uint32_t level, std::uint32_t bank, bool useBankVolume) {
+    const auto scale = [](std::uint32_t input, std::uint32_t volume) {
+        const std::uint32_t result = (input * volume) >> 7;
+        return result ? result + 1 : 0;
+    };
+    level = scale(level, static_cast<std::uint8_t>(g_aicaMemory->globalVolume));
+    if (useBankVolume && bank < 16) {
+        const auto *raw = reinterpret_cast<const std::uint8_t *>(g_aicaMemory);
+        level = scale(level, raw[0x751 + 24U * bank] & 127U);
+    }
+    const unsigned attenuation = (255U - level) >> 1;
+    return level ? std::pow(10.0f, -static_cast<float>(attenuation) * 0.375f / 20.0f) : 0.0f;
+}
+#else
 float AicaLevelToGain(std::uint32_t level) {
     const std::int32_t hundredthDb = AicaLevelToHundredthDecibels(level);
     return hundredthDb > -6400 ? std::pow(10.0f, static_cast<float>(hundredthDb) / 2000.0f) : 0.0f;
 }
+#endif
 
 bool RecomputeAicaPreBankLevel(std::size_t index, std::uint8_t &level);
 void ApplyVoicePanMatrixToXAudio(std::size_t index);
@@ -263,6 +281,9 @@ void UpdateAicaPlaybackVolume(std::size_t index) {
     std::uint8_t preBankLevel = g_aicaPlaybackPreBankLevels[index];
     if (RecomputeAicaPreBankLevel(index, preBankLevel))
         g_aicaPlaybackPreBankLevels[index] = preBankLevel;
+#if SHENMUE_DC_HOST
+    const float linear = NativeToneGain(preBankLevel, voice.bank, g_aicaPlaybackUsesBankVolume[index] != 0);
+#else
     std::uint32_t level = preBankLevel;
     if (g_aicaPlaybackUsesBankVolume[index] && voice.bank < 16) {
         const std::uint8_t *const memory = reinterpret_cast<const std::uint8_t *>(g_aicaMemory);
@@ -274,6 +295,7 @@ void UpdateAicaPlaybackVolume(std::size_t index) {
     if (level)
         ++level;
     const float linear = AicaLevelToGain(level);
+#endif
     SetVolumeForAicaForXAudio(voice.xaudioVoiceId, linear, SoundTypeVolume(soundTypes[index]));
 }
 
@@ -1452,9 +1474,13 @@ bool RecomputeAicaPreBankLevel(std::size_t index, std::uint8_t &level) {
 
     const auto *const memory = reinterpret_cast<const std::uint8_t *>(g_aicaMemory);
     const std::size_t configBase = 64U * config;
+#if SHENMUE_DC_HOST
+    std::uint32_t computed = (bankData[velocityOffset] * (note[8] & 0xfeU)) >> 8U;
+#else
     std::uint32_t computed = (static_cast<std::uint32_t>(bankData[velocityOffset]) *
                                  (modern ? note[8] & 0xfeU : ((static_cast<std::uint32_t>(note[8]) + note[9]) >> 1U) & 0x7ffffffeU)) >>
         8U;
+#endif
     if (computed)
         ++computed;
     computed = (2U * memory[0x8cc + configBase] * computed) >> 8U;
@@ -2903,9 +2929,13 @@ std::int64_t LoadAICADriver(std::uint16_t *driver, std::uint8_t voiceIndex) {
         static_cast<std::size_t>(velocityTableOffset) + 4U + 128U * static_cast<std::size_t>(table[6]) + static_cast<std::size_t>(commandPart);
     if (velocityOffset >= bankSize)
         return 0;
+#if SHENMUE_DC_HOST
+    std::uint32_t level = (bankData[velocityOffset] * (note[8] & 0xfeU)) >> 8U;
+#else
     std::uint32_t level = (static_cast<std::uint32_t>(bankData[velocityOffset]) *
                               (modern ? note[8] & 0xfeU : ((static_cast<std::uint32_t>(note[8]) + note[9]) >> 1U) & 0x7ffffffeU)) >>
         8U;
+#endif
     if (level)
         ++level;
     level = (2U * memory[0x8cc + configBase] * level) >> 8U;
@@ -2916,6 +2946,7 @@ std::int64_t LoadAICADriver(std::uint16_t *driver, std::uint8_t voiceIndex) {
         ++level;
     const std::uint8_t preBankLevel = static_cast<std::uint8_t>(level);
     const bool usesBankVolume = (memory[0x8c1 + configBase] & 1U) == 0U;
+#if !SHENMUE_DC_HOST
     if (usesBankVolume) {
         level = (2U * memory[0x751 + 24U * bank] * level) >> 8U;
         if (level)
@@ -2924,8 +2955,13 @@ std::int64_t LoadAICADriver(std::uint16_t *driver, std::uint8_t voiceIndex) {
     level = (2U * static_cast<std::uint8_t>(g_aicaMemory->globalVolume) * level) >> 8U;
     if (level)
         ++level;
+#endif
     const std::uint8_t soundType = bank == 5 ? 0 : static_cast<std::uint8_t>((memory[0x8f9 + configBase] != 0) + 1);
+#if SHENMUE_DC_HOST
+    const float volume = NativeToneGain(preBankLevel, bank, usesBankVolume) * SoundTypeVolume(soundType);
+#else
     const float volume = AicaLevelToGain(level) * SoundTypeVolume(soundType);
+#endif
     const int bend = static_cast<int>(memory[0x8e2 + configBase]) - (memory[0x8e2 + configBase] > 64 ? 63 : 64);
     const int bendRange = modern ? static_cast<std::int8_t>(table[bend >= 0 ? 25 : 26]) * 256 : 0;
     const int bendPitch = bend * bendRange;
@@ -3037,11 +3073,17 @@ std::int64_t LoadAICADriver(std::uint16_t *driver, std::uint8_t voiceIndex) {
 }
 
 void TickMiddleware() {
+#if SHENMUE_DC_HOST
+    if (!initialized || memory.updateComplete != 1 || memory.voicePool.paused)
+        return;
+    memory.updateComplete = 0;
+#else
     if (!initialized)
         return;
     ReapInactiveAicaVoices();
     if (memory.voicePool.paused)
         return;
+#endif
     std::uint8_t *const raw = reinterpret_cast<std::uint8_t *>(&memory);
     for (std::size_t index = 0; index < 16; ++index) {
         const std::size_t base = 0x1cbc + 56 * index;
@@ -3051,6 +3093,9 @@ void TickMiddleware() {
             write_unaligned(raw + base + 16, delay - 4U * step);
         }
     }
+#if SHENMUE_DC_HOST
+    ReapInactiveAicaVoices();
+#endif
     PromoteQueuedAicaCommands();
     ExecuteAicaInsnForCycles();
     ProcessAicaEventStreams();
@@ -3058,7 +3103,19 @@ void TickMiddleware() {
     static std::chrono::steady_clock::time_point previous = now;
     const std::int32_t microseconds = static_cast<std::int32_t>(std::chrono::duration_cast<std::chrono::microseconds>(now - previous).count());
     previous = now;
+#if SHENMUE_DC_HOST_S1
+    static double elapsedSeconds = 0.0;
+    elapsedSeconds += static_cast<float>((std::max)(microseconds, 0)) * 0.000001;
+    if (elapsedSeconds >= 0.01) {
+        UpdateAicaEnvironmentEnvelopes(static_cast<float>(elapsedSeconds));
+        elapsedSeconds = 0.0;
+    }
+#else
     UpdateAicaEnvironmentEnvelopes(static_cast<float>(static_cast<double>(static_cast<float>(microseconds)) * 0.000001));
+#endif
+#if SHENMUE_DC_HOST
+    memory.updateComplete = 1;
+#endif
 }
 
 std::int32_t SNDFunc(std::uint32_t command) {

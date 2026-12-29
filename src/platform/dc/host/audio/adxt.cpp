@@ -8,6 +8,7 @@
 #include "api/audio.h"
 #include "common/aica_adpcm.hpp"
 #include "platform/dc/host/audio/ahx.hpp"
+#include "platform/dc/host/audio/backend.hpp"
 #include "platform/dc/host/services/files.hpp"
 #include <algorithm>
 #include <cmath>
@@ -20,6 +21,8 @@ namespace {
 struct Stream {
     bool used{}, paused{};
     int status{}, volume{}, pan[2]{}, transpose{}, detune{}, effectChannel{}, effectLevel{};
+    int headerLevel{-1};
+    unsigned directLevel{15}, headerPan{};
     IXAudio2SourceVoice *voice{};
     std::vector<std::int16_t> samples;
     std::uint32_t rate{}, channels{};
@@ -27,6 +30,7 @@ struct Stream {
 Stream streams[8];
 IXAudio2 *engine;
 IXAudio2MasteringVoice *master;
+float masterGain = 1.0f;
 IXAudio2SubmixVoice *reverb;
 void (*errorCallback)(void *, char *);
 void *errorObject;
@@ -66,6 +70,7 @@ bool Initialize() {
         Report("No available audio output device");
         return false;
     }
+    shen_audio_voice_set_volume(master, masterGain, 0);
     IUnknown *effect = nullptr;
     if (FAILED(XAudio2CreateReverb(&effect))) {
         Report("XAudio2 reverb creation failed");
@@ -159,6 +164,9 @@ bool DecodeSpsd(const std::vector<std::uint8_t> &bytes, Stream &stream) {
         std::memcpy(stream.samples.data(), pcm.data(), pcm.size());
     stream.channels = 1;
     stream.rate = sampleRate;
+    stream.directLevel = bytes[0x30] & 15;
+    stream.headerLevel = bytes[0x31] & 127;
+    stream.headerPan = bytes[0x32] & 31;
     return true;
 }
 bool Decode(const std::vector<std::uint8_t> &bytes, Stream &stream) {
@@ -181,23 +189,30 @@ void Stop(Stream &stream) {
 void Volume(Stream &stream) {
     if (!stream.voice)
         return;
-    shen_audio_voice_set_volume(stream.voice, std::pow(10.0f, static_cast<float>(stream.volume) / 20.0f), 0);
+    shen_audio_voice_set_volume(stream.voice, dc_host_adx_gain(stream.volume, stream.headerLevel), 0);
     shen_audio_source_set_frequency_ratio(stream.voice, std::pow(2.0f, (stream.transpose * 100.0f + stream.detune) / 1200.0f), 0);
-    float matrix[4]{};
+    float matrix[4]{}, effects[4]{};
+    const float direct = dc_host_aica_send_gain(stream.directLevel);
+    const float wet = stream.effectLevel <= -999 ? 0.0f : std::pow(10.0f, static_cast<float>(stream.effectLevel) / 20.0f);
     for (unsigned channel = 0; channel < stream.channels; ++channel) {
-        const int pan = stream.pan[channel] == -128 ? (stream.channels == 2 ? (channel ? 15 : -15) : 0) : std::clamp(stream.pan[channel], -15, 15);
-        const float position = (pan + 15) / 30.0f;
-        matrix[channel] = std::cos(position * 1.57079632679489661923f);
-        matrix[stream.channels + channel] = std::sin(position * 1.57079632679489661923f);
+        unsigned pan = stream.channels == 2 ? (channel ? 15 : 31) : stream.headerPan;
+        if (stream.pan[channel] != -128) {
+            const int value = std::clamp(stream.pan[channel], -15, 15);
+            pan = value < 0 ? 16 - value : value;
+        }
+        dc_host_aica_pan(matrix + channel, stream.channels, pan, direct);
+        dc_host_aica_pan(effects + channel, stream.channels, pan, wet);
     }
     shen_audio_voice_set_matrix(stream.voice, master, stream.channels, 2, matrix, 0);
-    const float wet = stream.effectLevel <= -999 ? 0.0f : std::pow(10.0f, static_cast<float>(stream.effectLevel) / 20.0f);
-    for (unsigned i = 0; i < stream.channels * 2; ++i)
-        matrix[i] *= wet;
-    shen_audio_voice_set_matrix(stream.voice, reverb, stream.channels, 2, matrix, 0);
+    shen_audio_voice_set_matrix(stream.voice, reverb, stream.channels, 2, effects, 0);
 }
 } // namespace
 
+extern "C" void dc_host_adx_set_master_gain(float gain) {
+    masterGain = gain;
+    if (master)
+        shen_audio_voice_set_volume(master, gain, 0);
+}
 extern "C" void ADXT_Init() {
     ready = Initialize();
 }
@@ -253,6 +268,9 @@ extern "C" void ADXT_StartAfs(void *handle, long partition, long entry) {
         return;
     Stop(*stream);
     stream->status = 1;
+    stream->directLevel = 15;
+    stream->headerLevel = -1;
+    stream->headerPan = 0;
     std::vector<std::uint8_t> bytes;
     const bool read = dc_host_read_afs(partition, entry, &bytes) != 0;
     if (!read || !Decode(bytes, *stream)) {
@@ -318,6 +336,7 @@ extern "C" long ADXT_GetOutVol(void *handle) {
 extern "C" void ADXT_SetOutVol(void *handle, long value) {
     if (Stream *stream = Find(handle)) {
         stream->volume = value;
+        stream->headerLevel = -1;
         Volume(*stream);
     }
 }

@@ -42,6 +42,7 @@ extern "C" int dc_host_aica_start_driver(std::uint32_t bytes) {
     effectsConfigured = false;
     Word(AicaMemory + Word(AicaMemory + 0x80) + 0x10) = 0x4000;
     UpdateCapacity();
+    dc_host_aica_load_stream_levels(reinterpret_cast<const std::uint32_t *>(AicaMemory));
     if (!shenmue::s2::InitializeS2AicaMiddleware())
         return -1;
     Word(AicaMemory + 0x5c) = 0x54494e49;

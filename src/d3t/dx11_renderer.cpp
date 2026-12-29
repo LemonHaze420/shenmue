@@ -40,6 +40,9 @@
 #endif
 #if defined(_WIN32)
 #include <wincodec.h>
+#if SHENMUE_DC_HOST_RENDERER
+#include <memory>
+#endif
 #endif
 #if defined(SHENMUE_HAS_DIRECTXTEX)
 #include <DirectXTex.h>
@@ -1167,7 +1170,16 @@ void PresentFrame(std::int32_t renderMode) {
         const std::int64_t sleepTarget = g_previousPresentNanoseconds + frameDuration * 9 / 10;
         std::int64_t now = PresentClockNanoseconds();
         if (now < sleepTarget) {
-            std::this_thread::sleep_for(std::chrono::nanoseconds(sleepTarget - now));
+#if defined(_WIN32) && SHENMUE_DC_HOST_RENDERER
+            static const std::unique_ptr<void, decltype(&CloseHandle)> timer(
+                CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_MODIFY_STATE | SYNCHRONIZE), CloseHandle);
+            LARGE_INTEGER due;
+            due.QuadPart = -((sleepTarget - now + 99) / 100);
+            if (timer && SetWaitableTimer(timer.get(), &due, 0, nullptr, nullptr, FALSE))
+                WaitForSingleObject(timer.get(), INFINITE);
+            else
+#endif
+                std::this_thread::sleep_for(std::chrono::nanoseconds(sleepTarget - now));
         }
         while ((now = PresentClockNanoseconds()) < target) {
             std::this_thread::yield();
