@@ -3145,11 +3145,28 @@ std::int32_t Submit(const AicaBackendRequest &request) noexcept {
         case AicaBackendOperation::UnloadBank: {
             if (request.bank >= banks.size())
                 return -1;
+#if SHENMUE_DC_HOST
+            StopReleasedAicaEnvelopesForOwner(static_cast<std::int32_t>(request.bank));
+#endif
             for (AicaVoiceSlot &voice : memory.voicePool.slots) {
-                if (voice.status != 0xff &&
-                    (voice.bank == request.bank || (voice.status == 3 && g_aicaEnvironmentStates[voice.bank].loadedBank == request.bank)))
+                if (voice.status == 0xff)
+                    continue;
+#if SHENMUE_DC_HOST
+                if ((voice.status == 3 ? g_aicaEnvironmentStates[voice.bank].loadedBank : voice.bank) == request.bank)
+#else
+                if (voice.bank == request.bank || (voice.status == 3 && g_aicaEnvironmentStates[voice.bank].loadedBank == request.bank))
+#endif
                     ResetAicaVoice(voice);
             }
+#if SHENMUE_DC_HOST
+            for (AicaEnvironmentState &state : g_aicaEnvironmentStates) {
+                if (state.loadedBank != request.bank)
+                    continue;
+                state.active = 0;
+                state.loadedBank = 0xff;
+                state.partTable = nullptr;
+            }
+#endif
             std::uint8_t *const raw = reinterpret_cast<std::uint8_t *>(&memory);
             for (std::size_t index = 0; index < 16; ++index)
                 if (raw[0x1cc2 + 56 * index] == request.bank)
