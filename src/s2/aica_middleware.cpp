@@ -2492,7 +2492,7 @@ void ExecuteAicaCommand_1(std::uint16_t command, std::int32_t mask) {
                 if ((voice.driverFlags & 1U) != 0) {
                     voice.driverFlags |= 2U;
                 } else {
-                    StopRawSoundEffectPlayback(g_aicaPlaybackOwners[playbackIndex]);
+                    StopRawSoundEffectPlayback(g_aicaPlaybackOwners[playbackIndex], true);
                     voice.xaudioStreamKind = -1;
                     voice.playState = 2;
                 }
@@ -2554,7 +2554,7 @@ void ExecuteAicaCommand_1(std::uint16_t command, std::int32_t mask) {
             if (config < 64 && memory[0x8e3 + 64U * config]) {
                 voice.driverFlags |= 1U;
             } else if ((voice.driverFlags & 2U) != 0 && voice.playState == 1) {
-                StopRawSoundEffectPlayback(g_aicaPlaybackOwners[playbackIndex]);
+                StopRawSoundEffectPlayback(g_aicaPlaybackOwners[playbackIndex], true);
                 voice.xaudioStreamKind = -1;
                 voice.playState = 2;
             }
@@ -2826,7 +2826,7 @@ std::int64_t LoadAICADriver(std::uint16_t *driver, std::uint8_t voiceIndex) {
                     continue;
                 const std::ptrdiff_t activeIndex = &active - g_aicaMemory->voicePool.slots;
                 if (activeIndex >= 0 && activeIndex < static_cast<std::ptrdiff_t>(g_aicaPlaybackOwners.size()))
-                    StopRawSoundEffectPlayback(g_aicaPlaybackOwners[static_cast<std::size_t>(activeIndex)]);
+                    StopRawSoundEffectPlayback(g_aicaPlaybackOwners[static_cast<std::size_t>(activeIndex)], exclusiveMode == 0x81U);
                 active.xaudioStreamKind = -1;
                 active.playState = 2;
             }
