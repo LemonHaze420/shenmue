@@ -3242,6 +3242,15 @@ std::int32_t Submit(const AicaBackendRequest &request) noexcept {
 }
 } // namespace
 
+#if SHENMUE_DC_HOST_AICA
+extern "C" std::int32_t dc_host_aica_consume_event() {
+    const std::lock_guard<std::recursive_mutex> lock(GetAudioBackendMutex());
+    const std::uint8_t event = memory.field70c;
+    memory.field70c = 0;
+    return event;
+}
+#endif
+
 bool AssignAicaVoiceRelease(std::uint32_t physicalId) {
     const std::lock_guard<std::recursive_mutex> lock(GetAudioBackendMutex());
     return ReleaseEnvelope(physicalId);

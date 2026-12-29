@@ -1,23 +1,33 @@
 #pragma once
 
-#include <cstdint>
+#include <stdint.h>
 
+#ifdef __cplusplus
 extern "C" {
-std::int32_t dc_host_aica_initialize(const std::uint32_t *, std::uint32_t);
-std::int32_t dc_host_aica_main_command(std::uint32_t);
-std::int32_t dc_host_aica_load_bank(const void *, std::uint32_t, std::uint32_t, std::uint32_t);
-std::int32_t dc_host_aica_replace_bank(const void *, std::uint32_t, std::uint32_t, std::uint32_t);
-std::int32_t dc_host_aica_unload_bank(std::uint32_t);
-std::int32_t dc_host_aica_query_bank(std::uint32_t, std::uint32_t);
-std::int32_t dc_host_aica_query_playback(std::uint32_t);
-std::int32_t dc_host_aica_finish();
-std::int32_t dc_host_aica_begin_bank_stream(std::uint32_t, std::uint32_t, std::uint32_t);
-std::int32_t dc_host_aica_write_bank_stream(const void *, std::uint32_t);
-std::int32_t dc_host_aica_stream_attach(unsigned, const void *, const void *, unsigned);
-std::int32_t dc_host_aica_stream_configure(unsigned, const void *);
-std::int32_t dc_host_aica_stream_play(unsigned);
-std::int32_t dc_host_aica_stream_stop(unsigned);
+#endif
+#if SHENMUE_DC_HOST_AICA
+int32_t dc_host_aica_start_driver(uint32_t ramBytes);
+int32_t dc_host_aica_dispatch(uint32_t command);
+int32_t dc_host_aica_complete_transfer(uint32_t bank, const uint32_t *data, uint32_t bankBytes);
+int32_t dc_host_aica_consume_event(void);
+#endif
+int32_t dc_host_aica_initialize(const uint32_t *, uint32_t);
+int32_t dc_host_aica_main_command(uint32_t);
+int32_t dc_host_aica_load_bank(const void *, uint32_t, uint32_t, uint32_t);
+int32_t dc_host_aica_replace_bank(const void *, uint32_t, uint32_t, uint32_t);
+int32_t dc_host_aica_unload_bank(uint32_t);
+int32_t dc_host_aica_query_bank(uint32_t, uint32_t);
+int32_t dc_host_aica_query_playback(uint32_t);
+int32_t dc_host_aica_finish(void);
+int32_t dc_host_aica_begin_bank_stream(uint32_t, uint32_t, uint32_t);
+int32_t dc_host_aica_write_bank_stream(const void *, uint32_t);
+int32_t dc_host_aica_stream_attach(unsigned, const void *, const void *, unsigned);
+int32_t dc_host_aica_stream_configure(unsigned, const void *);
+int32_t dc_host_aica_stream_play(unsigned);
+int32_t dc_host_aica_stream_stop(unsigned);
 unsigned dc_host_aica_stream_position(unsigned);
-void *dc_host_aica_ram();
-std::int32_t dc_host_aica_stream_command(std::uint32_t command);
+void *dc_host_aica_ram(void);
+int32_t dc_host_aica_stream_command(uint32_t command);
+#ifdef __cplusplus
 }
+#endif

@@ -24,6 +24,17 @@ static volatile uint32_t *g_aicaDriverWork;
 #endif
 
 
+#if defined(SHENMUE_DC_HOST_AICA)
+#include "platform/dc/host/audio/backend.hpp"
+static int32_t g_aicaUploadBank;
+
+static int32_t FinishHostBankTransfer(void) {
+    const AicaBankRegion *region = &g_aicaBankRegions[g_aicaUploadBank];
+    const uint32_t *data = region->bankId == -1 ? NULL : (const uint32_t *)region->address;
+    return dc_host_aica_complete_transfer(g_aicaUploadBank, data, g_aicaBankBytesLoaded);
+}
+#endif
+
 #if SHENMUE_IS_S1 || SHENMUE_IS_DEMO
 #if SHENMUE_IS_S1
 static const int8_t kAicaPanTable[32] = {0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60,
@@ -80,6 +91,10 @@ int32_t SOND_CheckBankUpload(const uint32_t *data, int32_t bank) {
     if (g_aicaBankRegions[bank].bankId != -1)
         return -3;
     size = data[2];
+#if defined(SHENMUE_DC_HOST_AICA)
+    if (size < 0x64 || (size & 3) || size > g_aicaRamSize)
+        return -2;
+#endif
     available = *(volatile uint32_t *)(0xa0800088);
     if ((int32_t)(g_aicaBankBytesLoaded + size) > (int32_t)available)
         return -4;
@@ -92,6 +107,9 @@ uintptr_t SOND_ReserveBankRegion(int32_t bank, int32_t bankId, uint32_t size, ui
     uint32_t shifted;
     int32_t index;
     uintptr_t address;
+#if defined(SHENMUE_DC_HOST_AICA)
+    g_aicaUploadBank = bank;
+#endif
     g_aicaBankBytesLoaded += size;
     g_aicaBankRegions[bank].bankId = bankId;
     g_aicaBankRegions[bank].size = size;
@@ -132,6 +150,9 @@ uintptr_t SOND_ReleaseBankRegion(int32_t bank, uint32_t size, uint32_t *movedByt
     uint32_t shifted;
     int32_t index;
     uintptr_t address;
+#if defined(SHENMUE_DC_HOST_AICA)
+    g_aicaUploadBank = bank;
+#endif
     g_aicaBankBytesLoaded -= size;
     g_aicaBankRegions[bank].bankId = -1;
     ((volatile uint32_t *)(0xa0800060))[bank] = -1;
@@ -155,6 +176,10 @@ int32_t SOND_InitializeAicaDriver(const uint32_t *driver, uint32_t mode) {
     register volatile uint32_t *destination;
     uint32_t unused0;
     uint32_t unused1;
+#if defined(SHENMUE_DC_HOST_AICA)
+    if (!driver)
+        return -1;
+#endif
     g_aicaDriverVersion = driver[0xc4 / 4];
     if (g_aicaDriverVersion < (SHENMUE_IS_S1 ? 0x6cc : 0x6a4))
         return -1;
@@ -164,6 +189,10 @@ int32_t SOND_InitializeAicaDriver(const uint32_t *driver, uint32_t mode) {
         g_aicaRamSize = 0x800000;
     else
         return -2;
+#if defined(SHENMUE_DC_HOST_AICA)
+    if (driver[0x54 / 4] > g_aicaRamSize || driver[0x80 / 4] > g_aicaRamSize - 0x14 || driver[0x84 / 4] > g_aicaRamSize - 0x20000)
+        return -2;
+#endif
 #if SHENMUE_IS_S1
     value = *(volatile uint32_t *)(0xa0702c00);
     value = (value & 0xfffe) | 1;
@@ -213,7 +242,9 @@ int32_t SOND_InitializeAicaDriver(const uint32_t *driver, uint32_t mode) {
     g_aicaBankBytesLoaded = 0;
     g_aicaBankUploadState = 0;
     g_aicaCommandBusy = 0;
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_DC_HOST_AICA)
+    return dc_host_aica_start_driver(g_aicaRamSize);
+#elif SHENMUE_IS_S1
     for (index = 0; index < 0x400000; index++) {
         if (*(volatile uint32_t *)(0xa080005c))
             goto started;
@@ -278,6 +309,9 @@ moved:
     for (attempt = 0; attempt < size >> 2; attempt++)
         *destination++ = *source++;
     *(volatile uint32_t *)(0xa08000b0) = 1;
+#if defined(SHENMUE_DC_HOST_AICA)
+    return FinishHostBankTransfer();
+#else
     for (attempt = 0; attempt < 0x400000; attempt++) {
         if (*(volatile uint32_t *)(0xa08000b4) == 0)
             goto done;
@@ -286,6 +320,7 @@ moved:
 done:
     *(volatile uint32_t *)(0xa08000b0) = 0;
     return 0;
+#endif
 }
 
 int32_t SOND_BeginBankUpload(const uint32_t *data, int32_t bank, uint32_t wordsPerFrame) {
@@ -390,11 +425,16 @@ int32_t SOND_PollBankUpload() {
         }
         return 1;
     case 5:
+#if defined(SHENMUE_DC_HOST_AICA)
+        g_aicaBankUploadState = 0;
+        return FinishHostBankTransfer();
+#else
         if (*(volatile uint32_t *)(0xa08000b4))
             return 1;
         *(volatile uint32_t *)(0xa08000b0) = 0;
         g_aicaBankUploadState = 0;
         return 0;
+#endif
     }
 }
 
@@ -438,6 +478,9 @@ ready:
 moved:
 #endif
     *(volatile uint32_t *)(0xa08000b0) = 1;
+#if defined(SHENMUE_DC_HOST_AICA)
+    return FinishHostBankTransfer();
+#else
     for (attempt = 0; attempt < 0x400000; attempt++) {
         if (*(volatile uint32_t *)(0xa08000b4) == 0)
             goto done;
@@ -446,6 +489,7 @@ moved:
 done:
     *(volatile uint32_t *)(0xa08000b0) = 0;
     return 0;
+#endif
 }
 
 int32_t SOND_BeginBankRelease(int32_t bank) {
@@ -604,6 +648,10 @@ int32_t SOND_ExecuteRawAicaCommand(uint32_t command) {
     g_aicaCommandBusy = -1;
     if (!(command & 0x80))
         result = -2;
+#if defined(SHENMUE_DC_HOST_AICA)
+    else
+        result = dc_host_aica_dispatch(command);
+#else
     else if (*g_aicaCommandWritePointer)
         result = -1;
     else {
@@ -611,12 +659,16 @@ int32_t SOND_ExecuteRawAicaCommand(uint32_t command) {
         if (g_aicaCommandWritePointer == (uint32_t *)(0xa0800500))
             g_aicaCommandWritePointer = (uint32_t *)(0xa0800400);
     }
+#endif
     g_aicaCommandBusy = 0;
     return result;
 }
 
 #if SHENMUE_IS_S1
 int32_t SOND_QueryBankLevel(uint32_t bank, uint32_t command) {
+#if defined(SHENMUE_DC_HOST_AICA)
+    return bank >= 8 ? -128 : dc_host_aica_query_bank(bank, command);
+#else
     volatile int32_t *level;
     if (bank >= 8)
         return -128;
@@ -629,6 +681,7 @@ int32_t SOND_QueryBankLevel(uint32_t bank, uint32_t command) {
         return (*level & 0x7f00) >> 8;
     }
     return -128;
+#endif
 }
 
 int16_t SOND_QueryChannelLevel(uint32_t bank, uint32_t channel, uint32_t command) {
@@ -662,15 +715,22 @@ int16_t SOND_QueryChannelLevel(uint32_t bank, uint32_t channel, uint32_t command
 }
 
 int32_t SOND_ConsumeDriverEvent() {
+#if defined(SHENMUE_DC_HOST_AICA)
+    return dc_host_aica_consume_event();
+#else
     int32_t event;
     volatile uint32_t *pointer;
     pointer = g_aicaDriverWork + 4;
     if ((event = *pointer) != 0)
         *pointer = 0;
     return event;
+#endif
 }
 
 int32_t SOND_QueryBankPlaybackState(int32_t bank) {
+#if defined(SHENMUE_DC_HOST_AICA)
+    return dc_host_aica_query_playback(bank);
+#else
     volatile uint32_t *state;
     int32_t channel;
     uint32_t value;
@@ -690,6 +750,7 @@ int32_t SOND_QueryBankPlaybackState(int32_t bank) {
         state += 12;
     }
     return result;
+#endif
 }
 
 #endif

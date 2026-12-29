@@ -2,14 +2,14 @@
 #include "common/gdi_disc.hpp"
 #if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
 #include <zlib.h>
+#include "s2/aica_middleware.hpp"
+#include <random>
 #if SHENMUE_DC_HOST_S1
 extern "C" {
 std::uint16_t g_vmuSavePalette[16];
 unsigned char g_vmuSaveIconFrames[0x600];
 }
 #else
-#include "s2/aica_middleware.hpp"
-#include <random>
 namespace shenmue::s2 {
 void SetDebugScreenFontPixels(const std::uint16_t *pixels);
 }
@@ -273,6 +273,7 @@ extern "C" bool dc_host_load_disc_assets() {
     if (root.empty() || (imageMode && !disc.open(root)))
         return false;
 #if SHENMUE_DC_HOST_S1
+    const unsigned sampleOffset = 0x87c8;
     unsigned char icon[sizeof(g_vmuSavePalette) + sizeof(g_vmuSaveIconFrames)];
     if (!ReadDiscAsset("1ST_READ.BIN", SHENMUE_DC_HOST_ASSET_OFFSET, icon, sizeof(icon)) ||
         crc32(0, icon, sizeof(icon)) != 0x228dafb2)
@@ -280,19 +281,21 @@ extern "C" bool dc_host_load_disc_assets() {
     std::memcpy(g_vmuSavePalette, icon, sizeof(g_vmuSavePalette));
     std::memcpy(g_vmuSaveIconFrames, icon + sizeof(g_vmuSavePalette), sizeof(g_vmuSaveIconFrames));
 #else
-    using namespace shenmue::s2::aica;
+    const unsigned sampleOffset = 0x9108;
     alignas(32) static std::uint16_t pixels[8192];
     if (!ReadDiscAsset("1ST_READ.BIN", SHENMUE_DC_HOST_ASSET_OFFSET, pixels, sizeof(pixels)) ||
-        crc32(0, reinterpret_cast<const Bytef *>(pixels), sizeof(pixels)) != 0xff3eec4b ||
-        !ReadDiscAsset("MISC/AICADRV.BIN", 0x9108, kAicaResidentPcm.data(), kAicaResidentPcm.size()))
+        crc32(0, reinterpret_cast<const Bytef *>(pixels), sizeof(pixels)) != 0xff3eec4b)
+        return false;
+    shenmue::s2::SetDebugScreenFontPixels(pixels);
+#endif
+    using namespace shenmue::s2::aica;
+    if (!ReadDiscAsset("MISC/AICADRV.BIN", sampleOffset, kAicaResidentPcm.data(), kAicaResidentPcm.size()))
         return false;
     std::minstd_rand noise;
     for (unsigned i = 0; i < kAicaResidentNoisePcm.size(); i += sizeof(std::int16_t)) {
         const std::int16_t sample = (static_cast<int>(noise() >> 15) - 32768) * 4 / 5;
         std::memcpy(kAicaResidentNoisePcm.data() + i, &sample, sizeof(sample));
     }
-    shenmue::s2::SetDebugScreenFontPixels(pixels);
-#endif
     return true;
 }
 #endif

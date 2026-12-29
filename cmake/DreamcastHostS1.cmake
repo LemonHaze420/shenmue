@@ -48,7 +48,7 @@ add_custom_command(OUTPUT "${_host_present_header}"
   DEPENDS "${_host_source}/render/present_ps.hlsl" VERBATIM)
 add_custom_target(${_host_name}_shaders DEPENDS "${_host_present_header}")
 
-set(_host_defines ${_host_asset_defines})
+set(_host_defines ${_host_asset_defines} --define SHENMUE_DC_HOST_AICA=1)
 if(SHEN_AUTO_TEST_ENABLED)
   list(APPEND _host_defines --define SHEN_AUTO_TEST_ENABLED=1)
 endif()
@@ -95,10 +95,11 @@ foreach(source IN ITEMS system.cpp render/sdk.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" resident)
 endforeach()
 foreach(source IN ITEMS main.cpp windows.cpp render/gpu.cpp render/pvr.cpp render/shadow.cpp render/autosort.cpp
-    audio/adxt.cpp audio/ahx.cpp audio/aica_responder.cpp services/files.cpp services/backup.cpp services/dma.cpp)
+    audio/adxt.cpp audio/ahx.cpp audio/aica_responder.cpp audio/backend.cpp services/files.cpp services/backup.cpp services/dma.cpp)
   shenmue_host_object("src/platform/dc/host/${source}" windows)
 endforeach()
 shenmue_host_object(src/common/gdi_disc.cpp windows)
+shenmue_host_object(src/s2/aica_middleware.cpp windows)
 
 set(CMAKE_CXX_LINK_EXECUTABLE
   "\"<CMAKE_LINKER>\" /nologo <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> /out:<TARGET> /implib:<TARGET_IMPLIB> <LINK_LIBRARIES>")
