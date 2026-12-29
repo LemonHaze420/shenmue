@@ -60,7 +60,7 @@ struct AicaState {
     std::uint32_t voiceId;
     std::byte reserved_6c[4];
     void *aicaTone;
-    std::uint32_t noteNo;
+    alignas(8) std::uint32_t noteNo;
     std::int32_t envelopeCounter;
     std::int32_t releaseStartLevel;
     std::uint32_t ownerId;
@@ -103,7 +103,7 @@ struct AicaEnvironmentState {
     std::int8_t volumeOffset;
     std::byte reserved_0d[3];
     std::uint8_t *partTable;
-    AicaEnvironmentPartState parts[16];
+    alignas(8) AicaEnvironmentPartState parts[16];
 };
 
 static_assert(sizeof(AicaEnvironmentPartState) == 4);
@@ -114,7 +114,7 @@ struct AicaBankSlot {
     std::int32_t bankIdOrType;
     std::byte reserved_04[12];
     std::uint8_t *bankData;
-    std::uint32_t loadedSize;
+    alignas(8) std::uint32_t loadedSize;
     std::uint8_t field_1c;
     std::uint8_t field_1d;
     std::byte reserved_1e[2];
@@ -178,7 +178,10 @@ static_assert(offsetof(AicaVoicePool, paused) == 0x2314);
 struct AicaMemory {
     AicaBankSlot bankSlots[16];
     std::uint8_t *alignedAudioRam;
-    std::uint8_t *bankRegionBase[16];
+    alignas(8) std::uint8_t *bankRegionBase[16];
+#if UINTPTR_MAX == UINT32_MAX
+    std::byte reserved_248[0x40];
+#endif
     std::uint32_t bankRegionSize[16];
     std::uint8_t bankRegionLoaded[16];
     std::uint32_t audioRamSize;
