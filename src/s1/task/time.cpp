@@ -119,7 +119,6 @@ namespace {
 
 
 
-constexpr std::int32_t kUiGameHudWatch = 0x22;
 constexpr std::int32_t kUiPracticeHud = 5;
 constexpr std::int32_t kUiSubMenuMoves = 16;
 
