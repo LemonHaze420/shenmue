@@ -13,13 +13,86 @@
 #include <mathf.h>
 #define TRIAL_SELECTION_STAGE_VALUE(name) name
 
+void BuildTrialSelectionCameraAnchors() {
+    int32_t slotIndex;
+    int32_t nodeIndex;
+#if defined(SHENMUE_S1_SHC)
+    PushUnitMatrix();
+    Matrix4x4_preTranslate(g_trialSelectionRigPosition.x, g_trialSelectionRigPosition.y, g_trialSelectionRigPosition.z);
+    Matrix4x4_RotateAroundX_Wrapper(g_trialSelectionRigRotation.x);
+    Matrix4x4_RotateAroundY_Wrapper(g_trialSelectionRigRotation.y);
+    Matrix4x4_RotateAroundZ_Wrapper(g_trialSelectionRigRotation.z);
+#else
+    BeginTrialSelectionRigTransform();
+#endif
+#if SHENMUE_IS_S1
+    g_trialSelectionRigRoot = ((Mt5Object *)(g_trialSelectionRig->model));
+#else
+    g_trialSelectionRigRoot = ((Mt5Object *)(g_trialSelectionRig->attachmentControl));
+#endif
+    for (slotIndex = 0, nodeIndex = 172; slotIndex < 6; ++slotIndex, ++nodeIndex) {
+        Mt5Object *node;
+        const Vector3 *point;
+        node = shenGetNodeByChildIdx(g_trialSelectionRigRoot, nodeIndex);
+        Matrix4x4_Push(nullptr);
+        point = &node->position;
+        Matrix4x4_preTranslate(point->x, point->y + 0.125f, point->z);
+        GetTranslation(&g_trialSelectionCameraTargets[slotIndex]);
+        Matrix4x4_preTranslate(0.0f, 0.0f, 0.315f);
+        GetTranslation(&g_trialSelectionCameraEyes[slotIndex]);
+        Matrix4x4_Pop(1);
+    }
+    for (slotIndex = 0, nodeIndex = 182; slotIndex < 2; ++slotIndex, ++nodeIndex) {
+        Mt5Object *node;
+        const Vector3 *point;
+        node = shenGetNodeByChildIdx(g_trialSelectionRigRoot, nodeIndex);
+        Matrix4x4_Push(nullptr);
+        point = &node->position;
+        Matrix4x4_preTranslate(point->x, point->y + 0.125f, point->z);
+        GetTranslation(&g_trialSelectionCameraTargets[slotIndex + 10]);
+        Matrix4x4_preTranslate(0.0f, 0.0f, 0.315f);
+        GetTranslation(&g_trialSelectionCameraEyes[slotIndex + 10]);
+        Matrix4x4_Pop(1);
+    }
+    Matrix4x4_Pop(1);
+}
+
+void TranslateTrialSelectionToButton(int32_t slot) {
+    const Vector3 *point;
+    Mt5Object *node = shenGetNodeByChildIdx(g_trialSelectionRigRoot, slot + 152);
+    point = &node->position;
+    Matrix4x4_preTranslate(point->x, point->y, point->z);
+    node = shenGetNodeByChildIdx(g_trialSelectionRigRoot, 243);
+    point = &node->position;
+    Matrix4x4_preTranslate(point->x, point->y, point->z);
+}
+
+void Script_InitMOTMGlobalState(ScenarioContext *context, void *parameters) {
+    g_trialSelectionOwner = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(parameters)));
+    g_trialSelectionMotion = MOTN_getMOTM(g_trialSelectionOwner);
+    g_trialSelectionRig = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(parameters))[1]);
+    g_trialSelectionHand = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(parameters))[2]);
+    CHAR_GetLocalPosition(g_trialSelectionRig, &g_trialSelectionRigPosition);
+    CHAR_GetLocalRotation(g_trialSelectionRig, &g_trialSelectionRigRotation);
+    BuildTrialSelectionCameraAnchors();
+    g_trialSelectionSlot = 3;
+    g_trialSelectionPreviousSlot = 3;
+    g_trialSelectionFrame = 0;
+    g_trialSelectionStage = TRIAL_SELECTION_STAGE_VALUE(Idle);
+}
+
 void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters) {
     Vector3 position;
     Vector3i rotation;
+    Vector3i *angles;
     Vector3 eye;
     Vector3 target;
     const InputSlot *input;
     int32_t index;
+    int32_t nodeIndex;
+    const int32_t *rotationX;
+    const int32_t *rotationY;
+    const int32_t *rotationZ;
 #if SHENMUE_IS_S1
     const int32_t *const arguments = ((const int32_t *)(parameters));
 #else
@@ -28,9 +101,6 @@ void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters
     switch (g_trialSelectionStage) {
     case TRIAL_SELECTION_STAGE_VALUE(Idle):
         if (g_trialSelectionFrame++ == 0) {
-            int32_t *rotationX;
-            int32_t *rotationY;
-            int32_t *rotationZ;
             for (index = 0; index < 6; ++index) {
                 Mt5Object *marker = shenGetNodeByChildIdx(g_trialSelectionRigRoot, index + 172);
                 marker = shenGetNodeByChildIdx(marker, 244);
@@ -46,21 +116,19 @@ void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters
             CAME_SetTargetPosition(&g_trialSelectionCameraTargets[g_trialSelectionSlot]);
             PushUnitMatrix();
             Matrix4x4_preTranslate(g_trialSelectionRigPosition.x, g_trialSelectionRigPosition.y, g_trialSelectionRigPosition.z);
-            rotationX = &g_trialSelectionRigRotation.x;
-            Matrix4x4_RotateAroundX_Wrapper(*rotationX);
-            rotationY = &g_trialSelectionRigRotation.y;
-            Matrix4x4_RotateAroundY_Wrapper(*rotationY);
-            rotationZ = &g_trialSelectionRigRotation.z;
-            Matrix4x4_RotateAroundZ_Wrapper(*rotationZ);
+            Matrix4x4_RotateAroundX_Wrapper(*(rotationX = &g_trialSelectionRigRotation.x));
+            Matrix4x4_RotateAroundY_Wrapper(*(rotationY = &g_trialSelectionRigRotation.y));
+            Matrix4x4_RotateAroundZ_Wrapper(*(rotationZ = &g_trialSelectionRigRotation.z));
             TranslateTrialSelectionToButton(g_trialSelectionSlot);
             Matrix4x4_preTranslate(0.02f, -0.26f, 0.165f);
             GetTranslation(&position);
             Matrix4x4_Pop(1);
+            angles = &rotation;
             CHAR_SetWorldPosition(g_trialSelectionHand, &position);
-            rotation.x = *rotationX + 38229;
-            rotation.y = *rotationY + 32768;
-            rotation.z = *rotationZ;
-            CHAR_SetWorldRotation(g_trialSelectionHand, &rotation);
+            angles->x = *rotationX + 38229;
+            angles->y = *rotationY + 32768;
+            angles->z = *rotationZ;
+            CHAR_SetWorldRotation(g_trialSelectionHand, angles);
             CHAR_SetMotionFlags(g_trialSelectionHand, 0, 1);
             g_trialSelectionRepeatLeft = 0;
             g_trialSelectionRepeatRight = 0;
@@ -89,6 +157,7 @@ void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters
                 Matrix4x4_Pop(1);
                 Matrix4x4_preTranslate(0.0f, 1.5f, 0.76f);
                 GetTranslation(&eye);
+                Matrix4x4_Pop(1);
             } else {
                 PushUnitMatrix();
                 Matrix4x4_preTranslate(g_trialSelectionRigPosition.x, g_trialSelectionRigPosition.y, g_trialSelectionRigPosition.z);
@@ -101,8 +170,8 @@ void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters
                 Matrix4x4_Pop(1);
                 Matrix4x4_preTranslate(0.1f, 1.2f, 0.625f);
                 GetTranslation(&eye);
+                Matrix4x4_Pop(1);
             }
-            Matrix4x4_Pop(1);
             CAME_GetEyePosition(&position);
             g_trialSelectionCameraEyeStep.x = (eye.x - position.x) / 30.0f;
             g_trialSelectionCameraEyeStep.y = (eye.y - position.y) / 30.0f;
@@ -347,16 +416,16 @@ void Script_UpdateCharaSelectionScene(ScenarioContext *context, void *parameters
         break;
     case TRIAL_SELECTION_STAGE_VALUE(ReleaseButton):
         if (g_trialSelectionFrame++ >= 2) {
-            for (index = 172; index < 178; ++index) {
-                if (index - 172 != g_trialSelectionSlot) {
-                    Mt5Object *marker = shenGetNodeByChildIdx(g_trialSelectionRigRoot, index);
+            for (index = 0, nodeIndex = 172; index < 6; ++index, ++nodeIndex) {
+                if (index != g_trialSelectionSlot) {
+                    Mt5Object *marker = shenGetNodeByChildIdx(g_trialSelectionRigRoot, nodeIndex);
                     marker = shenGetNodeByChildIdx(marker, 244);
                     marker->position.z -= 0.1f;
                 }
             }
-            for (index = 182; index < 184; ++index) {
-                if (index - 172 != g_trialSelectionSlot) {
-                    Mt5Object *marker = shenGetNodeByChildIdx(g_trialSelectionRigRoot, index);
+            for (index = 0, nodeIndex = 182; index < 2; ++index, ++nodeIndex) {
+                if (index + 10 != g_trialSelectionSlot) {
+                    Mt5Object *marker = shenGetNodeByChildIdx(g_trialSelectionRigRoot, nodeIndex);
                     marker = shenGetNodeByChildIdx(marker, 244);
                     marker->position.z -= 0.1f;
                 }

@@ -11,7 +11,6 @@
 #endif
 #include <mathf.h>
 
-
 #if SHENMUE_IS_S1
 Matrix4x4 g_characterModelDrawBaseMatrix = SHEN_ZERO;
 #endif
@@ -25,19 +24,19 @@ static void TransformCharacterModelNode(Mt5Object *node, bool scale) {
 #endif
         MATRIX_CALL(Multiply)(node->transform);
     } else {
-        njTranslate(nullptr, node->position.x, node->position.y, node->position.z);
+        TranslateCurrent(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
-            njRotateZ(nullptr, ((int16_t)(((uint16_t)(node->rotation.z)))));
+            RotateCurrentZ(((int16_t)(((uint16_t)(node->rotation.z)))));
         if (node->rotation.y)
-            njRotateY(nullptr, ((int16_t)(((uint16_t)(node->rotation.y)))));
+            RotateCurrentY(((int16_t)(((uint16_t)(node->rotation.y)))));
         if (node->rotation.x)
-            njRotateX(nullptr, ((int16_t)(((uint16_t)(node->rotation.x)))));
+            RotateCurrentX(((int16_t)(((uint16_t)(node->rotation.x)))));
         if (scale && (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f))
-            njScale(nullptr, node->scale.x, node->scale.y, node->scale.z);
+            ScaleCurrent(node->scale.x, node->scale.y, node->scale.z);
     }
 }
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 
 static void DrawAnimatedModelNodeTree(Mt5Object *node) {
     Matrix4x4 matrix;
@@ -80,7 +79,6 @@ static void DrawAnimatedModelNodeTreeAlpha(Mt5Object *node, float opacity) {
 }
 #endif
 
-
 static void CopyModelTransformsRecursive(Mt5Object *source, Mt5Object *destination);
 
 void MT5_CopyModelTransforms(Mt5Object *source, Mt5Object *destination) {
@@ -116,6 +114,7 @@ void MT5_DrawOpaque(void *model, float unused1) {
     PopGraphicsWorkspace();
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void MT5_DrawTransparent(void *model, float opacity) {
     Mt5Object *node;
     Mt5Object *sibling;
@@ -148,6 +147,7 @@ void MT5_DrawTransparent(void *model, float opacity) {
 #endif
     PopGraphicsWorkspace();
 }
+#endif
 
 static void CopyModelTransformsRecursive(Mt5Object *source, Mt5Object *destination) {
     if (destination->kind != -1) {
@@ -161,51 +161,7 @@ static void CopyModelTransformsRecursive(Mt5Object *source, Mt5Object *destinati
         CopyModelTransformsRecursive(source, destination->sibling);
 }
 
-void MT5_DrawBuiltInNodeTree(Mt5Object *node) {
-    if (node->sibling)
-        Matrix4x4_Push(nullptr);
-    if (node->transform) {
-        LoadMatrix(&g_modelDrawBaseMatrix);
-        MATRIX_CALL(Multiply)(node->transform);
-    } else {
-        MATRIX_CALL(preTranslate)(node->position.x, node->position.y, node->position.z);
-        if (node->rotation.z)
-            MATRIX_CALL(RotateAroundZ_Wrapper)(node->rotation.z);
-        if (node->rotation.y)
-            MATRIX_CALL(RotateAroundY_Wrapper)(node->rotation.y);
-        if (node->rotation.x)
-            MATRIX_CALL(RotateAroundX_Wrapper)(node->rotation.x);
-        if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
-            njScale(nullptr, node->scale.x, node->scale.y, node->scale.z);
-    }
-    if (node->mesh)
-        DrawBuiltInModel(node->mesh);
-    if (node->child)
-        MT5_DrawBuiltInNodeTree(node->child);
-    if (node->sibling) {
-        MATRIX_CALL(Pop)(1);
-        MT5_DrawBuiltInNodeTree(node->sibling);
-    }
-}
-
-void MT5_DrawBuiltInOpaque(Mt5Object *node) {
-    Mt5Object *sibling;
-#if SHENMUE_IS_S1
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-#endif
-    if (!node)
-        return;
-    sibling = node->sibling;
-    node->sibling = nullptr;
-    Matrix4x4_Push(nullptr);
-    MT5_DrawBuiltInNodeTree(node);
-    MATRIX_CALL(Pop)(1);
-    node->sibling = sibling;
-}
-
+#if SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void MT5_DrawNodeTree(Mt5Object *node) {
     if (node->sibling) {
         PushGraphicsWorkspace();
@@ -222,6 +178,7 @@ void MT5_DrawNodeTree(Mt5Object *node) {
         MT5_DrawNodeTree(node->sibling);
     }
 }
+#endif
 
 void MT5_DrawNodeTreeAlpha(Mt5Object *node, float opacity) {
     if (node->sibling) {
@@ -242,6 +199,7 @@ void MT5_DrawNodeTreeAlpha(Mt5Object *node, float opacity) {
 
 #if SHENMUE_IS_S1
 
+#if !defined(SHENMUE_S1_SHC)
 void MT5_DrawAnimatedSingleOpaque(Mt5Object *node) {
     Mt5Object *sibling;
 #if defined(SHENMUE_TARGET_S1_DC_JP)
@@ -296,6 +254,8 @@ void MT5_DrawAnimatedTransparent(void *model, float opacity) {
     LoadMatrix(&g_characterModelDrawBaseMatrix);
     PopGraphicsWorkspace();
 }
+
+#endif
 
 void CharacterHandler_DrawSubmitAndScale(void *model, float unused1) {
     if (!g_framePresentationPermission || !model)

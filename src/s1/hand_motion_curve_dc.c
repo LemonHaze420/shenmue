@@ -3,7 +3,8 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
-void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation) {
+void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation, Matrix4x4 *matrices) {
+    (void)matrices;
     HND_ComputeTargetDeltas(frame, animation);
 }
 

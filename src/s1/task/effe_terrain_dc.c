@@ -6,7 +6,7 @@
 #include <mathf.h>
 
 float *EFFE_CalculateTerrainSpectrum(float frequency, float *amplitudes) {
-    int32_t row;
+    int8_t row;
     const float exponent = frequency / 2.0f;
     for (row = 0; row < 8; ++row) {
         int32_t column;

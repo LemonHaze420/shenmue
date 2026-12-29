@@ -18,11 +18,11 @@
 const AtckRaceDialConfig *g_RaceDial_UI = nullptr;
 const float *g_pGaugeValueSrc = nullptr;
 SHEN_ARRAY(int32_t, 3, g_RaceTimeSlots) = SHEN_ZERO;
-uint8_t g_ATCK_flags = 0;
-uint8_t g_BlinkPhase = 0;
-uint8_t g_ATCK_enable_state = 0;
-uint8_t g_racedial_state = 0;
-int8_t g_RaceDialMode = 0;
+uint8_t g_ATCK_flags;
+uint8_t g_BlinkPhase;
+uint8_t g_ATCK_enable_state;
+uint8_t g_racedial_state;
+int8_t g_RaceDialMode;
 
 void ATCK_Reset() {
     int32_t index;
@@ -157,7 +157,7 @@ void ATCK_DrawHUD(void *unused0) {
         int32_t position[2];
         int32_t bestLap;
         int32_t index;
-        int32_t y;
+        register int32_t y;
         int32_t mode;
         for (index = 0; index < 2; ++index) {
             lap[index] = (&g_RaceDial_UI->currentLap)[index];
@@ -389,20 +389,19 @@ const int8_t kAtckBlinkGlyphLut[] = {0, 0, 6, 3, 5, 1, 7, 2, 4, 0, 8, 1, 6, 2, 0
 #include <mathf.h>
 #include <stddef.h>
 
-Task *g_pATCK = nullptr;
+Task *g_pATCK;
 SHEN_ARRAY(int32_t, 5, g_LAPTIME_sprites) = SHEN_ZERO;
-ScreenSpaceParams g_atckSpriteParameters = SHEN_ZERO;
+ScreenSpaceParams g_atckSpriteParameters;
 
 void ATCK_DrawSprite(int32_t index, int32_t width, int32_t height, uint32_t angle, int32_t alignment, float x, float y) {
-    uint8_t offset;
     const IconSpriteFrame *frame;
     OriginalStrip strip;
     float depth;
     if (!g_framePresentationPermission)
         return;
-    offset = ((uint8_t)(((uint32_t)(index)) * 5U));
-    frame = ((const IconSpriteFrame *)(((const SHEN_BYTE *)(kAtckSpriteFrames)) + offset));
+    frame = (const IconSpriteFrame *)((const SHEN_BYTE *)kAtckSpriteFrames + (uint8_t)(index * sizeof(*frame)));
 
+    depth = 2.0f;
     (&strip)->flags = 0;
     (&strip)->corner0 = 0xffffffffU;
     (&strip)->vertexCount = 0;
@@ -417,7 +416,6 @@ void ATCK_DrawSprite(int32_t index, int32_t width, int32_t height, uint32_t angl
     (&strip)->normalizedX3 = ((float)(frame->v1)) * 0.125f;
     (&strip)->flags |= 0x400U;
     UILayout_BuildQuad(&strip, alignment, ((int32_t)(x)), ((int32_t)(y)), width, height, 1.0f, 1.0f, angle);
-    depth = 2.0f;
     if (index == 6)
         depth += 1.0f;
     SetRenderFlags_UnmapAndDraw_0(&strip, g_LAPTIME_sprites[frame->bank], depth);

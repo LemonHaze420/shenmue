@@ -24,7 +24,11 @@ void EnqueueMITK(int8_t timeOfDay, int16_t fadeFrames) {
     size = ((uint32_t)(shenOpenFile("sprite", "MEMORIES.SPR")));
     file = HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(MEMORY_LOADING_SPRITE_TOKEN));
     shenLoadFile("sprite", "MEMORIES.SPR", file, ((int32_t)(size)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    LoadSpriteTextureListSized(file, size, (&g_memoryLoadingIconTexHandles[0]));
+#else
     LoadSpriteTextureList(file, size, (&g_memoryLoadingIconTexHandles[0]));
+#endif
     HLib_FreeTaskDataDefault(((TaskData *)(file)));
     g_MITK_Task = HLib_EnqueueTaskWithoutParameter(MITK_Callback, 6, 0);
     g_memoryLoadingIconTimeOfDay = timeOfDay;

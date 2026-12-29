@@ -17,6 +17,9 @@ extern int32_t g_playerHoldingStop;
 extern int32_t g_navigationHeading;
 int32_t CPCT_GetNewYaw();
 int32_t CPCT_GetMovementInputActive();
+#if SHENMUE_IS_S1
+void CPCT_SetResolvedMovementSpeed(float speed);
+#endif
 bool ryoIsFinalBlockedAnimation();
 bool ryoIsBlockedStartAnimation();
 bool ryoIsBlockedEndAnimation();
@@ -74,14 +77,10 @@ extern const Vector3 kContextBagOffset;
 extern const Vector3 kContextLanternOffset;
 extern const Vector3 kContextRaincoatOffset;
 extern const Vector3 kContextRaincoatFoldedOffset;
-SHEN_INLINE constexpr Vector3i kContextBagRotation = {0x28e3, 0x38e3, 0};
-SHEN_INLINE constexpr Vector3i kContextRaincoatRotation = {0x360b, 0xb999, 0x9c71};
-SHEN_INLINE constexpr Vector3i kContextRaincoatFoldedRotation = {0x18e3, 0xc000, 0xa38e};
 extern const Vector3i kContextDetachedRotation;
 
 int32_t navGetActiveAnimationFrames();
 float navGetInputSpeed();
-SHEN_INLINE constexpr float kNavigationStep = 0.29999998f;
 extern const Vector3 kNavigationControlOffset;
 enum { kNavigationCandidateCapacity = 100 };
 extern const int32_t kNavProbeYawOffsetsPositive[13];
@@ -132,20 +131,19 @@ struct LocomotionAnimRequest {
     float metadataPlaybackRate;
     int32_t turnBlendParam;
 };
+#if SHENMUE_IS_S1
+float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request, const MotionInformationWork *motion);
+#else
 float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request);
+#endif
 
 
 
 extern const int32_t kPlayerIdleDirectionAnimations[8];
 extern const int32_t kFacingTurnAnimations[16];
 #if SHENMUE_IS_S1
-SHEN_INLINE constexpr int32_t kAdjustedWalkStartAnimations[8] = {9, 9, 10, 11, 4, 15, 16, 9};
-SHEN_INLINE constexpr int16_t kAdjustedWalkStartYaw[8] = {0, 0, -8192, -8192, 0, 8192, 8192, 0};
 extern const int32_t kWalkStartAnimations[8];
 extern const int16_t kWalkStartYaw[8];
-#else
-SHEN_INLINE constexpr int32_t kAdjustedWalkStartAnimations[8] = {9, 10, 11, 2, 4, 6, 15, 16};
-SHEN_INLINE constexpr int16_t kAdjustedWalkStartYaw[8] = {0, 0, 0, -8192, 0, 8192, 0, 0};
 #endif
 extern const int32_t kPlayerMotionYawOffsets[33];
 
@@ -158,14 +156,18 @@ struct NavigationSweepRequest {
 };
 
 
-extern int32_t g_turnModeYaw;
-extern int16_t g_turnModeYawFraction;
-extern int32_t g_smoothedAnimationYaw;
-extern uint8_t g_turnYawResolveMode;
-extern uint8_t g_navStrafeBlocked;
-extern int16_t g_turnHoldFrameCount;
-extern int16_t g_turnFrameCount;
-extern int8_t g_angleWrapPolicy;
+struct PlayerTurnState {
+    int32_t yaw;
+    int16_t yawFraction;
+    int32_t smoothedAnimationYaw;
+    uint8_t resolveMode;
+    uint8_t strafeBlocked;
+    int8_t wrapPolicy;
+    int16_t frameCount;
+    int16_t holdFrameCount;
+};
+
+extern struct PlayerTurnState g_playerTurnState;
 extern int32_t g_navHasNoLegalFacing;
 extern float g_navigationInputSpeed;
 extern float g_navigationPathDistance;
@@ -249,6 +251,9 @@ int32_t CPCT_SelectRunTurnAnimation(int32_t difference);
 int32_t CPCT_SelectBackwardWalkTurn(int32_t difference);
 int32_t CPCT_SelectBackwardRunTurn(int32_t difference);
 int32_t CPCT_SelectAdjustedWalkStart(int32_t *difference);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t navIsFacingYawConstrained(void);
+#endif
 int32_t shenGetYawTarget(Character *character, int32_t mode, int32_t previous);
 int32_t navChooseTurnWrapPolicy(int32_t mode);
 extern int32_t g_lastNonHoldMovementState;
@@ -269,6 +274,7 @@ float CPCT_UpdateSpeedBlend(MotionInformationWork *motion);
 void cpctUpdateStartAnimSpeedAndMovementFlags(MotionInformationWork *motion);
 void shenGetAndSetPositionFor(Character *character, MotionInformationWork *motion);
 int32_t navUpdateSteeringAndResolveFacing(const Vector3 *position, int32_t yaw);
+float CPCT_GetResolvedMovementSpeed(void);
 uint32_t CPCT_IsDirectionInput(int32_t direction);
 bool cpctLookYawUsesMovementInput();
 bool cpctLookPitchUsesMovementInput();
@@ -304,6 +310,11 @@ int32_t navGetScriptControlState();
 #include "s1/task/char_retail_dc.h"
 int32_t navIsRegionBypassActive();
 void navGetPlayerPosition(Vector3 *position);
+#if !SHENMUE_DC_HOST
+void navSetPlayerPosition(const Vector3 *position);
+int32_t navGetPlayerLocalYaw();
+void navSetPlayerLocalYaw(int32_t yaw);
+#endif
 int32_t navGetCameraVerticalDirection();
 struct PlayerCollisionCache {
     SHEN_CONST CollisionQuery *shape;
@@ -319,78 +330,6 @@ struct PlayerMotionMetadata {
     uint32_t flags;
     float playbackRate;
 };
-
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-SHEN_INLINE constexpr PlayerMotionMetadata kPlayerMotionMetadataSets[3][33] = {
-    {{ 903,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
-        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
-        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
-        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
-        { 1374,  0x0,  1.2857143f}, { 593,  0x0,  1.0f},
-        { 603,  0x0,  1.0f}, { 604,  0x0,  1.0f},
-        { 605,  0x0,  1.0f}, { 606,  0x0,  1.0f},
-        { 609,  0x0,  1.0f}, { 608,  0x0,  1.0f},
-        { 607,  0x0,  1.0f}, { 623,  0x0,  1.0f},
-        { 623,  0x80,  1.0f}, { 724,  0x0,  1.1999999f},
-        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
-        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
-        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
-        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
-        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
-        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
-        { 39,  0x0,  1.0f}},
-    {{ 1193,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
-        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
-        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
-        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
-        { 1195,  0x80,  1.3f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 606,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 623,  0x0,  1.0f},
-        { 623,  0x80,  1.0f}, { 724,  0x0,  1.1999999f},
-        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
-        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
-        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
-        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
-        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
-        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
-        { 1192,  0x0,  1.0f}},
-    {{ 1193,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
-        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
-        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
-        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
-        { 1194,  0x80,  1.3f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 606,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
-        { 593,  0x0,  1.0f}, { 623,  0x0,  1.0f},
-        { 623,  0x80,  1.0f}, { 724,  0x0,  1.1999999f},
-        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
-        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
-        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
-        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
-        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
-        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
-        { 1192,  0x0,  1.0f}}};
-#elif SHENMUE_IS_DC && SHENMUE_IS_S1
-SHEN_INLINE constexpr PlayerMotionMetadata kPlayerMotionMetadataSets[3][33] = {
-    {{903, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
-        {1374, 0x0, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
-        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {724, 0x0, 1.1999999f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
-        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
-        {870, 0x0, 1.0f}},
-    {{1193, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
-        {1195, 0x80, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
-        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {1418, 0x0, 1.1999999f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
-        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
-        {870, 0x0, 1.0f}},
-    {{1193, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
-        {1194, 0x80, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
-        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {724, 0x0, 1.1999999f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
-        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
-        {870, 0x0, 1.0f}}};
-#endif
 
 struct AnimBlendEntry {
     int32_t animationId;
@@ -528,6 +467,9 @@ void CPCT_SetMotionMetadataAnimation(Character *character, int32_t index, uint32
 void navSetControlMode(int8_t mode);
 int32_t navGetDesiredYaw();
 void navGetPlayerPosition(Vector3 *position);
+#if !SHENMUE_DC_HOST
+int32_t navGetPlayerLocalYaw();
+#endif
 int32_t navGetMovementAnimationFrames();
 int32_t navGetFacingYaw();
 InputSlot *navGetInput();
@@ -835,8 +777,10 @@ extern uint8_t g_areaIdleCountBlocked;
 extern int32_t g_areaIdleFrameCounterIndex;
 extern int32_t g_navStateCurrent;
 extern int32_t g_navigationMovementEnabled;
+#if !defined(SHENMUE_S1_SHC)
 extern int8_t g_playerCameraControlMode;
 extern uint8_t g_tmexValHigh;
+#endif
 extern uint8_t g_cpctOperandEnabled;
 extern const shen_name kPlayerSleepPromptScenarioNames[4];
 extern uint8_t g_cpctScheduledOperandEnabled;
@@ -967,6 +911,9 @@ bool navIsMovementBlendActive();
 void ryoSetCrouchInputEnabled(int32_t enabled);
 void CPCT_SetFootPlantingEnabled(Character *character, int32_t enabled);
 int32_t cpctIsTatehizaStateActive();
+#if defined(SHENMUE_S1_SHC)
+bool navHasTatehizaState();
+#endif
 void navUpdateRyoNavYaw(Character *character);
 bool navSetSleepArea(uint32_t area);
 void navMoveToHome();

@@ -16,7 +16,27 @@
 #include "s1/task/scnt_dc.h"
 #endif
 
+const char kTelephoneDialStrings[12][2] = {"0", "9", "8", "7", "6", "5", "4", "3", "2", "1", " ", " "};
+const char kTelephoneDialGlyphs[12][3] = {
+    "\xa3\xb0", "\xa3\xb1", "\xa3\xb2", "\xa3\xb3", "\xa3\xb4", "\xa3\xb5", "\xa3\xb6", "\xa3\xb7", "\xa3\xb8", "\xa3\xb9",
+    TELEPHONE_DIAL_BLANK, TELEPHONE_DIAL_BLANK
+};
+const int32_t kTelephoneHandCueTable[10] = {587, 15, -1, -1, -1, 584, 24, -1, -1, -1};
+
 #if SHENMUE_IS_S1
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/char_hand_dc.h"
+#include "platform/dc/matrix_dc.h"
+#include "s1/player_control_dc.h"
+#include "s1/task/cach_dc.h"
+#include "s1/task/ctrl_dc.h"
+#include "s1/task/scen/scen_dc.h"
+#include "s1/task/scen/retail_dc.h"
+
+#include "s1/telephone_hand_update_dc.inc"
+#include "s1/telephone_display_dc.inc"
+#endif
 
 void TELM_Main(Character *character, TelephoneWork *work) {
     int32_t state;
@@ -37,7 +57,6 @@ void TELM_Main(Character *character, TelephoneWork *work) {
     Vector3i ownerRotation;
     Vector3i cameraRotation;
     Mt5Object *receiver;
-    size_t length;
     ranLastFrame = work->mainRanLastFrame;
     work->mainRanLastFrame = 0;
     if (!shenGetPlayerGameState() || (uint8_t)GetNotebookHelpOverrideActive()) {
@@ -57,9 +76,9 @@ void TELM_Main(Character *character, TelephoneWork *work) {
         work->stateTimer = 0;
     }
     TELM_UpdateHandSequence(work, &work->ownerSequence);
-    ownerMoving = !work->ownerSequence.positionDone[0] || !work->ownerSequence.positionDone[1] || !work->ownerSequence.positionDone[2];
+    ownerMoving = !work->ownerSequence.channelDone[0] || !work->ownerSequence.channelDone[1] || !work->ownerSequence.channelDone[2];
     TELM_UpdateHandSequence(work, &work->cameraSequence);
-    cameraMoving = !work->cameraSequence.positionDone[0] || !work->cameraSequence.positionDone[1] || !work->cameraSequence.positionDone[2];
+    cameraMoving = !work->cameraSequence.channelDone[0] || !work->cameraSequence.channelDone[1] || !work->cameraSequence.channelDone[2];
     CHAR_GetLocalPosition(character, &phonePosition);
     CHAR_GetLocalRotation(character, &phoneRotation);
     CHAR_GetLocalPosition(work->ownerNode, &ownerPosition);
@@ -316,8 +335,9 @@ void TELM_Main(Character *character, TelephoneWork *work) {
                         TELM_StartHandSequence(
                             &work->cameraSequence, work->cameraNode, nullptr, nullptr, 0.0f, nullptr, nullptr, 0.0f, 586, 0.0f, 0.0f, 0.9f, 30.0f, 30.0f, 0, 1);
                     } else if (!work->cameraSequence.state) {
+                        const float minEndFrame = 4.0f;
                         TELM_StartHandSequence(&work->cameraSequence, work->cameraNode, nullptr, nullptr, 0.0f, nullptr, nullptr, 0.0f, 584, 0.0f,
-                            6.0f * RandomFloat() + 4.0f, 0.9f, 30.0f, 30.0f, 0, 1);
+                            6.0f * RandomFloat() + minEndFrame, 0.9f, 30.0f, 30.0f, 0, 1);
                     }
                     work->selectionIdleTimer = 0;
                 }
@@ -435,10 +455,10 @@ void TELM_Main(Character *character, TelephoneWork *work) {
         break;
     case 16:
         SHEN_DEBUG_NOP();
-        if (((((int16_t)(work->dialTargetYaw)) - ((int16_t)(((int32_t)(((float)(work->dialTargetDigitDelta)) * 196608.0f / 45.0f)) & 0xffff))) < 0 ?
-                    -(((int16_t)(work->dialTargetYaw)) - ((int16_t)(((int32_t)(((float)(work->dialTargetDigitDelta)) * 196608.0f / 45.0f)) & 0xffff))) :
-                    (((int16_t)(work->dialTargetYaw)) - ((int16_t)(((int32_t)(((float)(work->dialTargetDigitDelta)) * 196608.0f / 45.0f)) & 0xffff)))) <
-            (((int16_t)(work->dialTargetYawVelocity)) < 0 ? -((int16_t)(work->dialTargetYawVelocity)) : ((int16_t)(work->dialTargetYawVelocity)))) {
+        if ((((int16_t)work->dialTargetYaw - (int16_t)(int32_t)((float)work->dialTargetDigitDelta * 196608.0f / 45.0f)) < 0 ?
+                    -((int16_t)work->dialTargetYaw - (int16_t)(int32_t)((float)work->dialTargetDigitDelta * 196608.0f / 45.0f)) :
+                    ((int16_t)work->dialTargetYaw - (int16_t)(int32_t)((float)work->dialTargetDigitDelta * 196608.0f / 45.0f))) <
+            ((int16_t)work->dialTargetYawVelocity < 0 ? -(int16_t)work->dialTargetYawVelocity : (int16_t)work->dialTargetYawVelocity)) {
             work->dialTargetYawVelocity = 0;
             work->dialTargetYaw = (((int32_t)(((float)(work->dialTargetDigitDelta)) * 196608.0f / 45.0f)) & 0xffff);
             work->selectionIdleTimer = 0;
@@ -552,7 +572,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
         break;
     case 5:
         SHEN_DEBUG_NOP();
-        if (work->previousState == 8 && frame < 38) {
+        if (work->previousState == 8 && frame + 1 <= 38) {
             if (work->ringAudioPhase) {
                 if (work->ringAudioTimer == 1.0f) {
                     SOND_ExecuteAICACommand(0x605ab, 0, 0);
@@ -682,7 +702,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             0.0f, 0.0f, RandomFloat() / 4.0f + 0.6f, 30.0f, 30.0f, 0, 1);
     if (cancelEnabled && (work->padInput->pressedPriority & 0x200)) {
         if (strlen(work->dialedDigits)) {
-            length = strlen(work->dialedDigits);
+            const size_t length = strlen(work->dialedDigits);
             work->dialedDigits[length - 1] = 0;
             work->dialedDigitsDirty = 1;
         } else {
@@ -707,6 +727,10 @@ void TELM_Main(Character *character, TelephoneWork *work) {
     work->state = state;
     work->stateFrame = frame;
 }
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/telephone_setup_dc.inc"
+#endif
 
 #else
 
@@ -767,9 +791,9 @@ void TELM_Main(Character *character, TelephoneWork *work) {
         work->stateTimer = 0;
     }
     TELM_UpdateHandSequence(work, &work->ownerSequence);
-    ownerMoving = !work->ownerSequence.positionDone[0] || !work->ownerSequence.positionDone[1] || !work->ownerSequence.positionDone[2];
+    ownerMoving = !work->ownerSequence.channelDone[0] || !work->ownerSequence.channelDone[1] || !work->ownerSequence.channelDone[2];
     TELM_UpdateHandSequence(work, &work->cameraSequence);
-    cameraMoving = !work->cameraSequence.positionDone[0] || !work->cameraSequence.positionDone[1] || !work->cameraSequence.positionDone[2];
+    cameraMoving = !work->cameraSequence.channelDone[0] || !work->cameraSequence.channelDone[1] || !work->cameraSequence.channelDone[2];
     CHAR_GetLocalPosition(character, &phonePosition);
     CHAR_GetLocalRotation(character, &phoneRotation);
     CHAR_GetLocalPosition(work->ownerNode, &ownerPosition);
@@ -1253,8 +1277,4 @@ void TELM_Main(Character *character, TelephoneWork *work) {
 
 #endif
 
-#endif
-
-#if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const char kTelephoneDialStrings[12][2] = {"0", "9", "8", "7", "6", "5", "4", "3", "2", "1", " ", " "};
 #endif

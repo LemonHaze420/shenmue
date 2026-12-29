@@ -18,6 +18,43 @@
 #include "s1/task/tmex_dc.h"
 #include "s1/ui_state_retail_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+TMEXControl g_tmexControl = {5};
+
+int32_t TMEX_IsNightTime(void);
+
+#endif
+
+uint32_t TMEXUtilities(uint32_t mode) {
+    if (mode == 3 || mode == 4) {
+        if (mode == 4)
+            PAUS_SetFreeState();
+        DestroyTMEX();
+        shenRefreshUI();
+        UI_ResetConversationDetailsState();
+        shenExecuteAICACommand(0x30bab, 0, 0);
+        SetScenarioFlagOrStat(12, 800, 0);
+        SetScenarioFlagOrStat(12, 0xc2, 0);
+        g_TMEX_Flag = 5;
+        g_tmex_val = mode == 4 ? 1 : 0;
+        g_TMEX_CurrentMode = 0;
+        g_tmexValHigh = 0;
+        return 1;
+    }
+    if (g_TMEX_Flag != 5 || (g_tmex_val != 0 && g_tmex_val != 1))
+        return 0;
+    SetScenarioFlagOrStat(12, 800, 1);
+    g_TMEX_Flag = ((uint8_t)(mode));
+    g_tmex_val = 2;
+    g_tmexRequestFrames = 0;
+    g_tmexTransitionFrames = 0;
+    g_TMEX_CurrentMode = mode ? 1 : 0;
+    g_tmexAuthorFrames = 0;
+    CPCT_FilterPlayerInput(1);
+    ProcessTMEXState(g_pControlPadController);
+    return 1;
+}
+
 void navEndTMEXTransition(PlayerControlWork *control) {
     MotionInformationWork *motion;
     ryoBlockControl();
@@ -35,6 +72,7 @@ void navEndTMEXTransition(PlayerControlWork *control) {
     g_TMEX_Flag = 5;
 }
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t TMEX_IsNightTime() {
     int32_t hour;
     GameDateTime date;
@@ -42,9 +80,15 @@ int32_t TMEX_IsNightTime() {
     hour = ((int8_t)(date.hours));
     return hour < 18 && hour > 5 ? 0 : 1;
 }
+#endif
 
 void ProcessTMEXState(PlayerControlWork *control) {
     MotionInformationWork *const motion = g_playerMotion;
+#if defined(SHENMUE_S1_SHC)
+    TMEXControl *const watch = &g_tmexControl;
+#undef TMEX_CONTROL
+#define TMEX_CONTROL (*watch)
+#endif
     if (g_TMEX_Flag == 3 || g_TMEX_Flag == 5 || !g_tmex_val)
         return;
     if (MAPCTRL_HasPendingModuleTransition() || SAVE_GetDisplayModuleState())
@@ -66,12 +110,19 @@ void ProcessTMEXState(PlayerControlWork *control) {
                 g_tmex_val = 7;
             }
         }
+#if defined(SHENMUE_S1_SHC)
+    } else if ((int8_t)TMEX_GetPresentationState()) {
+        switch (g_TMEX_Flag) {
+        case 1:
+        case 2:
+#else
     } else if (TMEX_GetPresentationState()) {
         if (!g_TMEX_Flag) {
             TMEXUtilities(3);
         } else {
             if (g_TMEX_Flag != 1 && g_TMEX_Flag != 2)
                 goto advance;
+#endif
             if (g_tmex_val == 2) {
                 if (g_TMEX_Flag == 2)
                     shenExecuteAICACommand(0x20bab, 0, 0);
@@ -84,6 +135,14 @@ void ProcessTMEXState(PlayerControlWork *control) {
                 else
                     MOTN_ClearSecondaryMotion(motion);
             }
+#if defined(SHENMUE_S1_SHC)
+            break;
+        case 0:
+            TMEXUtilities(3);
+            break;
+        default:
+            goto advance;
+#endif
         }
     } else if (!((uint8_t)(UI_GetInputMode()))) {
         shenRefreshUI();
@@ -105,6 +164,21 @@ void ProcessTMEXState(PlayerControlWork *control) {
         g_tmex_val = 7;
     } else if (control->blockedCanControl == 1 && PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) && !SCNF_GetConversationBusyFlags()) {
         if (g_tmex_val == 2 || g_tmex_val == 3 || g_tmex_val == 4 || g_tmex_val == 7 || g_tmex_val == 14) {
+#if defined(SHENMUE_S1_SHC)
+            if (GetScenarioFlagOrStat(11, 0xc2) ||
+                !FILM_IsUncovered(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->filmTask)) {
+                CPCT_FilterPlayerInput(2);
+                PPAD_RequestSetup();
+            } else if (control->controlGate >= 0) {
+                if (g_TMEX_Flag == 2 && g_tmex_val != 3 && g_tmex_val != 7 && ((int32_t)(g_tmexRequestFrames)) < 360)
+                    shenExecuteAICACommand(0x20bab, 0, 0);
+                ryoRequestNewMode(1);
+                ryoBlockControl();
+                g_tmex_val = 5;
+            }
+        }
+    } else if (g_tmex_val == 2 && (!control->blockedCanControl) == 1 && g_tmexValHigh) {
+#else
             if (!GetScenarioFlagOrStat(11, 0xc2)) {
                 const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
                 if (FILM_IsUncovered(map->filmTask)) {
@@ -122,6 +196,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
             PPAD_RequestSetup();
         }
     } else if (g_tmex_val == 2 && !control->blockedCanControl && g_tmexValHigh) {
+#endif
         g_tmex_val = 15;
     } else if ((g_TMEX_Flag == 2 || g_TMEX_Flag == 1) && g_tmex_val == 2) {
         if (g_TMEX_Flag == 2 && SCNF_HasConversationRequest()) {
@@ -132,6 +207,11 @@ void ProcessTMEXState(PlayerControlWork *control) {
         }
     }
 
+#if defined(SHENMUE_S1_SHC)
+    switch (g_TMEX_Flag) {
+    case 1:
+    case 2:
+#else
 route:
     if (!g_TMEX_Flag) {
         switch (g_tmex_val) {
@@ -167,10 +247,15 @@ route:
         }
     } else if (g_TMEX_Flag == 1 || g_TMEX_Flag == 2) {
         const MapControlData *map;
+#endif
         if ((g_tmex_val == 5 && !navIsSpecialControlActive() && ((int32_t)(g_tmexRequestFrames)) >= 25) ||
             ((g_tmex_val == 7 || g_tmex_val == 14) && control->blockedCanControl == 1 && PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) &&
              CAME_GetAuthorGameState() != 9 && ((int32_t)(g_tmexAuthorFrames)) >= 25) ||
+#if defined(SHENMUE_S1_SHC)
+            (g_tmex_val == 6 && FILM_IsUncovered(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->filmTask) &&
+#else
             (g_tmex_val == 6 && (map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask))), FILM_IsUncovered(map->filmTask)) &&
+#endif
              !motion->secondaryAnimId) ||
             g_tmex_val == 15) {
             g_tmexTransitionFrames = 1;
@@ -197,18 +282,81 @@ route:
                 navEndTMEXTransition(control);
             }
         }
+#if defined(SHENMUE_S1_SHC)
+        break;
+    case 0:
+        switch (g_tmex_val) {
+        case 0:
+        case 1:
+            break;
+        case 5:
+            if (!(g_pControlPadController ? g_pControlPadController->modeState != 0 : 0))
+                navEndTMEXTransition(control);
+            break;
+        case 7:
+        case 14:
+            if (control->blockedCanControl == 1 && PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) && CAME_GetAuthorGameState() != 9 &&
+                ((int32_t)(g_tmexAuthorFrames)) >= 25)
+                navEndTMEXTransition(control);
+            break;
+        case 8:
+            if (control->blockedCanControl == 1)
+                navEndTMEXTransition(control);
+            break;
+        case 10:
+            if (PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()))
+                navEndTMEXTransition(control);
+            break;
+        case 15:
+            navEndTMEXTransition(control);
+            break;
+        default:
+            if (control->blockedCanControl == 1 && PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) && !CAME_GetAuthorGameState() &&
+                !SCNF_GetConversationBusyFlags())
+                navEndTMEXTransition(control);
+            break;
+        }
+#endif
     }
 
 advance:
     if (((int32_t)(g_tmexTransitionFrames)) > 0)
         ++g_tmexTransitionFrames;
     ++g_tmexRequestFrames;
+#if defined(SHENMUE_S1_SHC)
+    if (((int32_t)(g_TMEX_CurrentMode)) > 0 && (int8_t)TMEX_GetPresentationState())
+#else
     if (((int32_t)(g_TMEX_CurrentMode)) > 0 && TMEX_GetPresentationState())
+#endif
         ++g_TMEX_CurrentMode;
     if (!CAME_GetAuthorGameState())
         ++g_tmexAuthorFrames;
     else
         g_tmexAuthorFrames = 0;
+}
+
+#if defined(SHENMUE_S1_SHC)
+#undef TMEX_CONTROL
+#define TMEX_CONTROL g_tmexControl
+
+int32_t TMEX_IsNightTime(void) {
+    int32_t hour;
+    GameDateTime date;
+    shenGetCurrentDateTime(&date);
+    hour = ((int8_t)(date.hours));
+    return hour < 18 && hour > 5 ? 0 : 1;
+}
+
+#endif
+
+#if !defined(SHENMUE_S1_SHC)
+int32_t TMEX_GetResult() {
+    return ((int8_t)(g_tmex_val));
+}
+#endif
+
+bool TMEX_IsTimedModeActive() {
+    return ((int32_t)(g_TMEX_CurrentMode)) > 0;
 }
 
 #endif

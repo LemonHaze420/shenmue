@@ -254,13 +254,19 @@ def check_layout_values(path):
         elif kind == 0x1c and section is not None:
             cursor = 0
             while cursor < len(record):
-                if record[cursor] != 0x80:
+                mode = record[cursor]
+                header = 10 if mode == 0xc0 else 6
+                if mode not in (0x80, 0xc0) or cursor + header > len(record):
                     raise ValueError("Unsupported SYSROF layout data")
                 offset = int.from_bytes(record[cursor + 1:cursor + 5], "big")
-                size = record[cursor + 5]
-                for index, byte in enumerate(record[cursor + 6:cursor + 6 + size]):
+                count = int.from_bytes(record[cursor + 5:cursor + 9], "big") if mode == 0xc0 else 1
+                cursor += header
+                size = record[cursor - 1]
+                if cursor + size > len(record):
+                    raise ValueError("Truncated SYSROF layout data")
+                for index, byte in enumerate(record[cursor:cursor + size] * count):
                     sections[section, offset + index] = byte
-                cursor += 6 + size
+                cursor += size
     if not symbols:
         raise ValueError("SHC emitted no layout checks")
     for name, (section, offset) in symbols.items():
@@ -297,9 +303,8 @@ CACHE_ENVIRONMENT = re.compile(r"^(ASM|MDL|GEN|PEP|SHC)_")
 
 
 def tree_relative(path):
-    root = str(Path(__file__).resolve().parents[2])
-    text = str(path)
-    return text[len(root) + 1:] if text.startswith(root + "/") else text
+    root = Path(__file__).resolve().parents[2]
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
 
 
 def build_relative(path):
@@ -432,12 +437,17 @@ def compile_source(args):
         options.insert(0, staged_source.name)
     else:
         options.append(staged_source.name)
-    aligned = not assembly and re.search(rb"(?m)^[ \t]*#[ \t]*pragma[ \t]+section[ \t]+ALIGN32", staged_source.read_bytes())
+    aligned = not assembly and (
+        "-align16" in args.option
+        or re.search(rb"(?m)^[ \t]*#[ \t]*pragma[ \t]+section[ \t]+ALIGN32", staged_source.read_bytes())
+    )
     listing = directory / (unit + ".lst")
     if listing.exists():
         listing.unlink()
     plain = list(options)
-    if not assembly and not aligned:
+    if assembly:
+        options.append("-list=" + listing.name)
+    elif not aligned:
         options.insert(len(options) - 1, "-listfile=" + listing.name)
     if aligned:
         generated = directory / (unit + "a.src")
@@ -486,6 +496,14 @@ def link_objects(args):
     copy_inputs = link_directory.startswith("\\\\")
 
     def input_path(path):
+        if os.name != "nt":
+            value = os.path.relpath(path, directory).replace("/", "\\")
+            if path.is_relative_to(output.parent) and "-" not in value and not any(c.isspace() for c in value):
+                return value
+            key = hashlib.sha256(str(path).encode()).hexdigest()[:16]
+            local = directory / "inputs" / (key + path.suffix)
+            write_changed(local, path.read_bytes())
+            return ntpath.join("inputs", local.name)
         try:
             value = ntpath.relpath(windows_path(path), link_directory)
         except ValueError:
@@ -558,7 +576,7 @@ def convert_image(args, output, directory):
     if binary.exists():
         binary.unlink()
     status = run_tool(args.compiler_root.resolve(), "rof2bin",
-                      ["-q", f"-s={args.base:X}", f"-e={args.end:X}", "-v=00", source.name], directory)
+                      ["-q", f"-s={args.base:08X}", f"-e={args.end:08X}", "-v=00", source.name], directory)
     if status or not binary.is_file():
         raise ValueError(f"Binary export failed ({status}): {args.input}")
     data = binary.read_bytes()

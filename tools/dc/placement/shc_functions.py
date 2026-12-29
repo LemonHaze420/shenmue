@@ -13,15 +13,37 @@ from check_image import generated, trim
 BASE = 0x8C010000
 
 
+def cpu_address(value):
+    return value | 0x80000000 if 0x0C000000 <= value < 0x0D000000 else value
+
+
+def parse_elf_map(text):
+    sections, symbols = [], {}
+    modules = r"(?:game|sdk)\.(\S+)\.o|\S+\.a\((\S+)\.obj\)"
+    pattern = r"^ (\w+)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+) (?:" + modules + r")$"
+    for match in re.finditer(pattern, text, re.M):
+        start, size = cpu_address(int(match[2], 16)), int(match[3], 16)
+        section = "P" if match[1] in ("P8", "P16") else match[1]
+        if size:
+            sections.append((start, start + size, section, match[4] or match[5]))
+    for match in re.finditer(r"^ +0x([0-9a-f]+) +(_\S+)$", text, re.M):
+        symbols[match[2]] = cpu_address(int(match[1], 16))
+    if not sections or not symbols:
+        raise ValueError("No SHC objects or symbols in the ELF map")
+    return sorted(sections), symbols
+
+
 def parse_map(text):
+    if "Linker script and memory map" in text:
+        return parse_elf_map(text)
     sections, symbols, section = [], {}, None
     pattern = r"^(\S+)?[ \t]+H'([0-9A-F]{8})[ \t]+-[ \t]+H'([0-9A-F]{8})[ \t]+H'[0-9A-F]{8}[ \t]*\r?\n[ \t]+(\S+)"
     for match in re.finditer(pattern, text, re.M):
         if match[1]:
             section = match[1]
-        sections.append((int(match[2], 16), int(match[3], 16) + 1, section, match[4]))
+        sections.append((cpu_address(int(match[2], 16)), cpu_address(int(match[3], 16)) + 1, section, match[4]))
     for match in re.finditer(r"^(_\S+)[ \t]*\r?\n?[ \t]+H'([0-9A-F]{8})[ \t]+(ENT|DAT)", text, re.M):
-        symbols[match[1]] = int(match[2], 16)
+        symbols[match[1]] = cpu_address(int(match[2], 16))
     return sections, symbols
 
 
@@ -30,26 +52,39 @@ def unwrap(text):
                   r"\1  \2", text)
 
 
-def parse_listing(text):
+SECTION = re.compile(r"^(\S+)\s+(?:[0-9A-F]{8}\s|; File )")
+LABEL = re.compile(r"^(?:\S+)?\s+([0-9A-F]{8})\s+(_\S+):")
+STATIC = re.compile(r"^(?:\S+)?\s+([0-9A-F]{8})\s+L\d+:\s+; static: (\w+)")
+FUNCTION = re.compile(r"^(?:\S+)?\s+([0-9A-F]{8})\s+\S*:\s+; function: (\S+)")
+CODE = re.compile(r"^\s+([0-9A-F]{8})\s+(<[0-9A-F]+>|[0-9A-F]+)\s+(?:\S+:\s+)?(\S+)")
+
+
+def parse_listing(text, local_data=None):
     functions, relocations, instructions, labels, literals, section = [], set(), set(), [], set(), None
     for line in unwrap(text).splitlines():
-        match = re.match(r"^(\S+)?\s+([0-9A-F]{8})\s", line)
+        match = SECTION.match(line) if line and not line[0].isspace() else None
         if match and match[1]:
             section = match[1]
-        match = re.match(r"^(?:\S+)?\s+([0-9A-F]{8})\s+(_\S+):", line)
+        match = LABEL.match(line) if ":" in line else None
         if match:
             labels.append((section, int(match[1], 16), match[2]))
         if section != "P":
+            if local_data is not None and "; static: " in line:
+                match = STATIC.match(line)
+                if match:
+                    local_data.append((section, int(match[1], 16), "_" + match[2]))
             continue
-        match = re.match(r"^(?:\S+)?\s+([0-9A-F]{8})\s+\S*:\s+; function: (\S+)", line)
+        match = FUNCTION.match(line) if "; function:" in line else None
         if match:
             functions.append([int(match[1], 16), match[2], int(match[1], 16)])
             continue
-        match = re.match(r"^\s+([0-9A-F]{8})\s+(<[0-9A-F]+>|[0-9A-F]+)\s+(?:\S+:\s+)?(\S+)", line)
+        match = CODE.match(line)
         if not match or not functions:
             continue
         offset, code, mnemonic = int(match[1], 16), match[2], match[3]
-        if mnemonic.startswith("."):
+        if mnemonic.startswith(".RES."):
+            length = int(code, 16)
+        elif mnemonic.startswith("."):
             length = 4 if code.startswith("<") else len(code) // 2
             literals.update(range(offset & ~1, offset + length, 2))
             if code.startswith("<"):
@@ -101,19 +136,138 @@ def branch(word, pc):
     return None, None
 
 
+def assembly_functions(text, pairs, sizes):
+    """Recover local as well as exported function labels from the ASMSH listing."""
+    name = None
+    start = end = 0
+    code = shared = False
+    for line in text.splitlines():
+        match = re.match(r"^\s*\d+\s+([0-9A-F]{8})\s+(?:([0-9A-F]{4,})\s+)?(?:\d+|M)\s+(?:C\s+)?(\S+)(.*)", line)
+        if not match:
+            continue
+        offset = int(match[1], 16)
+        op = match[3]
+        label = op.startswith("_") and op.endswith(":")
+        if (label and name in pairs and op[:-1] not in pairs and offset == end
+                and offset - start < sizes.get(pairs[name], 0)):
+            shared = True
+            continue
+        if op == ".SECTION" or label or (shared and op.startswith(".")):
+            shared = False
+            if name and end > start:
+                yield start, end, name
+            name = None
+            if op == ".SECTION":
+                code = match[4].strip().split(",")[0] == "P"
+            elif code:
+                name = op[:-1]
+                start = end = offset
+        elif name and match[2] and not op.startswith("."):
+            end = offset + 2
+    if name and end > start:
+        yield start, end, name
+
+
+def compiled_functions(placer):
+    functions = collections.defaultdict(list)
+    for start, end, name, module in placer.functions:
+        if module in placer.units:
+            source = placer.units[module][0]
+            if source.startswith("src/"):
+                functions[name].append((start, end, source))
+    for start, end, section, module in placer.sections:
+        if section != "P" or module not in placer.units:
+            continue
+        source, obj = placer.units[module]
+        if not source.startswith("src/"):
+            continue
+        listing = obj.with_suffix(".lst")
+        if not listing.is_file():
+            raise ValueError(f"Missing listing for {source}. Rebuild the object.")
+        if source.endswith(".src"):
+            for offset, stop, name in assembly_functions(listing.read_text(errors="replace"), placer.pairs, placer.sizes):
+                if start + stop > end:
+                    raise ValueError(f"Assembly listing exceeds the linked section for {source}")
+                functions[name].append((start + offset, start + stop, source))
+    for name, entries in functions.items():
+        if len(entries) > 1:
+            entries = [entry for entry in entries if entry[0] == placer.symbols.get(name)]
+        if len(entries) == 1:
+            yield name, entries[0]
+
+
+def game_bytes(placer, rows, game):
+    """Compare raw bytes from each function entry, with no relocation or padding adjustments."""
+    built = dict(compiled_functions(placer))
+    ranges = sorted((a, size, name) for name, a, size, kind in rows
+                    if kind == "func" and size and game["start"] <= a < game["end"])
+    used = set()
+    totals = collections.Counter(matched=0, compared=0, exact_bytes=0, exact_functions=0, unpaired_bytes=0)
+    details = []
+    spans = []
+    for index, (address, size, name) in enumerate(ranges):
+        limit = ranges[index + 1][0] if index + 1 < len(ranges) else game["end"]
+        size = min(size, limit - address)
+        if not size:
+            raise ValueError(f"Duplicate game function at {address:#x}")
+        totals["total"] += size
+        start, end, source = built.get(name, (None, None, ""))
+        matched = length = 0
+        first = ""
+        if start is not None and start not in used:
+            used.add(start)
+            length = end - start
+            if not BASE <= start < end <= BASE + len(placer.ours):
+                raise ValueError(f"Invalid compiled range for {name}")
+            spans.append((start, end, name))
+            ref = placer.reference[address - BASE:address - BASE + size]
+            ours = placer.ours[start - BASE:end - BASE]
+            count = min(size, length)
+            matched = sum(a == b for a, b in zip(ref, ours))
+            totals["compared"] += count
+            totals["matched"] += matched
+            if matched == size == length:
+                totals["exact_bytes"] += size
+                totals["exact_functions"] += 1
+            else:
+                first = hex(next((i for i in range(count) if ref[i] != ours[i]), count))
+        else:
+            start, source = None, ""
+            totals["unpaired_bytes"] += size
+        details.append((size - matched, address, name, size, length, matched, first, source, start))
+    spans.sort()
+    for (_, end, name), (following, _, other) in zip(spans, spans[1:]):
+        if following < end:
+            raise ValueError(f"Overlapping compiled functions: {name} and {other}")
+    total = totals["total"]
+    if not total or not spans:
+        raise ValueError("No compiled game functions paired in the configured range")
+    totals["percent"] = round(100 * totals["matched"] / total, 4)
+    lines = ["different\taddress\tname\tsize\tcompiled\tmatched\tfirst_difference\tsource\tours\n"]
+    for diff, address, name, size, length, matched, first, source, start in sorted(details, key=lambda r: (-r[0], r[1])):
+        ours = "" if start is None else f"{start:08x}"
+        lines.append(f"{diff}\t{address:08x}\t{name}\t{size}\t{length}\t{matched}\t{first}\t{source}\t{ours}\n")
+    return dict(totals), "".join(lines)
+
+
 class Placer:
     def __init__(self, build, reference, pairs, sizes):
         self.build, self.reference, self.pairs, self.sizes = build, reference, pairs, sizes
         self.ours = (build / "1ST_READ.BIN").read_bytes()
         self.sections, self.symbols = parse_map((build / "shenmue1_dc.map").read_text(errors="replace"))
         self.functions, self.relocated, self.instructions, self.labels, self.literals = [], set(), set(), [], set()
-        known = units(build)
+        self.local_data = {}
+        self.units = units(build)
         starts = {(module, section): start for start, _, section, module in self.sections}
         for start, end, _, module in [s for s in self.sections if s[2] == "P"]:
-            entry = known.get(module)
+            entry = self.units.get(module)
             listing = entry[1].with_suffix(".lst") if entry else None
-            if listing and listing.is_file():
-                offsets, relocations, instructions, labels, literals = parse_listing(listing.read_text(errors="replace"))
+            if listing and listing.is_file() and not entry[0].endswith(".src"):
+                local_data = []
+                offsets, relocations, instructions, labels, literals = parse_listing(listing.read_text(errors="replace"), local_data)
+                for section, offset, name in local_data:
+                    if (module, section) in starts:
+                        self.local_data.setdefault(name, []).append(starts[module, section] + offset)
                 self.relocated.update(start + offset for offset in relocations)
                 self.literals.update(start + offset for offset in literals)
                 self.instructions.update(start + offset for offset in instructions)
@@ -134,21 +288,48 @@ class Placer:
         self.span, self.grouped, self.atoms = {}, set(), {}
         self.data_spans, self.data_starts = [], []
 
-    def named(self):
+    def named(self, rows=()):
         """Every address this build can name: functions with their extents, then labels and section starts."""
         symbols = [(start, end - start, name) for start, end, name, _ in self.functions]
         symbols.extend((address, 0, name) for name, address in self.symbols.items())
         symbols.extend((address, 0, name) for address, name in self.labels)
         symbols.extend((start, 0, None) for start, _, _, _ in self.sections)
+        for name, _, size, kind in rows:
+            if kind == "data" and name not in self.symbols:
+                addresses = self.local_data.get(name, ())
+                if len(addresses) == 1:
+                    symbols.append((addresses[0], size, name))
         return symbols
+
+    def pool_users(self):
+        """Last SHC instruction referencing each halfword of a literal."""
+        users = {}
+        for pc in self.instructions:
+            word = struct.unpack_from("<H", self.ours, pc - BASE)[0]
+            kind, address = branch(word, pc)
+            if kind not in ("word", "long") or address not in self.literals:
+                continue
+            users[address] = max(pc, users.get(address, 0))
+            if kind == "long":
+                users[address + 2] = max(pc, users.get(address + 2, 0))
+        return users
 
     def extents(self):
         """Address and size of every function, counting the linker's code symbols that no listing describes."""
         table = {}
         code = sorted(section[:2] for section in self.sections if section[2] == "P")
         edges = sorted(set(self.starts) | set(self.symbols.values()) | {end & ~1 for _, end in code})
-        for start, end, name, _ in self.functions:
-            table.setdefault(name, (start, min(end, edges[bisect.bisect_right(edges, start)]) - start))
+        users = self.pool_users()
+        for start, end, name, module in self.functions:
+            end = min(end, edges[bisect.bisect_right(edges, start)])
+            size = self.sizes.get(self.pairs.get(name))
+            if module and size and start + size < end:
+                limit = start + size
+                if limit - 2 in self.instructions and all(
+                    p in self.literals and users.get(p, start) < start for p in range(limit, end, 2)
+                ):
+                    end = limit
+            table.setdefault(name, (start, end - start))
         for name, address in self.symbols.items():
             index = bisect.bisect_right(code, (address, 1 << 32)) - 1
             if name not in table and index >= 0 and address < code[index][1]:
@@ -172,12 +353,14 @@ class Placer:
         return struct.unpack_from("<I", self.ours, address - BASE)[0]
 
     def owner(self, address):
+        address = cpu_address(address)
         index = bisect.bisect_right(self.starts, address) - 1
         if index >= 0 and address < self.functions[index][1]:
             return self.functions[index]
         return None
 
     def region(self, address):
+        address = cpu_address(address)
         for section in self.sections:
             if section[0] <= address < section[1]:
                 return section
@@ -186,13 +369,14 @@ class Placer:
     def translate(self, value):
         if value in self.point:
             return self.point[value]
-        function = self.owner(value)
+        address = cpu_address(value)
+        function = self.owner(address)
         if function and function[2] in self.pairs:
-            return ((self.pairs[function[2]] + value - function[0]) & 0x00FFFFFF) | (self.prefix << 24)
-        index = bisect.bisect_right(self.data_starts, value) - 1
-        if index >= 0 and value < self.data_spans[index][1]:
+            return ((self.pairs[function[2]] + address - function[0]) & 0x00FFFFFF) | (self.prefix << 24)
+        index = bisect.bisect_right(self.data_starts, address) - 1
+        if index >= 0 and address < self.data_spans[index][1]:
             start, _, retail = self.data_spans[index]
-            return ((retail + value - start) & 0x00FFFFFF) | (value & 0xFF000000)
+            return ((retail + address - start) & 0x00FFFFFF) | (value & 0xFF000000)
         section = self.region(value)
         if section and section in self.delta:
             return value + self.delta[section]
@@ -253,7 +437,7 @@ class Placer:
                     continue
                 points[ours_value][original_value] += weight
                 owner = self.owner(ours_value)
-                if owner and owner[2] in self.pairs and owner[0] == ours_value:
+                if owner and owner[2] in self.pairs and owner[0] == cpu_address(ours_value):
                     prefix[original_value >> 24] += weight
                 if section and section[2] != "P":
                     regions[section][original_value - ours_value] += weight

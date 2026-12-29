@@ -11,17 +11,13 @@ void CalculateAttachmentRelativeTransform(const Matrix4x4 *source, Vector3 *posi
     Matrix4x4 result;
     Matrix4x4_Push(nullptr);
     LoadMatrix(source);
-    njInvertMatrix(nullptr);
+    Matrix4x4_Invert(nullptr);
 #if SHENMUE_IS_S1
     Matrix4x4_preTranslate(position->x, position->y, position->z);
 #else
     njTranslate(nullptr, position->x, position->y, position->z);
 #endif
-#if SHENMUE_IS_S1
-    CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
-#else
     Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
-#endif
 
     GetMatrix(&result);
     GetTranslation(position);

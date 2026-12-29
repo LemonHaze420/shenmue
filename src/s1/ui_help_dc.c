@@ -85,8 +85,58 @@ void UI_HELPSelectFont(uint8_t restore) {
 }
 
 void UI_HELPMapTrialToken() {
-    if (GetAreaJumpEnabled() && g_defaultHelpTokenId < 52)
-        g_defaultHelpTokenId = kTrialHelpTokenMap[g_defaultHelpTokenId];
+    const uint8_t enabled = GetAreaJumpEnabled();
+    if (enabled) {
+        switch (((int8_t)(g_defaultHelpTokenId))) {
+        case 0: g_defaultHelpTokenId = 56; break;
+        case 1: g_defaultHelpTokenId = 57; break;
+        case 2: g_defaultHelpTokenId = 58; break;
+        case 3: g_defaultHelpTokenId = 60; break;
+        case 4: g_defaultHelpTokenId = 61; break;
+        case 5: g_defaultHelpTokenId = 62; break;
+        case 6: g_defaultHelpTokenId = 63; break;
+        case 7: g_defaultHelpTokenId = 64; break;
+        case 8: g_defaultHelpTokenId = 67; break;
+        case 9: g_defaultHelpTokenId = 68; break;
+        case 10: g_defaultHelpTokenId = 69; break;
+        case 15: g_defaultHelpTokenId = 74; break;
+        case 16: g_defaultHelpTokenId = 75; break;
+        case 17: g_defaultHelpTokenId = 76; break;
+        case 18: g_defaultHelpTokenId = 77; break;
+        case 19: g_defaultHelpTokenId = 78; break;
+        case 20: g_defaultHelpTokenId = 79; break;
+        case 21: g_defaultHelpTokenId = 80; break;
+        case 23: g_defaultHelpTokenId = 82; break;
+        case 24: g_defaultHelpTokenId = 83; break;
+        case 25: g_defaultHelpTokenId = 84; break;
+        case 26: g_defaultHelpTokenId = 85; break;
+        case 27: g_defaultHelpTokenId = 86; break;
+        case 28: g_defaultHelpTokenId = 87; break;
+        case 29: g_defaultHelpTokenId = 65; break;
+        case 30: g_defaultHelpTokenId = 66; break;
+        case 31: g_defaultHelpTokenId = 59; break;
+        case 32: g_defaultHelpTokenId = 88; break;
+        case 33: g_defaultHelpTokenId = 70; break;
+        case 34: g_defaultHelpTokenId = 71; break;
+        case 35: g_defaultHelpTokenId = 72; break;
+        case 36: g_defaultHelpTokenId = 73; break;
+        case 37: g_defaultHelpTokenId = 81; break;
+        case 38: g_defaultHelpTokenId = 89; break;
+        case 39: g_defaultHelpTokenId = 91; break;
+        case 40: g_defaultHelpTokenId = 92; break;
+        case 41: g_defaultHelpTokenId = 93; break;
+        case 42: g_defaultHelpTokenId = 94; break;
+        case 43: g_defaultHelpTokenId = 95; break;
+        case 44: g_defaultHelpTokenId = 90; break;
+        case 45: g_defaultHelpTokenId = 52; break;
+        case 46: g_defaultHelpTokenId = 53; break;
+        case 47: g_defaultHelpTokenId = 54; break;
+        case 48: g_defaultHelpTokenId = 55; break;
+        case 50: g_defaultHelpTokenId = 96; break;
+        case 49: g_defaultHelpTokenId = 97; break;
+        case 51: g_defaultHelpTokenId = 98; break;
+        }
+    }
 }
 
 void Queue_HP_SetUpHelpIcon() {
@@ -233,7 +283,7 @@ for (; index < 20; ++index) {
 const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
             g_helpPageSurfaces[index] =
                 ((int16_t)(WIND_CreateTextSurface(control->windTask, text, kHelpTextWidths[length], 0xffffU, ((int16_t)(0xf000U)), 1, 0)));
-        
+
 }
 }
 }
@@ -255,7 +305,7 @@ const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskData
             {
 const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
             SCNT_RestartSubtitleAllocation(control->scenarioTask);
-        
+
 }
 }
         break;
@@ -336,22 +386,692 @@ void UI_HELPDrawMarkers() {
     marker.maxExtent = 14.0f;
     if (g_defaultHelpTokenId == 51 || g_defaultHelpTokenId == 98) {
         marker.halfScreenX = g_defaultHelpTokenId == 51 ? 169.0f : 214.0f;
-        marker.halfScreenY = u32AsFloat((uint32_t)(kHelpLayoutWords[6])) + 232.0f;
-        AdjustScreenSpaceWithRenderFlags(&marker, 0);
+        marker.halfScreenY = kHelpRows[6] + 232.0f;
+        DrawScreenSpaceFill(&marker);
         marker.halfScreenX += 24.0f;
-        marker.halfScreenY = u32AsFloat((uint32_t)(kHelpLayoutWords[7])) + 232.0f;
-        AdjustScreenSpaceWithRenderFlags(&marker, 0);
+        marker.halfScreenY = kHelpRows[7] + 232.0f;
+        DrawScreenSpaceFill(&marker);
     } else {
         marker.halfScreenX = g_defaultHelpTokenId == 30 ? 319.5f : 343.5f;
-        marker.halfScreenY = u32AsFloat((uint32_t)(kHelpLayoutWords[6])) + 244.0f;
-        AdjustScreenSpaceWithRenderFlags(&marker, 0);
+        marker.halfScreenY = kHelpRows[6] + 244.0f;
+        DrawScreenSpaceFill(&marker);
     }
 }
 
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/ui_state_retail_dc.h"
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+
+static const char *helpPhrases[24] = {
+    "0\xa1\xa1\xcc\xe1\xa4\xeb""0",
+    "0\xa1\xa1\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "0\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb""0",
+    "A00\xa5\xab\xa5\xe1\xa5\xe9""0\xbd\xcc\xbe\xae""0\xa5\xe9\xa5\xa4\xa5\xc8""0\xb3\xc8\xc2\xe7""000\xbb\xfa\xcb\xeb"
+        "\xa3\xcf\xa3\xce""C\xce\xa5\xa4\xb9\xa4\xc8\xa3\xcf\xa3\xc6\xa3\xc6""0000",
+    "A\xbd\xa4\xb9\xd4\xca\xfd\xcb\xa1\xa4\xf2\xca\xd1\xa4\xa8\xa4\xeb\xbb\xf6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9"
+        "\xa1\xa3""0000\xc1\xaa\xc2\xf2""0\xb7\xe8\xc4\xea""0C00",
+    "B\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xdb\xa4\xa6\xa4\xdb\xa4\xa6\xa4\xf2\xa4\xab\xa4\xa8\xa4\xe9\xa4\xec"
+        "\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf""0\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0C00",
+    "A\xa5\xc0\xa5\xa4\xa5\xe4\xa5\xeb\xa4\xb7\xa4\xbf\xa4\xa4\xc8\xd6\xb9\xe6\xa4\xcb\xbb\xd8\xc0\xe8\xa4\xf2\xb9\xe7"
+        "\xa4\xef\xa4\xbb\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3"
+        "00\xc5\xc5\xcf\xc3\xa4\xf2\xa4\xab\xa4\xb1\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3",
+    "B\xa5\xc0\xa5\xa4\xa5\xe4\xa5\xeb\xa4\xb7\xa4\xbf\xa4\xa4\xa1\xd6\xa4\xd0\xa4\xf3\xa4\xb4\xa4\xa6\xa1\xd7\xa4\xcb"
+        "\xa4\xe6\xa4\xd3\xa4\xb5\xa4\xad\xa4\xf2""0\xa4\xa2\xa4\xef\xa4\xbb\xa1\xa2""0\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4"
+        "\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa4\xc7\xa4\xf3\xa4\xef\xa4\xf2\xa4\xab\xa4\xb1\xa4\xeb\xa4"
+        "\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3",
+    "\xa1\xda\xa5\xab\xa5\xbb\xa5\xc3\xa5\xc8\xa1\xdb""A\xbc\xea\xa4\xcb\xc6\xfe\xa4\xec\xa4\xbf\xa5\xab\xa5\xbb\xa5\xc3"
+        "\xa5\xc8\xa5\xc6\xa1\xbc\xa5\xd7",
+    "\xa1\xda\xa5\xab\xa5\xbb\xa5\xc3\xa5\xc8\xa1\xdb""B\xa4\xc6\xa4\xcb\xa4\xa4\xa4\xec\xa4\xbf\xa5\xab\xa5\xbb\xa5\xc3"
+        "\xa5\xc8\xa5\xc6\xa1\xbc\xa5\xd7",
+    "\xa1\xda\xbd\xa4\xb9\xd4\xca\xfd\xcb\xa1\xa4\xce\xca\xd1\xb9\xb9\xa1\xa6",
+    "\xa1\xda\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xdb\xa4\xa6\xa4\xdb\xa4\xa6\xa1\xa6",
+    "\xb5\xbb\xa4\xf2\xbd\xc5\xc5\xc0\xc5\xaa\xa4\xcb\xce\xfd\xbd\xac\xa4\xb7\xa4\xde\xa4\xb9\xa1\xa3""00\xa1\xa1\xa1\xa1"
+        "\xa1\xa1",
+    "\xa4\xef\xa4\xb6\xa4\xf2\xa1\xa2\xa4\xb8\xa4\xe5\xa4\xa6\xa4\xc6\xa4\xf3\xa4\xc6\xa4\xad\xa4\xcb\xa4\xec\xa4\xf3\xa4"
+        "\xb7\xa4\xe5\xa4\xa6\xa4\xb7\xa4\xde\xa4\xb9\xa1\xa3""00",
+    "\xb5\xbb\xa4\xcf\xb9\xe2\xa4\xa4\xb8\xfa\xb2\xcc\xa4\xf2\xc6\xc0\xa4\xe9\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa4\xef\xa4\xb6\xa4\xcf\xa1\xa2\xa4\xbf\xa4\xab\xa4\xa4\xa4\xb3\xa4\xa6\xa4\xab\xa4\xf2\xa1\xa2\xa4\xa8\xa4\xe9\xa4"
+        "\xec\xa4\xde\xa4\xb9",
+    "A\xa4\xb3\xa4\xb3\xa4\xc7\xa4\xcf\xc7\xe3\xa4\xa4\xca\xaa\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xbe"
+        "\xa6\xc9\xca\xa4\xf2\xa5\xed\xa5\xc3\xa5\xaf\xa5\xaa\xa5\xf3\xa4\xb7\xa4\xc6\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xf2\xb2"
+        "\xa1\xa4\xb7\xa4\xbf\xb8\xe5\xa1\xa2""00\xa1\xd6\xc7\xe3\xa4\xa6\xa1\xbf\xc7\xe3\xa4\xef\xa4\xca\xa4\xa4\xa1\xd7\xa4"
+        "\xcb\xc5\xfa\xa4\xa8\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0",
+    "B\xa4\xb3\xa4\xb3\xa4\xc7\xa4\xcf\xa1\xa2\xa4\xab\xa4\xa4\xa4\xe2\xa4\xce\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9"
+        "\xa1\xa3""00\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xd2\xa4\xf3\xa4\xf2\xa1\xa2\xa5\xed\xa5\xc3\xa5\xaf\xa5\xaa\xa5\xf3\xa4\xb7"
+        "\xa4\xc6\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb7\xa4\xbf\xa4\xa2\xa4\xc8\xa1\xa2""00\xa1\xd6\xa4\xab\xa4"
+        "\xa6\xa1\xbf\xa4\xab\xa4\xef\xa4\xca\xa4\xa4\xa1\xd7\xa4\xcb\xa4\xb3\xa4\xbf\xa4\xa8\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5"
+        "\xa4\xa4\xa1\xa3""0",
+    "0000\xba\xb8\xb1\xa6\xa4\xc7\xc8\xd6\xb9\xe6\xc1\xaa\xc2\xf2""0\xa5\xc0\xa5\xa4\xa5\xe4\xa5\xeb\xa4\xf2\xb2\xf3\xa4"
+        "\xb9""0C\xc1\xaa\xc2\xf2\xc3\xe6\xa4\xce\xc8\xd6\xb9\xe6\xa4\xac""0\xa5\xe1\xa5\xe2\xc4\xa2""0\xc5\xc0\xcc\xc7\xc9"
+        "\xbd\xbc\xa8\xa4\xb7\xa4\xde\xa4\xb9""0",
+    "0000\xa4\xb5\xa4\xe6\xa4\xa6\xa4\xc7\xa1\xa2""0\xa5\xc0\xa5\xa4\xa5\xe4\xa5\xeb\xa4\xf2""0\xa4\xd0\xa4\xf3\xa4\xb4"
+        "\xa4\xa6\xa4\xa8\xa4\xe9\xa4\xd6""0\xa4\xde\xa4\xef\xa4\xb9""0\xa4\xde\xa4\xef\xa4\xb9\xa4\xb9\xa4\xa6\xa4\xb8\xa4"
+        "\xac""C\xa4\xc6\xa4\xf3\xa4\xe1\xa4\xc4\xa4\xb7\xa4\xde\xa4\xb9""0\xa5\xe1\xa5\xe2\xa4\xc1\xa4\xe7\xa4\xa6""0",
+    "A\xcb\xc0\xa5\xb0\xa5\xe9\xa5\xd5\xa4\xcf\xa1\xa2\xb5\xbb\xa4\xce\xa1\xd6\xbd\xcf\xce\xfd\xc5\xd9\xa1\xd7\xa4\xf2"
+        "\xc9\xbd\xa4\xb7\xa4\xc6\xa4\xa4\xa4\xde""0\xa4\xb9\xa1\xa3""0\xc0\xd6\xcf\xc8\xa4\xce\xb5\xbb\xa4\xcf\xa1\xa2\xbd"
+        "\xc5\xc5\xc0\xc5\xaa\xa4\xcb\xbd\xa4\xb9\xd4\xa4\xb7\xa4\xc6\xa4\xa4\xa4\xeb\xb5\xbb\xa4\xc7\xa4\xb9""0\xa1\xa3""0"
+        "\xce\xd0\xcf\xc8\xa4\xce\xb5\xbb\xa4\xcf\xa1\xa2\xa1\xa1\xa1\xa1\xa4\xcb\xc5\xd0\xcf\xbf\xa4\xb5\xa4\xec\xa4\xc6\xa4"
+        "\xa4\xa4\xeb\xb5\xbb\xa4\xc7\xa4\xb9""0\xa1\xa3""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9\xa4\xcf\xa1\xa2\xce\xc3\xa4\xac"
+        "\xb1\xa6\xb8\xfe\xa4\xad\xa4\xce\xa4\xc8\xa4\xad\xa4\xce\xa4\xe2\xa4\xce\xa4\xc7\xa4\xb9""0\xa1\xa3""0",
+    "B\xa4\xdc\xa4\xa6\xa5\xb0\xa5\xe9\xa5\xd5\xa4\xcf\xa1\xa2\xa4\xef\xa4\xb6\xa4\xce\xa1\xd6\xa4\xb8\xa4\xe5\xa4\xaf"
+        "\xa4\xec\xa4\xf3\xa4\xc9\xa1\xd7\xa4\xc7""0\xa4\xb9\xa1\xa3""0\xa1\xd6\xa4\xa2\xa4\xab\xa4\xef\xa4\xaf\xa1\xd7\xa4"
+        "\xcf\xa1\xa2\xa4\xb8\xa4\xe5\xa4\xa6\xa4\xc6\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xef""0\xa4\xb6\xa4"
+        "\xc7\xa4\xb9\xa1\xa3""0\xa1\xd6\xa4\xdf\xa4\xc9\xa4\xea\xa4\xef\xa4\xaf\xa1\xd7\xa4\xcf\xa1\xa2\xa4\xc8\xa4\xa6\xa4"
+        "\xed\xa4\xaf\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xce\xa4\xef\xa4\xb6""0\xa4\xc7\xa4\xb9\xa1\xa3""0\xa5\xb3\xa5\xde\xa5\xf3"
+        "\xa5\xc9\xa4\xcf\xa1\xa2\xa4\xea\xa4\xe7\xa4\xa6\xa4\xac\xa1\xa2\xa4\xdf\xa4\xae\xa4\xe0\xa4\xad\xa4\xb8\xa4\xce\xa4"
+        "\xe2\xa4\xce""0\xa4\xc7\xa4\xb9\xa1\xa3""0",
+    "\xa5\xdc\xa5\xbf\xa5\xf3\xa1\xa7""0000\xa5\xa8\xa5\xad\xa5\xb5\xa5\xa4\xa5\xc8\xa3\xd1\xa3\xd4\xa3\xc5\xa4\xac\xa4"
+        "\xb5\xa4\xe9\xa4\xcb\xa5\xd1\xa5\xef\xa1\xbc\xa5\xa2\xa5\xc3\xa5\xd7\xa1\xa3""00\xa5\xcf\xa5\xa4\xa5\xb9\xa5\xb3\xa5"
+        "\xa2\xa4\xf2\xa4\xcc\xa4\xea\xa4\xab\xa4\xa8\xa4\xed\xa1\xaa""0",
+    "0000\xa5\xb9\xa5\xab\xa5\xc3\xa4\xc8\xa4\xb5\xa4\xef\xa4\xe4\xa4\xab\xa1\xa1\xa5\xb3\xa5\xab\xa1\xa6\xa5\xb3\xa1\xbc"
+        "\xa5\xe9""00\xa3\xc1\xa3\xec\xa3\xf7\xa3\xe1\xa3\xf9\xa3\xf3\xa1\xa1\xa3\xc3\xa3\xef\xa3\xe3\xa3\xe1\xa1\xdd\xa3\xc3"
+        "\xa3\xef\xa3\xec\xa3\xe1""0",
+};
+
+static const char *helpPageText[121] = {
+    "\xa1\xda\xa5\xd5\xa5\xea\xa1\xbc\xa5\xaf\xa5\xa8\xa5\xb9\xa5\xc8\xa1\xdb""A00\xa5\xe1\xa5\xe2\xc4\xa2""0\xa5\xba\xa1"
+        "\xbc\xa5\xe0""0\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0""0\xb8\xab\xa4\xeb""000\xc1\xf6\xa4\xeb""0\xa5\xa2\xa5\xaf\xa5\xb7"
+        "\xa5\xe7\xa5\xf3""0\xca\xe2\xa4\xaf""C\xbb\xdf\xa4\xde\xa4\xeb""0",
+    "\xa1\xda\xc3\xb5\xba\xf7\xa1\xdb""A\xcd\xcd\xa1\xb9\xa4\xca\xca\xaa\xa4\xf2\xc4\xb4\xa4\xd9\xa4\xeb\xa4\xb3\xa4\xc8"
+        "\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xc4\xa4\xab\xa4\xe0""0\xbd\xcc\xbe\xae""0\xb3\xab\xa4\xb1"
+        "\xa4\xeb""0\xb3\xc8\xc2\xe7""C\xbc\xa1\xa4\xce\xc2\xd0\xbe\xdd\xa4\xcb\xb0\xdc\xa4\xeb""00\xbc\xa1\xa4\xce\xc2\xd0"
+        "\xbe\xdd\xa4\xcb\xb0\xdc\xa4\xeb""0",
+    "\xa1\xda\xc4\xb4\xa4\xd9\xa4\xeb\xa1\xdb""A\xc9\xca\xca\xaa\xa4\xf2\xb8\xab\xb2\xf3\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xac"
+        "\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xbc\xe8\xa4\xeb""0\xbd\xcc\xbe\xae""0\xcc\xe1\xa4\xb9""0\xb3\xc8\xc2"
+        "\xe7""C\xb8\xab\xa4\xeb""00\xb2\xf3\xc5\xbe""0",
+    "\xa1\xda\xa3\xce\xa3\xc5\xa3\xcf\xa5\xc0\xa1\xbc\xa5\xc4\xa1\xdb""A\xcc\xf0\xa4\xf2\xc5\xea\xa4\xb2\xa4\xc6\xa1\xa2"
+        "\xb9\xe7\xb7\xd7\xc6\xc0\xc5\xc0\xa4\xf2\xb6\xa5\xa4\xa4\xa4\xde\xa4\xb9\xa1\xa3""00\xcf\xd3\xa4\xce\xc6\xb0\xa4\xad"
+        "\xa4\xf2\xb8\xab\xa4\xc6\xa1\xa2\xa5\xbf\xa5\xa4\xa5\xdf\xa5\xf3\xa5\xb0\xce\xc9\xa4\xaf""00\xa5\xdc\xa5\xbf\xa5\xf3"
+        "\xa4\xf2\xb2\xa1\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1"
+        "\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""0000\xcc\xf0\xa4\xf2\xc5\xea\xa4\xb2\xa4\xeb""0000\xa5\xc0\xa1\xbc"
+        "\xa5\xc4\xa4\xcf\xa1\xa2\xa5\xd0\xa5\xe9\xc0\xef\xc1\xe8\xbb\xfe\xa1\xa2\xb1\xd1\xb9\xf1\xca\xbc\xbb\xce\xa4\xcb\xa4"
+        "\xe8\xa4\xc3\xa4\xc6""00\xc0\xb8\xa4\xdf\xbd\xd0\xa4\xb5\xa4\xec\xa4\xbf\xc5\xc1\xc5\xfd\xa4\xa2\xa4\xeb\xbc\xbc\xc6"
+        "\xe2\xb6\xa5\xb5\xbb\xa4\xc7\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xa8\xa5\xad\xa5\xb5\xa5\xa4\xa5\xc8\xa3\xd1\xa3\xd4\xa3\xc5\xa3\xb2\xa1\xdb""A\xc9\xbd\xbc\xa8\xa4\xb5"
+        "\xa4\xec\xa4\xeb\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xb9\xe7\xa4\xef\xa4\xbb\xa4\xc6\xa1\xa2""00\xa5\xdc\xa5\xbf"
+        "\xa5\xf3\xa4\xf2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xb2\xa1\xa4\xb9\xa4\xf3\xa4\xc0\xa1\xa3""00\xa5\xdf\xa5\xb9\xa4\xcf"
+        "\xa3\xb3\xb2\xf3\xa4\xde\xa4\xc7\xa1\xa3\xa4\xc4\xa4\xa4\xa4\xc6\xa4\xb3\xa4\xec\xa4\xeb\xa4\xab\xa4\xca\xa1\xa9""00"
+        "\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa1\xa2\xc2\xa8\xa5\xc1\xa5\xe3\xa5\xec\xa5\xf3\xa5"
+        "\xb8\xa4\xc0\xa1\xaa""0000\xa1\xa1\xbb\xc8\xcd\xd1\xa4\xb9\xa4\xebW",
+    "\xa1\xda\xa5\xd3\xa5\xea\xa5\xe4\xa1\xbc\xa5\xc9\xa1\xdb""A\xbe\xe5\xa4\xab\xa4\xe9\xb8\xab\xa4\xc6\xa4\xa4\xa4\xeb"
+        "\xbe\xf5\xc2\xd6\xa4\xc7\xa1\xa2""00\xa4\xa2\xa4\xeb\xc4\xf8\xc5\xd9\xc1\xc0\xa4\xa4\xa4\xf2\xc4\xea\xa4\xe1\xa4\xde"
+        "\xa4\xb9\xa1\xa3""00\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xc8""00\xc7\xc1\xa4\xad\xa4\xb3\xa4\xe0\xbe\xf5\xc2"
+        "\xd6\xa4\xcb\xa4\xca\xa4\xeb\xa4\xce\xa4\xc7\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xc7\xc8\xf9\xc4\xb4\xc0\xb0\xa4\xb7\xa4"
+        "\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa1\xa1\xa1\xa1\xa4\xc7\xc1\xb0\xa4\xce\xbe\xf5\xc2\xd6\xa4\xcb\xcc"
+        "\xe1\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""0000\xba\xc6\xc5\xd9\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xc8\xc7\xf2"
+        "\xb6\xcc\xa4\xf2\xc6\xcd\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa3\xb9\xc8\xd6\xa4\xce\xb6\xcc\xa4\xf2\xa5\xdd\xa5\xb1"
+        "\xa5\xc3\xa5\xc8\xa1\xca\xb7\xea\xa1\xcb\xa4\xcb\xcd\xee\xa4\xc8\xa4\xbb\xa4\xd0\xbe\xa1\xa4\xc1""0\xa4\xc7\xa4\xb9"
+        "\xa1\xa3""0",
+    "\xa1\xda\xa5\xac\xa5\xc1\xa5\xe3\xa5\xac\xa5\xc1\xa5\xe3\xa1\xdb""A\xa4\xa4\xa4\xed\xa4\xa4\xa4\xed\xa4\xca\xa5\xa2"
+        "\xa5\xa4\xa5\xc6\xa5\xe0\xa4\xac\xa4\xa2\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""00\xb2\xbf\xa4\xac\xbd\xd0\xa4\xeb\xa4\xab"
+        "\xa4\xcf\xa1\xa2\xa4\xaa\xb3\xda\xa4\xb7\xa4\xdf\xa4\xc7\xa4\xb9\xa1\xa3""00\xa3\xb1\xb2\xf3\xa3\xb1\xa3\xb0\xa3\xb0"
+        "\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""0000\xbc\xe8\xa4\xeb""0\xbd\xcc\xbe\xae""00\xb3\xc8\xc2\xe7""00\xb8\xab\xa4\xeb""0"
+        "0\xb2\xf3\xc5\xbe""0",
+    "\xa1\xda\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xaf\xa5\xdc\xa5\xc3\xa5\xaf\xa5\xb9\xa1\xdb""A\xc1\xb4\xa3\xb1\xa3\xb0\xb6\xca"
+        "\xa4\xce\xc3\xe6\xa4\xab\xa4\xe9\xb9\xa5\xa4\xad\xa4\xca\xb6\xca\xa4\xf2\xc1\xaa\xa4\xd9\xa4\xde\xa4\xb9\xa1\xa3""00"
+        "\xa4\xa2\xa4\xca\xa4\xbf\xb9\xa5\xa4\xdf\xa4\xce\xa3\xc2\xa3\xc7\xa3\xcd\xa4\xf2\xa4\xaa\xb3\xda\xa4\xb7\xa4\xdf\xa4"
+        "\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa3\xb1\xb6\xca\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""00"
+        "00\xb6\xca\xa4\xce\xc1\xaa\xc2\xf2""0\xb8\xab\xa4\xeb""0000\xb6\xca\xa4\xce\xb7\xe8\xc4\xea""0",
+    "\xa1\xda\xc5\xc5\xcf\xc3\xa1\xdbGS",
+    "\xa1\xda\xb8\xf8\xbd\xb0\xc5\xc5\xcf\xc3\xa1\xdbG00\xa3\xb1\xb2\xf3\xa4\xce\xc4\xcc\xcf\xc3\xa4\xb4\xa4\xc8\xa4\xcb"
+        "\xa3\xb1\xa3\xb0\xb1\xdf\xa4\xab\xa4\xab\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3S",
+    "A00\xa1\xa1\xb5\xad\xcf\xbf\xa1\xa7\xa4\xb3\xa4\xb3\xa4\xde\xa4\xc7\xa4\xce\xa5\xb2\xa1\xbc\xa5\xe0\xbf\xca\xb9\xd4"
+        "\xa4\xf2\xb5\xad\xcf\xbf""00\xa1\xa1\xc0\xdf\xc4\xea\xa1\xa7\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa4\xce\xb3\xce\xc7\xa7"
+        "\xa1\xa2\xca\xd1\xb9\xb9""00\xa1\xa1\xbf\xb2\xa4\xeb\xa1\xa7\xc2\xce\xce\xcf\xb2\xf3\xc9\xfc""00\xa1\xa1\xbd\xa4\xb9"
+        "\xd4\xa1\xa7\xbd\xa4\xb9\xd4\xca\xfd\xcb\xa1\xa4\xce\xb3\xce\xc7\xa7\xa1\xa2\xca\xd1\xb9\xb9""0000\xbf\xb2\xa4\xeb"
+        "\xa1\xa2\xbd\xa4\xb9\xd4\xa4\xcf\xa3\xb2\xa3\xb0\xa1\xa7\xa3\xb0\xa3\xb0\xb0\xca\xb9\xdf""0",
+    "\xa1\xda\xb5\xad\xcf\xbf\xa1\xdb""A\xa4\xb3\xa4\xb3\xa4\xde\xa4\xc7\xa4\xce\xa5\xb2\xa1\xbc\xa5\xe0\xbf\xca\xb9\xd4"
+        "\xa4\xf2\xb5\xad\xcf\xbf\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xb5\xad\xcf\xbf\xa4\xb7\xa4\xc6\xa4\xaa\xa4\xb1"
+        "\xa4\xeb\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xa4\xcf\xa3\xb3\xa4\xc4\xa4\xde\xa4\xc7\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa5"
+        "\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xc1\xaa\xc2\xf2""0\xb7\xe8\xc4\xea""0C",
+    "\xa1\xda\xc0\xdf\xc4\xea\xa1\xdb""A\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa4\xce\xb3\xce\xc7\xa7\xa1\xa2\xca\xd1\xb9\xb9"
+        "\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xc1\xaa\xc2\xf2""0\xa1\xa1\xa1\xa1\xb7\xe8\xc4\xea""000\xa2"
+        "\xa8\xa4\xb3\xa4\xc9\xa4\xe2\xa5\xe2\xa1\xbc\xa5\xc9\xa4\xc7\xa4\xcf\xa1\xa2""00\xa1\xa1\xc0\xbc\xa4\xc8\xbb\xfa\xcb"
+        "\xeb\xa4\xac\xa5\xb2\xa1\xbc\xa5\xe0\xa5\xe2\xa1\xbc\xa5\xc9\xa4\xcb\xb8\xc7\xc4\xea\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9"
+        "\xa1\xa3""0",
+    "\xa1\xda\xbd\xc5\xc5\xc0\xc5\xaa\xa4\xca\xbd\xa4\xb9\xd4\xa1\xdbU00\xc1\xaa\xc2\xf2""0\xa5\xba\xa1\xbc\xa5\xe0""0"
+        "\xb7\xe8\xc4\xea""0\xb2\xf3\xc5\xbe""0\xb5\xbb\xa4\xce\xb2\xf2\xc0\xe2""00\xc9\xbd\xbc\xa8\xc0\xda\xa4\xea\xc2\xd8"
+        "\xa4\xa8""0\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xb5\xbb\xc5\xc1\xbc\xf8\xa1\xdb""A\xb6\xb5\xa4\xa8\xa4\xf2\xcd\xea\xa4\xea\xa4\xcb\xa1\xa2""00\xb5\xbb\xa5"
+        "\xb3\xa5\xde\xa5\xf3\xa5\xc9\xa4\xf2\xc6\xfe\xce\xcf\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xb3"
+        "\xd0\xa4\xa8\xa4\xbf\xb5\xbb\xa4\xcf\xa1\xa2\xa5\xd5\xa5\xea\xa1\xbc\xa5\xd0\xa5\xc8\xa5\xeb\xa4\xc7\xbb\xc8\xa4\xa8"
+        "\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xc2\xad\xb5\xbb""00\xc5\xea\xb5\xbb""0\xa5\xd2\xa5"
+        "\xf3\xa5\xc8""0\xbc\xea\xb5\xbb""00\xcb\xc9\xb8\xe6""0",
+    "\xa1\xda\xce\xfd\xbd\xac\xc3\xe6\xa1\xdb""A\xa5\xd8\xa5\xeb\xa5\xd7\xa4\xf2\xc8\xb4\xa4\xb1\xa4\xeb\xa4\xab\xa1\xa2"
+        "\xb0\xec\xc4\xea\xbb\xfe\xb4\xd6\xa4\xf2\xb2\xe1\xa4\xae\xa4\xeb\xa4\xc8""00\xce\xfd\xbd\xac\xa4\xf2\xc2\xb3\xa4\xb1"
+        "\xa4\xeb\xa4\xab\xa4\xc9\xa4\xa6\xa4\xab\xca\xb9\xa4\xa4\xa4\xc6\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xc1\xf6\xa4"
+        "\xeb""0\xc2\xad\xb5\xbb""0\xca\xe2\xa4\xaf""0\xc5\xea\xb5\xbb""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xbc\xea\xb5\xbb"
+        "00\xcb\xc9\xb8\xe6""0\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa\xa4\xf2\xb8\xab\xa4\xeb""0",
+    "\xa1\xda\xce\xfd\xbd\xac\xa1\xdb""A\xa4\xb3\xa4\xb3\xa4\xc7\xa1\xa2\xb5\xbb\xa4\xce\xce\xfd\xbd\xac\xa4\xf2\xa4\xb9"
+        "\xa4\xeb\xbb\xf6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xbf\xa4\xc0\xa4\xb7\xa1\xa2\xbf\xcd\xa4\xac"
+        "\xa4\xa4\xa4\xeb\xbb\xfe\xa4\xcf\xce\xfd\xbd\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xbb\xa4\xf3\xa1\xa3""0000\xce\xfd\xbd"
+        "\xac\xa4\xcb\xa4\xe8\xa4\xeb\xbd\xcf\xce\xfd\xc5\xd9\xa4\xce\xbe\xe5\xbe\xba\xa4\xcf\xa1\xa2""00\xc1\xb4\xb5\xbb\xb4"
+        "\xac\xca\xaa\xa4\xce\xcb\xc0\xa5\xb0\xa5\xe9\xa5\xd5\xa4\xcb\xc0\xc4\xbf\xa7\xa4\xc7\xbc\xa8\xa4\xb5\xa4\xec\xa4\xde"
+        "\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa1\xdb""A\xa5\xa2\xa5\xa4\xa5\xc6"
+        "\xa5\xe0\xa4\xca\xa4\xc9\xa4\xf2\xb8\xab\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00"
+        "\xa4\xde\xa4\xbf\xa1\xa2\xa5\xec\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xe0\xa4\xe4\xa1\xa2\xc0\xdf\xc4\xea\xa4\xce\xca\xd1\xb9"
+        "\xb9\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xab\xa1\xbc\xa5\xbd\xa5\xeb\xb0\xdc\xc6\xb0""0\xa1"
+        "\xa1\xa1\xa1\xb7\xe8\xc4\xea""00\xa1\xa1\xa1\xa1\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa1\xdb""A\xb2\xf3\xc5\xbe\xa4\xb5\xa4\xbb\xa4\xc6\xa1\xa2\xb8\xab\xa4\xeb"
+        "\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xb3\xc8\xc2\xe7\xa1\xa2\xbd\xcc\xbe\xae\xa4\xb9"
+        "\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xe2\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xbd\xcc\xbe\xae""0\xcc\xe1\xa4\xeb""0"
+        "\xb3\xc8\xc2\xe7""00\xb2\xf3\xc5\xbe""0000\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xbe\xf5\xb6\xb7\xa4\xcb\xb1\xfe"
+        "\xa4\xb8\xa4\xc6\xa1\xa2\xbb\xc8\xa4\xa6\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad""0\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xe1\xa5\xe2\xc4\xa2\xa1\xdb""A\xca\xaa\xb8\xec\xa4\xce\xbf\xca\xb9\xd4\xa4\xcb\xc9\xac\xcd\xd7\xa4\xca"
+        "\xbb\xf6\xca\xc1\xa4\xac\xa1\xa2""00\xa5\xe1\xa5\xe2\xa4\xb5\xa4\xec\xa4\xc6\xa4\xa4\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3"
+        "0000\xa5\xda\xa1\xbc\xa5\xb8\xa4\xe1\xa4\xaf\xa4\xea""0\xcc\xe1\xa4\xeb""0\xbd\xe9\xa4\xe1\xa4\xce\xa5\xda\xa1\xbc"
+        "\xa5\xb8""00\xba\xc7\xbf\xb7\xa4\xce\xa5\xda\xa1\xbc\xa5\xb8""0",
+    "\xa1\xda\xa5\xd5\xa5\xea\xa1\xbc\xa5\xd0\xa5\xc8\xa5\xeb\xa1\xdb""A00\xc1\xf6\xa4\xeb""0\xc2\xad\xb5\xbb""0\xca\xe2"
+        "\xa4\xaf""0\xc5\xea\xb5\xbb""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xbc\xea\xb5\xbb""00\xcb\xc9\xb8\xe6""0\xc5\xd0\xcf"
+        "\xbf\xb5\xbb""0",
+    "0",
+    "\xa1\xda\xa5\xd0\xa5\xa4\xa5\xaf\xa1\xdb""A00\xa5\xa2\xa5\xaf\xa5\xbb\xa5\xeb""00\xa5\xd6\xa5\xec\xa1\xbc\xa5\xad""0"
+        "0\xa5\xcf\xa5\xf3\xa5\xc9\xa5\xeb""000000\xa3\xd2\xa1\xa5\xa3\xd4\xa3\xc9\xa3\xcd\xa3\xc5\xa1\xca\xbb\xc4\xa4\xea"
+        "\xa5\xbf\xa5\xa4\xa5\xe0\xa1\xcb\xa4\xac""00\xa3\xb0\xa1\xc7\xa3\xb0\xa3\xb0\xa1\xc9\xa4\xcb\xa4\xca\xa4\xeb\xa4\xde"
+        "\xa4\xc7\xa4\xcb\xa1\xa2""00\xb9\xc1\xa4\xcb\xa4\xbf\xa4\xc9\xa4\xea\xa4\xc4\xa4\xa4\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5"
+        "\xa4\xa4\xa1\xa3""0",
+    "\xa1\xda\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8\xa1\xdb""A00\xc1\xb0\xbf\xca""0\xbb\xeb\xc5\xc0\xc0"
+        "\xda\xa4\xea\xc2\xd8\xa4\xa8""0\xb8\xe5\xc2\xe0""00\xa5\xcf\xa5\xf3\xa5\xc9\xa5\xeb""0000\xa5\xde\xa5\xc3\xa5\xd7""0"
+        "0\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0""0\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa4\xce\xbe\xe5\xb2\xbc""000\xb2\xd9\xca\xaa"
+        "\xa4\xcf\xc1\xd2\xb8\xcb\xa4\xce\xc7\xf2\xc0\xfe\xc6\xe2\xa4\xcb\xc3\xd6\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xbb\xfe\xb7\xd7\xa1\xdb""A\xc0\xb5\xb3\xce\xa4\xca\xbb\xfe\xa4\xf2\xb9\xef\xa4\xe0\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa4\xce\xcf\xd3\xbb\xfe\xb7\xd7\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa5\xe9\xa5\xa4\xa5\xc8""0\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xbc\xab\xc6\xb0\xc8\xce\xc7\xe4\xb5\xa1\xa1\xdb""A\xb9\xa5\xa4\xad\xa4\xca\xb0\xfb\xa4\xdf\xca\xaa\xa4\xf2"
+        "\xc1\xaa\xa4\xf3\xa4\xc7\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xb0\xec\xb4\xcc\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf"
+        "\xa4\xc7\xa4\xb9\xa1\xa3""0000\xb0\xfb\xa4\xdf\xca\xaa\xa4\xce\xc1\xaa\xc2\xf2""0\xc7\xe3\xa4\xa6""0CX",
+    "\xa1\xda\xb2\xfb\xc3\xe6\xc5\xc5\xc5\xf4\xa1\xdb""A\xb0\xc5\xb0\xc7\xa4\xf2\xcc\xc0\xa4\xeb\xa4\xaf\xbe\xc8\xa4\xe9"
+        "\xa4\xb7\xbd\xd0\xa4\xb9\xb2\xfb\xc3\xe6\xc5\xc5\xc5\xf4\xa4\xc7\xa4\xb9\xa1\xa3""00\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0"
+        "\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa4\xf2\xb3\xab\xa4\xad\xa1\xa2""00\xa4\xe2\xa4\xa6\xb0\xec\xc5\xd9\xbb\xc8"
+        "\xa4\xa6\xa1\xca\xa1\xa1\xa1\xa1\xa1\xcb\xa4\xc8\xbe\xc3\xc5\xf4\xa4\xb7\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa3\xd1\xa3\xd4\xa3\xc5\xa1\xa1\xa3\xd4\xa3\xc9\xa3\xd4\xa3\xcc\xa3\xc5\xa1\xdb""A\xc9\xbd\xbc\xa8\xa4\xb5"
+        "\xa4\xec\xa4\xeb\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xb9\xe7\xa4\xef\xa4\xbb\xa4\xc6\xa1\xa2""00\xa5\xdc\xa5\xbf"
+        "\xa5\xf3\xa4\xf2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xb2\xa1\xa4\xb9\xa4\xf3\xa4\xc0\xa1\xa3""00\xa5\xdf\xa5\xb9\xa4\xcf"
+        "\xa3\xb3\xb2\xf3\xa4\xde\xa4\xc7\xa1\xa3""00\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa1\xa3"
+        "0000\xa1\xa1\xbb\xc8\xcd\xd1\xa4\xb9\xa4\xeb\xa5\xdc\xa5\xbf\xa5\xf3\xa1\xa7""0000\xb5\xaf\xa4\xad\xbe\xe5\xa4\xac"
+        "\xa4\xc3\xa4\xc6\xa4\xaf\xa4\xeb\xc5\xaa\xa4\xf2\xa5\xd1\xa5\xf3\xa5\xc1\xa4\xc7\xc5\xdd\xa4\xbb\xa1\xa3""00\xa4\xb5"
+        "\xa4\xa2\xa1\xa2\xb7\xaf\xa4\xe2\xa5\xc1\xa5\xe3\xa5\xf3\xa5\xd4\xa5\xaa\xa5\xf3\xa4\xcb\xc4\xa9\xc0\xef\xa4\xc0\xa1"
+        "\xaa""0",
+    "\xa1\xda\xa5\xb9\xa5\xed\xa5\xc3\xa5\xc8\xa5\xde\xa5\xb7\xa5\xf3\xa1\xdb""A\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7"
+        "\xa1\xa2\xa5\xb3\xa5\xa4\xa5\xf3\xa3\xb2\xa3\xb0\xcb\xe7\xa4\xc7\xa4\xb9\xa1\xa3""00\xa4\xa2\xa4\xde\xa4\xc3\xa4\xbf"
+        "\xa5\xb3\xa5\xa4\xa5\xf3\xa4\xcf\xa1\xa2\xc5\xb9\xa4\xf2\xbd\xd0\xa4\xeb\xba\xdd\xa4\xcb\xcd\xc2\xa4\xab\xa4\xea\xa4"
+        "\xde""0\xa4\xb9\xa1\xa3""0\xa1\xa1\xa3\xc2\xa3\xc5\xa3\xd4\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1"
+        "\xc5\xd2\xa4\xb1\xa4\xeb""00\xa1\xa1\xa3\xc3\xa3\xcf\xa3\xc9\xa3\xce\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1"
+        "\xc5\xd2\xa4\xb1\xa4\xeb""00\xa1\xa1\xa3\xd3\xa3\xd4\xa3\xc1\xa3\xd2\xa3\xd4\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1"
+        "\xa5\xb9\xa5\xbf\xa1\xbc\xa5\xc8""00\xa1\xa1\xa3\xd0\xa3\xc1\xa3\xd9\xa1\xa1\xa3\xcf\xa3\xd5\xa3\xd4\xa1\xa1\xa1\xa7"
+        "\xa1\xa1\xca\xa7\xa4\xa4\xbd\xd0\xa4\xb7""0000\xc1\xaa\xc2\xf2""0\xb7\xe8\xc4\xea""0\xa5\xb3\xa5\xa4\xa5\xf3\xb9\xe7"
+        "\xb7\xd7""0\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xc4\xb4\xa4\xd9\xa4\xeb\xa1\xdb""A\xb8\xab\xb2\xf3\xa4\xb7\xa1\xa2\xc4\xb4\xa4\xd9\xa4\xeb\xbb\xf6\xa4\xac"
+        "\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xc4\xa4\xab\xa4\xe0""0\xbd\xcc\xbe\xae""0\xcc\xe1\xa4\xb9""0\xb3"
+        "\xc8\xc2\xe7""C\xb8\xab\xa4\xeb""00\xb8\xab\xa4\xeb""0",
+    "\xa1\xda\xb5\xec\xc1\xd2\xb8\xcb\xb3\xb9\xc0\xf8\xc6\xfe\xa1\xdb""A\xb7\xd9\xc8\xf7\xb0\xf7\xa4\xcb\xb8\xab\xa4\xc4"
+        "\xa4\xab\xa4\xe9\xa4\xba\xa4\xcb\xa1\xa2""00\xc2\xe8\xa3\xb8\xc1\xd2\xb8\xcb\xa4\xf2\xc3\xb5\xa4\xb7\xa4\xc6\xb2\xbc"
+        "\xa4\xb5\xa4\xa4\xa1\xa3""0000\xca\xaa\xb1\xa2\xa4\xe4\xa1\xa2\xb6\xca\xa4\xac\xa4\xea\xb3\xd1\xa4\xc7\xa1\xa1\xa1"
+        "\xa1\xa4\xf2\xb2\xa1\xa4\xbb\xa4\xd0\xa1\xa2""00\xb1\xa3\xa4\xec\xa4\xeb\xbb\xf6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4"
+        "\xb9\xa1\xa3""0000\xc1\xd2\xb8\xcb\xa4\xce\xc8\xd6\xb9\xe6\xa4\xcf\xa1\xa2\xa1\xa1\xa1\xa1\xa4\xc7\xb3\xce\xc7\xa7"
+        "\xa4\xb9\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad""0\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "K\xc1\xb4\xb5\xbb\xa1\xdb""E\xc1\xb4\xb5\xbb\xa1\xa7\xc1\xb4\xa4\xc6\xa4\xce\xb5\xbb\xa4\xf2\xb6\xd1\xc5\xf9\xa4\xcb"
+        "\xce\xfd\xbd\xac\xa4\xb7\xa4\xde\xa4\xb9\xa1\xa3""00\xa1\xa1\xa1\xa1\xa1\xa1\xce\xfd\xbd\xac\xa4\xcb\xa4\xe8\xa4\xc3"
+        "\xa4\xc6\xc6\xc0\xa4\xe9\xa4\xec\xa4\xeb\xb8\xfa\xb2\xcc\xa4\xe2\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xb6\xd1\xc5\xf9"
+        "\xa4\xcb\xbf\xb6\xa4\xea\xca\xac\xa4\xb1\xa4\xe9\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "K\xbc\xea\xb5\xbb\xa1\xdb""E\xbc\xea\xb5\xbb\xa1\xa7\xbc\xeaM\xc2\xad\xb5\xbb\xa1\xa2\xc5\xea\xb5\xbb\xa4\xcb\xc8"
+        "\xe6\xa4\xd9\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xbc\xeaO",
+    "K\xc2\xad\xb5\xbb\xa1\xdb""E\xc2\xad\xb5\xbb\xa1\xa7\xc2\xadM\xbc\xea\xb5\xbb\xa1\xa2\xc5\xea\xb5\xbb\xa4\xcb\xc8"
+        "\xe6\xa4\xd9\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xc2\xadO",
+    "K\xc5\xea\xb5\xbb\xa1\xdb""E\xc5\xea\xb5\xbb\xa1\xa7\xc5\xeaM\xbc\xea\xb5\xbb\xa1\xa2\xc2\xad\xb5\xbb\xa4\xcb\xc8"
+        "\xe6\xa4\xd9\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xc5\xeaO",
+    "\xa1\xda\xa3\xd1\xa3\xd4\xa3\xc5\xa1\xdb""A\xc3\xe6\xb1\xfb\xa4\xcb\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xac\xc9\xbd"
+        "\xbc\xa8\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""00\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xb9\xe7\xa4\xef\xa4\xbb"
+        "\xa1\xa2""00\xc9\xbd\xbc\xa8\xc3\xe6\xa4\xcb\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xb2\xa1"
+        "\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4""0\xa1\xa3\xa1\xa1""000\xa1\xa1\xbb\xc8\xcd\xd1\xa4\xb9\xa4\xeb\xa5"
+        "\xdc\xa5\xbf\xa5\xf3\xa1\xa7""000000\xa3\xd1\xa3\xd4\xa3\xc5\xa4\xc8\xa4\xcf\xa1\xa2""00\xa5\xaf\xa5\xa4\xa5\xc3\xa5"
+        "\xaf\xa1\xa6\xa5\xbf\xa5\xa4\xa5\xde\xa1\xbc\xa1\xa6\xa5\xa4\xa5\xd9\xa5\xf3\xa5\xc8\xa4\xce\xce\xac\xa4\xc7\xa4\xb9"
+        "\xa1\xa3""0",
+    "\xa1\xda\xa3\xc1\xa3\xd3\xa1\xa7\xa5\xa2\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xa6\xa5\xbb\xa5\xec\xa5\xaf\xa5\xbf\xa1"
+        "\xbc\xa1\xdb""A\xc1\xaa\xc2\xf2\xa4\xb7\xa4\xbf\xa4\xa4\xb9\xe0\xcc\xdc\xa4\xcb\xc2\xd0\xb1\xfe\xa4\xb9\xa4\xeb""00"
+        "\xca\xfd\xb8\xfe\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xb2\xa1\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00"
+        "00\xc1\xaa\xc2\xf2\xb7\xe8\xc4\xea""0\xc9\xbd\xbc\xa8\xc0\xda\xa4\xea\xc2\xd8\xa4\xa8""000\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa4\xc7\xc9\xbd\xbc\xa8\xca\xb8\xbb\xfa\xa4\xac\xc0\xda\xa4\xea\xc2\xd8\xa4\xa8\xa4\xe9\xa4\xec\xa4\xde\xa4\xb9\xa1"
+        "\xa3""00\xb4\xc1\xbb\xfa\xa4\xce\xc6\xc9\xa4\xdf\xca\xfd\xa4\xf2\xc3\xce\xa4\xea\xa4\xbf\xa4\xa4\xbb\xfe\xa4\xcf\xa1"
+        "\xa2""00\xa1\xa1\xa4\xab\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0",
+    "\xa1\xda\xa5\xb2\xa1\xbc\xa5\xe0\xa5\xbb\xa5\xf3\xa5\xbf\xa1\xbc\xa1\xdb""A\xa5\xb2\xa1\xbc\xa5\xe0\xb5\xa1\xa4\xce"
+        "\xc1\xb0\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xc8\xa1\xa2""00\xa4\xbd\xa4\xce\xa5\xb2\xa1\xbc\xa5\xe0"
+        "\xa4\xc7\xcd\xb7\xa4\xd6\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xbd\xa4\xec\xa4\xbe"
+        "\xa4\xec\xa1\xa2\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa5"
+        "\xb2\xa1\xbc\xa5\xe0\xa4\xf2\xa4\xb9\xa4\xeb""0",
+    "\xa1\xda\xb2\xf1\xcf\xc3\xa1\xdb""A\xb2\xf1\xcf\xc3\xa4\xc7\xa4\xad\xa4\xeb\xbe\xec\xbd\xea\xa4\xc7\xa4\xcf\xa1\xa2"
+        "00\xb1\xa6\xb2\xbc\xa4\xcb\xa1\xa1\xa1\xa1\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xac\xc9\xbd\xbc\xa8\xa4\xb5\xa4\xec"
+        "\xa4\xde\xa4\xb9\xa1\xa3""0000\xb2\xf1\xcf\xc3""0\xa5\xb9\xa5\xad\xa5\xc3\xa5\xd7""0",
+    "\xa1\xda\xce\xe8\xe8\xb5\xb2\xd6\xa1\xdb""D\xbd\xe3\xbf\xe8\xa4\xc7\xc1\xc7\xcb\xd1\xa1\xa2""00\xa4\xbd\xa4\xb7\xa4"
+        "\xc6\xbf\xbc\xa4\xa4\xcd\xa5\xa4\xb7\xa4\xb5\xa4\xf2\xbb\xfd\xa4\xc3\xa4\xbf\xc9\xd4\xbb\xd7\xb5\xc4\xa4\xca\xbe\xaf"
+        "\xbd\xf7\xa1\xa3""0",
+    "\xa1\xda\xc7\xce\xb7\xee\xce\xc3\xa1\xdb""D\xc9\xe3\xa1\xa2\xb4\xe0\xa4\xce\xc1\xcf\xbd\xd0\xa4\xb7\xa4\xbf\xc7\xce"
+        "\xb7\xee\xce\xae\xbd\xc0\xbd\xd1\xa1\xa3""00\xa4\xbd\xa4\xce\xb5\xbb\xa4\xc8\xbf\xb4\xa4\xf2\xbc\xf5\xa4\xb1\xb7\xd1"
+        "\xa4\xa4\xa4\xc0\xbe\xaf\xc7\xaf\xa1\xa3""0",
+    "\xa1\xda\xb9\xc8\xbd\xa8\xb1\xcd\xa1\xdb""D\xc3\xe6\xb9\xf1\xa4\xce\xc5\xc1\xc5\xfd\xca\xb8\xb2\xbd\xa4\xf2\xb0\xa6"
+        "\xa4\xb9\xa4\xeb\xbd\xf7\xc0\xad\xa1\xa3""00\xc6\xb7\xa4\xcb\xbd\xc9\xa4\xb7\xa4\xbf\xcd\xab\xa4\xa4\xa4\xcf\xb2\xbf"
+        "\xa4\xf2\xca\xaa\xb8\xec\xa4\xeb\xa4\xce\xa4\xab\xa1\xa3""0",
+    "\xa1\xda\xa5\xde\xa1\xbc\xa5\xaf\xa1\xa6\xa5\xad\xa5\xf3\xa5\xd0\xa5\xea\xa1\xbc\xa1\xdb""D\xa5\xd5\xa5\xa9\xa1\xbc"
+        "\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8\xa4\xce\xb1\xbf\xc5\xbe\xbc\xea\xa1\xa3""00\xb9\xc1\xa4\xc7\xc6\xaf\xa4\xaf\xa1\xa2"
+        "\xb5\xa4\xa4\xce\xa4\xa4\xa4\xa4\xc3\xcb\xa1\xa3""0",
+    "\xa1\xda\xb2\xf1\xcf\xc3\xa1\xdb""A\xb2\xf1\xcf\xc3\xa4\xc7\xa4\xad\xa4\xeb\xbe\xec\xbd\xea\xa4\xc7\xa4\xcf\xa1\xa2"
+        "00\xb1\xa6\xb2\xbc\xa4\xcb\xa1\xa1\xa1\xa1\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xac\xc9\xbd\xbc\xa8\xa4\xb5\xa4\xec"
+        "\xa4\xde\xa4\xb9\xa1\xa3""0000\xb2\xf1\xcf\xc3""0",
+    "\xa1\xda\xb5\xec\xc1\xd2\xb8\xcb\xb3\xb9\xc0\xf8\xc6\xfe\xa1\xdb""A\xc2\xe8\xa3\xb8\xc1\xd2\xb8\xcb\xa4\xf2\xc3\xb5"
+        "\xa4\xb7\xa4\xc6\xb2\xbc\xa4\xb5\xa4\xa4\xa1\xa3""0000\xca\xaa\xb1\xa2\xa4\xe4\xa1\xa2\xb6\xca\xa4\xac\xa4\xea\xb3"
+        "\xd1\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xbb\xa4\xd0\xa1\xa2""00\xb1\xa3\xa4\xec\xa4\xeb\xbb\xf6\xa4\xac\xa4"
+        "\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xc1\xd2\xb8\xcb\xa4\xce\xc8\xd6\xb9\xe6\xa4\xcf\xa1\xa2\xa1\xa1\xa1\xa1"
+        "\xa4\xc7\xb3\xce\xc7\xa7\xa4\xb9\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad""0\xa1\xa2\xa1\xa1""0\xb3\xce\xc7"
+        "\xa7\xa4\xb7\xa4\xbf\xc8\xd6\xb9\xe6\xa4\xcf\xc3\xcf\xbf\xde\xa4\xcb\xbd\xf1\xa4\xad\xa4\xb3\xa4\xde\xa4\xec\xa4\xde"
+        "\xa4\xb9\xa1\xa3""0000\xa1\xa1\xa1\xa1\xa4\xc7\xc3\xcf\xbf\xde\xa4\xf2\xb8\xab\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4"
+        "\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "A\xa5\xd9\xa5\xc3\xa5\xc9\xa4\xce\xc1\xb0\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xc7"
+        "\xa1\xa2""00\xb5\xad\xcf\xbf\xa1\xa2\xc0\xdf\xc4\xea\xa4\xf2\xb8\xc6\xa4\xd3\xbd\xd0\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xac"
+        "\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa1\xca\xbf\xb2\xa4\xeb\xa1\xa2\xbd\xa4\xb9\xd4\xa4\xcf\xa3\xb2\xa3\xb0"
+        "\xa1\xa7\xa3\xb0\xa3\xb0\xb0\xca\xb9\xdf\xa1\xcb""0000\xce\xc3\xa4\xcf\xcc\xeb\xa4\xcb\xa4\xca\xa4\xeb\xa4\xc8\xa1"
+        "\xa2""00\xcc\xb2\xa4\xeb\xa4\xbf\xa4\xe1\xa4\xcb\xa4\xb3\xa4\xb3\xa4\xd8\xb5\xa2\xa4\xc3\xa4\xc6\xa4\xad\xa4\xde\xa4"
+        "\xb9\xa1\xa3""0",
+    "A\xca\xaa\xa4\xcb\xc2\xd0\xa4\xb7\xa1\xa2\xa1\xa1\xa1\xa1\xa4\xc7\xa5\xba\xa1\xbc\xa5\xe0\xa4\xb9\xa4\xeb\xa4\xc8"
+        "\xa1\xa2""00\xbb\xeb\xc5\xc0\xa4\xac\xb9\xe7\xa4\xa6\xca\xaa\xa4\xac\xa4\xa2\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""00\xa4"
+        "\xbd\xa4\xce\xbb\xfe\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xc8\xa1\xa2""00\xa4\xc4\xa4\xab\xa4\xe0\xa1\xa2\xb3"
+        "\xab\xa4\xb1\xa4\xeb\xa1\xa2\xa4\xca\xa4\xc9\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xa4\xa4\xed\xa4"
+        "\xa4\xa4\xed\xa4\xca\xca\xaa\xa4\xf2\xc4\xb4\xa4\xd9\xa4\xc6\xa4\xdf\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3"
+        "0",
+    "\xa1\xda\xa5\xc0\xa1\xbc\xa5\xc4\xa5\xbb\xa5\xd6\xa5\xf3\xa1\xdb""A\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0"
+        "\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3\xa1\xa1\xa1\xa1\xa4\xc7\xcc\xf0\xa4\xf2\xc5\xea\xa4\xb2\xa4\xde""0\xa4\xb9"
+        "\xa1\xa3""0\xa3\xb1\xa3\xb2\xa3\xb0\xc5\xc0\xa4\xf2\xb1\xdb\xa4\xa8\xa4\xeb\xa4\xc8\xa3\xb2\xa3\xee\xa3\xe4\xa5\xb9"
+        "\xa5\xc6\xa1\xbc\xa5\xb8\xa4\xcb\xa1\xa2""00\xa3\xb2\xa3\xee\xa3\xe4\xa5\xb9\xa5\xc6\xa1\xbc\xa5\xb8\xa4\xc7\xa3\xb2"
+        "\xa3\xb4\xa3\xb0\xc5\xc0\xa4\xf2\xb1\xdb\xa4\xa8\xa4\xeb\xa4\xc8\xa1\xa2""00\xa3\xb3\xa3\xf2\xa3\xe4\xa5\xb9\xa5\xc6"
+        "\xa1\xbc\xa5\xb8\xa4\xcb\xbf\xca\xa4\xe1\xa4\xde\xa4\xb9\xa1\xa3""0000\xa1\xa1\xc3\xe6\xb1\xfb\xa4\xce\xc0\xd6\xb4"
+        "\xdd\xa1\xa1\xa1\xa1\xa1\xa7\xa3\xb5\xa3\xb0\xc5\xc0""00\xa1\xa1\xc3\xe6\xb1\xfb\xa4\xce\xbc\xfe\xb0\xcf\xa1\xa1\xa1"
+        "\xa1\xa1\xa7\xa3\xb2\xa3\xb5\xc5\xc0""00\xa1\xa1\xb3\xb0\xc2\xa6\xc0\xd6\xce\xd0\xa5\xe9\xa5\xa4\xa5\xf3\xa1\xa7\xa3"
+        "\xb2\xc7\xdc""00\xa1\xa1\xc6\xe2\xc2\xa6\xc0\xd6\xce\xd0\xa5\xe9\xa5\xa4\xa5\xf3\xa1\xa7\xa3\xb3\xc7\xdc""0",
+    "\xa1\xda\xa5\xc1\xa5\xe3\xa5\xa4\xa1\xdb""D\xb0\xc7\xa4\xcb\xc0\xf8\xa4\xe0\xa1\xa2\xbd\xc3\xa4\xce\xa4\xe8\xa4\xa6"
+        "\xa4\xca\xcc\xdc\xa1\xa3""00\xa4\xbd\xa4\xce\xc0\xb8\xa4\xa4\xce\xa9\xa4\xc1\xa4\xf2\xc3\xce\xa4\xeb\xbc\xd4\xa4\xcf"
+        "\xa4\xca\xa4\xa4\xa1\xa3""0",
+    "\xa1\xda\xc2\xe7\xc0\xd0\xb7\xc9\xbb\xb0\xa1\xdb""D\xbf\xbc\xa4\xa4\xc3\xce\xbc\xb1\xa4\xf2\xbb\xfd\xa4\xc4\xa1\xa2"
+        "\xb9\xfc\xc6\xa1\xb2\xb0\xa4\xce\xbc\xe7\xbf\xcd\xa1\xa3""00\xb7\xd0\xb8\xb3\xa4\xcb\xce\xa2\xc9\xd5\xa4\xb1\xa4\xe9"
+        "\xa4\xec\xa4\xbf\xb8\xc0\xcd\xd5\xa4\xcf\xa1\xa2\xb2\xbf\xa4\xf2\xb8\xec\xa4\xeb\xa4\xce\xa4\xab""0\xa1\xa3\xa1\xa1"
+        "0",
+    "\xa1\xda\xb8\xb6\xba\xea\xcb\xbe\xa1\xdb""D\xa4\xa2\xa4\xab\xa4\xeb\xa4\xaf\xa1\xa2\xbc\xab\xcd\xb3\xa4\xca\xc0\xad"
+        "\xb3\xca\xa4\xce\xc3\xe6\xa4\xcb\xa1\xa2\xb6\xaf\xa4\xa4\xb0\xd5\xbb\xd7\xa4\xf2\xbb\xfd\xa4\xc4\xa1\xa3""00\xc0\xa1"
+        "\xa4\xf3\xa4\xc0\xc6\xb7\xa4\xcf\xa1\xa2\xb2\xbf\xa4\xf2\xb8\xab\xa4\xc4\xa4\xe1\xa4\xeb\xa4\xce\xa4\xab\xa1\xa3""0",
+    "\xa1\xda\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa\xa1\xdbU00\xc1\xaa\xc2\xf2""0\xa5\xba\xa1\xbc\xa5\xe0""0\xb5\xbb\xa4\xce"
+        "\xc5\xd0\xcf\xbf""0\xb2\xf3\xc5\xbe""0\xb5\xbb\xa4\xce\xb2\xf2\xc0\xe2""00\xc9\xbd\xbc\xa8\xc0\xda\xa4\xea\xc2\xd8"
+        "\xa4\xa8""0\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xa5\xb9\xa5\xda\xa1\xbc\xa5\xb9\xa5\xcf\xa5\xea\xa5\xa2\xa1\xbc\xa1\xdb""A\xc5\xa8\xc3\xc6\xa4\xf2\xc8\xf2"
+        "\xa4\xb1\xa4\xc6\xa1\xa2""00\xa5\xb7\xa5\xe7\xa5\xc3\xa5\xc8\xa4\xc7\xc5\xa8\xa4\xf2\xc5\xdd\xa4\xb7\xa4\xc6\xa4\xaf"
+        "\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xb0\xdc\xc6"
+        "\xb0""00\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa5\xb7\xa5\xe7\xa5\xc3\xa5\xc8""0000\xa5"
+        "\xbf\xa5\xa4\xa5\xc8\xa5\xeb\xb2\xe8\xcc\xcc\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4"
+        "\xe4\xa4\xe1\xa4\xeb\xbb\xf6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xbb\xc4\xa4\xc3\xa4\xbf\xa5\xaf\xa5"
+        "\xec\xa5\xb8\xa5\xc3\xa5\xc8\xa4\xcf\xca\xd6\xb6\xe2\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xcf\xa5\xf3\xa5\xb0\xa5\xaa\xa5\xf3\xa1\xdb""A\xa5\xd0\xa5\xa4\xa5\xaf\xa4\xf2\xc1\xe0\xba\xee\xa4\xb7"
+        "\xa4\xc6\xa1\xa2\xc0\xa9\xb8\xc2\xbb\xfe\xb4\xd6\xc6\xe2\xa4\xcb""00\xa5\xc1\xa5\xa7\xa5\xc3\xa5\xaf\xa5\xdd\xa5\xa4"
+        "\xa5\xf3\xa5\xc8\xa4\xf2\xc4\xcc\xb2\xe1\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa5\xcf\xa5"
+        "\xf3\xa5\xc9\xa5\xeb""0\xa5\xa2\xa5\xaf\xa5\xbb\xa5\xeb""00\xa5\xd6\xa5\xec\xa1\xbc\xa5\xad""000\xa5\xbf\xa5\xa4\xa5"
+        "\xc8\xa5\xeb\xb2\xe8\xcc\xcc\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4\xe4\xa4\xe1\xa4"
+        "\xeb\xbb\xf6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xbb\xc4\xa4\xc3\xa4\xbf\xa5\xaf\xa5\xec\xa5\xb8\xa5"
+        "\xc3\xa5\xc8\xa4\xcf\xca\xd6\xb6\xe2\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xc0\xea\xa4\xa4\xa1\xdb""A\xbf\xe5\xbe\xbd\xb6\xcc\xa4\xf2\xbb\xc8\xa4\xc3\xa4\xbf\xc0\xea\xa4\xa4\xa4\xc7"
+        "\xa4\xb9\xa1\xa3""00\xa3\xb1\xb2\xf3\xa3\xb3\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa1\xa1\xb9\xac"
+        "\xb1\xbf\xa4\xce\xb8\xb0\xa1\xa7\xa5\xb2\xa1\xbc\xa5\xe0\xbf\xca\xb9\xd4\xa4\xce\xa5\xab\xa5\xae\xa4\xf2\xc0\xea\xa4"
+        "\xa4\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""0\xa1\xa1\xb1\xbf\xcc\xbf\xa4\xce\xbb\xe5\xa1\xa7\xce\xc3\xa4\xce\xcc\xa4"
+        "\xcd\xe8\xa4\xf2\xc0\xea\xa4\xa4\xa4\xde\xa4\xb9\xa1\xa3""00\xa1\xa1\xbe\xa1\xcd\xf8\xa4\xce\xc8\xe2\xa1\xa7\xa5\xe9"
+        "\xa5\xc3\xa5\xad\xa1\xbc\xa5\xca\xa5\xf3\xa5\xd0\xa1\xbc\xa4\xf2\xc0\xea\xa4\xa4\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1"
+        "0",
+    "\xa1\xda\xc1\xc8\xbc\xea\xa1\xdb""A\xbd\xa4\xc6\xc0\xa4\xb7\xa4\xbf\xb5\xbb\xa4\xf2\xa1\xa2\xbb\xee\xa4\xb9\xa4\xb3"
+        "\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xc1\xf6\xa4\xeb""0\xc2\xad\xb5\xbb""0\xca\xe2\xa4\xaf"
+        "0\xc5\xea\xb5\xbb""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xbc\xea\xb5\xbb""00\xcb\xc9\xb8\xe6""0\xc5\xd0\xcf\xbf\xb5"
+        "\xbb""0",
+    "Q000\xbc\xab\xc6\xb0\xc8\xce\xc7\xe4\xb5\xa1\xa4\xc7\xbc\xea\xa4\xcb\xc6\xfe\xa4\xec\xa4\xbf""00\xc5\xf6\xa4\xbf\xa4"
+        "\xea\xb4\xcc\xa4\xf2\xa1\xa2\xa5\xec\xa5\xb8\xa4\xc7\xbb\xc8\xa4\xa6\xa4\xab\xa1\xa2""00\xa5\xb7\xa5\xa7\xa5\xf3\xa5"
+        "\xe0\xa1\xbc\xbe\xa6\xc9\xca\xa4\xf2\xb9\xd8\xc6\xfe\xa4\xb9\xa4\xeb\xa4\xc8\xa1\xa2""00\xa4\xaf\xa4\xb8\xa4\xac\xb0"
+        "\xfa\xa4\xb1\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "Q",
+    "\xa1\xda\xb7\xca\xc9\xca\xc1\xaa\xc2\xf2\xa1\xdb""A\xcd\xdf\xa4\xb7\xa4\xa4\xb7\xca\xc9\xca\xa4\xf2\xc1\xaa\xa4\xf3"
+        "\xa4\xc7\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xc1\xaa\xc2\xf2""0\xb7\xe8\xc4\xea""0",
+    "\xa1\xda\xbc\xab\xc6\xb0\xc8\xce\xc7\xe4\xb5\xa1\xa1\xdb""A\xa4\xaa\xa4\xb9\xa4\xb9\xa4\xe1\xa4\xce\xb0\xfb\xa4\xdf"
+        "\xca\xaa\xa4\xf2\xc1\xaa\xa4\xf3\xa4\xc7\xa4\xa2\xa4\xb2\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xb0\xec"
+        "\xb4\xcc\xa3\xb1\xa3\xb0\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9\xa1\xa3""0000\xb0\xfb\xa4\xdf\xca\xaa\xa4\xce\xc1\xaa\xc2"
+        "\xf2""0\xc7\xe3\xa4\xa6""000X",
+    "\xa1\xda\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa\xa1\xdb""A\xa4\xb3\xa4\xb3\xa4\xcb\xb5\xad\xa4\xb5\xa4\xec\xa4\xc6\xa4\xa4"
+        "\xa4\xeb\xa4\xce\xa4\xcf\xa1\xa2\xce\xc3\xa4\xac\xb1\xa6\xb8\xfe\xa4\xad\xa4\xc7\xa1\xa2""00\xc1\xea\xbc\xea\xa4\xac"
+        "\xb1\xa6\xa4\xcb\xa4\xa4\xa4\xeb\xbe\xec\xb9\xe7\xa4\xce\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9\xa4\xc7\xa4\xb9\xa1\xa3""00"
+        "\xce\xc3\xa4\xce\xb8\xfe\xa4\xad\xa4\xac\xb5\xd5\xa4\xce\xbe\xec\xb9\xe7\xa4\xcf\xa1\xa2\xa5\xb3\xa5\xde\xa5\xf3\xa5"
+        "\xc9\xa4\xe2\xb5\xd5\xa4\xcb\xa4\xca""0\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""0\xce\xd0\xcf\xc8\xa4\xce\xb5\xbb\xa4\xcf"
+        "\xa1\xa2\xa1\xa1\xa1\xa1\xa4\xcb\xc5\xd0\xcf\xbf\xc3\xe6\xa4\xce\xb5\xbb\xa4\xc7\xa4\xb9\xa1\xa3""0000\xc1\xaa\xc2"
+        "\xf2""0\xce\xc3\xa4\xce\xa5\xba\xa1\xbc\xa5\xe0""0\xb5\xbb\xa4\xce\xb2\xf2\xc0\xe2""0\xce\xc3\xa4\xce\xb2\xf3\xc5"
+        "\xbe""000\xc9\xbd\xbc\xa8\xa4\xce\xc0\xda\xa4\xea\xc2\xd8\xa4\xa8""0\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xdb""A\xbc\xea\xa4\xcb\xc6\xfe\xa4\xec\xa4\xbf\xa5\xb3"
+        "\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa4\xf2""00\xb8\xab\xa4\xeb\xa4\xb3\xa4\xc8"
+        "\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa4\xac\xa3\xb8"
+        "\xa3\xb5\xb8\xc4\xb0\xca\xbe\xe5\xa4\xcb\xa4\xca\xa4\xc3\xa4\xbf\xbe\xec\xb9\xe7\xa4\xcf""0\xa1\xa2\xa1\xa1""0\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xc7\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa4\xf2\xc0\xda\xa4\xea\xc2\xd8\xa4\xa8"
+        "\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""000\xa5\xab\xa1\xbc\xa5\xbd\xa5\xeb\xb0\xdc\xc6\xb0""0\xa1\xa1"
+        "\xa1\xa1\xb8\xab\xa4\xeb""0000\xa1\xa1\xa1\xa1\xcc\xe1\xa4\xeb""0",
+    "I\xa4\xf2""00\xb8\xab\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xab\xa1\xbc"
+        "\xa5\xbd\xa5\xeb\xb0\xdc\xc6\xb0""0\xa1\xa1\xa1\xa1\xb8\xab\xa4\xeb""0000\xa1\xa1\xa1\xa1\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xa5\xd0\xa5\xb9\xc4\xe4\xa1\xdb""A\xa5\xd0\xa5\xb9\xa4\xac\xc4\xe4\xbc\xd6\xa4\xb7\xa4\xc6\xa4\xa4\xa4\xeb"
+        "\xbb\xfe\xa4\xcb\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xf2\xb2\xa1\xa4\xb9\xa4\xc8\xbe\xe8\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac"
+        "\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xb1\xbf\xc4\xc2\xa4\xcf\xa3\xb1\xa3\xb6\xa3\xb0\xb1\xdf\xa4\xc7\xa4\xb9"
+        "\xa1\xa3""0000\xa5\xd0\xa5\xb9\xa4\xcb\xbe\xe8\xa4\xeb""0",
+    "I\xa4\xce""00\xb2\xbb\xb3\xda\xa4\xf2\xc4\xb0\xa4\xaf\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1"
+        "\xa3""0000\xa5\xab\xa1\xbc\xa5\xbd\xa5\xeb\xb0\xdc\xc6\xb0""0\xa1\xa1\xa1\xa1\xc4\xb0\xa4\xaf""0000\xa1\xa1\xa1\xa1"
+        "\xcc\xe1\xa4\xeb""0",
+    "\xa1\xda\xa5\xd5\xa5\xea\xa1\xbc\xa5\xaf\xa5\xa8\xa5\xb9\xa5\xc8\xa1\xdb""B00\xa5\xe1\xa5\xe2\xa4\xc1\xa4\xe7\xa4"
+        "\xa6""0\xa5\xba\xa1\xbc\xa5\xe0""0\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0""0\xa4\xdf\xa4\xeb""000\xa4\xcf\xa4\xb7\xa4\xeb"
+        "0\xa5\xa2\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3""0\xa4\xa2\xa4\xeb\xa4\xaf""C\xa4\xc8\xa4\xde\xa4\xeb""0",
+    "\xa1\xda\xa4\xbf\xa4\xf3\xa4\xb5\xa4\xaf\xa1\xdb""B\xa4\xa4\xa4\xed\xa4\xa4\xa4\xed\xa1\xa2\xa4\xb7\xa4\xe9\xa4\xd9"
+        "\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xc4\xa4\xab\xa4\xe0""0\xa4\xb7"
+        "\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7\xa4\xa6""0\xa4\xa2\xa4\xb1\xa4\xeb""0\xa4\xab\xa4\xaf\xa4\xc0\xa4\xa4""C\xa4\xc4"
+        "\xa4\xae\xa4\xcb\xa4\xa6\xa4\xc4\xa4\xeb""00\xa4\xc4\xa4\xae\xa4\xcb\xa4\xa6\xa4\xc4\xa4\xeb""0",
+    "\xa1\xda\xa4\xb7\xa4\xe9\xa4\xd9\xa4\xeb\xa1\xdb""B\xa4\xb7\xa4\xca\xa4\xe2\xa4\xce\xa4\xf2\xa1\xa2\xa4\xdf\xa4\xde"
+        "\xa4\xef\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xc8\xa4\xeb""0\xa4\xb7"
+        "\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7\xa4\xa6""0\xa4\xe2\xa4\xc9\xa4\xb9""0\xa4\xab\xa4\xaf\xa4\xc0\xa4\xa4""C\xa4\xdf"
+        "\xa4\xeb""00\xa4\xab\xa4\xa4\xa4\xc6\xa4\xf3""0",
+    "\xa1\xda\xa4\xb7\xa4\xe9\xa4\xd9\xa4\xeb\xa1\xdb""B\xa4\xdf\xa4\xde\xa4\xef\xa4\xb7\xa1\xa2\xa4\xb7\xa4\xe9\xa4\xd9"
+        "\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xc4\xa4\xab\xa4\xe0""0\xa4\xb7"
+        "\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7\xa4\xa6""0\xa4\xe2\xa4\xc9\xa4\xb9""0\xa4\xab\xa4\xaf\xa4\xc0\xa4\xa4""C\xa4\xdf"
+        "\xa4\xeb""00\xa4\xdf\xa4\xeb""0",
+    "\xa1\xda\xa3\xce\xa3\xc5\xa3\xcf\xa5\xc0\xa1\xbc\xa5\xc4\xa1\xdb""B\xa4\xe4\xa4\xf2\xa4\xca\xa4\xb2\xa4\xc6\xa1\xa2"
+        "\xa1\xd6\xa4\xb4\xa4\xa6\xa4\xb1\xa4\xa4\xa4\xc8\xa4\xaf\xa4\xc6\xa4\xf3\xa1\xd7\xa4\xf2\xa4\xad\xa4\xbd\xa4\xa4\xa4"
+        "\xde\xa4\xb9\xa1\xa3""00\xa4\xa6\xa4\xc7\xa4\xce\xa4\xa6\xa4\xb4\xa4\xad\xa4\xf2\xa4\xdf\xa4\xc6\xa1\xa2\xa5\xbf\xa5"
+        "\xa4\xa5\xdf\xa5\xf3\xa5\xb0\xa4\xe8\xa4\xaf""00\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xa4\xaa\xa4\xb7\xa4\xc6\xa4\xaf\xa4"
+        "\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4"
+        "\xb9\xa1\xa3""0000\xa4\xe4\xa4\xf2\xa4\xca\xa4\xb2\xa4\xeb""0000\xa5\xc0\xa1\xbc\xa5\xc4\xa4\xcf\xa1\xa2\xa5\xa4\xa5"
+        "\xae\xa5\xea\xa5\xb9\xa4\xce\xa4\xd8\xa4\xa4\xa4\xbf\xa4\xa4\xa4\xac""00\xa4\xab\xa4\xf3\xa4\xac\xa4\xa8\xa4\xbf\xa1"
+        "\xa2\xa4\xb7\xa4\xc4\xa4\xca\xa4\xa4\xa4\xad\xa4\xe7\xa4\xa6\xa4\xae\xa4\xc7\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xa8\xa5\xad\xa5\xb5\xa5\xa4\xa5\xc8\xa3\xd1\xa3\xd4\xa3\xc5\xa3\xb2\xa1\xdb""B\xa4\xd2\xa4\xe7\xa4\xa6"
+        "\xa4\xb8\xa4\xb5\xa4\xec\xa4\xeb\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xa4\xa2\xa4\xef\xa4\xbb\xa4\xc6\xa1\xa2""00"
+        "\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xa4\xaa\xa4\xb9\xa4\xf3\xa4\xc0\xa1\xa3""00\xa5\xdf"
+        "\xa5\xb9\xa4\xcf\xa3\xb3\xa4\xab\xa4\xa4\xa4\xde\xa4\xc7\xa1\xa3\xa4\xc4\xa4\xa4\xa4\xc6\xa4\xb3\xa4\xec\xa4\xeb\xa4"
+        "\xab\xa4\xca\xa1\xa9""00\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa1\xa2\xa4\xb9\xa4"
+        "\xb0\xa5\xc1\xa5\xe3\xa5\xec\xa5\xf3\xa5\xb8\xa4\xc0\xa1\xaa""0000\xa1\xa1\xa4\xc4\xa4\xab\xa4\xa6W",
+    "\xa1\xda\xa5\xd3\xa5\xea\xa5\xe4\xa1\xbc\xa5\xc9\xa1\xdb""B\xa4\xa6\xa4\xa8\xa4\xab\xa4\xe9\xa1\xa2\xa4\xdf\xa4\xc6"
+        "\xa4\xa4\xa4\xeb\xa4\xb8\xa4\xe7\xa4\xa6\xa4\xbf\xa4\xa4\xa4\xc7\xa1\xa2""00\xa4\xa2\xa4\xeb\xa4\xc6\xa4\xa4\xa4\xc9"
+        "\xa1\xa2\xa4\xcd\xa4\xe9\xa4\xa4\xa4\xf2\xa4\xb5\xa4\xc0\xa4\xe1\xa4\xde\xa4\xb9\xa1\xa3""00\xa1\xa1\xa1\xa1\xa4\xf2"
+        "\xa4\xaa\xa4\xb9\xa4\xc8\xa1\xa2""00\xa4\xce\xa4\xbe\xa4\xad\xa4\xb3\xa4\xe0\xa4\xb8\xa4\xe7\xa4\xa6\xa4\xbf\xa4\xa4"
+        "\xa4\xcb\xa4\xca\xa4\xeb\xa4\xce\xa4\xc7\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xc7\xa1\xa2\xa4\xd3\xa4\xc1\xa4\xe7\xa4\xa6"
+        "\xa4\xbb\xa4\xa4\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa1\xa1\xa1\xa1\xa4\xc7\xa4\xde\xa4\xa8"
+        "\xa4\xce\xa4\xb8\xa4\xe7\xa4\xa6\xa4\xbf\xa4\xa4\xa4\xcb\xa4\xe2\xa4\xc9\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4"
+        "\xb5\xa4\xa4\xa4\xc9\xa1\xa1\xa1\xa1\xa4\xc7\xa1\xa2\xa4\xb7\xa4\xed\xa4\xa4\xa4\xbf\xa4\xde\xa4\xf2\xa4\xc4\xa4\xad"
+        "\xa4\xde\xa4\xb9\xa1\xa3""00\xa3\xb9\xa4\xd0\xa4\xf3\xa4\xce\xa4\xbf\xa4\xde\xa4\xf2\xa1\xa2\xa4\xa2\xa4\xca\xa4\xcb"
+        "\xa4\xaa\xa4\xc8\xa4\xbb\xa4\xd0\xa4\xab\xa4\xc1\xa4\xc7\xa4\xb9""0\xa1\xa3""0",
+    "\xa1\xda\xa5\xac\xa5\xc1\xa5\xe3\xa5\xac\xa5\xc1\xa5\xe3\xa1\xdb""B\xa4\xa4\xa4\xed\xa4\xa4\xa4\xed\xa4\xca\xa5\xa2"
+        "\xa5\xa4\xa5\xc6\xa5\xe0\xa4\xac\xa4\xa2\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xca\xa4\xcb\xa4\xac\xa4\xc7\xa4\xeb"
+        "\xa4\xab\xa4\xcf\xa1\xa2\xa4\xaa\xa4\xbf\xa4\xce\xa4\xb7\xa4\xdf\xa1\xa3""00\xa3\xb1\xa4\xab\xa4\xa4\xa3\xb1\xa3\xb0"
+        "\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa4\xc8\xa4\xeb""0\xa4\xb7\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7"
+        "\xa4\xa6""00\xa4\xab\xa4\xaf\xa4\xc0\xa4\xa4""00\xa4\xdf\xa4\xeb""00\xa4\xab\xa4\xa4\xa4\xc6\xa4\xf3""0",
+    "\xa1\xda\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xaf\xa5\xdc\xa5\xc3\xa5\xaf\xa5\xb9\xa1\xdb""B\xa4\xbc\xa4\xf3\xa1\xd6\xa3\xb1"
+        "\xa3\xb0\xa4\xad\xa4\xe7\xa4\xaf\xa1\xd7\xa4\xce\xa4\xca\xa4\xab\xa4\xab\xa4\xe9\xa1\xa2""00\xa4\xb9\xa4\xad\xa4\xca"
+        "\xa4\xad\xa4\xe7\xa4\xaf\xa4\xf2\xa4\xa8\xa4\xe9\xa4\xd9\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xa2\xa4\xca\xa4\xbf\xa4\xb4"
+        "\xa4\xce\xa4\xdf\xa4\xce\xa3\xc2\xa3\xc7\xa3\xcd\xa4\xf2\xa4\xaa\xa4\xbf\xa4\xce\xa4\xb7\xa4\xdf\xa4\xaf\xa4\xc0\xa4"
+        "\xb5\xa4\xa4\xa1\xa3""00\xa3\xb1\xa4\xad\xa4\xe7\xa4\xaf\xa1\xa2\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4"
+        "\xb9\xa1\xa3""0000\xa4\xad\xa4\xe7\xa4\xaf\xa4\xce""0\xa4\xdf\xa4\xeb""0\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf""000\xa4"
+        "\xad\xa4\xe7\xa4\xaf\xa4\xce""00\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0",
+    "\xa1\xda\xa3\xd1\xa3\xd4\xa3\xc5\xa1\xa1\xa3\xd4\xa3\xc9\xa3\xd4\xa3\xcc\xa3\xc5\xa1\xdb""B\xa4\xd2\xa4\xe7\xa4\xa6"
+        "\xa4\xb8\xa4\xb5\xa4\xec\xa4\xeb\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xa4\xa2\xa4\xef\xa4\xbb\xa4\xc6\xa1\xa2""00"
+        "\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xa4\xaa\xa4\xb9\xa4\xf3\xa4\xc0\xa1\xa3""00\xa5\xdf"
+        "\xa5\xb9\xa4\xcf\xa3\xb3\xa4\xab\xa4\xa4\xa4\xde\xa4\xc7\xa1\xa3""00\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0"
+        "\xa3\xb0\xa4\xa8\xa4\xf3\xa1\xa3""0000\xa1\xa1\xa4\xc4\xa4\xab\xa4\xa6\xa5\xdc\xa5\xbf\xa5\xf3\xa1\xa7""0000\xa4\xaa"
+        "\xa4\xad\xa4\xa2\xa4\xac\xa4\xc3\xa4\xc6\xa4\xaf\xa4\xeb\xa4\xde\xa4\xc8\xa4\xf2\xa5\xd1\xa5\xf3\xa5\xc1\xa4\xc7\xa4"
+        "\xbf\xa4\xaa\xa4\xbb\xa1\xa3""00\xa4\xad\xa4\xdf\xa4\xe2\xa5\xc1\xa5\xe3\xa5\xf3\xa5\xd4\xa5\xaa\xa5\xf3\xa4\xcb\xa4"
+        "\xc1\xa4\xe7\xa4\xa6\xa4\xbb\xa4\xf3\xa4\xc0\xa1\xaa""0",
+    "\xa1\xda\xa5\xb9\xa5\xed\xa5\xc3\xa5\xc8\xa5\xde\xa5\xb7\xa5\xf3\xa1\xdb""B\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3"
+        "\xa4\xc7\xa1\xa2\xa5\xb3\xa5\xa4\xa5\xf3\xa3\xb2\xa3\xb0\xa4\xde\xa4\xa4\xa4\xc7\xa4\xb9\xa1\xa3""00\xa5\xb3\xa5\xa4"
+        "\xa5\xf3\xa4\xcf\xa1\xa2\xa4\xdf\xa4\xbb\xa4\xf2\xa4\xc7\xa4\xeb\xa4\xc8\xa4\xad\xa1\xa2\xa4\xa2\xa4\xba\xa4\xab\xa4"
+        "\xc3\xa4\xc6\xa4\xaf""0\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0\xa1\xa1\xa3\xc2\xa3\xc5\xa3\xd4\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1\xa4\xab\xa4\xb1\xa4\xeb""00\xa1\xa1\xa3\xc3\xa3\xcf\xa3\xc9\xa3\xce\xa1\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1\xa4\xab\xa4\xb1\xa4\xeb""00\xa1\xa1\xa3\xd3\xa3\xd4\xa3\xc1\xa3\xd2"
+        "\xa3\xd4\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1\xa5\xb9\xa5\xbf\xa1\xbc\xa5\xc8""00\xa1\xa1\xa3\xd0\xa3\xc1"
+        "\xa3\xd9\xa1\xa1\xa3\xcf\xa3\xd5\xa3\xd4\xa1\xa1\xa1\xa1\xa1\xa7\xa1\xa1\xa4\xcf\xa4\xe9\xa4\xa4\xa4\xc0\xa4\xb7""00"
+        "00\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf""0\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0\xa5\xb3\xa5\xa4\xa5\xf3\xa4\xb4\xa4\xa6\xa4"
+        "\xb1\xa4\xa4""0\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "\xa1\xda\xa4\xc7\xa4\xf3\xa4\xef\xa1\xdbHT",
+    "\xa1\xda\xa4\xb3\xa4\xa6\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xc7\xa4\xf3\xa4\xef\xa1\xdbH00\xa4\xc4\xa4\xab\xa4\xa6\xa4\xc8"
+        "\xa3\xb1\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xab\xa4\xab\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3T",
+    "B00\xa1\xa1\xa4\xad\xa4\xed\xa4\xaf\xa1\xa1\xa1\xa1\xa1\xa7\xa4\xb3\xa4\xb3\xa4\xde\xa4\xc7\xa4\xce""00\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa5\xb2\xa1\xbc\xa5\xe0\xa4\xb7\xa4\xf3\xa4\xb3\xa4\xa6\xa4\xf2\xa4\xad"
+        "\xa4\xed\xa4\xaf""00\xa1\xa1\xa4\xbb\xa4\xc3\xa4\xc6\xa4\xa4\xa1\xa1\xa1\xa7\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa4\xce"
+        "\xa4\xab\xa4\xaf\xa4\xcb\xa4\xf3\xa1\xa2\xa4\xd8\xa4\xf3\xa4\xb3\xa4\xa6""00\xa1\xa1\xa4\xcd\xa4\xeb\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa7\xa4\xbf\xa4\xa4\xa4\xea\xa4\xe7\xa4\xaf\xa4\xab\xa4\xa4\xa4\xd5\xa4\xaf""00\xa1\xa1\xa4\xb7\xa4\xe5"
+        "\xa4\xae\xa4\xe7\xa4\xa6\xa1\xa7\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xdb\xa4\xa6\xa4\xdb\xa4\xa6\xa4\xce""00"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xab\xa4\xaf\xa4\xcb\xa4\xf3\xa1\xa2\xa4\xd8\xa4\xf3\xa4"
+        "\xb3\xa4\xa6""0000\xa4\xcd\xa4\xeb\xa1\xa2\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xcf\xa3\xb2\xa3\xb0\xa1\xa7"
+        "\xa3\xb0\xa3\xb0\xa4\xa4\xa4\xb3\xa4\xa6""0",
+    "L\xa4\xbc\xa4\xf3\xa4\xef\xa4\xb6\xa1\xdb""F\xa4\xb9\xa4\xd9\xa4\xc6\xa1\xa2\xa4\xad\xa4\xf3\xa4\xc8\xa4\xa6\xa4\xcb"
+        "\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xb7\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6"
+        "\xa4\xcb\xa4\xe8\xa4\xc3\xa4\xc6\xa1\xa2\xa4\xa8\xa4\xe9\xa4\xec\xa4\xeb\xa4\xb3\xa4\xa6\xa4\xab\xa4\xe2\xa1\xa2""00"
+        "\xa4\xad\xa4\xf3\xa4\xc8\xa4\xa6\xa4\xcb\xa4\xd5\xa4\xea\xa4\xef\xa4\xb1\xa4\xe9\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "L\xa4\xc6\xa4\xef\xa4\xb6\xa1\xdb""F\xa4\xc6N\xa4\xa2\xa4\xb7\xa4\xef\xa4\xb6\xa1\xa2\xa4\xca\xa4\xb2\xa4\xef\xa4"
+        "\xb6\xa4\xcb\xa4\xaf\xa4\xe9\xa4\xd9\xa1\xa2""00\xa4\xc6P\xa1\xa3""0",
+    "L\xa4\xa2\xa4\xb7\xa4\xef\xa4\xb6\xa1\xdb""F\xa4\xa2\xa4\xb7N\xa4\xc6\xa4\xef\xa4\xb6\xa1\xa2\xa4\xca\xa4\xb2\xa4"
+        "\xef\xa4\xb6\xa4\xcb\xa4\xaf\xa4\xe9\xa4\xd9\xa1\xa2""00\xa4\xa2\xa4\xb7P0\xa1\xa3\xa1\xa1""0",
+    "L\xa4\xca\xa4\xb2\xa4\xef\xa4\xb6\xa1\xdb""F\xa4\xca\xa4\xb2N\xa4\xc6\xa4\xef\xa4\xb6\xa1\xa2\xa4\xa2\xa4\xb7\xa4"
+        "\xef\xa4\xb6\xa4\xcb\xa4\xaf\xa4\xe9\xa4\xd9\xa1\xa2""00\xa4\xca\xa4\xb2P0\xa1\xa3\xa1\xa1""0",
+    "\xa1\xda\xa4\xef\xa4\xb6\xa4\xc7\xa4\xf3\xa4\xb8\xa4\xe5\xa1\xdb""B\xa4\xaa\xa4\xb7\xa4\xa8\xa4\xf2\xa4\xbf\xa4\xe8"
+        "\xa4\xea\xa4\xcb\xa1\xa2""00\xa4\xef\xa4\xb6\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9\xa4\xf2\xa1\xa2\xa4\xcb\xa4\xe5\xa4\xa6"
+        "\xa4\xea\xa4\xe7\xa4\xaf\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa4\xaa\xa4\xdc\xa4\xa8\xa4\xbf"
+        "\xa4\xef\xa4\xb6\xa4\xcf\xa1\xa2\xa5\xd5\xa5\xea\xa1\xbc\xa5\xd0\xa5\xc8\xa5\xeb\xa4\xc7\xa4\xc4\xa4\xab\xa4\xa8\xa4"
+        "\xde\xa4\xb9\xa1\xa3""0000\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xa4\xa2\xa4\xb7\xa4\xef\xa4\xb6""00\xa4\xca\xa4\xb2"
+        "\xa4\xef\xa4\xb6""0\xa5\xd2\xa5\xf3\xa5\xc8""0\xa4\xc6\xa4\xef\xa4\xb6""00\xa4\xdc\xa4\xa6\xa4\xae\xa4\xe7""0",
+    "\xa1\xda\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xc1\xa4\xe5\xa4\xa6\xa1\xdb""B\xa5\xd8\xa5\xeb\xa5\xd7\xa4\xf2"
+        "\xa4\xcc\xa4\xb1\xa4\xeb\xa4\xab\xa1\xa2\xa4\xb8\xa4\xab\xa4\xf3\xa4\xac\xa4\xbf\xa4\xc4\xa4\xc8\xa1\xa2""00\xa4\xec"
+        "\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xf2\xa4\xc4\xa4\xc5\xa4\xb1\xa4\xeb\xa4\xab\xa1\xa2\xa4\xad\xa4\xa4\xa4\xc6\xa4"
+        "\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xcf\xa4\xb7\xa4\xeb""0\xa4\xa2\xa4\xb7\xa4\xef\xa4\xb6""0\xa4\xa2\xa4\xeb\xa4"
+        "\xaf""0\xa4\xca\xa4\xb2\xa4\xef\xa4\xb6""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xa4\xc6\xa4\xef\xa4\xb6""00\xa4\xdc"
+        "\xa4\xa6\xa4\xae\xa4\xe7""0\xa4\xde\xa4\xad\xa4\xe2\xa4\xce\xa4\xf2\xa4\xdf\xa4\xeb""0",
+    "\xa1\xda\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa1\xdb""B\xa4\xb3\xa4\xb3\xa4\xc7\xa1\xa2\xa4\xef\xa4\xb6\xa4\xce"
+        "\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xf2""00\xa4\xb9\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde"
+        "\xa4\xb9\xa1\xa3""00\xa4\xbf\xa4\xc0\xa4\xb7\xa1\xa2\xa4\xd2\xa4\xc8\xa4\xac\xa4\xa4\xa4\xeb\xa4\xc8\xa4\xad\xa4\xcf"
+        "00\xa4\xec\xa4\xf3\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xc7\xa4\xad\xa4\xde\xa4\xbb\xa4\xf3\xa1\xa3""0000\xa4\xec\xa4\xf3\xa4"
+        "\xb7\xa4\xe5\xa4\xa6\xa4\xcb\xa4\xe8\xa4\xeb\xa1\xd6\xa4\xb8\xa4\xe5\xa4\xaf\xa4\xec\xa4\xf3\xa4\xc9\xa1\xd7\xa4\xce"
+        "00\xa4\xb8\xa4\xe7\xa4\xa6\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xcf\xa1\xd6\xa4\xbc\xa4\xf3\xa4\xef\xa4\xb6\xa4\xde\xa4\xad"
+        "\xa4\xe2\xa4\xce\xa1\xd7\xa4\xce""00\xa4\xdc\xa4\xa6\xa5\xb0\xa5\xe9\xa5\xd5\xa4\xcb\xa1\xa2\xa4\xa2\xa4\xaa\xa4\xa4"
+        "\xa4\xed\xa4\xc7\xa4\xb7\xa4\xe1\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa1\xdb""B\xa5\xa2\xa5\xa4\xa5\xc6"
+        "\xa5\xe0\xa4\xca\xa4\xc9\xa4\xf2\xa1\xa2\xa4\xdf\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1"
+        "\xa3""00\xa4\xde\xa4\xbf\xa1\xa2\xa5\xec\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xe0\xa4\xe4\xa1\xa2""00\xa4\xbb\xa4\xc3\xa4\xc6"
+        "\xa4\xa4\xa4\xce\xa4\xd8\xa4\xf3\xa4\xb3\xa4\xa6\xa4\xac\xa1\xa2\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5"
+        "\xab\xa1\xbc\xa5\xbd\xa5\xeb\xa4\xa4\xa4\xc9\xa4\xa6""0\xa1\xa1\xa1\xa1\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""00\xa1\xa1"
+        "\xa1\xa1\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "\xa1\xda\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa1\xdb""B\xa4\xab\xa4\xa4\xa4\xc6\xa4\xf3\xa4\xb5\xa4\xbb\xa4\xc6\xa1\xa2"
+        "\xa4\xdf\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xab\xa4\xaf\xa4\xc0\xa4\xa4"
+        "\xa1\xa2\xa4\xb7\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xb9\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xe2\xa4\xc7\xa4\xad\xa4"
+        "\xde\xa4\xb9\xa1\xa3""0000\xa4\xb7\xa4\xe5\xa4\xaf\xa4\xb7\xa4\xe7\xa4\xa6""0\xa4\xe2\xa4\xc9\xa4\xeb""0\xa4\xab\xa4"
+        "\xaf\xa4\xc0\xa4\xa4""00\xa4\xab\xa4\xa4\xa4\xc6\xa4\xf3""0000\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa7\xa4\xb8\xa4"
+        "\xe7\xa4\xa6\xa4\xad\xa4\xe7\xa4\xa6\xa4\xcb\xa4\xaa\xa4\xa6\xa4\xb8\xa4\xc6\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa4\xc4\xa4\xab\xa4\xa6\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xe1\xa5\xe2\xa4\xc1\xa4\xe7\xa4\xa6\xa1\xdb""B\xa4\xe2\xa4\xce\xa4\xac\xa4\xbf\xa4\xea\xa4\xce\xa4\xb7"
+        "\xa4\xf3\xa4\xb3\xa4\xa6\xa4\xcb\xa1\xa2""00\xa4\xd2\xa4\xc4\xa4\xe8\xa4\xa6\xa4\xca\xa4\xb3\xa4\xc8\xa4\xac\xa4\xe9"
+        "\xa4\xac\xa1\xa2""00\xa5\xe1\xa5\xe2\xa4\xb5\xa4\xec\xa4\xc6\xa4\xa4\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xda"
+        "\xa1\xbc\xa5\xb8\xa4\xe1\xa4\xaf\xa4\xea""0\xa4\xe2\xa4\xc9\xa4\xeb""0\xa4\xcf\xa4\xb8\xa4\xe1\xa4\xce\xa5\xda\xa1"
+        "\xbc\xa5\xb8""00\xa4\xb5\xa4\xa4\xa4\xb7\xa4\xf3\xa4\xce\xa5\xda\xa1\xbc\xa5\xb8""0",
+    "\xa1\xda\xa5\xd5\xa5\xea\xa1\xbc\xa5\xd0\xa5\xc8\xa5\xeb\xa1\xdb""B00\xa4\xcf\xa4\xb7\xa4\xeb""0\xa4\xa2\xa4\xb7\xa4"
+        "\xef\xa4\xb6""0\xa4\xa2\xa4\xeb\xa4\xaf""0\xa4\xca\xa4\xb2\xa4\xef\xa4\xb6""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xa4"
+        "\xc6\xa4\xef\xa4\xb6""00\xa4\xdc\xa4\xa6\xa4\xae\xa4\xe7""0\xa4\xc8\xa4\xa6\xa4\xed\xa4\xaf\xa4\xef\xa4\xb6""0",
+    "\xa1\xda\xa3\xd1\xa3\xd4\xa3\xc5\xa1\xdb""B\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xaa\xa4\xa6\xa4\xcb\xa1\xa2\xa5\xa2\xa5\xa4"
+        "\xa5\xb3\xa5\xf3\xa4\xac\xa4\xd2\xa4\xe7\xa4\xa6\xa4\xb8\xa4\xb5\xa4\xec\xa4\xde""0\xa4\xb9\xa1\xa3""0\xa5\xa2\xa5"
+        "\xa4\xa5\xb3\xa5\xf3\xa4\xcb\xa4\xa2\xa4\xef\xa4\xbb\xa1\xa2\xa4\xd2\xa4\xe7\xa4\xa6\xa4\xb8\xa4\xc1\xa4\xe5\xa4\xa6"
+        "\xa4\xcb\xa1\xa2""00\xa5\xdc\xa5\xbf\xa5\xf3\xa4\xf2\xa1\xa2\xa4\xb9\xa4\xd0\xa4\xe4\xa4\xaf\xa4\xaa\xa4\xb7\xa4\xc6"
+        "\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa1\xa1\xa4\xc4\xa4\xab\xa4\xa6\xa5\xdc\xa5\xbf\xa5\xf3\xa1\xa7""0000"
+        "\xa3\xd1\xa3\xd4\xa3\xc5\xa4\xc8\xa4\xcf\xa1\xa2""00\xa5\xaf\xa5\xa4\xa5\xc3\xa5\xaf\xa1\xa6\xa5\xbf\xa5\xa4\xa5\xde"
+        "\xa1\xbc\xa1\xa6\xa5\xa4\xa5\xd9\xa5\xf3\xa5\xc8\xa4\xce\xa4\xea\xa4\xe3\xa4\xaf\xa4\xc7""0\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xd0\xa5\xa4\xa5\xaf\xa1\xdb""B00\xa5\xa2\xa5\xaf\xa5\xbb\xa5\xeb""00\xa5\xd6\xa5\xec\xa1\xbc\xa5\xad""0"
+        "0\xa5\xcf\xa5\xf3\xa5\xc9\xa5\xeb""000000\xa3\xd2\xa1\xa5\xa3\xd4\xa3\xc9\xa3\xcd\xa3\xc5\xa1\xca\xa4\xce\xa4\xb3"
+        "\xa4\xea\xa5\xbf\xa5\xa4\xa5\xe0\xa1\xcb\xa4\xac""00\xa3\xb0\xa1\xc7\xa3\xb0\xa3\xb0\xa1\xc9\xa4\xcb\xa4\xca\xa4\xeb"
+        "\xa4\xde\xa4\xc7\xa4\xcb\xa1\xa2""00\xa4\xdf\xa4\xca\xa4\xc8\xa4\xcb\xa4\xbf\xa4\xc9\xa4\xea\xa4\xc4\xa4\xa4\xa4\xc6"
+        "\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0",
+    "\xa1\xda\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8\xa1\xdb""B00\xa4\xbc\xa4\xf3\xa4\xb7\xa4\xf3""0\xa4"
+        "\xb7\xa4\xc6\xa4\xf3\xa4\xad\xa4\xea\xa4\xab\xa4\xa8""0\xa4\xb3\xa4\xa6\xa4\xbf\xa4\xa4""00\xa5\xcf\xa5\xf3\xa5\xc9"
+        "\xa5\xeb""0000\xa5\xde\xa5\xc3\xa5\xd7""0\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa4\xce""0\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0"
+        "0\xa4\xa2\xa4\xb2\xa4\xb5\xa4\xb2""000\xa4\xcb\xa4\xe2\xa4\xc4\xa4\xcf\xa1\xa2\xa4\xbd\xa4\xa6\xa4\xb3\xa4\xce\xa1"
+        "\xd6\xa4\xcf\xa4\xaf\xa4\xbb\xa4\xf3\xa1\xd7\xa4\xca\xa4\xa4\xa4\xcb\xa4\xaa""0\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa4\xc8\xa4\xb1\xa4\xa4\xa1\xdb""B\xa4\xbb\xa4\xa4\xa4\xab\xa4\xaf\xa4\xca\xa4\xc8\xa4\xad\xa4\xf2\xa4\xad"
+        "\xa4\xb6\xa4\xe0\xa1\xa2""00\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xce\xa4\xa6\xa4\xc7\xa4\xc9\xa4\xb1\xa4\xa4\xa4\xc7\xa4\xb9"
+        "\xa1\xa3""0000\xa5\xe9\xa5\xa4\xa5\xc8""0\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "\xa1\xda\xa4\xb8\xa4\xc9\xa4\xa6\xa4\xcf\xa4\xf3\xa4\xd0\xa4\xa4\xa4\xad\xa1\xdb""B\xa4\xb9\xa4\xad\xa4\xca\xa1\xa2"
+        "\xa4\xce\xa4\xdf\xa4\xe2\xa4\xce\xa4\xf2\xa4\xa8\xa4\xe9\xa4\xf3\xa4\xc7\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00"
+        "\xa4\xd2\xa4\xc8\xa4\xab\xa4\xf3\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa4\xce\xa4"
+        "\xdf\xa4\xe2\xa4\xce\xa4\xf2""0\xa4\xab\xa4\xa6""0\xa4\xa8\xa4\xe9\xa4\xd6""CX",
+    "\xa1\xda\xa4\xab\xa4\xa4\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xc7\xa4\xf3\xa4\xc8\xa4\xa6\xa1\xdb""B\xa4\xaf\xa4\xe9\xa4\xe4"
+        "\xa4\xdf\xa4\xf2\xa1\xa2\xa4\xa2\xa4\xab\xa4\xeb\xa4\xaf\xa4\xc6\xa4\xe9\xa4\xb7\xa4\xc0\xa4\xb9""00\xa4\xab\xa4\xa4"
+        "\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xc7\xa4\xf3\xa4\xc8\xa4\xa6\xa4\xc7\xa4\xb9\xa1\xa3""00\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0"
+        "\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa4\xf2\xa4\xd2\xa4\xe9\xa4\xad\xa1\xa2""00\xa4\xe2\xa4\xa6\xa4\xa4\xa4\xc1"
+        "\xa4\xc9\xa4\xc4\xa4\xab\xa4\xa6\xa1\xca\xa1\xa1\xa1\xa1\xa1\xcb\xa4\xc8\xa4\xad\xa4\xa8\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa4\xad\xa4\xe5\xa4\xa6\xa4\xbd\xa4\xa6\xa4\xb3\xa4\xac\xa4\xa4\xa4\xbb\xa4\xf3\xa4\xcb\xa4\xe5\xa4\xa6\xa1"
+        "\xdb""B\xa4\xb1\xa4\xa4\xa4\xd3\xa4\xa4\xa4\xf3\xa4\xcb\xa1\xa2\xa4\xdf\xa4\xc4\xa4\xab\xa4\xe9\xa4\xba\xa4\xcb\xa1"
+        "\xa2""00\xa1\xd6\xa4\xc0\xa4\xa4\xa3\xb8\xa4\xbd\xa4\xa6\xa4\xb3\xa1\xd7\xa4\xf2\xa1\xa2\xa4\xb5\xa4\xac\xa4\xb7\xa4"
+        "\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa4\xe2\xa4\xce\xa4\xab\xa4\xb2\xa4\xe4\xa1\xa2\xa4\xde\xa4\xac"
+        "\xa4\xea\xa4\xab\xa4\xc9\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4\xab\xa4\xaf\xa4\xec"
+        "\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xbd\xa4\xa6\xa4\xb3\xa4\xce\xa4"
+        "\xd0\xa4\xf3\xa4\xb4\xa4\xa6\xa4\xcf\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xc7\xa4\xab\xa4\xaf\xa4\xcb\xa4\xf3\xa4\xb9\xa4"
+        "\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa3\xc1\xa3\xd3\xa1\xa7\xa5\xa2\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xa6\xa5\xbb\xa5\xec\xa5\xaf\xa5\xbf\xa1"
+        "\xbc\xa1\xdb""B\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf\xa4\xb7\xa4\xbf\xa4\xa4\xa4\xb3\xa4\xa6\xa4\xe2\xa4\xaf\xa4\xcb\xa1"
+        "\xa2\xa4\xbf\xa4\xa4\xa4\xaa\xa4\xa6\xa4\xb9\xa4\xeb""00\xa4\xdb\xa4\xa6\xa4\xb3\xa4\xa6\xa5\xdc\xa5\xbf\xa5\xf3\xa4"
+        "\xf2\xa1\xa2\xa4\xaa\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa4\xa8\xa4\xe9\xa4\xf3\xa4\xc7"
+        "\xa4\xad\xa4\xe1\xa4\xeb""0\xa4\xe2\xa4\xb8\xa4\xce\xa4\xad\xa4\xea\xa4\xab\xa4\xa8""000\xa4\xc9\xa4\xf3\xa4\xca\xa1"
+        "\xd6\xa4\xab\xa4\xf3\xa4\xb8\xa1\xd7\xa4\xab\xa1\xa2\xa4\xb7\xa4\xea\xa4\xbf\xa4\xa4\xa4\xc8\xa4\xad\xa4\xcf""00\xa1"
+        "\xa1\xa4\xab\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa4\xd2\xa4\xe7\xa4"
+        "\xa6\xa4\xb8\xa4\xb5\xa4\xec\xa4\xc6\xa4\xa4\xa4\xeb\xa4\xe2\xa4\xb8\xa4\xac\xa1\xa2""00\xa4\xad\xa4\xea\xa4\xab\xa4"
+        "\xef\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xb2\xa1\xbc\xa5\xe0\xa5\xbb\xa5\xf3\xa5\xbf\xa1\xbc\xa1\xdb""B\xa5\xb2\xa1\xbc\xa5\xe0\xa4\xad\xa4\xce"
+        "\xa4\xde\xa4\xa8\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb9\xa4\xc8\xa1\xa2""00\xa4\xbd\xa4\xce\xa5\xb2\xa1\xbc"
+        "\xa5\xe0\xa4\xc7\xa4\xa2\xa4\xbd\xa4\xd6\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xbd"
+        "\xa4\xec\xa4\xbe\xa4\xec\xa1\xa2\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4"
+        "\xb9\xa1\xa3""0000\xa5\xb2\xa1\xbc\xa5\xe0\xa4\xf2\xa4\xb9\xa4\xeb""0",
+    "\xa1\xda\xa4\xab\xa4\xa4\xa4\xef\xa1\xdb""B\xa4\xab\xa4\xa4\xa4\xef\xa4\xc7\xa4\xad\xa4\xeb\xa4\xd0\xa4\xb7\xa4\xe7"
+        "\xa4\xc7\xa4\xcf\xa1\xa2""00\xa4\xdf\xa4\xae\xa4\xb7\xa4\xbf\xa4\xcb\xa1\xa1\xa1\xa1\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3"
+        "\xa4\xac""00\xa4\xd2\xa4\xe7\xa4\xa6\xa4\xb8\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xab\xa4\xa4\xa4\xef"
+        "0\xa5\xb9\xa5\xad\xa5\xc3\xa5\xd7""0",
+    "\xa1\xda\xa4\xab\xa4\xa4\xa4\xef\xa1\xdb""B\xa4\xab\xa4\xa4\xa4\xef\xa4\xc7\xa4\xad\xa4\xeb\xa4\xd0\xa4\xb7\xa4\xe7"
+        "\xa4\xc7\xa4\xcf\xa1\xa2""00\xa4\xdf\xa4\xae\xa4\xb7\xa4\xbf\xa4\xcb\xa1\xa1\xa1\xa1\xa5\xa2\xa5\xa4\xa5\xb3\xa5\xf3"
+        "\xa4\xac""00\xa4\xd2\xa4\xe7\xa4\xa6\xa4\xb8\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xab\xa4\xa4\xa4\xef"
+        "0",
+    "\xa1\xda\xa4\xad\xa4\xe5\xa4\xa6\xa4\xbd\xa4\xa6\xa4\xb3\xa4\xac\xa4\xa4\xa4\xbb\xa4\xf3\xa4\xcb\xa4\xe5\xa4\xa6\xa1"
+        "\xdb""B\xa1\xd6\xa4\xc0\xa4\xa4\xa3\xb8\xa4\xbd\xa4\xa6\xa4\xb3\xa1\xd7\xa4\xf2\xa4\xb5\xa4\xac\xa4\xb7\xa4\xc6\xa4"
+        "\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa4\xe2\xa4\xce\xa4\xab\xa4\xb2\xa4\xe4\xa1\xa2\xa4\xde\xa4\xac\xa4\xea"
+        "\xa4\xab\xa4\xc9\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4\xab\xa4\xaf\xa4\xec\xa4\xeb"
+        "\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa4\xbd\xa4\xa6\xa4\xb3\xa4\xce\xa4\xd0\xa4"
+        "\xf3\xa4\xb4\xa4\xa6\xa4\xcf\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xc7\xa1\xa2\xa4\xab\xa4\xaf\xa4\xcb\xa4\xf3\xa4\xb9\xa4"
+        "\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa1\xa2""00\xa4\xab\xa4\xaf\xa4\xcb\xa4\xf3\xa4\xb7\xa4\xbf\xa4\xd0\xa4"
+        "\xf3\xa4\xb4\xa4\xa6\xa4\xcf\xa1\xa2\xa4\xc1\xa4\xba\xa4\xcb\xa4\xab\xa4\xad\xa4\xb3\xa4\xde""0\xa4\xec\xa4\xde\xa4"
+        "\xb9\xa1\xa3""0\xa1\xa1\xa1\xa1\xa4\xc7\xa4\xc1\xa4\xba\xa4\xf2\xa4\xdf\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4"
+        "\xad\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "B\xa5\xd9\xa5\xc3\xa5\xc9\xa4\xce\xa4\xde\xa4\xa8\xa4\xc7\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb9\xa4\xb3\xa4\xc8"
+        "\xa4\xc7\xa1\xa2""00\xa4\xad\xa4\xed\xa4\xaf\xa1\xa2\xa4\xbb\xa4\xc3\xa4\xc6\xa4\xa4\xa4\xf2\xa4\xe8\xa4\xd3\xa4\xc0"
+        "\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde""0\xa4\xb9\xa1\xa3""0\xa1\xca\xa4\xcd\xa4\xeb\xa1\xa2\xa4"
+        "\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa4\xcf\xa3\xb2\xa3\xb0\xa1\xa7\xa3\xb0\xa3\xb0\xa4\xa4\xa4\xb3\xa4\xa6\xa1\xcb"
+        "0000\xa4\xea\xa4\xe7\xa4\xa6\xa4\xcf\xa4\xe8\xa4\xeb\xa4\xcb\xa4\xca\xa4\xeb\xa4\xc8\xa1\xa2""00\xa4\xcd\xa4\xeb\xa4"
+        "\xbf\xa4\xe1\xa4\xcb\xa1\xa2\xa4\xb3\xa4\xb3\xa4\xd8\xa4\xab\xa4\xa8\xa4\xc3\xa4\xc6\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3"
+        "0",
+    "B\xa4\xe2\xa4\xce\xa4\xcb\xa4\xbf\xa4\xa4\xa4\xb7\xa1\xa2\xa1\xa1\xa1\xa1\xa4\xc7\xa5\xba\xa1\xbc\xa5\xe0\xa4\xb9"
+        "\xa4\xeb\xa4\xc8\xa1\xa2""00\xa4\xb7\xa4\xc6\xa4\xf3\xa4\xac\xa1\xa2\xa4\xa2\xa4\xa6\xa4\xe2\xa4\xce\xa4\xac\xa4\xa2"
+        "\xa4\xea\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xbd\xa4\xce\xa4\xc8\xa4\xad\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb9\xa4\xc8"
+        "\xa1\xa2""00\xa4\xc4\xa4\xab\xa4\xe0\xa1\xa2\xa4\xa2\xa4\xb1\xa4\xeb\xa1\xa2\xa4\xca\xa4\xc9\xa4\xac\xa4\xc7\xa4\xad"
+        "\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xa4\xa4\xed\xa4\xa4\xa4\xed\xa4\xca\xa4\xe2\xa4\xce\xa4\xf2\xa1\xa2\xa4\xb7\xa4\xe9"
+        "\xa4\xd9\xa4\xc6\xa4\xdf\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0",
+    "\xa1\xda\xa5\xc0\xa1\xbc\xa5\xc4\xa5\xbb\xa5\xd6\xa5\xf3\xa1\xdb""B\xa3\xb1\xa5\xb2\xa1\xbc\xa5\xe0\xa3\xb1\xa3\xb0"
+        "\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4\xb9\xa1\xa3\xa1\xa1\xa1\xa1\xa4\xc7\xa1\xa2\xa4\xe4\xa4\xf2\xa4\xca""0\xa4\xb2"
+        "\xa4\xde\xa4\xb9\xa1\xa3""0\xa3\xb1\xa3\xb2\xa3\xb0\xa4\xc6\xa4\xf3\xa4\xf2\xa4\xb3\xa4\xa8\xa4\xeb\xa4\xc8\xa3\xb2"
+        "\xa3\xee\xa3\xe4\xa5\xb9\xa5\xc6\xa1\xbc\xa5\xb8\xa4\xcb\xa1\xa2""00\xa3\xb2\xa3\xee\xa3\xe4\xa5\xb9\xa5\xc6\xa1\xbc"
+        "\xa5\xb8\xa4\xc7\xa3\xb2\xa3\xb4\xa3\xb0\xa4\xc6\xa4\xf3\xa4\xf2\xa4\xb3\xa4\xa8\xa4\xeb\xa4\xc8\xa1\xa2""00\xa3\xb3"
+        "\xa3\xf2\xa3\xe4\xa5\xb9\xa5\xc6\xa1\xbc\xa5\xb8\xa4\xcb\xa4\xb9\xa4\xb9\xa4\xe1\xa4\xde\xa4\xb9\xa1\xa3""0000\xa1"
+        "\xa1\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xaa\xa4\xa6\xa4\xce\xa4\xa2\xa4\xab\xa4\xde\xa4\xeb\xa1\xa1\xa1\xa1\xa1\xa7\xa3\xb5"
+        "\xa3\xb0\xa4\xc6\xa4\xf3""00\xa1\xa1\xa4\xc1\xa4\xe5\xa4\xa6\xa4\xaa\xa4\xa6\xa4\xce\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xa4"
+        "\xa1\xa1\xa1\xa1\xa1\xa7\xa3\xb2\xa3\xb5\xa4\xc6\xa4\xf3""00\xa1\xa1\xa4\xbd\xa4\xc8\xa4\xac\xa4\xef\xa4\xa2\xa4\xab"
+        "\xa4\xdf\xa4\xc9\xa4\xea\xa5\xe9\xa5\xa4\xa5\xf3\xa1\xa7\xa3\xb2\xa4\xd0\xa4\xa4""00\xa1\xa1\xa4\xa6\xa4\xc1\xa4\xac"
+        "\xa4\xef\xa4\xa2\xa4\xab\xa4\xdf\xa4\xc9\xa4\xea\xa5\xe9\xa5\xa4\xa5\xf3\xa1\xa7\xa3\xb3\xa4\xd0\xa4\xa4""0",
+    "\xa1\xda\xa4\xad\xa4\xed\xa4\xaf\xa1\xdb""B\xa4\xb3\xa4\xb3\xa4\xde\xa4\xc7\xa4\xce\xa5\xb2\xa1\xbc\xa5\xe0\xa4\xb7"
+        "\xa4\xf3\xa4\xb3\xa4\xa6\xa4\xf2\xa4\xad\xa4\xed\xa4\xaf\xa4\xc7\xa4\xad\xa4\xde""0\xa4\xb9\xa1\xa3""0\xa4\xad\xa4"
+        "\xed\xa4\xaf\xa4\xb7\xa4\xc6\xa4\xaa\xa4\xb1\xa4\xeb\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xa4\xcf\xa3\xb3\xa4\xc4\xa4\xde"
+        "\xa4\xc7\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xa4\xf2""0\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0"
+        "\xa4\xa8\xa4\xe9\xa4\xd6""C",
+    "\xa1\xda\xa4\xbc\xa4\xf3\xa4\xef\xa4\xb6\xa4\xde\xa4\xad\xa4\xe2\xa4\xce\xa1\xdbV00\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf"
+        "0\xa5\xba\xa1\xbc\xa5\xe0""0\xa4\xef\xa4\xb6\xa4\xce\xa4\xc8\xa4\xa6\xa4\xed\xa4\xaf""0\xa4\xab\xa4\xa4\xa4\xc6\xa4"
+        "\xf3""0\xa4\xef\xa4\xb6\xa4\xce\xa4\xab\xa4\xa4\xa4\xbb\xa4\xc4""00\xa4\xe2\xa4\xb8\xa4\xce\xa4\xad\xa4\xea\xa4\xab"
+        "\xa4\xa8""0\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "\xa1\xda\xa5\xb9\xa5\xda\xa1\xbc\xa5\xb9\xa5\xcf\xa5\xea\xa5\xa2\xa1\xbc\xa1\xdb""B\xa4\xc6\xa4\xad\xa4\xce\xa4\xbf"
+        "\xa4\xde\xa4\xf2\xa4\xe8\xa4\xb1\xa4\xc6\xa1\xa2""00\xa5\xb7\xa5\xe7\xa5\xc3\xa5\xc8\xa4\xc7\xa1\xa2\xa4\xc6\xa4\xad"
+        "\xa4\xf2\xa4\xbf\xa4\xaa\xa4\xb7\xa4\xc6\xa4\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa1\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xa4\xa4\xc9\xa4\xa6""00\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa5\xb7\xa5\xe7\xa5\xc3\xa5\xc8""0000\xa5\xbf\xa5\xa4\xa5\xc8\xa5\xeb\xa4\xac\xa4\xe1\xa4\xf3\xa4\xc7"
+        "\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4\xe4\xa4\xe1\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7"
+        "\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xce\xa4\xb3\xa4\xc3\xa4\xbf\xa5\xaf\xa5\xec\xa5\xb8\xa5\xc3\xa5\xc8\xa4\xcf"
+        "\xa1\xa2\xa4\xd8\xa4\xf3\xa4\xad\xa4\xf3\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""0",
+    "\xa1\xda\xa5\xcf\xa5\xf3\xa5\xb0\xa5\xaa\xa5\xf3\xa1\xdb""B\xa5\xd0\xa5\xa4\xa5\xaf\xa4\xf2\xa4\xbd\xa4\xa6\xa4\xb5"
+        "\xa4\xb7\xa4\xc6\xa1\xa2\xa4\xbb\xa4\xa4\xa4\xb2\xa4\xf3\xa4\xb8\xa4\xab\xa4\xf3\xa4\xca\xa4\xa4\xa4\xcb""00\xa5\xc1"
+        "\xa5\xa7\xa5\xc3\xa5\xaf\xa5\xdd\xa5\xa4\xa5\xf3\xa5\xc8\xa4\xf2\xa4\xc4\xa4\xa6\xa4\xab\xa4\xb7\xa4\xc6\xa4\xaf\xa4"
+        "\xc0\xa4\xb5\xa4\xa4\xa1\xa3""0000\xa5\xcf\xa5\xf3\xa5\xc9\xa5\xeb""0\xa5\xa2\xa5\xaf\xa5\xbb\xa5\xeb""00\xa5\xd6"
+        "\xa5\xec\xa1\xbc\xa5\xad""000\xa5\xbf\xa5\xa4\xa5\xc8\xa5\xeb\xa4\xac\xa4\xe1\xa4\xf3\xa4\xc7\xa1\xa1\xa1\xa1\xa4"
+        "\xf2\xa4\xaa\xa4\xbb\xa4\xd0\xa1\xa2""00\xa4\xe4\xa4\xe1\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4"
+        "\xb9\xa1\xa3""00\xa4\xce\xa4\xb3\xa4\xc3\xa4\xbf\xa5\xaf\xa5\xec\xa5\xb8\xa5\xc3\xa5\xc8\xa4\xcf\xa1\xa2\xa4\xd8\xa4"
+        "\xf3\xa4\xad\xa4\xf3\xa4\xb5\xa4\xec\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""0",
+    "\xa1\xda\xa4\xa6\xa4\xe9\xa4\xca\xa4\xa4\xa1\xdb""B\xa1\xd6\xa4\xb9\xa4\xa4\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xc0\xa4\xde"
+        "\xa1\xd7\xa4\xf2\xa4\xc4\xa4\xab\xa4\xc3\xa4\xbf\xa4\xa6\xa4\xe9\xa4\xca\xa4\xa4\xa4\xc7""0\xa4\xb9\xa1\xa3""0\xa3"
+        "\xb1\xa4\xab\xa4\xa4\xa3\xb3\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa1\xa1\xa4\xb3\xa4\xa6"
+        "\xa4\xa6\xa4\xf3\xa4\xce\xa4\xab\xa4\xae\xa1\xa1\xa1\xa7\xa5\xb2\xa1\xbc\xa5\xe0\xa4\xb7\xa4\xf3\xa4\xb3\xa4\xa6\xa4"
+        "\xce""00\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa5\xab\xa5\xae\xa4\xf2\xa4"
+        "\xa6\xa4\xe9\xa4\xca\xa4\xa4\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""0\xa1\xa1\xa4\xa6\xa4\xf3\xa4\xe1\xa4\xa4\xa4\xce"
+        "\xa4\xa4\xa4\xc8\xa1\xa1\xa1\xa7\xa4\xea\xa4\xe7\xa4\xa6\xa4\xce\xa4\xdf\xa4\xe9\xa4\xa4\xa4\xf2""00\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xa6\xa4\xe9\xa4\xca\xa4\xa4\xa4\xde\xa4\xb9\xa1"
+        "\xa3""00\xa1\xa1\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xea\xa4\xce\xa4\xc8\xa4\xd3\xa4\xe9\xa1\xa7\xa5\xe9\xa5\xc3\xa5\xad\xa1"
+        "\xbc\xa5\xca\xa5\xf3\xa5\xd0\xa1\xbc\xa4\xf2""00\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa1"
+        "\xa1\xa1\xa1\xa4\xa6\xa4\xe9\xa4\xca\xa4\xa4\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa4\xaf\xa4\xdf\xa4\xc6\xa1\xdb""B\xa4\xb7\xa4\xe5\xa4\xa6\xa4\xc8\xa4\xaf\xa4\xb7\xa4\xbf\xa4\xef\xa4\xb6"
+        "\xa4\xf2\xa1\xa2""00\xa4\xbf\xa4\xe1\xa4\xb9\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000"
+        "\xa4\xcf\xa4\xb7\xa4\xeb""0\xa4\xa2\xa4\xb7\xa4\xef\xa4\xb6""0\xa4\xa2\xa4\xeb\xa4\xaf""0\xa4\xca\xa4\xb2\xa4\xef"
+        "\xa4\xb6""0\xa5\xb3\xa5\xde\xa5\xf3\xa5\xc9""0\xa4\xc6\xa4\xef\xa4\xb6""00\xa4\xdc\xa4\xa6\xa4\xae\xa4\xe7""0\xa4"
+        "\xc8\xa4\xa6\xa4\xed\xa4\xaf\xa4\xef\xa4\xb6""0",
+    "R000\xa4\xb8\xa4\xc9\xa4\xa6\xa4\xcf\xa4\xf3\xa4\xd0\xa4\xa4\xa4\xad\xa4\xc7\xa4\xc6\xa4\xcb\xa4\xa4\xa4\xec\xa4\xbf"
+        "00\xa1\xd6\xa4\xa2\xa4\xbf\xa4\xea\xa5\xab\xa5\xf3\xa1\xd7\xa4\xf2\xa1\xa2\xa5\xec\xa5\xb8\xa4\xc7\xa4\xc4\xa4\xab"
+        "\xa4\xa6\xa4\xab\xa1\xa2""00\xa1\xd6\xa5\xb7\xa5\xa7\xa5\xf3\xa5\xe0\xa1\xbc\xa4\xb7\xa4\xe7\xa4\xa6\xa4\xd2\xa4\xf3"
+        "\xa1\xd7\xa4\xf2\xa4\xb3\xa4\xa6\xa4\xcb\xa4\xe5\xa4\xa6\xa4\xb9\xa4\xeb\xa4\xc8\xa1\xa2""00\xa4\xaf\xa4\xb8\xa4\xac"
+        "\xa4\xd2\xa4\xb1\xa4\xde\xa4\xb9\xa1\xa3""0",
+    "R",
+    "\xa1\xda\xa4\xb1\xa4\xa4\xa4\xd2\xa4\xf3\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf\xa1\xdb""B\xa4\xdb\xa4\xb7\xa4\xa4\xa1\xd6"
+        "\xa4\xb1\xa4\xa4\xa4\xd2\xa4\xf3\xa1\xd7\xa4\xf2\xa1\xa2\xa4\xa8\xa4\xe9\xa4\xf3\xa4\xc7\xa4\xaf\xa4\xc0\xa4\xb5\xa4"
+        "\xa4\xa1\xa3""0000\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf""0\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0",
+    "\xa1\xda\xa4\xb8\xa4\xc9\xa4\xa6\xa4\xcf\xa4\xf3\xa4\xd0\xa4\xa4\xa4\xad\xa1\xdb""B\xa4\xaa\xa4\xb9\xa4\xb9\xa4\xe1"
+        "\xa4\xce\xa1\xa2\xa4\xce\xa4\xdf\xa4\xe2\xa4\xce\xa4\xf2\xa4\xa8\xa4\xe9\xa4\xf3\xa4\xc7\xa4\xa2\xa4\xb2\xa4\xc6\xa4"
+        "\xaf\xa4\xc0\xa4\xb5\xa4\xa4\xa1\xa3""00\xa4\xd2\xa4\xc8\xa4\xab\xa4\xf3\xa3\xb1\xa3\xb0\xa3\xb0\xa4\xa8\xa4\xf3\xa4"
+        "\xc7\xa4\xb9\xa1\xa3""0000\xa4\xce\xa4\xdf\xa4\xe2\xa4\xce\xa4\xf2""0\xa4\xab\xa4\xa6""0\xa4\xa8\xa4\xe9\xa4\xd6""00"
+        "X",
+    "\xa1\xda\xa4\xb8\xa4\xe5\xa4\xa6\xa4\xc6\xa4\xf3\xa4\xc6\xa4\xad\xa4\xca\xa4\xb7\xa4\xe5\xa4\xae\xa4\xe7\xa4\xa6\xa1"
+        "\xdbV00\xa4\xbb\xa4\xf3\xa4\xbf\xa4\xaf""0\xa5\xba\xa1\xbc\xa5\xe0""0\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""0\xa4\xab\xa4"
+        "\xa4\xa4\xc6\xa4\xf3""0\xa4\xef\xa4\xb6\xa4\xce\xa4\xab\xa4\xa4\xa4\xbb\xa4\xc4""00\xa4\xe2\xa4\xb8\xa4\xce\xa4\xad"
+        "\xa4\xea\xa4\xab\xa4\xa8""0\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "\xa1\xda\xa4\xbb\xa4\xc3\xa4\xc6\xa4\xa4\xa1\xdb""B\xa5\xb7\xa5\xb9\xa5\xc6\xa5\xe0\xa4\xce\xa4\xab\xa4\xaf\xa4\xcb"
+        "\xa4\xf3\xa1\xa2\xa4\xd8\xa4\xf3\xa4\xb3\xa4\xa6\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9""0\xa1\xa3\xa1\xa1""000\xa4"
+        "\xbb\xa4\xf3\xa4\xbf\xa4\xaf""0\xa1\xa1\xa1\xa1\xa4\xb1\xa4\xc3\xa4\xc6\xa4\xa4""000\xa2\xa8\xa4\xb3\xa4\xc9\xa4\xe2"
+        "\xa5\xe2\xa1\xbc\xa5\xc9\xa4\xc7\xa4\xcf\xa1\xa2""00\xa1\xa1\xa4\xb3\xa4\xa8\xa4\xc8\xa4\xb8\xa4\xde\xa4\xaf\xa4\xac"
+        "00\xa1\xa1\xa5\xb2\xa1\xbc\xa5\xe0\xa5\xe2\xa1\xbc\xa5\xc9\xa4\xcb\xa4\xb3\xa4\xc6\xa4\xa4\xa4\xb5\xa4\xec\xa4\xde"
+        "\xa4\xb9\xa1\xa3""0",
+    "\xa1\xda\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xdb""B\xa4\xc6\xa4\xcb\xa4\xa4\xa4\xec\xa4\xbf\xa5\xb3"
+        "\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa4\xf2""00\xa4\xdf\xa4\xeb\xa4\xb3\xa4\xc8"
+        "\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa4\xac\xa1\xd6"
+        "\xa3\xb8\xa3\xb5\xa4\xb3\xa1\xd7\xa4\xa4\xa4\xb8\xa4\xe7\xa4\xa6\xa4\xcb\xa4\xca\xa4\xeb""0\xa4\xc8\xa1\xa2""0\xa1"
+        "\xa1\xa1\xa1\xa1\xa1\xa1\xa1\xa4\xc7\xa5\xa6\xa5\xa3\xa5\xf3\xa5\xc9\xa5\xa6\xa4\xf2\xa1\xa2\xa4\xad\xa4\xea\xa4\xab"
+        "\xa4\xa8\xa4\xc7\xa4\xad\xa4\xde""0\xa4\xb9\xa1\xa3""000\xa5\xab\xa1\xbc\xa5\xbd\xa5\xeb\xa4\xa4\xa4\xc9\xa4\xa6""0"
+        "\xa1\xa1\xa1\xa1\xa4\xdf\xa4\xeb""0000\xa1\xa1\xa1\xa1\xa4\xe2\xa4\xc9\xa4\xeb""0",
+    "J\xa4\xf2""00\xa4\xdf\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xab\xa1\xbc"
+        "\xa5\xbd\xa5\xeb\xa4\xa4\xa4\xc9\xa4\xa6""0\xa1\xa1\xa1\xa1\xa4\xdf\xa4\xeb""0000\xa1\xa1\xa1\xa1\xa4\xe2\xa4\xc9"
+        "\xa4\xeb""0",
+    "\xa1\xda\xa5\xd0\xa5\xb9\xa4\xc6\xa4\xa4\xa1\xdb""B\xa5\xd0\xa5\xb9\xa4\xac\xa1\xa2\xa4\xc8\xa4\xde\xa4\xc3\xa4\xc6"
+        "\xa4\xa4\xa4\xeb\xa4\xc8\xa4\xad\xa4\xcb\xa1\xa2""00\xa1\xa1\xa1\xa1\xa4\xf2\xa4\xaa\xa4\xb9\xa4\xc8\xa1\xa2\xa4\xce"
+        "\xa4\xeb\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4\xad\xa4\xde\xa4\xb9\xa1\xa3""00\xa4\xa6\xa4\xf3\xa4\xc1\xa4\xf3\xa4\xcf"
+        "\xa3\xb1\xa3\xb6\xa3\xb0\xa4\xa8\xa4\xf3\xa4\xc7\xa4\xb9\xa1\xa3""0000\xa5\xd0\xa5\xb9\xa4\xcb\xa4\xce\xa4\xeb""0",
+    "J\xa4\xce""00\xa4\xaa\xa4\xf3\xa4\xac\xa4\xaf\xa4\xf2\xa1\xa2\xa4\xad\xa4\xaf\xa4\xb3\xa4\xc8\xa4\xac\xa4\xc7\xa4"
+        "\xad\xa4\xde\xa4\xb9\xa1\xa3""0000\xa5\xab\xa1\xbc\xa5\xbd\xa5\xeb\xa4\xa4\xa4\xc9\xa4\xa6""0\xa1\xa1\xa1\xa1\xa4"
+        "\xad\xa4\xaf""0000\xa1\xa1\xa1\xa1\xa4\xe2\xa4\xc9\xa4\xeb""0",
+};
+
+#else
 #include "s1/ui_help_text_dc.h"
+#endif
 #include "s1/texture_loader_dc.h"
 #include "s1/ui_sprite_data_retail_dc.h"
 #include "platform/dc/ninja_dc.h"
@@ -369,7 +1089,51 @@ void UI_HELPDrawMarkers() {
 #include <mathf.h>
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC)
+static ScreenSpaceParams helpPage;
+static int16_t helpSurfaces[20];
+static int16_t helpLengths[20];
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+static char helpText[52];
+static char *helpTextCursor;
+static int16_t *helpSurfaceCursor;
+static int16_t *helpLengthCursor;
+#else
+
+static int16_t helpTabs[21];
+#if defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+static char helpText[82];
+#else
+static char helpText[40];
+#endif
+static int8_t helpLine;
+static int8_t helpColumn;
+static int8_t helpLength;
+static HelpTextIcon helpIcons[10];
+static int16_t helpIconCount;
+static int8_t helpColumnOffset;
+#endif
+static int32_t helpTextWidth;
+static int32_t helpRunLength;
+static ScreenSpaceParams helpButton;
+#else
 HelpTextWork g_helpTextWork = SHEN_ZERO;
+#define helpPage (g_helpTextWork.page)
+#define helpSurfaces (g_helpTextWork.surfaces)
+#define helpLengths (g_helpTextWork.lengths)
+#define helpTabs (g_helpTextWork.tabs)
+#define helpText (g_helpTextWork.text)
+#define helpLine (g_helpTextWork.line)
+#define helpColumn (g_helpTextWork.column)
+#define helpLength (g_helpTextWork.length)
+#define helpIcons (g_helpTextWork.icons)
+#define helpIconCount (g_helpTextWork.iconCount)
+#define helpColumnOffset (g_helpTextWork.columnOffset)
+#define helpTextWidth (g_helpTextWork.textWidth)
+#define helpRunLength (g_helpTextWork.runLength)
+#define helpButton (g_helpTextWork.button)
+#endif
+
 uint8_t g_helpClosing = 0;
 uint8_t g_helpOverlayState = 0;
 uint8_t g_helpOverlayPageToken = 0;
@@ -378,216 +1142,45 @@ int8_t g_helpRestoreFrames = 0;
 int16_t g_helpAlpha = 0;
 int16_t g_helpRetryFrames = 0;
 int16_t g_helpRetryChoice = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+static const int16_t helpRunWidths[23] = {
+    64, 64, 128, 128, 256, 256, 256, 256, 256, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 1024, 1024, 1024, 1024};
+static void MapJapaneseHelpToken(void);
+#else
 static constexpr int16_t helpRunWidths[40] = {64, 64, 64, 64, 128, 128, 128, 128, 128, 256, 256, 256, 256, 256, 256, 256, 256, 256, 512, 512, 512, 512, 512,
     512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 1024, 1024, 0, 0};
 static constexpr int8_t helpColumnOffsets[4] = {0, 22, 36, 32};
 
-static void AllocateHelpRun(int32_t index) {
-    int16_t last;
-    HelpTextWork *work = &(g_helpTextWork);
-    work->text[work->length] = '\0';
-    last = ((int16_t)(work->length - 1));
-    work->lengths[index] = last;
-    if (last >= 0) {
-        const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-        work->surfaces[index] = ((int16_t)(WIND_CreateTextSurface(map->windTask, work->text, helpRunWidths[last], 0xffff, -4096, 0, 0)));
-    }
-}
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#include "s1/task/scnt_dialogue_dc.h"
+#define HELP_MULTIBYTE
+#else
+#include "s1/ui_help_format_dc.inc"
+#endif
+#endif
 
-void UI_HELPMeasureText(const char *text) {
-    HelpTextWork *work = &(g_helpTextWork);
-    int32_t spaces = 0;
-    char character = *text++;
-    while (character) {
-        if (character == '%' || character == '@') {
-            if (character == '@')
-                ++text;
-            if (work->runLength)
-                work->textWidth += helpRunWidths[work->runLength - 1];
-            work->runLength = 0;
-        } else if (character == '^') {
-            ++text;
-            spaces = 3;
-        } else if (work->runLength < 36) {
-            ++work->runLength;
-        } else {
-            work->textWidth += helpRunWidths[work->runLength - 1];
-            work->runLength = 0;
-        }
-        if (spaces > 0) {
-            character = ' ';
-            --spaces;
-        } else {
-            character = *text++;
-        }
-    }
-}
-
-void UI_HELPFormatText(const char *text) {
-    HelpTextWork *work = &(g_helpTextWork);
-    int32_t spaces = 0;
-    char character = *text++;
-    while (character) {
-        if (character == '%') {
-            AllocateHelpRun(work->line + work->column);
-            work->line = ((int8_t)(work->line + 2));
-            work->tabs[work->line] = 0;
-            work->length = 0;
-            work->column = 0;
-            work->columnOffset = 0;
-        } else if (character == '@') {
-            if (!work->column) {
-                int16_t tab;
-                if (work->length) {
-                    AllocateHelpRun(work->line);
-                    work->column = ((int8_t)(work->column + 1));
-                    work->length = 0;
-                }
-                tab = ((int16_t)(*text++ - '0'));
-                work->tabs[work->line + work->column] = tab;
-                work->columnOffset = helpColumnOffsets[tab];
-            } else {
-                work->column = ((int8_t)(work->column + 1));
-            }
-        } else if (character == '^') {
-            const char icon = *text++;
-            if (work->iconCount <= 9) {
-                HelpTextIcon *entry = &(work->icons[work->iconCount]);
-                entry->line = ((int8_t)(work->line / 2));
-                entry->column = ((int8_t)(work->length + work->columnOffset));
-                switch (icon) {
-                case 'A':
-                    entry->id = 2;
-                    break;
-                case 'B':
-                    entry->id = 3;
-                    break;
-                case 'C':
-                    entry->id = 0;
-                    break;
-                case 'L':
-                    entry->id = 6;
-                    break;
-                case 'N':
-                    entry->id = 1;
-                    break;
-                case 'R':
-                    entry->id = 7;
-                    break;
-                case 'S':
-                    entry->id = 8;
-                    work->text[work->length++] = ' ';
-                    work->text[work->length++] = ' ';
-                    break;
-                case 'T':
-                    entry->id = 10;
-                    work->text[work->length++] = ' ';
-                    work->text[work->length++] = ' ';
-                    work->text[work->length++] = ' ';
-                    break;
-                case 'V':
-                    entry->id = 9;
-                    break;
-                case 'W':
-                    entry->id = g_playerStats.settingsFlags & 0x40U ? 7 : 6;
-                    break;
-                case 'X':
-                    entry->id = 4;
-                    break;
-                case 'Y':
-                    entry->id = 5;
-                    break;
-                case 'Z':
-                    entry->id = g_playerStats.settingsFlags & 0x40U ? 6 : 7;
-                    break;
-                default:
-                    entry->id = -1;
-                    break;
-                }
-                if (entry->id >= 0)
-                    ++work->iconCount;
-            }
-            spaces = 3;
-        } else if (work->length < 36) {
-            work->text[work->length++] = character;
-        } else if (work->column) {
-            work->column = ((int8_t)(work->column + 1));
-        } else {
-            AllocateHelpRun(work->line);
-            work->text[0] = character;
-            work->column = ((int8_t)(work->column + 1));
-            work->length = 1;
-            work->tabs[work->line + work->column] = 2;
-            work->columnOffset = 36;
-        }
-        if (work->column > 1) {
-            work->column = 1;
-            while (*text != '%')
-                ++text;
-        }
-        if (spaces > 0) {
-            character = ' ';
-            --spaces;
-        } else {
-            character = *text++;
-        }
-    }
-}
 static int32_t helpMaxTextWidth = 0;
 static constexpr int16_t helpButtonIcons[11] = {298, 293, 264, 265, 268, 269, 296, 297, 294, 300, 301};
 static constexpr uint32_t helpButtonColours[11] = {
     0xff0f0f0fU, 0xff0f0f0fU, 0xff3f0000U, 0xff00003fU, 0xff3f3f00U, 0xff003f00U, 0xbf000000U, 0xbf000000U, 0xff0f0f0fU, 0xff000000U, 0xff000000U};
+#if defined(SHENMUE_S1_SHC)
+static constexpr float helpFrameLeftY[10] = {56, 96, 136, 176, 216, 256, 296, 336, 376, 416};
+static constexpr float helpFrameRightY[10] = {75, 115, 155, 195, 235, 275, 315, 355, 395, 320};
+#else
 static constexpr float helpFrameY[2][10] = {{56, 96, 136, 176, 216, 256, 296, 336, 376, 416}, {75, 115, 155, 195, 235, 275, 315, 355, 395, 320}};
+#endif
 static constexpr float helpFrameX[4] = {320, 165, 475, 210};
 static constexpr int16_t helpFrameHeights[9] = {46, 86, 126, 166, 206, 246, 286, 326, 366};
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+static constexpr int16_t helpFrameWidths[3] = {580, 290, 380};
+#else
 static constexpr int16_t helpFrameWidths[3] = {600, 290, 380};
+#endif
 static constexpr uint32_t helpFrameColours[4] = {0x3b8c0000U, 0x3b00008cU, 0x3b008c00U, 0x3b8c8c00U};
 static constexpr uint32_t helpBorderColours[4] = {0xffc04040U, 0xff4040c0U, 0xff40c040U, 0xffc0c040U};
 
-static void DrawHelpFrame(int8_t side, int8_t colour, int8_t column, int8_t line, int8_t width, int8_t height) {
-    ScreenSpaceFillParams edge;
-    ScreenSpaceFillParams panel;
-    panel.halfScreenX = helpFrameX[column];
-    panel.halfScreenY = helpFrameY[side != 0][line];
-    panel.scaledWidth = helpFrameWidths[width];
-    panel.scaledHeight = helpFrameHeights[height];
-    panel.positionScaleX = panel.positionScaleY = 1.0f;
-    panel.angle = 0;
-    panel.colour = helpFrameColours[colour];
-    panel.maxExtent = 14.0f;
-
-    edge.scaledWidth = ((int16_t)(panel.scaledWidth + 2));
-    edge.scaledHeight = 2;
-    edge.positionScaleX = edge.positionScaleY = 1.0f;
-    edge.angle = 0;
-    edge.colour = helpBorderColours[colour];
-    edge.maxExtent = 14.0f;
-    edge.halfScreenX = panel.halfScreenX;
-    edge.halfScreenY = (panel.halfScreenY - ((float)(panel.scaledHeight)) * .5f) - 1.0f;
-    AdjustScreenSpaceWithRenderFlags(&panel, 0);
-    AdjustScreenSpaceWithRenderFlags(&edge, 0);
-    edge.halfScreenY = ((float)(panel.scaledHeight)) * .5f + panel.halfScreenY + 1.0f;
-    AdjustScreenSpaceWithRenderFlags(&edge, 0);
-    edge.halfScreenX = (panel.halfScreenX - ((float)(panel.scaledWidth)) * .5f) - 1.0f;
-    edge.halfScreenY = panel.halfScreenY;
-    edge.scaledWidth = 2;
-    edge.scaledHeight = ((int16_t)(panel.scaledHeight + 2));
-    AdjustScreenSpaceWithRenderFlags(&edge, 0);
-    edge.halfScreenX = ((float)(panel.scaledWidth)) * .5f + panel.halfScreenX + 1.0f;
-    AdjustScreenSpaceWithRenderFlags(&edge, 0);
-}
-
-static void DrawHelpMarker(float x, float y, int8_t line) {
-    ScreenSpaceFillParams marker;
-    marker.scaledWidth = marker.scaledHeight = 10;
-    marker.positionScaleX = marker.positionScaleY = 1.0f;
-    marker.angle = 0;
-    marker.colour = 0xffff0000U;
-    marker.maxExtent = 17.0f;
-    marker.halfScreenX = x + 18.0f;
-    marker.halfScreenY = SHEN_FMA(40.0f, ((float)(line)), y) + 56.0f;
-    AdjustScreenSpaceWithRenderFlags(&marker, 0);
-}
+static void DrawHelpFrame(int8_t side, int8_t colour, int8_t column, int8_t line, int8_t width, int8_t height);
+static void DrawHelpMarker(int8_t line, float x, float y);
 
 #if SHENMUE_IS_S1
 void UI_NoOp_0() {
@@ -599,254 +1192,6 @@ void UI_NoOp_8() {
 }
 #endif
 
-static void DrawHelpPageFrames(uint8_t page) {
-    switch (page) {
-    case 0:
-        DrawHelpFrame(1, 3, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 0, 1, 6, 1, 2);
-        DrawHelpFrame(1, 2, 2, 5, 1, 1);
-        break;
-    case 1:
-        DrawHelpFrame(0, 2, 1, 5, 1, 2);
-        DrawHelpFrame(1, 1, 2, 5, 1, 3);
-        break;
-    case 2:
-        DrawHelpFrame(0, 2, 1, 4, 1, 2);
-        DrawHelpFrame(1, 1, 2, 4, 1, 3);
-        break;
-    case 3:
-        DrawHelpFrame(0, 2, 1, 6, 1, 0);
-        break;
-    case 4:
-        DrawHelpFrame(0, 2, 0, 6, 0, 0);
-        break;
-    case 6:
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        DrawHelpFrame(1, 1, 2, 6, 1, 3);
-        break;
-    case 7:
-        DrawHelpFrame(0, 0, 1, 5, 1, 0);
-        DrawHelpFrame(0, 1, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 2, 7, 1, 0);
-        break;
-    case 8:
-        DrawHelpFrame(0, 0, 1, 6, 1, 2);
-        DrawHelpFrame(0, 2, 2, 6, 1, 2);
-        break;
-    case 9:
-        DrawHelpFrame(0, 0, 1, 7, 1, 2);
-        DrawHelpFrame(0, 2, 2, 7, 1, 2);
-        break;
-    case 10:
-        DrawHelpFrame(1, 2, 0, 3, 0, 3);
-        break;
-    case 11:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(1, 2, 2, 4, 1, 1);
-        break;
-    case 12:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(0, 2, 2, 3, 1, 0);
-        break;
-    case 13:
-        DrawHelpFrame(1, 0, 1, 7, 1, 3);
-        DrawHelpFrame(1, 1, 2, 6, 1, 1);
-        DrawHelpFrame(0, 3, 2, 9, 1, 0);
-        break;
-    case 14:
-        DrawHelpFrame(0, 0, 1, 5, 1, 0);
-        DrawHelpFrame(1, 2, 2, 6, 1, 3);
-        DrawHelpFrame(0, 3, 1, 7, 1, 0);
-        break;
-    case 15:
-        DrawHelpFrame(0, 0, 1, 5, 1, 2);
-        DrawHelpFrame(1, 2, 2, 5, 1, 3);
-        DrawHelpFrame(0, 3, 1, 8, 1, 0);
-        break;
-    case 17:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(1, 2, 2, 4, 1, 1);
-        break;
-    case 18:
-        DrawHelpFrame(0, 1, 1, 5, 1, 2);
-        DrawHelpFrame(0, 2, 2, 4, 1, 0);
-        break;
-    case 19:
-        DrawHelpFrame(1, 0, 1, 5, 1, 3);
-        DrawHelpFrame(0, 2, 2, 4, 1, 0);
-        DrawHelpMarker(21.0f, 0.0f, 4);
-        DrawHelpMarker(45.0f, 0.0f, 4);
-        DrawHelpMarker(33.0f, -12.0f, 6);
-        DrawHelpMarker(33.0f, 12.0f, 7);
-        break;
-    case 20:
-        DrawHelpFrame(0, 0, 1, 3, 1, 2);
-        DrawHelpFrame(1, 2, 2, 3, 1, 3);
-        DrawHelpFrame(0, 3, 1, 6, 1, 0);
-        break;
-    case 22:
-        DrawHelpFrame(0, 0, 1, 3, 1, 2);
-        break;
-    case 23:
-        DrawHelpFrame(0, 0, 1, 3, 1, 2);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(1, 3, 1, 6, 1, 1);
-        DrawHelpFrame(1, 2, 2, 6, 1, 1);
-        break;
-    case 24:
-        DrawHelpFrame(0, 3, 1, 3, 1, 0);
-        DrawHelpFrame(0, 2, 2, 3, 1, 0);
-        break;
-    case 25:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(1, 2, 2, 4, 1, 1);
-        break;
-    case 27:
-        DrawHelpFrame(0, 2, 0, 6, 0, 0);
-        break;
-    case 28:
-        DrawHelpFrame(1, 2, 2, 8, 1, 1);
-        DrawHelpFrame(1, 0, 1, 8, 1, 1);
-        break;
-    case 29:
-        DrawHelpFrame(0, 2, 1, 4, 1, 2);
-        DrawHelpFrame(1, 1, 2, 4, 1, 3);
-        break;
-    case 31:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(1, 2, 2, 3, 1, 1);
-        break;
-    case 32:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(1, 2, 2, 3, 1, 1);
-        break;
-    case 33:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(1, 2, 2, 3, 1, 1);
-        break;
-    case 34:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(1, 2, 2, 3, 1, 1);
-        break;
-    case 35:
-        DrawHelpFrame(0, 2, 0, 5, 0, 0);
-        break;
-    case 36:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        break;
-    case 37:
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 38:
-        DrawHelpFrame(0, 2, 0, 5, 0, 0);
-        break;
-    case 39:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 40:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 41:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 42:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 43:
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 47:
-        DrawHelpFrame(1, 2, 0, 7, 0, 3);
-        break;
-    case 48:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 49:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 50:
-        DrawHelpFrame(1, 0, 1, 2, 1, 1);
-        DrawHelpFrame(1, 1, 2, 2, 1, 1);
-        DrawHelpFrame(0, 3, 2, 5, 1, 0);
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 51:
-        DrawHelpFrame(1, 0, 1, 7, 1, 3);
-        DrawHelpFrame(1, 1, 2, 6, 1, 1);
-        DrawHelpFrame(0, 3, 2, 9, 1, 0);
-        break;
-    case 52:
-        DrawHelpFrame(1, 0, 3, 4, 2, 1);
-        break;
-    case 53:
-        DrawHelpFrame(1, 0, 0, 4, 0, 1);
-        break;
-    case 54:
-        DrawHelpFrame(0, 2, 0, 5, 0, 2);
-        break;
-    case 55:
-        DrawHelpFrame(0, 0, 1, 4, 1, 2);
-        DrawHelpFrame(1, 2, 2, 4, 1, 3);
-        DrawHelpFrame(0, 3, 1, 7, 1, 0);
-        break;
-    case 58:
-        DrawHelpFrame(0, 0, 1, 3, 1, 0);
-        DrawHelpFrame(0, 2, 2, 3, 1, 0);
-        DrawHelpMarker(21.0f, 0.0f, 3);
-        DrawHelpMarker(45.0f, 0.0f, 3);
-        break;
-    case 59:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(0, 2, 2, 4, 1, 0);
-        break;
-    case 60:
-        DrawHelpFrame(1, 0, 1, 6, 1, 1);
-        DrawHelpFrame(0, 2, 1, 9, 1, 0);
-        DrawHelpFrame(1, 1, 2, 6, 1, 1);
-        DrawHelpFrame(0, 3, 2, 9, 1, 0);
-        break;
-    case 61:
-        DrawHelpFrame(0, 0, 1, 6, 1, 0);
-        DrawHelpFrame(0, 2, 2, 6, 1, 0);
-        DrawHelpFrame(0, 3, 2, 8, 1, 0);
-        break;
-    case 62:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(0, 2, 2, 4, 1, 0);
-        DrawHelpFrame(0, 3, 2, 6, 1, 0);
-        break;
-    case 63:
-        DrawHelpFrame(0, 2, 1, 5, 1, 0);
-        break;
-    case 64:
-        DrawHelpFrame(0, 0, 1, 4, 1, 0);
-        DrawHelpFrame(0, 2, 2, 4, 1, 0);
-        DrawHelpFrame(0, 3, 2, 6, 1, 0);
-        DrawHelpMarker(33.0f, -12.0f, 4);
-        DrawHelpMarker(33.0f, 12.0f, 4);
-        break;
-    }
-}
-
 static bool HelpMenuBlocked() {
     const uint8_t state = g_wzogTraining.menuState;
     return state == 3 || state == 4 || state == 5 || state == 6 || state == 7 || state == 9;
@@ -854,6 +1199,9 @@ static bool HelpMenuBlocked() {
 
 static void SelectHelpFont(uint8_t restore) {
     switch (((int8_t)(g_currentHelpTokenId))) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    case 88:
+#endif
     case 19: {
         Task *task = g_mapControlTask;
         if (restore)
@@ -870,6 +1218,15 @@ static void SelectHelpFont(uint8_t restore) {
     case 34:
     case 51:
     case 60:
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    case 78:
+    case 79:
+    case 80:
+    case 81:
+    case 82:
+    case 106:
+    case 115:
+#endif
         if (restore)
             LoadFont("WAZA.FON");
         else
@@ -883,7 +1240,7 @@ static void SelectHelpFont(uint8_t restore) {
 }
 
 static int16_t *HelpSurface(int32_t index) {
-    return ((int16_t *)(((SHEN_BYTE *)(&g_helpTextWork)) + offsetof(HelpTextWork, surfaces) + index * 2));
+    return &helpSurfaces[index];
 }
 
 void Queue_HP_SetUpHelpIcon() {
@@ -900,8 +1257,8 @@ void Queue_HP_SetUpHelpIcon() {
     g_helpRestoreFrames = 0;
     g_helpIconFlags = 0;
     g_helpTransitionPending = 0;
-    surface = g_helpTextWork.surfaces;
-    for (surfaceIndex = 0; surfaceIndex < (int32_t)(sizeof(g_helpTextWork.surfaces) / sizeof(g_helpTextWork.surfaces[0])); ++surfaceIndex)
+    surface = helpSurfaces;
+    for (surfaceIndex = 0; surfaceIndex < (int32_t)(sizeof(helpSurfaces) / sizeof(helpSurfaces[0])); ++surfaceIndex)
         *surface++ = -1;
     HLib_EnqueueTaskWithoutParameter(UI_HELPInitCallback, 15, 0);
     g_helpRetryId = 127;
@@ -912,22 +1269,36 @@ void Queue_HP_SetUpHelpIcon() {
 
 void UI_HELPInitCallback(TaskData *unused0) {
     ScreenSpaceParams *button;
-    ScreenSpaceParams *page = &(g_helpTextWork.page);
+    ScreenSpaceParams *page = &(helpPage);
     page->flags14 = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    page->halfScreenX = 328.0f;
+#endif
     page->scaledWidth = 1024;
     page->scaledHeight = 32;
     page->positionScaleX = page->positionScaleY = 1.0f;
     page->angle = 0;
     page->depthOrScale = 15.0f;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    page->alignmentType = 5;
+#else
     page->alignmentType = 4;
-    button = &(g_helpTextWork.button);
+#endif
+    button = &(helpButton);
     button->pvrSurfaceIndex = helpButtonIcons[0];
     button->flags14 = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    button->halfScreenX = 96.0f;
+#endif
     button->scaledWidth = button->scaledHeight = 32;
     button->positionScaleX = button->positionScaleY = 1.2f;
     button->angle = 0;
     button->depthOrScale = 16.0f;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    button->alignmentType = 5;
+#else
     button->alignmentType = 4;
+#endif
     HLib_SetCurrentTaskMainCallback(UI_HELPCallback);
 }
 
@@ -935,7 +1306,9 @@ void UI_HELPCallback(TaskData *unused0) {
     switch (g_helpOverlayState) {
     case 0:
         if (!HelpMenuBlocked() && (!(g_helpIconFlags & 1U) || g_helpButtonId == 4 || g_helpButtonId == 5) && (g_pauseActiveState & 2U)) {
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
             uint8_t *count;
+#endif
             SelectHelpFont(0);
             g_helpOverlayState = 1;
             g_defaultHelpTokenId = g_currentHelpTokenId;
@@ -948,37 +1321,45 @@ void UI_HELPCallback(TaskData *unused0) {
                 g_currentHelpTokenId = GetDialogueMode() ? 38 : 43;
             if (((int8_t)(g_currentHelpTokenId)) < 0 || g_currentHelpTokenId >= 65)
                 g_currentHelpTokenId = 21;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+            MapJapaneseHelpToken();
+#else
             count = &(g_playerStats.pages.helpCounts[g_currentHelpTokenId]);
             if (++(*count) == 0)
                 --(*count);
+#endif
             g_helpOverlayPageToken = g_currentHelpTokenId;
         }
         break;
     case 1: {
         int32_t index;
-        HelpTextWork *work;
         KMUINT32 total, largest;
         for (index = ((int16_t)(g_currentHelpIconState)); index < 20; ++index) {
             int16_t *surface = HelpSurface(index);
-            if ((*surface) != -1) {
-                ReleaseSpriteTexture((*surface));
-                (*surface) = -1;
-            }
+            if (*surface == -1)
+                continue;
+            ReleaseSpriteTexture((*surface));
+            (*surface) = -1;
         }
-        work = &(g_helpTextWork);
-        work->runLength = 0;
-        work->textWidth = 0;
+        helpRunLength = 0;
+        helpTextWidth = 0;
         UI_HELPMeasureText(helpPageText[g_helpOverlayPageToken]);
-        if (helpMaxTextWidth < work->textWidth)
-            helpMaxTextWidth = work->textWidth;
+        if (helpMaxTextWidth < helpTextWidth)
+            helpMaxTextWidth = helpTextWidth;
         kmGetFreeTextureMem(&total, &largest);
-        if (largest && largest < ((uint32_t)(work->textWidth)) * 32U)
+        if (largest && largest < ((uint32_t)(helpTextWidth)) * 32U)
             g_helpOverlayPageToken = 21;
         g_currentHelpIconState = 0xffff;
-        work->lengths[0] = 0;
-        work->length = work->column = work->line = 0;
-        work->iconCount = 0;
-        work->columnOffset = helpColumnOffsets[0];
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+        helpTextCursor = helpText;
+        helpSurfaceCursor = helpSurfaces;
+        helpLengthCursor = helpLengths;
+#else
+        helpLengths[0] = 0;
+        helpLength = helpColumn = helpLine = 0;
+        helpIconCount = 0;
+        helpColumnOffset = helpColumnOffsets[0];
+#endif
         UI_HELPFormatText(helpPageText[g_helpOverlayPageToken]);
         g_currentHelpIconState = 0;
         g_helpOverlayState = 3;
@@ -1079,7 +1460,7 @@ void UI_HELPDrawRetry(void *unused0) {
     strip.flags |= 0x400U;
     if (g_helpButtonId == 0) {
         if (!(g_helpTransitionPending & 0x10U)) {
-            AdjustAspectRatioMatrix(&strip, 5, 320, 256, 512, 96, 0);
+            PlaceScreenQuad(&strip, 5, 320, 256, 512, 96);
             strip.normalizedY1 = 0.0f;
             strip.normalizedX2 = .4f;
             strip.normalizedY2 = 1.0f;
@@ -1093,13 +1474,25 @@ void UI_HELPDrawRetry(void *unused0) {
     switch (g_helpButtonId) {
     case 1:
     case 2: {
+#if defined(SHENMUE_S1_SHC)
+        register float x;
+        int32_t size;
+        if (GetLanguage()) {
+            x = 320.0f;
+            size = 512;
+        } else {
+            x = 240.0f;
+            size = g_helpButtonId == 1 ? 256 : 128;
+        }
+#else
         const bool jump = GetAreaJumpEnabled() != 0;
         const int32_t size = jump ? 512 : g_helpButtonId == 1 ? 256 : 128;
         const int32_t x = jump ? 320 : 240;
-        AdjustAspectRatioMatrix(&strip, 5, x, 240, size, size, 0);
+#endif
+        PlaceScreenQuad(&strip, 5, (int32_t)x, 240, size, size);
         SetRenderFlags_UnmapAndDraw_0(&strip, g_helpIconSurfaces[0], 15.0f);
         if (size != 512) {
-            AdjustAspectRatioMatrix(&strip, 5, 416, 240, 256, 256, 0);
+            PlaceScreenQuad(&strip, 5, 416, 240, 256, 256);
             SetRenderFlags_UnmapAndDraw_0(&strip, g_helpIconSurfaces[1], 15.0f);
         }
         break;
@@ -1109,70 +1502,1250 @@ void UI_HELPDrawRetry(void *unused0) {
             g_helpRetryFrames = 320;
             g_helpRetryChoice = 240;
         }
-        AdjustAspectRatioMatrix(&strip, 5, g_helpRetryFrames, g_helpRetryChoice, 256, 256, 0);
+        PlaceScreenQuad(&strip, 5, g_helpRetryFrames, g_helpRetryChoice, 256, 256);
         strip.corner0 = (((uint32_t)(g_helpAlpha)) << 24U) | 0x00ffffffU;
         SetRenderFlags_UnmapAndDraw_0(&strip, g_helpIconSurfaces[0], 1.0f);
         break;
     case 4:
     case 5: {
+#if defined(SHENMUE_S1_SHC)
+        register float x;
+        int32_t size;
+        if (GetLanguage()) {
+            x = 260.0f;
+            size = 256;
+        } else {
+            x = 288.0f;
+            size = 128;
+        }
+#else
         const bool jump = GetAreaJumpEnabled() != 0;
         const int32_t x = jump ? 260 : 288;
         const int32_t size = jump ? 256 : 128;
-        AdjustAspectRatioMatrix(&strip, 5, x, 240, 64, 64, 0);
+#endif
+        PlaceScreenQuad(&strip, 5, (int32_t)x, 240, 64, 64);
         SetRenderFlags_UnmapAndDraw_0(&strip, g_helpRetrySurfaces[g_helpButtonId == 4 ? 0 : 1], 15.0f);
-        AdjustAspectRatioMatrix(&strip, 5, 360, 240, size, size, 0);
+        PlaceScreenQuad(&strip, 5, 360, 240, size, size);
         SetRenderFlags_UnmapAndDraw_0(&strip, g_helpRetrySurfaces[2], 15.0f);
         break;
     }
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+
+#define HELP_COLUMNS(a, b, c, d) ((a) | ((b) << 2) | ((c) << 4) | ((d) << 6))
+static const uint8_t helpJapaneseColumns[] = {
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 2), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(0, 0, 0, 3), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 1), HELP_COLUMNS(0, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 1), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 1, 1), HELP_COLUMNS(1, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(1, 1, 1, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 0, 1, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(1, 0, 1, 1), HELP_COLUMNS(0, 0, 1, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 3), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 3), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 2), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 2), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 1), HELP_COLUMNS(0, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 2, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 2), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 2), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 0, 1, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 0), HELP_COLUMNS(1, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 1, 3),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 3), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 2), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 3), HELP_COLUMNS(0, 3, 0, 3), HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 3), HELP_COLUMNS(0, 3, 0, 3), HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(1, 1, 1, 1), HELP_COLUMNS(1, 1, 1, 1),
+    HELP_COLUMNS(0, 3, 0, 2), HELP_COLUMNS(0, 0, 1, 1), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 2), HELP_COLUMNS(0, 2, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 1, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+    HELP_COLUMNS(0, 3, 0, 0), HELP_COLUMNS(0, 0, 0, 0), HELP_COLUMNS(1, 1, 0, 0), HELP_COLUMNS(0, 1, 0, 0), HELP_COLUMNS(0, 0, 0, 0),
+};
+#undef HELP_COLUMNS
+
+static const int16_t helpSurfaceWidths[5] = {64, 128, 256, 512, 1024};
+static const float helpTextX[5] = {0, 96, 160, 288, 544};
+static const float helpOffsetX[5] = {0, 32, 96, 160, 224};
+static const float helpRows[10] = {-176, -136, -96, -56, -16, 24, 64, 104, 144, 184};
+
+static void DrawHelpRowIcon(int8_t line, int8_t icon, float x);
+
 void UI_HELPDrawPage(void *unused0) {
-    HelpTextWork *work;
-    int32_t index;
+    int16_t icon;
+    int16_t index;
+    int16_t row;
+    int16_t pageStart;
+    int32_t token;
+    int8_t line;
+    DrawMiddleOfScreenStretchedAdjusted(0x9f000000U, 13.0f);
+    pageStart = (int8_t)g_helpOverlayPageToken * 20;
+    for (index = 0; index < 20; ++index) {
+        if ((helpPage.pvrSurfaceIndex = helpSurfaces[index]) >= 0) {
+            int32_t slot = pageStart + index;
+            uint8_t column = helpJapaneseColumns[slot / 4];
+            int16_t shift = slot % 4;
+            int16_t length;
+            const int16_t *width;
+            if (shift)
+                column >>= shift * 2;
+            column &= 3;
+            length = helpLengths[index];
+            helpPage.scaledWidth = helpRunWidths[length];
+            width = &helpRunWidths[length];
+            if (index % 2) {
+                for (row = 0; row < 5; ++row) {
+                    if (helpSurfaceWidths[row] == *width) {
+
+                        if (!column)
+                            helpPage.halfScreenX = helpTextX[row];
+                        if (column == 1)
+                            helpPage.halfScreenX = helpOffsetX[row] + 450.0f;
+                        else
+                            helpPage.halfScreenX = helpOffsetX[row] + 560.0f;
+                    }
+                }
+            } else {
+                for (row = 0; row < 5; ++row) {
+                    if (helpSurfaceWidths[row] == *width) {
+                        if (column == 1)
+                            helpPage.halfScreenX = helpOffsetX[row] + 135.0f;
+                        else
+                            helpPage.halfScreenX = helpTextX[row];
+                    }
+                }
+            }
+            helpPage.halfScreenY = helpRows[index / 2] + 232.0f;
+            helpPage.pvrSurfaceIndex = helpSurfaces[index];
+            if (helpPage.pvrSurfaceIndex != -1)
+                DrawScreenSpaceSprite(&helpPage);
+        }
+    }
+    helpButton.halfScreenX = 96.0f;
+    helpButton.halfScreenY = 232.0f;
+    helpButton.depthOrScale = 16.0f;
+    helpButton.scaledWidth = 32;
+    helpButton.scaledHeight = 32;
+    helpButton.positionScaleX = 1.2f;
+    helpButton.positionScaleY = 1.2f;
+    helpButton.angle = 0;
+    DrawHelpRowIcon(0, 8, 508.0f);
+    token = (int8_t)g_helpOverlayPageToken;
+    switch ((int8_t)g_helpOverlayPageToken) {
+    case 0:
+    case 65:
+        DrawHelpFrame(1, 3, 1, 2, 1, 1);
+        DrawHelpFrame(1, 1, 2, 2, 1, 1);
+        DrawHelpFrame(0, 0, 1, 6, 1, 2);
+        DrawHelpFrame(1, 2, 2, 5, 1, 1);
+        if (GetDefaultTriggerLayout()) {
+            DrawHelpRowIcon(2, 6, 375.5f);
+            DrawHelpRowIcon(5, 7, 64.0f);
+        } else {
+            DrawHelpRowIcon(2, 7, 375.5f);
+            DrawHelpRowIcon(5, 6, 64.0f);
+        }
+        DrawHelpRowIcon(2, 4, 64.0f);
+        DrawHelpRowIcon(3, 5, 64.0f);
+        DrawHelpRowIcon(3, 1, 375.5f);
+        DrawHelpRowIcon(5, 2, 375.5f);
+        DrawHelpRowIcon(6, 0, 64.0f);
+        DrawHelpRowIcon(6, 3, 375.5f);
+        DrawHelpRowIcon(7, 3, 64.0f);
+        break;
+    case 1:
+    case 2:
+    case 29:
+    case 66:
+    case 67:
+    case 68:
+        DrawHelpFrame(0, 2, 1, 4, 1, 2);
+        DrawHelpFrame(1, 1, 2, 4, 1, 3);
+        DrawHelpRowIcon(3, 2, 64.0f);
+        DrawHelpRowIcon(3, 6, 375.5f);
+        DrawHelpRowIcon(4, 7, 375.5f);
+        DrawHelpRowIcon(5, 3, 64.0f);
+        DrawHelpRowIcon(6, 0, 375.5f);
+        DrawHelpRowIcon(5, 1, 375.5f);
+        break;
+    case 5:
+    case 71:
+        DrawHelpRowIcon(3, 2, 56.0f);
+        DrawHelpRowIcon(5, 0, 56.0f);
+        DrawHelpRowIcon(6, 3, 56.0f);
+        if ((int8_t)g_helpOverlayPageToken == 5)
+            DrawHelpRowIcon(8, 2, 110.0f);
+        else
+            DrawHelpRowIcon(8, 2, 134.0f);
+        break;
+    case 6:
+    case 72:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 3);
+        DrawHelpRowIcon(5, 2, 64.0f);
+        DrawHelpRowIcon(5, 6, 375.5f);
+        DrawHelpRowIcon(6, 7, 375.5f);
+        DrawHelpRowIcon(7, 1, 375.5f);
+        DrawHelpRowIcon(8, 0, 375.5f);
+        break;
+    case 7:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(0, 1, 2, 5, 1, 0);
+        DrawHelpFrame(0, 2, 2, 7, 1, 0);
+        DrawHelpRowIcon(5, 0, 64.0f);
+        DrawHelpRowIcon(5, 1, 375.5f);
+        DrawHelpRowIcon(7, 2, 375.5f);
+        break;
+    case 73:
+        DrawHelpFrame(1, 0, 1, 6, 1, 1);
+        DrawHelpFrame(0, 1, 2, 6, 1, 0);
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpRowIcon(6, 0, 64.0f);
+        DrawHelpRowIcon(6, 1, 375.5f);
+        DrawHelpRowIcon(8, 2, 375.5f);
+        break;
+    case 8:
+    case 9:
+    case 76:
+    case 77:
+        line = (token == 8 || token == 76) ? 5 : 6;
+        DrawHelpFrame(1, 0, 1, line + 1, 1, 3);
+        if ((int8_t)g_helpOverlayPageToken == 76 || (int8_t)g_helpOverlayPageToken == 77)
+            DrawHelpFrame(1, 2, 2, line + 1, 1, 3);
+        else
+            DrawHelpFrame(0, 2, 2, line + 1, 1, 2);
+        DrawHelpRowIcon(line, 0, 64.0f);
+        DrawHelpRowIcon(line, 2, 375.5f);
+        if ((int8_t)g_helpOverlayPageToken == 76 || (int8_t)g_helpOverlayPageToken == 77)
+            DrawHelpRowIcon(line + 2, 3, 375.5f);
+        else
+            DrawHelpRowIcon(line + 1, 3, 375.5f);
+        if ((int8_t)g_helpOverlayPageToken == 76 || (int8_t)g_helpOverlayPageToken == 77)
+            DrawHelpRowIcon(line + 3, 4, 375.5f);
+        else
+            DrawHelpRowIcon(line + 2, 4, 375.5f);
+        DrawHelpRowIcon(2, 2, 56.0f);
+        break;
+    case 10:
+        DrawHelpFrame(1, 2, 0, 3, 0, 3);
+        break;
+    case 78:
+        DrawHelpFrame(1, 2, 0, 4, 0, 5);
+        break;
+    case 54:
+        DrawHelpFrame(0, 2, 0, 5, 0, 2);
+        break;
+    case 109:
+        DrawHelpFrame(1, 2, 0, 6, 0, 5);
+        break;
+    case 3:
+    case 37:
+    case 69:
+    case 98:
+        line = (token == 3 || token == 69) ? 6 : 5;
+        if (token == 37)
+            DrawHelpRowIcon(1, 2, 240.2f);
+        else if (token == 98)
+            DrawHelpRowIcon(1, 2, 266.0f);
+        DrawHelpFrame(0, 2, 1, line, 1, 0);
+        DrawHelpRowIcon(line, 2, 64.0f);
+        break;
+    case 17:
+    case 86:
+        line = token == 17 ? 4 : 5;
+        DrawHelpFrame(0, 0, 1, line, 1, 0);
+        DrawHelpFrame(1, 2, 2, line, 1, 1);
+        DrawHelpRowIcon(line, 0, 64.0f);
+        DrawHelpRowIcon(line, 2, 375.5f);
+        DrawHelpRowIcon(line, 5, 428.5f);
+        DrawHelpRowIcon(line + 1, 3, 375.5f);
+        break;
+    case 18:
+    case 87:
+        DrawHelpFrame(0, 1, 1, 5, 1, 2);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpRowIcon(4, 6, 64.0f);
+        DrawHelpRowIcon(5, 7, 64.0f);
+        DrawHelpRowIcon(6, 0, 64.0f);
+        DrawHelpRowIcon(4, 3, 375.5f);
+        DrawHelpRowIcon(8, 2, 56.0f);
+        DrawHelpRowIcon(8, 5, 101.0f);
+        break;
+    case 19:
+    case 88:
+        line = token == 19 ? 4 : 5;
+        DrawHelpFrame(0, 0, 1, line + 1, 1, 2);
+        DrawHelpFrame(0, 2, 2, line, 1, 0);
+        DrawHelpRowIcon(line, 0, 64.0f);
+        DrawHelpRowIcon(line + 1, 0, 64.0f);
+        DrawHelpRowIcon(line + 2, 0, 64.0f);
+        DrawHelpRowIcon(line, 3, 375.5f);
+        DrawHelpMarker(line, 52.0f, 0.0f);
+        DrawHelpMarker(line, 76.0f, 0.0f);
+        DrawHelpMarker(line + 1, 64.0f, -12.0f);
+        DrawHelpMarker(line + 2, 64.0f, 12.0f);
+        break;
+    case 14:
+    case 83:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(1, 2, 2, 6, 1, 3);
+        DrawHelpFrame(0, 3, 1, 7, 1, 0);
+        DrawHelpRowIcon(5, 0, 64.0f);
+        DrawHelpRowIcon(5, 2, 375.5f);
+        DrawHelpRowIcon(6, 3, 375.5f);
+        DrawHelpRowIcon(7, 9, 64.0f);
+        DrawHelpRowIcon(7, 4, 375.5f);
+        DrawHelpRowIcon(8, 5, 375.5f);
+        break;
+    case 15:
+    case 20:
+    case 55:
+    case 84:
+    case 89:
+    case 110:
+        if (token == 15 || token == 84)
+            line = 4;
+        else if (token == 55)
+            line = 3;
+        else if (token == 110)
+            line = 4;
+        else
+            line = 2;
+        DrawHelpFrame(0, 0, 1, line + 1, 1, 2);
+        DrawHelpFrame(1, 2, 2, line + 1, 1, 3);
+        DrawHelpFrame(0, 3, 1, line + 4, 1, 0);
+        DrawHelpRowIcon(line, 6, 64.0f);
+        DrawHelpRowIcon(line, 2, 375.5f);
+        DrawHelpRowIcon(line + 1, 0, 64.0f);
+        DrawHelpRowIcon(line + 1, 3, 375.5f);
+        DrawHelpRowIcon(line + 2, 4, 375.5f);
+        DrawHelpRowIcon(line + 3, 5, 375.5f);
+        DrawHelpRowIcon(line + 4, 7, 64.0f);
+        break;
+    case 22:
+    case 91:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpRowIcon(2, 7, 64.0f);
+        DrawHelpRowIcon(3, 6, 64.0f);
+        DrawHelpRowIcon(4, 1, 64.0f);
+        break;
+    case 23:
+    case 92:
+        if (token == 23) {
+            DrawHelpFrame(0, 2, 2, 7, 1, 0);
+            DrawHelpRowIcon(7, 2, 375.5f);
+        } else {
+            DrawHelpFrame(1, 2, 2, 6, 1, 1);
+            DrawHelpRowIcon(6, 2, 375.5f);
+        }
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpFrame(0, 1, 2, 2, 1, 0);
+        DrawHelpFrame(1, 3, 1, 6, 1, 1);
+        DrawHelpRowIcon(2, 7, 64.0f);
+        DrawHelpRowIcon(2, 3, 375.5f);
+        DrawHelpRowIcon(3, 6, 64.0f);
+        DrawHelpRowIcon(4, 1, 64.0f);
+        DrawHelpRowIcon(6, 4, 64.0f);
+        DrawHelpRowIcon(7, 5, 64.0f);
+        break;
+    case 24:
+    case 93:
+        line = token == 24 ? 3 : 4;
+        DrawHelpFrame(0, 3, 1, line, 1, 0);
+        DrawHelpFrame(0, 2, 2, line, 1, 0);
+        DrawHelpRowIcon(line, 2, 64.0f);
+        DrawHelpRowIcon(line, 3, 375.5f);
+        helpButton.pvrSurfaceIndex = helpButtonIcons[10];
+        helpButton.scaledWidth = 128;
+        helpButton.scaledHeight = 64;
+        helpButton.positionScaleX = helpButton.positionScaleY = .6f;
+        helpButton.halfScreenX = 96.0f;
+        if ((int8_t)g_helpOverlayPageToken == 24) {
+            helpButton.halfScreenY = helpRows[1] + 232.0f;
+            helpButton.halfScreenX += 155.09998f;
+        } else {
+            helpButton.halfScreenY = helpRows[2] + 232.0f;
+            helpButton.halfScreenX -= 28.5f;
+        }
+        AdjustScreenSpaceWithParams(&helpButton, helpButtonColours[10], 0);
+        break;
+    case 25:
+    case 94:
+        if (token == 25)
+            DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        else
+            DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        DrawHelpRowIcon(4, 0, 64.0f);
+        DrawHelpRowIcon(4, 2, 375.5f);
+        DrawHelpRowIcon(5, 3, 375.5f);
+        break;
+    case 59:
+    case 114:
+        if (token == 59)
+            DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        else
+            DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpRowIcon(4, 0, 64.0f);
+        DrawHelpRowIcon(4, 2, 375.5f);
+        break;
+    case 28:
+    case 75:
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpFrame(1, 0, 1, 8, 1, 1);
+        DrawHelpRowIcon(8, 0, 64.0f);
+        DrawHelpRowIcon(8, 2, 375.5f);
+        DrawHelpRowIcon(9, 4, 64.0f);
+        DrawHelpRowIcon(9, 3, 375.5f);
+        break;
+    case 30:
+        DrawHelpRowIcon(4, 2, 293.6f);
+        DrawHelpRowIcon(7, 2, 230.0f);
+        break;
+    case 96:
+        DrawHelpRowIcon(4, 2, 368.0f);
+        DrawHelpRowIcon(8, 2, 56.0f);
+        break;
+    case 13:
+    case 51:
+    case 106:
+    case 115:
+        DrawHelpFrame(1, 0, 1, 7, 1, 3);
+        DrawHelpFrame(1, 1, 2, 6, 1, 1);
+        DrawHelpFrame(0, 3, 2, 9, 1, 0);
+        if ((int8_t)g_helpOverlayPageToken == 13 || (int8_t)g_helpOverlayPageToken == 51)
+            DrawHelpRowIcon(3, 7, 208.0f);
+        DrawHelpRowIcon(6, 0, 64.0f);
+        DrawHelpRowIcon(6, 7, 375.5f);
+        DrawHelpRowIcon(7, 2, 64.0f);
+        DrawHelpRowIcon(7, 1, 375.5f);
+        DrawHelpRowIcon(8, 4, 64.0f);
+        DrawHelpRowIcon(9, 6, 64.0f);
+        DrawHelpRowIcon(9, 3, 375.5f);
+        break;
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+    case 79:
+    case 80:
+    case 81:
+    case 82:
+
+        line = token == 13 ? 7 : 3;
+        DrawHelpFrame(0, 0, 1, line, 1, 0);
+        DrawHelpFrame(1, 2, 2, line, 1, 1);
+        DrawHelpRowIcon(line, 0, 64.0f);
+        DrawHelpRowIcon(line, 2, 375.5f);
+        DrawHelpRowIcon(line + 1, 3, 375.5f);
+        break;
+    case 27:
+    case 74:
+        DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        if ((int8_t)g_helpOverlayPageToken == 27) {
+            for (icon = 2; icon < 5; ++icon)
+                DrawHelpRowIcon(6, (int8_t)icon, SHEN_FMA(49.0f, (float)(icon - 1), 246.0f));
+        } else {
+            for (icon = 2; icon < 5; ++icon)
+                DrawHelpRowIcon(6, (int8_t)icon, SHEN_FMA(49.0f, (float)(icon - 1), 216.0f));
+        }
+        break;
+    case 4:
+    case 35:
+    case 70:
+    case 90:
+        line = token == 4 || token == 70 ? 6 : 5;
+        DrawHelpFrame(0, 2, 0, line, 0, 0);
+        if ((int8_t)g_helpOverlayPageToken == 70 || (int8_t)g_helpOverlayPageToken == 90)
+            DrawHelpRowIcon(line, 0, 264.0f);
+        else
+            DrawHelpRowIcon(line, 0, 296.0f);
+        for (icon = 2; icon < 6; ++icon)
+            DrawHelpRowIcon(line, (int8_t)icon, helpButton.halfScreenX + 49.0f);
+        break;
+    case 36:
+    case 97:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 3, 2, 4, 1, 0);
+        DrawHelpRowIcon(4, 0, 64.0f);
+        for (icon = 6; icon < 8; ++icon) {
+            DrawHelpRowIcon(4, (int8_t)icon, SHEN_FMA(33.0f, (float)(icon - 6), 362.6f));
+            if ((int8_t)g_helpOverlayPageToken == 36)
+                DrawHelpRowIcon(6, (int8_t)icon, SHEN_FMA(45.0f, (float)(icon - 5), 2.0f));
+        }
+        line = (int8_t)g_helpOverlayPageToken == 36 ? 8 : 7;
+        DrawHelpRowIcon(line, 6, 44.0f);
+        DrawHelpRowIcon(line, 7, 99.0f);
+        break;
+    case 39:
+    case 40:
+    case 41:
+    case 42:
+    case 48:
+    case 49:
+    case 50:
+        DrawHelpFrame(1, 0, 1, 2, 1, 1);
+        DrawHelpFrame(1, 1, 2, 2, 1, 1);
+        DrawHelpFrame(0, 3, 2, 5, 1, 0);
+        DrawHelpFrame(1, 2, 1, 5, 1, 1);
+        DrawHelpRowIcon(2, 0, 64.0f);
+        DrawHelpRowIcon(2, 6, 375.5f);
+        DrawHelpRowIcon(3, 1, 64.0f);
+        DrawHelpRowIcon(3, 7, 375.5f);
+        DrawHelpRowIcon(5, 2, 64.0f);
+        DrawHelpRowIcon(5, 3, 375.5f);
+        break;
+    case 26:
+    case 95:
+        if (token == 26)
+            DrawHelpRowIcon(3, 2, 240.9f);
+        else
+            DrawHelpRowIcon(4, 2, 291.5f);
+        break;
+    case 38:
+    case 43:
+    case 99:
+    case 100:
+        if (token == 38 || token == 43) {
+            line = 4;
+            DrawHelpRowIcon(2, 2, 136.0f);
+        } else {
+            line = 5;
+            DrawHelpRowIcon(2, 2, 187.0f);
+        }
+        if ((int8_t)g_helpOverlayPageToken == 38 || (int8_t)g_helpOverlayPageToken == 99)
+            DrawHelpFrame(0, 2, 0, line, 0, 0);
+        else
+            DrawHelpFrame(0, 2, 1, line, 1, 0);
+        DrawHelpRowIcon(line, 2, 64.0f);
+        if ((int8_t)g_helpOverlayPageToken == 38 || (int8_t)g_helpOverlayPageToken == 99)
+            DrawHelpRowIcon(line, 3, 375.5f);
+        break;
+    case 44:
+        DrawHelpRowIcon(3, 2, 293.6f);
+        DrawHelpRowIcon(6, 2, 230.0f);
+        DrawHelpRowIcon(9, 4, 56.0f);
+        break;
+    case 101:
+        DrawHelpRowIcon(3, 2, 368.0f);
+        DrawHelpRowIcon(7, 2, 56.0f);
+        DrawHelpRowIcon(9, 4, 56.0f);
+        break;
+    case 46:
+        DrawHelpRowIcon(1, GetDefaultTriggerLayout() ? 6 : 7, 188.0f);
+        DrawHelpRowIcon(3, 2, 136.0f);
+        break;
+    case 103:
+        DrawHelpRowIcon(1, GetDefaultTriggerLayout() ? 6 : 7, 240.0f);
+        DrawHelpRowIcon(3, 2, 162.0f);
+        break;
+    case 47:
+    case 104:
+        DrawHelpFrame(1, 2, 0, 7, 0, 3);
+        if ((int8_t)g_helpOverlayPageToken == 47)
+            DrawHelpRowIcon(1, 2, 337.5f);
+        else
+            DrawHelpRowIcon(1, 2, 364.0f);
+        break;
+    case 11:
+    case 105:
+        if (token == 11)
+            DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        else
+            DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        DrawHelpRowIcon(4, 0, 64.0f);
+        DrawHelpRowIcon(4, 2, 375.5f);
+        DrawHelpRowIcon(5, 3, 375.5f);
+        break;
+    case 45:
+    case 102:
+        if (token == 45)
+            DrawHelpRowIcon(1, 2, 215.0f);
+        else
+            DrawHelpRowIcon(1, 2, 239.0f);
+        break;
+    case 52:
+    case 107:
+        DrawHelpFrame(1, 0, 3, 4, 2, 1);
+        DrawHelpRowIcon(4, 1, 56.0f);
+        DrawHelpRowIcon(5, 2, 56.0f);
+        DrawHelpRowIcon(5, 3, 101.0f);
+        DrawHelpRowIcon(5, 4, 146.0f);
+        DrawHelpRowIcon(5, 5, 191.0f);
+        if ((int8_t)g_helpOverlayPageToken == 52)
+            DrawHelpRowIcon(7, 3, 241.0f);
+        else
+            DrawHelpRowIcon(7, 3, 265.5f);
+        break;
+    case 53:
+    case 108:
+        DrawHelpFrame(1, 0, 0, 4, 0, 1);
+        DrawHelpRowIcon(4, 1, 76.0f);
+        DrawHelpRowIcon(4, 7, 375.5f);
+        DrawHelpRowIcon(5, 6, 375.5f);
+        if ((int8_t)g_helpOverlayPageToken == 53)
+            DrawHelpRowIcon(7, 3, 241.0f);
+        else
+            DrawHelpRowIcon(7, 3, 265.5f);
+        break;
+    case 56:
+    case 57:
+    case 111:
+    case 112:
+        DrawHelpRowIcon(3, 2, 56.0f);
+        break;
+    case 58:
+    case 113:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        DrawHelpRowIcon(3, 0, 64.0f);
+        DrawHelpRowIcon(3, 2, 375.5f);
+        DrawHelpMarker(3, 52.0f, 0.0f);
+        DrawHelpMarker(3, 76.0f, 0.0f);
+        break;
+    case 60:
+        DrawHelpFrame(1, 0, 1, 6, 1, 1);
+        DrawHelpFrame(0, 2, 1, 9, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 1);
+        DrawHelpFrame(0, 3, 2, 9, 1, 0);
+        DrawHelpRowIcon(4, 7, 208.0f);
+        DrawHelpRowIcon(6, 0, 64.0f);
+        DrawHelpRowIcon(6, 7, 375.5f);
+        DrawHelpRowIcon(7, 2, 64.0f);
+        DrawHelpRowIcon(7, 1, 375.5f);
+        DrawHelpRowIcon(9, 6, 64.0f);
+        DrawHelpRowIcon(9, 3, 375.5f);
+        break;
+    case 12:
+    case 116:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        DrawHelpRowIcon(3, 0, 64.0f);
+        DrawHelpRowIcon(3, 2, 375.5f);
+        DrawHelpRowIcon(3, 3, 428.5f);
+        break;
+    case 61:
+    case 62:
+    case 64:
+    case 117:
+    case 118:
+    case 120:
+        if (token == 61 || token == 117) {
+            DrawHelpRowIcon(4, 6, 56.0f);
+            DrawHelpRowIcon(4, 7, 101.0f);
+            line = 6;
+        } else {
+            line = 4;
+        }
+        DrawHelpFrame(0, 0, 1, line, 1, 0);
+        DrawHelpFrame(0, 2, 2, line, 1, 0);
+        DrawHelpFrame(0, 3, 2, line + 2, 1, 0);
+        DrawHelpRowIcon(line, 0, 64.0f);
+        DrawHelpRowIcon(line, 2, 375.5f);
+        DrawHelpRowIcon(line, 5, 428.5f);
+        DrawHelpRowIcon(line + 2, 3, 375.5f);
+        if ((int8_t)g_helpOverlayPageToken == 64 || (int8_t)g_helpOverlayPageToken == 120) {
+            DrawHelpMarker(4, 64.0f, -12.0f);
+            DrawHelpMarker(4, 64.0f, 12.0f);
+        }
+        break;
+    case 63:
+    case 119:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpRowIcon(5, 2, 64.0f);
+        DrawHelpRowIcon(2, 2, 56.0f);
+        break;
+    }
+}
+
+#else
+void UI_HELPDrawPage(void *unused0) {
+    int16_t index;
     if (!g_framePresentationPermission)
         return;
     DrawMiddleOfScreenStretchedAdjusted(0x9f000000U, 13.0f);
-    work = &(g_helpTextWork);
     for (index = 0; index < 20; ++index) {
-        work->page.pvrSurfaceIndex = work->surfaces[index];
-        if (work->surfaces[index] >= 0) {
-            work->page.scaledWidth = helpRunWidths[work->lengths[index]];
-            work->page.halfScreenX = SHEN_FMA(14.0f, ((float)(helpColumnOffsets[work->tabs[index]])), 16.0f);
-            work->page.halfScreenY = SHEN_FMA(40.0f, ((float)(index / 2)), 56.0f);
-            AdjustScreenSpaceWithParams_0(&work->page, 0);
+        if ((helpPage.pvrSurfaceIndex = helpSurfaces[index]) >= 0) {
+            helpPage.scaledWidth = helpRunWidths[helpLengths[index]];
+            helpPage.halfScreenX = SHEN_FMA(14.0f, ((float)(helpColumnOffsets[helpTabs[index]])), 16.0f);
+            helpPage.halfScreenY = SHEN_FMA(40.0f, ((float)(index / 2)), 56.0f);
+            DrawScreenSpaceSprite(&helpPage);
         }
     }
-    for (index = 0; index < work->iconCount; ++index) {
-        const HelpTextIcon *icon = &(work->icons[index]);
-        ScreenSpaceParams *button = &(work->button);
-        button->halfScreenX = SHEN_FMA(14.0f, ((float)(icon->column)), 18.0f);
-        button->halfScreenY = SHEN_FMA(40.0f, ((float)(icon->line)), 56.0f);
-        button->depthOrScale = 16.0f;
-        button->scaledWidth = button->scaledHeight = 32;
-        button->positionScaleX = button->positionScaleY = 1.2f;
-        button->angle = 0;
-        if (icon->id == 8) {
-            button->scaledWidth = button->scaledHeight = 64;
-            button->positionScaleX = 1.0f;
-            button->positionScaleY = .8f;
-            button->halfScreenY += 5.0f;
-        } else if (icon->id == 10) {
-            button->scaledWidth = 128;
-            button->scaledHeight = 64;
-            button->positionScaleX = button->positionScaleY = .6f;
+    for (index = 0; index < helpIconCount; ++index) {
+        ScreenSpaceParams *button = &(helpButton);
+        helpButton.halfScreenX = SHEN_FMA(14.0f, ((float)(helpIcons[index].column)), 18.0f);
+        helpButton.halfScreenY = SHEN_FMA(40.0f, ((float)(helpIcons[index].line)), 56.0f);
+        helpButton.depthOrScale = 16.0f;
+        helpButton.scaledWidth = 32;
+        helpButton.scaledHeight = 32;
+        helpButton.positionScaleX = helpButton.positionScaleY = 1.2f;
+        helpButton.angle = 0;
+        if (helpIcons[index].id == 8) {
+            helpButton.scaledWidth = 64;
+            helpButton.scaledHeight = 64;
+            helpButton.positionScaleX = 1.0f;
+            helpButton.positionScaleY = .8f;
+            helpButton.halfScreenY += 5.0f;
         }
-        button->pvrSurfaceIndex = helpButtonIcons[icon->id];
-        DrawIconSprite(&(*button), helpButtonColours[icon->id]);
+#if !defined(SHENMUE_S1_SHC)
+        else
+#endif
+        if (helpIcons[index].id == 10) {
+            helpButton.scaledWidth = 128;
+            helpButton.scaledHeight = 64;
+            helpButton.positionScaleX = helpButton.positionScaleY = .6f;
+        }
+        helpButton.pvrSurfaceIndex = helpButtonIcons[helpIcons[index].id];
+        DrawIconSprite(&helpButton, helpButtonColours[helpIcons[index].id]);
     }
-    DrawHelpPageFrames(g_helpOverlayPageToken);
+#if defined(SHENMUE_S1_SHC)
+    switch ((int8_t)g_helpOverlayPageToken) {
+#else
+    switch (g_helpOverlayPageToken) {
+#endif
+    case 0:
+        DrawHelpFrame(1, 3, 1, 2, 1, 1);
+        DrawHelpFrame(1, 1, 2, 2, 1, 1);
+        DrawHelpFrame(0, 0, 1, 6, 1, 2);
+        DrawHelpFrame(1, 2, 2, 5, 1, 1);
+        break;
+    case 1:
+        DrawHelpFrame(0, 2, 1, 5, 1, 2);
+        DrawHelpFrame(1, 1, 2, 5, 1, 3);
+        break;
+    case 2:
+    case 29:
+        DrawHelpFrame(0, 2, 1, 4, 1, 2);
+        DrawHelpFrame(1, 1, 2, 4, 1, 3);
+        break;
+    case 6:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 3);
+        break;
+    case 7:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(0, 1, 2, 5, 1, 0);
+        DrawHelpFrame(0, 2, 2, 7, 1, 0);
+        break;
+    case 8:
+        DrawHelpFrame(0, 0, 1, 6, 1, 2);
+        DrawHelpFrame(0, 2, 2, 6, 1, 2);
+        break;
+    case 9:
+        DrawHelpFrame(0, 0, 1, 7, 1, 2);
+        DrawHelpFrame(0, 2, 2, 7, 1, 2);
+        break;
+    case 10:
+        DrawHelpFrame(1, 2, 0, 3, 0, 3);
+        break;
+    case 54:
+        DrawHelpFrame(0, 2, 0, 5, 0, 2);
+        break;
+    case 3:
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+        if (GetMenuLanguage() == kMenuFrench)
+            DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        else
+#endif
+            DrawHelpFrame(0, 2, 1, 6, 1, 0);
+        break;
+    case 37:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        break;
+    case 17:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 18:
+        DrawHelpFrame(0, 1, 1, 5, 1, 2);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        break;
+    case 19:
+        DrawHelpFrame(1, 0, 1, 5, 1, 3);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpMarker(4, 21.0f, 0.0f);
+        DrawHelpMarker(4, 45.0f, 0.0f);
+        DrawHelpMarker(6, 33.0f, -12.0f);
+        DrawHelpMarker(7, 33.0f, 12.0f);
+        break;
+    case 14:
+        DrawHelpFrame(0, 0, 1, 5, 1, 0);
+        DrawHelpFrame(1, 2, 2, 6, 1, 3);
+        DrawHelpFrame(0, 3, 1, 7, 1, 0);
+        break;
+    case 15:
+        DrawHelpFrame(0, 0, 1, 5, 1, 2);
+        DrawHelpFrame(1, 2, 2, 5, 1, 3);
+        DrawHelpFrame(0, 3, 1, 8, 1, 0);
+        break;
+    case 20:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpFrame(1, 2, 2, 3, 1, 3);
+        DrawHelpFrame(0, 3, 1, 6, 1, 0);
+        break;
+    case 55:
+        DrawHelpFrame(0, 0, 1, 4, 1, 2);
+        DrawHelpFrame(1, 2, 2, 4, 1, 3);
+        DrawHelpFrame(0, 3, 1, 7, 1, 0);
+        break;
+    case 22:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        break;
+    case 23:
+        DrawHelpFrame(0, 0, 1, 3, 1, 2);
+        DrawHelpFrame(1, 1, 2, 2, 1, 1);
+        DrawHelpFrame(1, 3, 1, 6, 1, 1);
+        DrawHelpFrame(1, 2, 2, 6, 1, 1);
+        break;
+    case 24:
+        DrawHelpFrame(0, 3, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        break;
+    case 25:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 59:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        break;
+    case 28:
+        DrawHelpFrame(1, 2, 2, 8, 1, 1);
+        DrawHelpFrame(1, 0, 1, 8, 1, 1);
+        break;
+    case 13:
+    case 51:
+        DrawHelpFrame(1, 0, 1, 7, 1, 3);
+        DrawHelpFrame(1, 1, 2, 6, 1, 1);
+        DrawHelpFrame(0, 3, 2, 9, 1, 0);
+        break;
+    case 31:
+    case 32:
+    case 33:
+    case 34:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(1, 2, 2, 3, 1, 1);
+        break;
+    case 27:
+        DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        break;
+    case 4:
+        DrawHelpFrame(0, 2, 0, 6, 0, 0);
+        break;
+    case 35:
+        DrawHelpFrame(0, 2, 0, 5, 0, 0);
+        break;
+    case 36:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        break;
+    case 38:
+        DrawHelpFrame(0, 2, 0, 5, 0, 0);
+        break;
+    case 43:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        break;
+    case 47:
+        DrawHelpFrame(1, 2, 0, 7, 0, 3);
+        break;
+    case 11:
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+        if (GetMenuLanguage() == kMenuSpanish)
+            DrawHelpFrame(1, 0, 1, 4, 1, 1);
+        else
+#endif
+            DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(1, 2, 2, 4, 1, 1);
+        break;
+    case 52:
+        DrawHelpFrame(1, 0, 3, 4, 2, 1);
+        break;
+    case 53:
+        DrawHelpFrame(1, 0, 0, 4, 0, 1);
+        break;
+    case 58:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        DrawHelpMarker(3, 21.0f, 0.0f);
+        DrawHelpMarker(3, 45.0f, 0.0f);
+        break;
+    case 60:
+        DrawHelpFrame(1, 0, 1, 6, 1, 1);
+        DrawHelpFrame(0, 2, 1, 9, 1, 0);
+        DrawHelpFrame(1, 1, 2, 6, 1, 1);
+        DrawHelpFrame(0, 3, 2, 9, 1, 0);
+        break;
+    case 12:
+        DrawHelpFrame(0, 0, 1, 3, 1, 0);
+        DrawHelpFrame(0, 2, 2, 3, 1, 0);
+        break;
+    case 61:
+        DrawHelpFrame(0, 0, 1, 6, 1, 0);
+        DrawHelpFrame(0, 2, 2, 6, 1, 0);
+        DrawHelpFrame(0, 3, 2, 8, 1, 0);
+        break;
+    case 62:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpFrame(0, 3, 2, 6, 1, 0);
+        break;
+    case 64:
+        DrawHelpFrame(0, 0, 1, 4, 1, 0);
+        DrawHelpFrame(0, 2, 2, 4, 1, 0);
+        DrawHelpFrame(0, 3, 2, 6, 1, 0);
+        DrawHelpMarker(4, 33.0f, -12.0f);
+        DrawHelpMarker(4, 33.0f, 12.0f);
+        break;
+    case 63:
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        break;
+    case 39:
+    case 40:
+    case 41:
+    case 42:
+    case 48:
+    case 49:
+    case 50:
+        DrawHelpFrame(1, 0, 1, 2, 1, 1);
+        DrawHelpFrame(1, 1, 2, 2, 1, 1);
+        DrawHelpFrame(0, 3, 2, 5, 1, 0);
+        DrawHelpFrame(0, 2, 1, 5, 1, 0);
+        break;
+    }
 }
-
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
-const uint8_t kTrialHelpTokenMap[52] = {56, 57, 58, 60, 61, 62, 63, 64, 67, 68, 69, 11, 12, 13, 14, 74, 75, 76, 77, 78, 79, 80, 22, 82, 83, 84,
-    85, 86, 87, 65, 66, 59, 88, 70, 71, 72, 73, 81, 89, 91, 92, 93, 94, 95, 90, 52, 53, 54, 55, 97, 96, 98};
+static void DrawHelpFrame(int8_t side, int8_t colour, int8_t column, int8_t line, int8_t width, int8_t height) {
+#if defined(SHENMUE_S1_SHC)
+    ScreenSpaceFillParams panel;
+    ScreenSpaceFillParams edge;
+    panel.halfScreenX = helpFrameX[column];
+    panel.scaledWidth = helpFrameWidths[width];
+    panel.scaledHeight = helpFrameHeights[height];
+    panel.positionScaleX = 1.0f;
+    panel.positionScaleY = 1.0f;
+    panel.angle = 0;
+    panel.colour = helpFrameColours[colour];
+    panel.maxExtent = 14.0f;
+    if (!side)
+        panel.halfScreenY = helpFrameLeftY[line];
+    else
+        panel.halfScreenY = helpFrameRightY[line];
+
+    edge.scaledWidth = (int16_t)(helpFrameWidths[width] + 2.0f);
+    edge.scaledHeight = 2;
+    edge.positionScaleX = 1.0f;
+    edge.positionScaleY = 1.0f;
+    edge.angle = 0;
+    edge.colour = helpBorderColours[colour];
+    edge.maxExtent = 14.0f;
+    edge.halfScreenX = helpFrameX[column];
+    if (!side)
+        edge.halfScreenY = (helpFrameLeftY[line] - helpFrameHeights[height] * .5f) - 1.0f;
+    else
+        edge.halfScreenY = (helpFrameRightY[line] - helpFrameHeights[height] * .5f) - 1.0f;
+    DrawScreenSpaceFill(&panel);
+    DrawScreenSpaceFill(&edge);
+    if (!side)
+        edge.halfScreenY = helpFrameHeights[height] * .5f + helpFrameLeftY[line] + 1.0f;
+    else
+        edge.halfScreenY = helpFrameHeights[height] * .5f + helpFrameRightY[line] + 1.0f;
+    DrawScreenSpaceFill(&edge);
+    edge.halfScreenX = (helpFrameX[column] - helpFrameWidths[width] * .5f) - 1.0f;
+    if (!side)
+        edge.halfScreenY = helpFrameLeftY[line];
+    else
+        edge.halfScreenY = helpFrameRightY[line];
+    edge.scaledWidth = 2;
+    edge.scaledHeight = (int16_t)(helpFrameHeights[height] + 2.0f);
+    edge.colour = helpBorderColours[colour];
+    DrawScreenSpaceFill(&edge);
+    edge.halfScreenX = helpFrameWidths[width] * .5f + helpFrameX[column] + 1.0f;
+    DrawScreenSpaceFill(&edge);
+#else
+    ScreenSpaceFillParams edge;
+    ScreenSpaceFillParams panel;
+    panel.halfScreenX = helpFrameX[column];
+    panel.halfScreenY = helpFrameY[side != 0][line];
+    panel.scaledWidth = helpFrameWidths[width];
+    panel.scaledHeight = helpFrameHeights[height];
+    panel.positionScaleX = panel.positionScaleY = 1.0f;
+    panel.angle = 0;
+    panel.colour = helpFrameColours[colour];
+    panel.maxExtent = 14.0f;
+
+    edge.scaledWidth = ((int16_t)(panel.scaledWidth + 2));
+    edge.scaledHeight = 2;
+    edge.positionScaleX = edge.positionScaleY = 1.0f;
+    edge.angle = 0;
+    edge.colour = helpBorderColours[colour];
+    edge.maxExtent = 14.0f;
+    edge.halfScreenX = panel.halfScreenX;
+    edge.halfScreenY = (panel.halfScreenY - ((float)(panel.scaledHeight)) * .5f) - 1.0f;
+    DrawScreenSpaceFill(&panel);
+    DrawScreenSpaceFill(&edge);
+    edge.halfScreenY = ((float)(panel.scaledHeight)) * .5f + panel.halfScreenY + 1.0f;
+    DrawScreenSpaceFill(&edge);
+    edge.halfScreenX = (panel.halfScreenX - ((float)(panel.scaledWidth)) * .5f) - 1.0f;
+    edge.halfScreenY = panel.halfScreenY;
+    edge.scaledWidth = 2;
+    edge.scaledHeight = ((int16_t)(panel.scaledHeight + 2));
+    DrawScreenSpaceFill(&edge);
+    edge.halfScreenX = ((float)(panel.scaledWidth)) * .5f + panel.halfScreenX + 1.0f;
+    DrawScreenSpaceFill(&edge);
+#endif
+}
+
+#if defined(HELP_MULTIBYTE)
+#include "s1/ui_help_format_dc.inc"
+#undef HELP_MULTIBYTE
+#endif
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+static void DrawHelpRowIcon(int8_t line, int8_t icon, float x) {
+    helpButton.halfScreenX = x;
+    helpButton.halfScreenY = 232.0f;
+    helpButton.scaledWidth = 32;
+    helpButton.scaledHeight = 32;
+    helpButton.positionScaleX = 1.2f;
+    helpButton.positionScaleY = 1.2f;
+    if (icon == 8) {
+        helpButton.scaledWidth = 64;
+        helpButton.scaledHeight = 64;
+        helpButton.positionScaleX = 1.0f;
+        helpButton.positionScaleY = .8f;
+        helpButton.halfScreenY += 5.0f;
+    }
+    helpButton.pvrSurfaceIndex = helpButtonIcons[icon];
+    helpButton.halfScreenY = helpRows[line] + 232.0f;
+    AdjustScreenSpaceWithParams(&helpButton, helpButtonColours[icon], 0);
+}
+
+static void MapJapaneseHelpToken(void) {
+    uint8_t language = GetLanguage();
+    if (language) {
+        switch ((int8_t)g_currentHelpTokenId) {
+        case 0: g_currentHelpTokenId = 65; break;
+        case 1: g_currentHelpTokenId = 66; break;
+        case 2: g_currentHelpTokenId = 67; break;
+        case 3: g_currentHelpTokenId = 69; break;
+        case 4: g_currentHelpTokenId = 70; break;
+        case 5: g_currentHelpTokenId = 71; break;
+        case 6: g_currentHelpTokenId = 72; break;
+        case 7: g_currentHelpTokenId = 73; break;
+        case 8: g_currentHelpTokenId = 76; break;
+        case 9: g_currentHelpTokenId = 77; break;
+        case 10: g_currentHelpTokenId = 78; break;
+        case 11: g_currentHelpTokenId = 105; break;
+        case 12: g_currentHelpTokenId = 116; break;
+        case 13: g_currentHelpTokenId = 115; break;
+        case 14: g_currentHelpTokenId = 83; break;
+        case 15: g_currentHelpTokenId = 84; break;
+        case 16: g_currentHelpTokenId = 85; break;
+        case 17: g_currentHelpTokenId = 86; break;
+        case 18: g_currentHelpTokenId = 87; break;
+        case 19: g_currentHelpTokenId = 88; break;
+        case 20: g_currentHelpTokenId = 89; break;
+        case 22: g_currentHelpTokenId = 91; break;
+        case 23: g_currentHelpTokenId = 92; break;
+        case 24: g_currentHelpTokenId = 93; break;
+        case 25: g_currentHelpTokenId = 94; break;
+        case 26: g_currentHelpTokenId = 95; break;
+        case 27: g_currentHelpTokenId = 74; break;
+        case 28: g_currentHelpTokenId = 75; break;
+        case 29: g_currentHelpTokenId = 68; break;
+        case 30: g_currentHelpTokenId = 96; break;
+        case 31: g_currentHelpTokenId = 79; break;
+        case 32: g_currentHelpTokenId = 80; break;
+        case 33: g_currentHelpTokenId = 81; break;
+        case 34: g_currentHelpTokenId = 82; break;
+        case 35: g_currentHelpTokenId = 90; break;
+        case 36: g_currentHelpTokenId = 97; break;
+        case 37: g_currentHelpTokenId = 98; break;
+        case 38: g_currentHelpTokenId = 99; break;
+        case 43: g_currentHelpTokenId = 100; break;
+        case 44: g_currentHelpTokenId = 101; break;
+        case 45: g_currentHelpTokenId = 102; break;
+        case 46: g_currentHelpTokenId = 103; break;
+        case 47: g_currentHelpTokenId = 104; break;
+        case 51: g_currentHelpTokenId = 106; break;
+        case 52: g_currentHelpTokenId = 107; break;
+        case 53: g_currentHelpTokenId = 108; break;
+        case 54: g_currentHelpTokenId = 109; break;
+        case 55: g_currentHelpTokenId = 110; break;
+        case 56: g_currentHelpTokenId = 111; break;
+        case 57: g_currentHelpTokenId = 112; break;
+        case 58: g_currentHelpTokenId = 113; break;
+        case 59: g_currentHelpTokenId = 114; break;
+        case 61: g_currentHelpTokenId = 117; break;
+        case 62: g_currentHelpTokenId = 118; break;
+        case 63: g_currentHelpTokenId = 119; break;
+        case 64: g_currentHelpTokenId = 120; break;
+        }
+    }
+    if (++g_playerStats.pages.helpCounts[(int8_t)g_currentHelpTokenId] == 0)
+        --g_playerStats.pages.helpCounts[(int8_t)g_currentHelpTokenId];
+}
+
+void UI_HELPFormatText(const char *text) {
+    int8_t character;
+    while ((character = *text++) != 0) {
+        if (character == '0') {
+            *helpTextCursor = '\0';
+            if ((*helpLengthCursor = (int16_t)(strlen(helpText) / 2 - 1)) >= 0) {
+                *helpSurfaceCursor = (int16_t)WIND_CreateLeftAlignedTextSurface(
+                    ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask,
+                    helpText, helpRunWidths[*helpLengthCursor], 0xffff, 0xf000, 1);
+            }
+            helpTextCursor = helpText;
+            ++helpSurfaceCursor;
+            ++helpLengthCursor;
+        } else if (character >= 'A' && character <= 'Z') {
+            UI_HELPFormatText(helpPhrases[(int16_t)(character - 'A')]);
+        } else if (character >= 'a' && character <= 'z') {
+            UI_HELPFormatText(helpPhrases[(int16_t)(character - 'a' + 26)]);
+        } else {
+            *helpTextCursor++ = character;
+            *helpTextCursor++ = *text++;
+        }
+    }
+}
+
+void UI_HELPMeasureText(const char *text) {
+    int8_t character;
+    while ((character = *text++) != 0) {
+        if (character == '0') {
+            if (helpRunLength)
+                helpTextWidth += helpRunWidths[helpRunLength - 1];
+            helpRunLength = 0;
+        } else if (character >= 'A' && character <= 'Z') {
+            UI_HELPMeasureText(helpPhrases[(int16_t)(character - 'A')]);
+        } else if (character >= 'a' && character <= 'z') {
+            UI_HELPMeasureText(helpPhrases[(int16_t)(character - 'a' + 26)]);
+        } else {
+            ++text;
+            ++helpRunLength;
+        }
+    }
+}
+#endif
+
+static void DrawHelpMarker(int8_t line, float x, float y) {
+    ScreenSpaceFillParams marker;
+    marker.scaledWidth = 10;
+    marker.scaledHeight = 10;
+    marker.positionScaleX = marker.positionScaleY = 1.0f;
+    marker.angle = 0;
+    marker.colour = 0xffff0000U;
+    marker.maxExtent = 17.0f;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    marker.halfScreenX = x;
+    marker.halfScreenY = helpRows[line] + y + 232.0f;
+#else
+    marker.halfScreenX = x + 18.0f;
+    marker.halfScreenY = SHEN_FMA(40.0f, ((float)(line)), y) + 56.0f;
+#endif
+    DrawScreenSpaceFill(&marker);
+}
+
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
@@ -1181,15 +2754,33 @@ const int16_t kHelpTextWidths[28] = {
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
-const uint32_t kHelpLayoutWords[123] = {0xc3300000U, 0xc3080000U, 0xc2c00000U, 0xc2600000U, 0xc1800000U,
-    0x41c00000U, 0x42800000U, 0x42d00000U, 0x43100000U, 0x43380000U, 0xff0f0f0fU, 0xff0f0f0fU, 0xff3f0000U, 0xff00003fU, 0xff3f3f00U, 0xff003f00U, 0xbf000000U,
-    0xbf000000U, 0xff0f0f0fU, 0xff000000U, 0xff003f00U, 0xff000000U, 0xff000000U, 0xff000000U, 0x1e0025U, 0x130012U, 0x180017U, 0x240023U, 0x270020U, 0x2c006cU,
-    0x1b001bU, 0x43580000U, 0x43580000U, 0x43600000U, 0x43600000U, 0x43600000U, 0x43600000U, 0x43580000U, 0x43600000U, 0x43600000U, 0x43660000U, 0x43680000U,
-    0x43600000U, 0x43600000U, 0x43600000U, 0x43600000U, 0x0U, 0x43a00000U, 0x43900000U, 0x43a00000U, 0x438e0000U, 0x43a00000U, 0x43a00000U, 0x43a00000U,
-    0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43a00000U, 0x43080000U, 0x42f00000U, 0x42f00000U, 0x42f00000U,
-    0x43000000U, 0x43000000U, 0x43080000U, 0x43000000U, 0x43000000U, 0x42f00000U, 0x42f00000U, 0x43000000U, 0x43000000U, 0x43000000U, 0x43000000U, 0x42600000U,
-    0x42c00000U, 0x43080000U, 0x43300000U, 0x43580000U, 0x43800000U, 0x43940000U, 0x43a80000U, 0x43bc0000U, 0x43d00000U, 0x42960000U, 0x42e60000U, 0x431b0000U,
-    0x43430000U, 0x436b0000U, 0x43898000U, 0x439d8000U, 0x43b18000U, 0x43c58000U, 0x43a00000U, 0x43250000U, 0x43ed8000U, 0x56002eU, 0xa6007eU, 0xf600ceU,
-    0x146011eU, 0x244016eU, 0x122U, 0x3b8c0000U, 0x3b00008cU, 0x3b008c00U, 0x3b8c8c00U, 0xffc04040U, 0xff4040c0U, 0xff40c040U, 0xffc0c040U, 0x0U, 0x42c00000U,
-    0x43200000U, 0x43900000U, 0x44080000U, 0x0U, 0x42000000U, 0x42c00000U, 0x43200000U, 0x43600000U};
+const float kHelpRows[10] = {
+    -176.0f, -136.0f, -96.0f, -56.0f, -16.0f, 24.0f, 64.0f, 104.0f, 144.0f, 184.0f};
+const uint32_t kHelpIconColours[14] = {
+    0xff0f0f0fU, 0xff0f0f0fU, 0xff3f0000U, 0xff00003fU, 0xff3f3f00U, 0xff003f00U, 0xbf000000U, 0xbf000000U, 0xff0f0f0fU, 0xff000000U,
+    0xff003f00U, 0xff000000U, 0xff000000U, 0xff000000U};
+const int16_t kHelpIconSurfaces[14] = {
+    37, 30, 18, 19, 23, 24, 35, 36, 32, 39,
+    108, 44, 27, 27};
+
+const float kHelpCoordinates[68] = {
+    216.0f, 216.0f, 224.0f, 224.0f, 224.0f, 224.0f, 216.0f, 224.0f, 224.0f, 230.0f,
+    232.0f, 224.0f, 224.0f, 224.0f, 224.0f, 0.0f, 320.0f, 288.0f, 320.0f, 284.0f,
+    320.0f, 320.0f, 320.0f, 320.0f, 320.0f, 320.0f, 320.0f, 320.0f, 320.0f, 320.0f,
+    320.0f, 136.0f, 120.0f, 120.0f, 120.0f, 128.0f, 128.0f, 136.0f, 128.0f, 128.0f,
+    120.0f, 120.0f, 128.0f, 128.0f, 128.0f, 128.0f, 56.0f, 96.0f, 136.0f, 176.0f,
+    216.0f, 256.0f, 296.0f, 336.0f, 376.0f, 416.0f, 75.0f, 115.0f, 155.0f, 195.0f,
+    235.0f, 275.0f, 315.0f, 355.0f, 395.0f, 320.0f, 165.0f, 475.0f};
+
+const int16_t kHelpFrameDimensions[12] = {
+    46, 86, 126, 166, 206, 246, 286, 326, 366, 580,
+    290, 0};
+const uint32_t kHelpPanelColours[4] = {
+    0x3b8c0000U, 0x3b00008cU, 0x3b008c00U, 0x3b8c8c00U};
+const uint32_t kHelpEdgeColours[4] = {
+    0xffc04040U, 0xff4040c0U, 0xff40c040U, 0xffc0c040U};
+const float kHelpTextX[5] = {
+    0.0f, 96.0f, 160.0f, 288.0f, 544.0f};
+const float kHelpOffsetX[5] = {
+    0.0f, 32.0f, 96.0f, 160.0f, 224.0f};
 #endif

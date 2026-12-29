@@ -13,11 +13,13 @@ void SCRL_SetLuminanceChannels(uint16_t high, uint16_t middle, uint16_t low);
 void *VFMA_TaskPtr = nullptr;
 uint32_t g_ClearColour = 0;
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void shenInitDefaultStatsAndLuminance() {
     shenInitDefaultStats();
     SCRL_SetLuminanceEnabled(0);
     SCRL_SetLuminanceChannels(0, 0, 0);
 }
+#endif
 
 void SetToDisplayModule(TaskData *taskData) {
     (void)taskData;
@@ -42,6 +44,7 @@ void SCRL_NoOp_1() {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void NullTaskCallback(TaskData *taskData) {
     (void)taskData;
 }
@@ -51,5 +54,12 @@ void HLib_SetCurrentTaskToNULL(TaskData *taskData) {
     njSetBackColor(0xff00af00, 0xffaf0000, 0xff0000af);
     HLib_SetCurrentTaskMainCallback(NullTaskCallback);
 }
+#else
+void shenInitDefaultStatsAndLuminance() {
+    shenInitDefaultStats();
+    SCRL_SetLuminanceEnabled(0);
+    SCRL_SetLuminanceChannels(0, 0, 0);
+}
+#endif
 
 #endif

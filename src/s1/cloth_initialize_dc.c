@@ -5,6 +5,7 @@
 #include "s1/cloth_presets_dc.h"
 #include "s1/task/char_dc.h"
 #include "s1/task/char_image_dc.h"
+#include "s1/task/scen/scen_dc.h"
 #include <string.h>
 
 void CLMD_ReleaseChains(ClothModelWork *work);
@@ -95,20 +96,45 @@ void CLMD_ReleaseChains(ClothModelWork *work) {
     }
 }
 
+void Script_SetupClothData(ScenarioContext *context, void *rawParams) {
+    Character *character;
+    if ((character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)rawParams)[0])))
+        CLMD_Setup(character, (uint8_t)((const uint32_t *)rawParams)[1]);
+}
+
 void CLMD_Setup(Character *character, uint8_t mode) {
-    CharacterAttachmentControl *const control = *((CharacterAttachmentControl **)(((uintptr_t)(character)) + offsetof(Character, attachmentControl)));
+    ClothModelWork *work;
+    CharacterAttachmentControl *const control = character->attachmentControl;
     if (!control)
         return;
-    {
-ClothModelWork *const work = ((ClothModelWork *)(control->flags));
+    work = ((ClothModelWork *)(control->flags));
     if (!work)
         return;
     if (mode == 3)
         mode = 4;
     work->mode = mode;
     CLMD_InitializeCollisionData(work);
-
 }
+
+void Script_clmdSetFlags(ScenarioContext *context, void *params) {
+    Character *character;
+    if (!(character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)params)[0])))
+        return;
+    CHAR_SetAttachedControlFlags(character, (uint8_t)((const uint32_t *)params)[1], (int32_t)((const uint32_t *)params)[2]);
+}
+
+void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t enable) {
+    CharacterAttachmentControl *const control = character->attachmentControl;
+    uint8_t *state;
+    if (!control)
+        return;
+    state = control->flags;
+    if (!state)
+        return;
+    if (enable)
+        *state |= flags;
+    else
+        *state &= ~flags;
 }
 
 void CLMD_InitializeCollisionData(ClothModelWork *work) {

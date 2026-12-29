@@ -20,8 +20,20 @@ extern const NotebookLineRecord kNotebookExtendedLines[89];
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 
+#if !defined(SHENMUE_NOTEBOOK_JP_DATA)
 SHEN_INLINE constexpr int16_t kNotebookTextRowOffsets[8] = {0x3784, 0x2f84, 0x2784, 0x1f84, 0x1784, 0x0f84, 0x0784, 4};
-SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookJapaneseReplacements[160] = {"\xc7\xce\xb7\xee", "\xb0\xcb\xc6\xa3", "\xb8\xb6\xba\xea", "\xcd\xf5\xc4\xeb",
+
+#endif
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_NOTEBOOK_JP_DATA)
+extern const char *kNotebookJapaneseReplacements[160];
+extern const char *kNotebookJapaneseText[1136];
+#elif SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
+#if defined(SHENMUE_NOTEBOOK_JP_DATA)
+const char *kNotebookJapaneseReplacements[160] = {
+#else
+SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookJapaneseReplacements[160] = {
+#endif
+    "\xc7\xce\xb7\xee", "\xb0\xcb\xc6\xa3", "\xb8\xb6\xba\xea", "\xcd\xf5\xc4\xeb",
     "\xbf\xc6\xc9\xe3", "\xb9\xf5\xc9\xfe\xa4\xce\xc3\xcb", "\xca\xa1\xa4\xb5\xa4\xf3", "\xb9\xf5\xa4\xa4\xbc\xd6", "\xba\xf9\xa5\xf6\xb5\xd6",
     "\xa5\xc9\xa5\xd6\xc8\xc4", "\xa5\xc1\xa5\xe3\xa1\xbc\xa5\xea\xa1\xbc", "\xc2\xe8\xa3\xb8\xc1\xd2\xb8\xcb", "\xcb\xb1\xd1\xe0\xb6\xc0", "\xbe\xf0\xca\xf3",
     "\xc3\xe6\xb9\xf1\xbf\xcd", "\xa5\xc8\xa5\xe0", "\xc3\xe6\xb9\xf1", "\xa5\xd0\xa5\xa4\xa5\xaf", "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf", "\xb8\xf8\xb1\xe0",
@@ -63,9 +75,15 @@ SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookJapaneseReplacements[160] = {"\x
     "\xa4\xb7\xa4\xec\xa4\xca\xa4\xa4", "\xa4\xb7\xa4\xbf", "\xa1\xf9\xb9\xac\xb1\xbf\xa4\xce\xb8\xb0", "\xc6\xab\xb4\xef\xb2\xb0\xa5\xed\xa5\xb7\xa5\xe4",
     nullptr};
 
+#if defined(SHENMUE_NOTEBOOK_JP_DATA)
+const char *kNotebookJapaneseText[1136] = {
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+#else
 SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookJapaneseText[1144] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
     "\xa1\xe3\xc5\xc5\xcf\xc3\xc8\xd6\xb9\xe6\xa1\xe4", "\xb7\xd9\xbb\xa1\xa1\xa1\xa3\xb1\xa3\xb1\xa3\xb0", "\xb2\xd0\xbb\xf6\xa1\xa1\xa3\xb1\xa3\xb1\xa3\xb9",
     nullptr, "\xc5\xb7\xb5\xa4\xcd\xbd\xca\xf3", "\xa3\xb1\xa3\xb7\xa3\xb7", "\xc5\xc5\xcf\xc3\xc8\xd6\xb9\xe6\xb0\xc6\xc6\xe2", "\xa3\xb1\xa3\xb0\xa3\xb4",
+#endif
     "01\xa1\xe3"
     "30E0\xa1\xe4",
     "10\xc9\xf0\xb4\xdb\xa1\xca\xbc\xab\xc2\xf0\xa1\xcb", "95", "0272\xa3\xb2\xa3\xb4", nullptr, "58\xa4\xc8\xa4\xce\xcf\xa2\xcd\xed", "95", "0274", nullptr,
@@ -846,9 +864,14 @@ SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookJapaneseText[1144] = {nullptr, n
     nullptr, "01\xa4\xbd\xa4\xec\xa4\xcb\xa4\xdf\xa4\xf3\xa4\xca\xa4\xe2", nullptr, nullptr, "34\xa4\xcb\xbd\xbb\xa4\xe0",
     "02\xcf\xb7\xbb\xd5\xa4\xce\xa4\xd2\xa4\xc8\xa4\xea\xa1\xa2", "02\xc5\xed\xcd\xfb\xbe\xaf",
     "\xa1\xca\xa5\xc8\xa5\xa6\xa5\xea\xa5\xb7\xa5\xe7\xa5\xa6\xa1\xcb", "0135\xa4\xcb\xb0\xb8\xa4\xc6\xa4\xbf",
-    "\xbe\xd2\xb2\xf0\xbe\xf5\xa4\xf2\xbc\xf5\xa4\xb1\xbc\xe8\xa4\xc3\xa4\xbf", nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+    "\xbe\xd2\xb2\xf0\xbe\xf5\xa4\xf2\xbc\xf5\xa4\xb1\xbc\xe8\xa4\xc3\xa4\xbf",
+#if !defined(SHENMUE_NOTEBOOK_JP_DATA)
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+#endif
     nullptr};
+#endif
 
+#if !defined(SHENMUE_NOTEBOOK_JP_DATA)
 SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookEnglishText[1144] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, "<Phone Numbers>",
     "Police  110", "Fire    119", nullptr, "Weather Forecast", "177", "Number Assistance", "104", "<Phone Numbers>", "Hazuki Dojo-Home", "0468-         ",
     "    37-7424   ", nullptr, "Master Chen", "0468-         ", "    61-5647   ", nullptr, "Naoyuki Ito   ", "0468-         ", "    37-7492  ", nullptr,
@@ -975,4 +998,5 @@ SHEN_INLINE SHEN_CONSTEXPR const char *kNotebookEnglishText[1144] = {nullptr, nu
 
 #endif
 
+#endif
 #endif

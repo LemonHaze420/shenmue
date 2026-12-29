@@ -199,9 +199,9 @@ uint32_t vfStageObjectHasSlotContact(int16_t index, int32_t slot) {
 #include "s1/matrix_stack_dc.h"
 #include <mathf.h>
 #include <string.h>
-VFStageAnimationWork *g_vfStageAnimationSlots[8] = SHEN_ZERO;
-VFStageObject *g_vfStageObjectsByIndex[20] = SHEN_ZERO;
-VFStageObject *g_vfStageObjects = nullptr;
+VFStageAnimationWork *g_vfStageAnimationSlots[8];
+VFStageObject *g_vfStageObjectsByIndex[20];
+VFStageObject *g_vfStageObjects;
 float g_vfStageObjectMaximumDistanceSquared = 16.0f;
 
 void vfFreeStageObjects() {

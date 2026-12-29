@@ -162,6 +162,24 @@ struct WeatherSnowPreset {
 };
 extern const WeatherSnowPreset kWeatherSnowPresets[2];
 
+#if defined(SHENMUE_S1_SHC)
+struct WeatherRipplePreset {
+    float size;
+    uint32_t colour;
+};
+extern const struct WeatherRipplePreset kWeatherRipplePreset;
+void Weather_GetDefaultRainDimensions(float *width, float *height);
+void Weather_GetDefaultRainVelocity(Vector3 *velocity);
+void Weather_GetDefaultRainVelocityRange(Vector3 *range);
+uint32_t Weather_GetDefaultRainColour(void);
+float Weather_GetDefaultSnowSize(void);
+void Weather_GetDefaultSnowVelocity(Vector3 *velocity);
+void Weather_GetDefaultSnowVelocityRange(Vector3 *range);
+uint32_t Weather_GetDefaultSnowColour(void);
+float Weather_GetDefaultRippleSize(void);
+uint32_t Weather_GetDefaultRippleColour(void);
+#endif
+
 struct WeatherClipBounds {
     float maximumY, minimumY;
     float cornerX[4], cornerZ[4];
@@ -190,6 +208,22 @@ struct WeatherClippedVolume {
 extern WeatherClipSet g_weatherClipSet;
 #endif
 void EFFE_SetPaused(int32_t paused);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float SnowSphereRadius(int32_t fieldOfView, float depth);
+void SetSnowSphereRadius(WeatherSnowSphere *sphere, float radius, int32_t layer);
+void SetSnowSphereDepth(WeatherSnowSphere *sphere, float depth);
+WeatherSnowSphere *AllocateSnowSphere(const Vector3 *center, float radius, int32_t layer);
+WeatherSnowSphere *AllocateClippedSnowSphere(const Vector3 *center, float radius, int32_t layer);
+void EFFE_InitializeSphereSnowMaterial(WeatherNodeData *node);
+void EFFE_InitializeClippedSphereSnowMaterial(WeatherNodeData *node);
+void EFFE_InitializeVolumeSnowMaterial(WeatherNodeData *node);
+void InitializeVolumeSnowPool(WeatherNodeData *node, float intensity);
+void InitializeSphereSnowPool(WeatherNodeData *node, float intensity);
+void InitializeClippedSphereSnowPool(WeatherNodeData *node, float intensity);
+void EFFE_InitializeCameraSnow(WeatherCaraData *camera, float intensity);
+void EFFE_InitializeClippedCameraSnow(WeatherCaraData *camera, float intensity);
+#endif
+
 void EFFE_InitializeSnowMaterial(WeatherNodeData *node, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *));
 void EFFE_SpawnSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node);
 void EFFE_SpawnClippedSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node);

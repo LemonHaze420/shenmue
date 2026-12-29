@@ -14,30 +14,35 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 
-int32_t gCycleManager = 0;
-int32_t numCharactersSimulated = 0;
-int32_t g_nearQueueCycleCount = 0;
+int32_t gCycleManager;
+int32_t numCharactersSimulated;
+int32_t g_nearQueueCycleCount;
 int32_t g_midQueueCycleCount = 0;
 int32_t g_farQueueCycleCount = 0;
 int32_t g_promoteListCycleCount = 0;
-int32_t g_perFrameNpcWorkCnt = 0;
-int32_t g_cycleScriptPopulationLimit = 0;
-int8_t g_lastProximityGroup = 0;
-int32_t g_cycleConversationHoldActive = 0;
-int32_t g_scntReferencedCycleHeld = 0;
-int32_t IsDBYO = 0;
-int32_t g_cycleOutsideDobuita = 0;
-int32_t g_bProcessCharaCycles = 0;
-int32_t g_cyclTalkCycleActive = 0;
-float g_cycle_distance_check = 0.0f;
-float g_fGlobalTurningRadius = 0.0f;
-float g_default_turning_box_half_depth_z = 0.0f;
-float g_angYoffset = 0.0f;
+int32_t g_perFrameNpcWorkCnt;
+int32_t g_cycleScriptPopulationLimit;
+int8_t g_lastProximityGroup;
+int32_t g_cycleConversationHoldActive;
+int32_t g_scntReferencedCycleHeld;
+int32_t IsDBYO;
+int32_t g_cycleOutsideDobuita;
+int32_t g_bProcessCharaCycles;
+int32_t g_cyclTalkCycleActive;
+float g_cycle_distance_check;
 int16_t g_dynamicTurnCollisionVolumeCount = 0;
-int16_t g_steeringIntersectionVolumeCount = 0;
+int16_t g_steeringIntersectionVolumeCount;
 
-int32_t g_rainModelsReady = 0;
-PackSlot *g_rainPackage = nullptr;
+int32_t g_rainModelsReady;
+PackSlot *g_rainPackage;
+
+#if defined(SHENMUE_S1_SHC)
+void ClearMnrbReservations(void);
+
+void ZeroFields() {
+    ClearMnrbReservations();
+}
+#endif
 
 bool SelectBranchByFlagsAndDate(MobjData *program, timeContextType_t type, SHEN_CONST TimeContext *time) {
 #if MATCHING
@@ -84,35 +89,7 @@ bool SelectBranchByFlagsAndDate(MobjData *program, timeContextType_t type, SHEN_
     return true;
 }
 
-void MoveQueueEntry(MobjEntry *entry, MobjEntry **next, MobjEntry **source, MobjEntry **destination) {
-    MobjEntry *const previous = entry->prev_or_backlink;
-    if (previous) {
-        previous->nextDormantProgram = (*next);
-        entry->prev_or_backlink = nullptr;
-    } else {
-        (*source) = (*next);
-    }
-    if ((*next))
-        (*next)->prev_or_backlink = previous;
-    entry->nextDormantProgram = (*destination);
-    if ((*destination))
-        (*destination)->prev_or_backlink = entry;
-    (*destination) = entry;
-}
-
-void ResetCycleModelState(MobjCycle *cycle) {
-    cycle->environmentSoundBanks[0] = -1;
-    cycle->environmentSoundBanks[1] = -1;
-    cycle->filename = nullptr;
-    cycle->loadedBinHandle = nullptr;
-    cycle->modelState = 0;
-    cycle->groundTransformMode = 0;
-    cycle->obj = nullptr;
-    cycle->mot = nullptr;
-    cycle->motnSteeringActive = 0;
-    cycle->u10.unknownSteeringState = 0;
-}
-
+#if !defined(SHENMUE_S1_SHC)
 void ZeroFields() {
     if (g_mnrbFile && g_mnrbEntries && g_mnrbFile->entryCount) {
         uint32_t index;
@@ -135,58 +112,7 @@ void ZeroFields() {
         }
     }
 }
-
-void ResetMapCycleQueues() {
-    MobjEntry *entry = g_RunningPrograms;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_RunningPrograms), &(g_DormantPrograms));
-        entry->ctx->moveConfig->currentBranchOfs = 0;
-        entry = next;
-    }
-    g_RunningPrograms = nullptr;
-    entry = g_SimSetHead;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_SimSetHead), &(g_NearQueue));
-        entry = next;
-    }
-    g_SimSetHead = nullptr;
-    entry = g_MidQueue;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_MidQueue), &(g_NearQueue));
-        entry = next;
-    }
-    g_MidQueue = nullptr;
-    entry = g_FarQueue;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_FarQueue), &(g_NearQueue));
-        entry = next;
-    }
-    g_FarQueue = nullptr;
-    entry = g_PromoteList;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_PromoteList), &(g_NearQueue));
-        entry = next;
-    }
-    g_PromoteList = nullptr;
-    entry = g_LoadQueue;
-    while (entry) {
-        MobjEntry *next = entry->nextDormantProgram;
-        ResetCycleModelState(entry->ctx);
-        MoveQueueEntry(entry, &(next), &(g_LoadQueue), &(g_NearQueue));
-        entry = next;
-    }
-    g_LoadQueue = nullptr;
-}
+#endif
 
 void ResetAllCycleModelStates() {
     int32_t index;
@@ -202,25 +128,11 @@ void CycleManager_InitializeMapState() {
     ResetMapCycleQueues();
     g_rainModelsReady = 0;
     g_rainPackage = nullptr;
-    g_fGlobalTurningRadius = 0.39999998f;
-    g_default_turning_box_half_depth_z = 0.0f;
-    g_angYoffset = 0.0f;
+    g_cyclePlayerCollision.radius = 0.39999998f;
+    g_cyclePlayerCollision.halfDepth = 0.0f;
+    g_cyclePlayerCollision.yawOffset = 0.0f;
     g_dynamicTurnCollisionVolumeCount = 0;
     g_steeringIntersectionVolumeCount = 0;
-}
-
-void ResetCycleForScheduleRestart(MobjCycle *cycle) {
-    ResetCycleModelState(cycle);
-    cycle->currentAnimToken = 0;
-    cycle->animHandleActive = 0;
-    cycle->proximityGroup = 0;
-    cycle->create_chara_name[0] = 0;
-    if (cycle->taggedPayloadList)
-        ReleaseTaggedPayloads(cycle);
-    if (cycle->moveObjRuntime) {
-        ReleaseDynamicObject(cycle->moveObjRuntime);
-        cycle->moveObjRuntime = nullptr;
-    }
 }
 
 void ClearTaggedPayloadModels() {

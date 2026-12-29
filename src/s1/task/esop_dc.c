@@ -50,7 +50,7 @@ void ESOP_DrawBackground() {
     strip.normalizedY2 = 1.0f;
     strip.normalizedY3 = 0.0f;
     strip.corner0 = 0x7f000000U;
-    AdjustAspectRatioMatrix(&strip, 5, 320, 240, 550, 320, 0);
+    PlaceScreenQuad(&strip, 5, 320, 240, 550, 320);
     strip.flags |= 0x400U;
     DrawOriginalStrip(&strip, 1.0f);
 }
@@ -286,7 +286,7 @@ void ESOP_Shutdown() {
 #include "s1/ui_sleep_save_dc.h"
 #include "s1/texture_loader_dc.h"
 #include "enhancements/misc_mods_dc.h"
-#include "platform/dc/ninja_dc.h"
+#include "platform/dc/screen_dc.h"
 
 #define ESOP_MAX_I8(a, b) ((int8_t)(a) < (int8_t)(b) ? (int8_t)(b) : (int8_t)(a))
 #define ESOP_MIN_I8(a, b) ((int8_t)(b) < (int8_t)(a) ? (int8_t)(b) : (int8_t)(a))
@@ -476,7 +476,11 @@ static void DrawOptionArrow(int16_t x, int16_t y, bool left) {
     vertices[2].y = ((float)(y));
     vertices[2].z = 103.0f;
     vertices[2].col = colour;
+#if defined(SHENMUE_S1_SHC)
+    DrawTranslucentScreenPolygon(3, vertices);
+#else
     njDrawPolygon(vertices, 3, 1);
+#endif
 }
 
 static void DrawOptionFrame(const Vector2 *position, float width, float height, bool selected);

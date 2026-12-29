@@ -19,6 +19,7 @@ struct HelpTextIcon {
     int8_t column;
 };
 
+#if !defined(SHENMUE_S1_SHC)
 struct HelpTextWork {
     ScreenSpaceParams page;
     int16_t surfaces[20];
@@ -37,12 +38,9 @@ struct HelpTextWork {
     int32_t runLength;
     ScreenSpaceParams button;
 };
-
-
-
-
-
 extern HelpTextWork g_helpTextWork;
+#endif
+
 extern uint8_t g_helpClosing;
 extern uint8_t g_helpOverlayState;
 extern uint8_t g_helpOverlayPageToken;
@@ -100,7 +98,6 @@ bool WZOG_IsHelpBlocked();
 #define HELP_FILE_QTE ((shen_name)(SHEN_NAME4('H', 'L', 'P', '2')))
 SHEN_INLINE SHEN_CONSTEXPR const char *kHelpRetryFiles[14] = {"SWHELP00.SPR", "SWHELP01.SPR", "SWHELP02.SPR", "SWHELP03.SPR", "SWHELP04.SPR", "SWHELP05.SPR",
     "SWHELP06.SPR", "SWHELP07.SPR", "SWHELP00.SPR", "SWHELP08.SPR", "SWHELP09.SPR", "SW2NDTRY.SPR", "SW3RDTRY.SPR", "SWBYECG.SPR"};
-extern const uint8_t kTrialHelpTokenMap[52];
 
 SHEN_ATTR(gnu::used)
 SHEN_INLINE SHEN_CONSTEXPR const char *kHelpPages[99][20] = {
@@ -862,7 +859,15 @@ extern const uint8_t kHelpLineFlags[99][20];
 SHEN_ATTR(gnu::used)
 extern const int16_t kHelpTextWidths[28];
 SHEN_ATTR(gnu::used)
-extern const uint32_t kHelpLayoutWords[123];
+extern const float kHelpRows[10];
+extern const uint32_t kHelpIconColours[14];
+extern const int16_t kHelpIconSurfaces[14];
+extern const float kHelpCoordinates[68];
+extern const int16_t kHelpFrameDimensions[12];
+extern const uint32_t kHelpPanelColours[4];
+extern const uint32_t kHelpEdgeColours[4];
+extern const float kHelpTextX[5];
+extern const float kHelpOffsetX[5];
 
 #endif
 

@@ -26,6 +26,7 @@ extern SHEN_ARRAY(uint8_t, 128, g_shenmueFlags);
 extern SHEN_ARRAY(uint8_t, 32, g_scenarioCounters);
 void SCEN_GetFlagTablePointers(ScenarioFlagTables *tables);
 void ClearScenarioFlags();
+void UpdateJinguruSoundAndUIState();
 bool GetFlag(int32_t flag);
 int32_t GetScenarioGlobalFlag(int32_t flag);
 int32_t GetScenarioLocalFlag(int32_t flag);

@@ -8,11 +8,6 @@
 #include "s1/player_control_dc.h"
 #include "s1/input_dc.h"
 
-void SCEN_InvokeMapEvent(Task *scenario, int32_t event, uint32_t actor) {
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    scenParseMapEvent(work->scenarioWindow, event, actor);
-}
-
 uint32_t shenGetNextCharaFromTable(Task *scenario, Character *character) {
     uint32_t bucket;
     CharacterIdLookupNode **link;

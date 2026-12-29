@@ -82,7 +82,7 @@ int32_t FindFreeLightSlot() {
 }
 
 void ResetGlobalSceneLighting() {
-    const float value = 0.29999998f;
+    const float value = 0.299999983f;
     Vector4 colour;
     colour.x = value;
     colour.y = value;
@@ -398,6 +398,12 @@ uint32_t GetLightBaseType(uint32_t lightIndex) {
     return lightIndex < 128 ? g_lightSlots[lightIndex].modeFlags & ~8U : 6U;
 }
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t GetLightModeFlags(uint32_t lightIndex) {
+    return lightIndex < 128 ? g_lightSlots[lightIndex].modeFlags : 6U;
+}
+#endif
+
 void GetLightDirection(uint32_t lightIndex, Vector3 *direction) {
 #if SHENMUE_IS_DEMO
     if (lightIndex < 128)
@@ -449,10 +455,7 @@ void SetRGBStruct(uint32_t lightIndex, const Vector4 *colour) {
 void SetRGBStruct(uint32_t lightIndex, const Vector4 *colour) {
     if (lightIndex < 128) {
         g_lightSlots[lightIndex].colourScale = colour->x;
-        if (colour->y < 1e-05f)
-            g_lightSlots[lightIndex].colourR = 0.0f;
-        else
-            g_lightSlots[lightIndex].colourR = colour->y;
+        g_lightSlots[lightIndex].colourR = (colour->y < 1e-05f) ? 0.0f : colour->y;
         if (colour->z < 1e-05f)
             g_lightSlots[lightIndex].colourG = 0.0f;
         else
@@ -522,6 +525,12 @@ float GetLightIntensity(uint32_t lightIndex) {
         return g_lightSlots[lightIndex].intensity;
     return 0.0f;
 }
+
+#if defined(SHENMUE_S1_SHC)
+int32_t GetLightConeAngle(uint32_t lightIndex) {
+    return lightIndex < 128 ? g_lightSlots[lightIndex].coneAngle : 0;
+}
+#endif
 
 #if !SHENMUE_IS_DEMO
 void SetRenderLightColour(uint32_t lightIndex, const Vector4 *colour) {
@@ -611,15 +620,89 @@ void LGHT_SetSelectionCapacity(uint32_t capacity) {
 }
 #endif
 
-void LGHT_Parse(uint32_t index) {
-PackedLightTableHeader *header;
-#if SHENMUE_IS_DEMO
-    if (!MAPINFO_FindNativeChunk(&MAPINFO_LGHT, MAPCTRL_GetMapInfo()) || index >= 10 || !g_lightTables[index])
+#if defined(SHENMUE_S1_SHC)
+int16_t F32ToF16(float value);
+
+#if SHENMUE_IS_S1
+float g_lightChunkVersion = 1.1f;
 #else
-    if (!MAPINFO_FindNativeChunk(&MAPINFO_LGHT, MAPCTRL_GetMapInfo()) || index >= 24 || !g_lightTables[index])
+float g_lightChunkVersion = 0.0f;
 #endif
+
+static float ZeroNearZeroLightValue(float value) {
+    float result = value;
+    if ((value < 0.0f ? -value : value) < 0.0001f)
+        result = 0.0f;
+    return result;
+}
+
+void BuildLightingChunk(PackedLightTableHeader *header) {
+    int32_t written;
+    int32_t count;
+    int32_t mode;
+    int32_t index;
+    PackedLightRecord *record;
+    header->tag = TASK_LGHT;
+    header->version = g_lightChunkVersion;
+    mode = g_lightStateMode;
+    header->mode = (int16_t)mode;
+    header->ambient[0] = F32ToF16(ZeroNearZeroLightValue(g_sceneLightingBaseColour.x));
+    header->ambient[1] = F32ToF16(ZeroNearZeroLightValue(g_sceneLightingBaseColour.y));
+    header->ambient[2] = F32ToF16(ZeroNearZeroLightValue(g_sceneLightingBaseColour.z));
+    header->ambient[3] = F32ToF16(ZeroNearZeroLightValue(g_sceneLightingBaseColour.w));
+    mode = g_lightStateMode;
+    if (mode == 1)
+        count = 1;
+    else if (mode == 2)
+        count = 32;
+    else
+        count = 128;
+    record = (PackedLightRecord *)(header + 1);
+    for (written = index = 0; index < count; ++index) {
+        Vector4 colour;
+        Vector3 position;
+        Vector3 direction;
+        if (!GetLightBaseType(index))
+            continue;
+        record->index = (int16_t)index;
+        record->enabled = (int16_t)GetLightEnabled(index);
+        record->mode = (int16_t)GetLightModeFlags(index);
+        GetLightColour(index, &colour);
+        record->colour[0] = F32ToF16(ZeroNearZeroLightValue(colour.y));
+        record->colour[1] = F32ToF16(ZeroNearZeroLightValue(colour.z));
+        record->colour[2] = F32ToF16(ZeroNearZeroLightValue(colour.w));
+        record->intensity = F32ToF16(ZeroNearZeroLightValue(GetLightIntensity(index)));
+        record->range = F32ToF16(ZeroNearZeroLightValue(GetLightRange(index)));
+        record->falloff = F32ToF16(ZeroNearZeroLightValue(GetLightFalloff(index)));
+        GetLightPosition(index, &position);
+        record->position[0] = F32ToF16(ZeroNearZeroLightValue(position.x));
+        record->position[1] = F32ToF16(ZeroNearZeroLightValue(position.y));
+        record->position[2] = F32ToF16(ZeroNearZeroLightValue(position.z));
+        GetLightDirection(index, &direction);
+        record->angle = (int16_t)GetLightConeAngle(index);
+        record->direction[0] = F32ToF16(ZeroNearZeroLightValue(direction.x));
+        record->direction[1] = F32ToF16(ZeroNearZeroLightValue(direction.y));
+        record->direction[2] = F32ToF16(ZeroNearZeroLightValue(direction.z));
+        ++written;
+        ++record;
+    }
+    header->count = (int16_t)written;
+    header->bytes = 0x1000;
+}
+#endif
+
+enum { kLightTableCount = sizeof(g_lightTables) / sizeof(g_lightTables[0]) };
+
+void LGHT_Parse(uint32_t index) {
+    LegacyLightTable *table;
+    PackedLightTableHeader *header;
+    const SHEN_BYTE *chunk = MAPINFO_FindNativeChunk(&MAPINFO_LGHT, MAPCTRL_GetMapInfo());
+    if (!chunk || index >= kLightTableCount)
         return;
-    header = ((PackedLightTableHeader *)(g_lightTables[index]));
+    table = (LegacyLightTable *)g_lightTables[index];
+    if (!table)
+        return;
+    header = (PackedLightTableHeader *)table;
     if (header->tag == MAPINFO_LGHT) {
         const PackedLightRecord *entry;
         int32_t count;
@@ -656,19 +739,15 @@ PackedLightTableHeader *header;
             LGHT_ApplyLightRecord(((uint32_t)(((int32_t)(entry->index)))), &light);
         }
     } else {
-        LegacyLightTable *const table = ((LegacyLightTable *)(g_lightTables[index]));
         shenSetLightingMode(table->mode);
         lightSetGlobalSceneLighting(&table->ambient);
         if (table->mode == 1) {
             LGHT_ApplyLightRecord(0, table->lights);
         } else {
-            uint32_t light;
+            int32_t light;
             LGHT_ApplyLightRecord(16, table->lights);
-            for (light = 1; light < 16; light += 3) {
-                LGHT_ApplyLightRecord(light, table->lights + light);
-                LGHT_ApplyLightRecord(light + 1, table->lights + light + 1);
-                LGHT_ApplyLightRecord(light + 2, table->lights + light + 2);
-            }
+            for (light = 1; light < 16; ++light)
+                LGHT_ApplyLightRecord(light, &table->lights[light]);
         }
     }
 }
@@ -676,29 +755,19 @@ PackedLightTableHeader *header;
 void LGHT_Init() {
     int32_t index;
     const SHEN_BYTE *chunk;
-#if SHENMUE_IS_DEMO
-    for (index = 0; index < 10; index += 2) {
-#else
-    for (index = 0; index < 24; index += 2) {
-#endif
+    for (index = 0; index < kLightTableCount; ++index)
         g_lightTables[index] = nullptr;
-        g_lightTables[index + 1] = nullptr;
-    }
     chunk = MAPINFO_FindNativeChunk(&MAPINFO_LGHT, MAPCTRL_GetMapInfo());
     if (chunk) {
         const SHEN_BYTE *const end = chunk + ((const uint32_t *)(chunk))[1];
-        const SHEN_BYTE *cursor = chunk + 8;
-#if SHENMUE_IS_DEMO
-        for (index = 0; cursor < end && index < 10; ++index) {
-#else
-        for (index = 0; cursor < end && index < 24; ++index) {
-#endif
-
-            g_lightTables[index] = ((SHEN_BYTE *)(cursor));
-            if (*((const shen_name *)(cursor)) == MAPINFO_LGHT)
-                cursor += ((const PackedLightTableHeader *)(cursor))->bytes;
+        chunk += 8;
+        for (index = 0; chunk < end && index < kLightTableCount; ++index) {
+            const PackedLightTableHeader *header = (const PackedLightTableHeader *)chunk;
+            g_lightTables[index] = (SHEN_BYTE *)chunk;
+            if (header->tag == SHEN_NAME4('L', 'G', 'H', 'T'))
+                chunk += header->bytes;
             else
-                cursor += sizeof(LegacyLightTable);
+                chunk += sizeof(LegacyLightTable);
         }
         LGHT_Parse(0);
     } else {

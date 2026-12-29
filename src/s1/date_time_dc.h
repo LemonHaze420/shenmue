@@ -21,7 +21,15 @@ struct GameDateTime {
 };
 #pragma pack(pop)
 
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
+extern GameDateTime g_clockDates[4];
+#define g_currentDateTime (g_clockDates[0])
+#define g_temporaryDateTime (g_clockDates[1])
+#define g_maximumDateTime (g_clockDates[2])
+#define g_dateTimeIncrements (g_clockDates[3])
+#else
 extern GameDateTime g_currentDateTime;
+#endif
 
 #endif

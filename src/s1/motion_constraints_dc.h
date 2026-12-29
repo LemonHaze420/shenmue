@@ -9,6 +9,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+union MotionConstraintPoint {
+    Vector4 point;
+    Vector3 position;
+    float components[4];
+};
+
 struct SequenceNodeConstraintRecord {
     uint32_t characterId;
     uint32_t sourceId;

@@ -399,10 +399,9 @@ void Script_WeatherUtils_0(ScenarioContext *context, void *rawParams) {
 void Script_WeatherUtils_ForFIXC(ScenarioContext *context, void *rawParams) {
     WeatherFixc *weather;
     Vector3 center;
-    const uint32_t *const params = ((const uint32_t *)(rawParams));
-    switch (params[0]) {
+    switch (((const uint32_t *)rawParams)[0]) {
     case 1:
-        weather = EFFE_AllocateCaraFixc(((int32_t)(params[1])));
+        weather = EFFE_AllocateCaraFixc(((const int32_t *)rawParams)[1]);
         EFFE_RestoreWeather(weather);
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(weather)));
         break;
@@ -413,19 +412,19 @@ void Script_WeatherUtils_ForFIXC(ScenarioContext *context, void *rawParams) {
     case 4:
         break;
     case 6:
-        center.x = ((const float *)(params))[1];
-        center.y = ((const float *)(params))[2];
-        center.z = ((const float *)(params))[3];
-        weather = EFFE_AllocateVolumeFixc(&center, ((const float *)(params))[4], ((const float *)(params))[5], ((const float *)(params))[6]);
+        center.x = ((const float *)rawParams)[1];
+        center.y = ((const float *)rawParams)[2];
+        center.z = ((const float *)rawParams)[3];
+        weather = EFFE_AllocateVolumeFixc(&center, ((const float *)rawParams)[4], ((const float *)rawParams)[5], ((const float *)rawParams)[6]);
         EFFE_RestoreWeather(weather);
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(weather)));
         break;
     case 7:
-        EFFE_DetachWeather(((WeatherFixc *)(params[1])));
-        EFFE_FreeWeatherFixc(((WeatherFixc *)(params[1])));
+        EFFE_DetachWeather((WeatherFixc *)((const uint32_t *)rawParams)[1]);
+        EFFE_FreeWeatherFixc((WeatherFixc *)((const uint32_t *)rawParams)[1]);
         break;
     case 8:
-        weather = EFFE_AllocateWeatherCara(((int32_t)(params[1])));
+        weather = EFFE_AllocateWeatherCara(((const int32_t *)rawParams)[1]);
         EFFE_RestoreWeather(weather);
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(weather)));
         break;
@@ -439,13 +438,13 @@ void Script_WeatherUtils_ForFIXC(ScenarioContext *context, void *rawParams) {
         EFFE_EnsureTemporaryWeather();
         break;
     case 12:
-        Weather_SetBudgetEnabled(((int32_t)(params[1])));
+        Weather_SetBudgetEnabled(((const int32_t *)rawParams)[1]);
         break;
     case 13:
-        Weather_SetCloudEnabled(((int32_t)(params[1])));
+        Weather_SetCloudEnabled(((const int32_t *)rawParams)[1]);
         break;
     case 14:
-        SetShouldLoadWeatherSprites(((int32_t)(params[1])));
+        SetShouldLoadWeatherSprites(((const int32_t *)rawParams)[1]);
         break;
     }
 }
@@ -509,10 +508,6 @@ void Script_Weather_WindUtils(ScenarioContext *context, void *rawParams) {
     case 17:
         break;
     }
-}
-
-WeatherWindData *WIND_GetWeatherData() {
-    return g_weatherWindData;
 }
 
 void Script_WeatherUtils(ScenarioContext *unused0, void *rawParams) {
@@ -581,7 +576,7 @@ void Script_WeatherUtils(ScenarioContext *unused0, void *rawParams) {
         EFFE_FreeRippleRenderData();
         break;
     case 22:
-#if SHENMUE_IS_DEMO
+#if SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC))
         Weather_SetForcedWindValue(((const WeatherScriptArgument *)(rawParams))[1].f);
 #else
         WEXE_ApplyWindGameData(((const WeatherScriptArgument *)(rawParams))[1].f, 0);
@@ -604,7 +599,7 @@ void Script_WeatherUtils(ScenarioContext *unused0, void *rawParams) {
     case 28:
         break;
     case 29:
-#if SHENMUE_IS_DEMO
+#if SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC))
         EFFE_AttachWeatherWindData();
 #else
         EFFE_AttachWindData(g_weatherWindData);

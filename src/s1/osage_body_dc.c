@@ -85,7 +85,7 @@ static void ResolveDownward(OsageSegment *segment, Mt5Object *model, const Mt5Ob
 
 #if SHENMUE_IS_S1
 void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
-    register int16_t collides;
+    int16_t collides;
     int16_t index;
     int16_t first;
     int16_t second;
@@ -94,12 +94,12 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
     float pitch;
     float roll;
     Vector3 position;
-    OsageWork *owner;
+    OsageWork *const owner = segment->owner;
     const Mt5Object *endpoint;
-    endpoint = model->child;
-    owner = segment->owner;
-    if (!endpoint)
+    if (!model->child)
         endpoint = model;
+    else
+        endpoint = model->child;
     OSAG_SetBaseRotation(segment, 2, 0x8000);
     OSAG_UpdateLocalEndpoint(segment, model);
     for (index = 8; index > 0; --index) {
@@ -107,26 +107,29 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
         ((OsageSegmentPairs *)(segment))->pairs[index].y = ((OsageSegmentPairs *)(segment))->pairs[index - 1].y;
     }
     if (!(segment->linkFlags & 0x1fU)) {
-        const float motion = OSAG_GetMotionMagnitude(segment);
         float firstPhase;
         float secondPhase;
         float decay;
-        if (owner->imageName == SHEN_NAME4('H', 'G', 'C', '\0')) {
-            firstPhase = motion * 12.0f;
+        firstPhase = secondPhase = OSAG_GetMotionMagnitude(segment);
+        switch (owner->imageName) {
+        case SHEN_NAME4('H', 'G', 'C', '\0'):
+            firstPhase *= 12.0f;
             if (firstPhase > 30.0f)
                 firstPhase = 30.0f;
-            secondPhase = motion * 9.0f;
+            secondPhase *= 9.0f;
             if (secondPhase > 30.0f)
                 secondPhase = 30.0f;
             decay = 0.2f;
-        } else {
-            firstPhase = motion * 4.0f;
+            break;
+        default:
+            firstPhase *= 4.0f;
             if (firstPhase > 20.0f)
                 firstPhase = 20.0f;
-            secondPhase = motion * 3.0f;
+            secondPhase *= 3.0f;
             if (secondPhase > 20.0f)
                 secondPhase = 20.0f;
             decay = 0.29999999f;
+            break;
         }
         if (segment->windPhaseX > firstPhase) {
             if ((segment->windPhaseX -= g_osageFrameDelta * decay) < 0.0f)
@@ -145,6 +148,7 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
             ((OsageSegmentPairs *)(segment))->pairs[0].x = -((OsageSegmentPairs *)(segment))->pairs[0].x;
         ((OsageSegmentPairs *)(segment))->pairs[0].y = njSin(((int32_t)((segment->angleZ * 8192.0f) / 45.0f) & 0xffff)) * segment->windPhaseZ;
     } else {
+        const OsageSegmentPairs *const parent = (const OsageSegmentPairs *)segment->parent;
         switch (owner->imageName) {
         case SHEN_NAME4('T', 'O', 'G', '\0'):
             first = 2;
@@ -166,8 +170,8 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
             first = second = 5;
             break;
         }
-        ((OsageSegmentPairs *)(segment))->pairs[0].x = ((OsageSegmentPairs *)(segment->parent))->pairs[first].x;
-        ((OsageSegmentPairs *)(segment))->pairs[0].y = ((OsageSegmentPairs *)(segment->parent))->pairs[second].y;
+        ((OsageSegmentPairs *)(segment))->pairs[0].x = parent->pairs[first].x;
+        ((OsageSegmentPairs *)(segment))->pairs[0].y = parent->pairs[second].y;
     }
     length = 1.0f;
     tolerance = 0.01f;
@@ -185,8 +189,7 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
             OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
             if (ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
                 || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
-                pitch -= 10.0f;
-                if (pitch < -120.0f)
+                if ((pitch -= 10.0f) < -120.0f)
                     collides = false;
             } else {
                 collides = false;
@@ -207,8 +210,7 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
             OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
             if (ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
                 || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
-                pitch -= 0.099999995f;
-                if (pitch < -120.0f)
+                if ((pitch -= 0.099999995f) < -120.0f)
                     collides = false;
             } else {
                 collides = false;
@@ -273,11 +275,13 @@ void OSAG_UpdateBodyChain(OsageSegment *segment, Mt5Object *model) {
 
 #if SHENMUE_IS_S1
 void OSAG_UpdateAccessory(OsageSegment *segment, Mt5Object *model) {
-    register int16_t collides;
+    int16_t collides;
     int16_t index;
-    uint16_t previousYaw;
+    int32_t previousYaw;
     int32_t delta;
     float maximumPitch;
+    float tolerance;
+    float length;
     float pitch;
     float roll;
     Vector3 position;
@@ -295,12 +299,13 @@ void OSAG_UpdateAccessory(OsageSegment *segment, Mt5Object *model) {
         ((OsageSegmentPairs *)(segment))->pairs[index].y = ((OsageSegmentPairs *)(segment))->pairs[index - 1].y;
     }
     if (!(segment->linkFlags & 0x1fU)) {
-        const float motion = OSAG_GetMotionMagnitude(segment);
-        float first = motion * 4.0f;
+        float first;
         float second;
+        first = second = OSAG_GetMotionMagnitude(segment);
+        first *= 4.0f;
         if (first > 20.0f)
             first = 20.0f;
-        second = motion * 3.0f;
+        second *= 3.0f;
         if (second > 20.0f)
             second = 20.0f;
         if (segment->windPhaseX > first) {
@@ -320,21 +325,29 @@ void OSAG_UpdateAccessory(OsageSegment *segment, Mt5Object *model) {
             ((OsageSegmentPairs *)(segment))->pairs[0].x = -((OsageSegmentPairs *)(segment))->pairs[0].x;
         ((OsageSegmentPairs *)(segment))->pairs[0].y = njSin(((int32_t)((segment->angleZ * 8192.0f) / 45.0f) & 0xffff)) * segment->windPhaseZ;
     } else {
-        ((OsageSegmentPairs *)(segment))->pairs[0].x = segment->parent->u.history[8];
-        ((OsageSegmentPairs *)(segment))->pairs[0].y = segment->parent->u.history[9];
+        const OsageSegment *parent = segment->parent;
+        ((OsageSegmentPairs *)(segment))->pairs[0].x = parent->u.history[8];
+        ((OsageSegmentPairs *)(segment))->pairs[0].y = parent->u.history[9];
     }
     maximumPitch = 0.0f;
-    roll = ((OsageSegmentPairs *)(segment))->pairs[0].y;
+    tolerance = 0.015f;
+    length = 1.0f;
     pitch = ((OsageSegmentPairs *)(segment))->pairs[0].x;
+    roll = ((OsageSegmentPairs *)(segment))->pairs[0].y;
     switch (owner->imageName) {
     case SHEN_NAME4('Z', 'Z', 'E', '\0'):
         if (owner->collisionPoints[24].y < owner->collisionPoints[25].y) {
-            if (!(segment->linkFlags & 0x1fU))
+            switch (segment->linkFlags & 0x1f) {
+            case 0:
                 delta = 0x1555;
-            else if ((segment->linkFlags & 0x1fU) == 1U)
+                break;
+            case 1:
                 delta = 0x1c71;
-            else
+                break;
+            default:
                 delta = 0x1555;
+                break;
+            }
             if (segment->linkFlags & 0x20U)
                 delta = -delta;
             segment->baseRotation += delta;
@@ -354,111 +367,108 @@ void OSAG_UpdateAccessory(OsageSegment *segment, Mt5Object *model) {
         delta = -18;
     }
     segment->baseRotation = previousYaw + delta;
-    segment->rotation.x = (uint16_t)(int32_t)((pitch * 8192.0f) / 45.0f);
+    {
+        int32_t *angle = &segment->rotation.x;
+        *angle = (int32_t)((pitch * 8192.0f) / 45.0f) & 0xffff;
+    }
     segment->rotation.y = segment->baseRotation;
-    segment->rotation.z = (uint16_t)(int32_t)((roll * 8192.0f) / 45.0f);
-    OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-    if (ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, 0.015f) || ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, 0.015f)) {
-        collides = true;
+    segment->rotation.z = (int32_t)((roll * 8192.0f) / 45.0f) & 0xffff;
+    OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+    if (ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, tolerance)) {
         segment->updateFlags |= 1U;
+        collides = true;
         while (collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, 0.015f)) {
-                collides = false;
-            } else {
-                pitch += 10.0f;
-                if (pitch > maximumPitch)
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, tolerance)) {
+                if ((pitch += 10.0f) > maximumPitch)
                     collides = false;
+            } else {
+                collides = false;
             }
         }
-        collides = false;
         while (!collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, 0.015f)) {
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, tolerance)) {
+                collides = true;
+            } else {
                 pitch -= 1.0f;
                 if (pitch < -120.0f)
                     collides = true;
-            } else {
-                collides = true;
             }
         }
         while (collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, 0.015f)) {
-                collides = false;
-            } else {
-                pitch += 0.099999995f;
-                if (pitch > maximumPitch)
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 16, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 18, &position, 2, tolerance)) {
+                if ((pitch += 0.099999995f) > maximumPitch)
                     collides = false;
+            } else {
+                collides = false;
             }
         }
     }
     if (maximumPitch > 0.0f) {
-        OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-        while (!ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, 0.015f)
-            && !ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, 0.015f)
-            && !ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, 0.015f)
-            && !ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, 0.015f)
-            && !ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, 0.015f)
-            && !ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, 0.015f)) {
+        OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+        while (!ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, tolerance)
+            && !ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, tolerance)
+            && !ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, tolerance)
+            && !ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance)
+            && !ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
+            && !ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
             pitch += 10.0f;
             if (pitch > maximumPitch)
                 break;
         }
     }
-    OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-    if (ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, 0.015f) || ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, 0.015f)
-        || ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, 0.015f) || ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, 0.015f)
-        || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, 0.015f) || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, 0.015f)) {
-        collides = true;
+    OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+    if (ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, tolerance)
+        || ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance)
+        || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance) || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
         segment->updateFlags |= 1U;
+        collides = true;
         while (collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, 0.015f)) {
-                collides = false;
-            } else {
-                pitch -= 10.0f;
-                if (pitch < -120.0f)
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
+                if ((pitch -= 10.0f) < -120.0f)
                     collides = false;
+            } else {
+                collides = false;
             }
         }
-        collides = false;
         while (!collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, 0.015f)) {
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
+                collides = true;
+            } else {
                 pitch += 1.0f;
                 if (pitch > maximumPitch)
                     collides = true;
-            } else {
-                collides = true;
             }
         }
         while (collides) {
-            OSAG_ProjectEndpoint(pitch, 1.0f, segment, model, endpoint, &position);
-            if (!ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, 0.015f)
-                && !ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, 0.015f)) {
-                collides = false;
-            } else {
-                pitch -= 0.099999995f;
-                if (pitch < -120.0f)
+            OSAG_ProjectEndpoint(pitch, length, segment, model, endpoint, &position);
+            if (ResolveSphereChainPoint(owner->collisionPoints + 4, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 8, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 10, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 20, &position, 4, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 24, &position, 2, tolerance)
+                || ResolveSphereChainPoint(owner->collisionPoints + 26, &position, 2, tolerance)) {
+                if ((pitch -= 0.099999995f) < -120.0f)
                     collides = false;
+            } else {
+                collides = false;
             }
         }
     }

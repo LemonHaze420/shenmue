@@ -3,6 +3,10 @@
 #include "s1/collision_dc.h"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if SHENMUE_IS_S1
+SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionTokens[] = {"Level", "Adjust", "Contact", "Size", "Weight", nullptr};
+SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionContactTokens[] = {"Range", "Radius", "Height", nullptr};
+#endif
 #include "s1/task/char_dc.h"
 #include "s1/chrd_base_dc.h"
 #include "s1/map_frustum_dc.h"
@@ -193,6 +197,12 @@ void CCOW_ApplyContactDefinition(Character *character, CharacterCollisionWork *w
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#define CCOW_RETAIL_SHC 1
+#else
+#define CCOW_RETAIL_SHC 0
+#endif
+
 Character *CCOW_SelectMovementCandidate(
     CharacterMovementWork *work, CharacterMovementCandidatePredicate predicate, float distanceWeight, float yawWeight, float heightWeight) {
     int32_t index;
@@ -260,7 +270,11 @@ void CCOW_BuildMovementShape(CharacterMovementWork *work) {
     work->intersection.x = work->basePosition.x + work->movement.x;
     work->intersection.y = work->basePosition.y + work->movement.y;
     work->intersection.z = work->basePosition.z + work->movement.z;
+#if CCOW_RETAIL_SHC
+    *(float *)((unsigned char *)work + offsetof(CharacterMovementWork, bottom)) = work->intersection.y;
+#else
     work->bottom = work->intersection.y;
+#endif
     work->top = work->intersection.y + work->extents.y;
     CCOW_BuildShape(&work->shape, &work->intersection, work->yaw, &work->extents);
 }
@@ -343,6 +357,18 @@ static float CCOW_GetLocalGroundHeight(CharacterCollisionWork *collision, const 
 }
 #endif
 
+#if CCOW_RETAIL_SHC
+
+#define CCOW_MAP_SWEEP(prepare) \
+    do { \
+        prepare(work, &query); \
+        COLS_NormalizeQuery(&normalized, &query); \
+        COLS_DispatchSweptQuery((const CollisionQuery *)work->collision->intersectionContext, &normalized.shape.extended9); \
+    } while (0)
+#else
+#define CCOW_MAP_SWEEP(prepare) prepare(work, &query)
+#endif
+
 int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
     CollisionQuery normalized;
     CollisionQuery query;
@@ -357,21 +383,21 @@ int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
         switch (work->collision->avoidanceMode) {
 #if SHENMUE_IS_S1
         case 2:
-            CCOW_PrepareMovementCircleSweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementCircleSweep);
             break;
         case 7:
             return CCOW_TestCharacterAvoidanceSweep(work, ((const CollisionQuery *)(work->collision->intersectionContext)));
 #else
         case 7:
         case 2:
-            CCOW_PrepareMovementCircleSweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementCircleSweep);
             break;
 #endif
         case 3:
-            CCOW_PrepareMovementRaySweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementRaySweep);
             break;
         case 5:
-            CCOW_PrepareMovementAlternateRaySweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementAlternateRaySweep);
             break;
         case 4:
 #if SHENMUE_IS_S1
@@ -380,7 +406,7 @@ int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
             if (!(MapProbe_UpdateIntersectionStateAtPoint(&work->intersection) - work->intersection.y > 0.5f))
 #endif
                 return 0;
-            CCOW_PrepareMovementRaySweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementRaySweep);
             break;
         case 6:
 #if SHENMUE_IS_S1
@@ -389,11 +415,14 @@ int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
             if (!(MapProbe_UpdateIntersectionStateAtPoint(&work->intersection) - work->intersection.y > 0.5f))
 #endif
                 return 0;
-            CCOW_PrepareMovementAlternateRaySweep(work, &query);
+            CCOW_MAP_SWEEP(CCOW_PrepareMovementAlternateRaySweep);
             break;
+#if !CCOW_RETAIL_SHC
         default:
             goto test;
+#endif
         }
+#if !CCOW_RETAIL_SHC
         COLS_NormalizeQuery(&normalized, &query);
 #if SHENMUE_IS_S1
         COLS_DispatchSweptQuery(((const CollisionQuery *)(work->collision->intersectionContext)), &normalized.shape.extended9);
@@ -401,6 +430,7 @@ int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
         COLS_DispatchSweptQuery(((const CollisionQuery *)(work->collision->avoidanceTarget)), &normalized.shape.extended9);
 #endif
     test:
+#endif
         if (normalized.shape.extended9.CRQ_U1 result.flags.result == 1) {
             if (!(normalized.shape.extended9.CRQ_U1 result.fraction > 1.0f))
 #if SHENMUE_IS_S1
@@ -414,6 +444,8 @@ int32_t CCOW_TestMapAvoidanceSweep(CharacterMovementWork *work) {
     }
     return normalized.shape.extended9.CRQ_U1 result.flags.result;
 }
+
+#undef CCOW_MAP_SWEEP
 
 uint32_t CCOW_ResolveMovementContact(CharacterMovementWork *work) {
     const CharacterMovementCandidate *candidate = &(work->candidates[work->candidateCount]);
@@ -532,7 +564,7 @@ int32_t CCOW_TestMovementAuxiliaryCollision(CharacterMovementWork *work) {
     return result;
 }
 
-int32_t CCOW_TestMovementMapCollision(CharacterMovementWork *work) 
+int32_t CCOW_TestMovementMapCollision(CharacterMovementWork *work)
 #if SHENMUE_IS_S1
 {
     const uint8_t *const mask = MAPCTRL_GetCollisionMask();
@@ -731,7 +763,7 @@ int32_t CCOW_GatherCharacterMovementCandidate(Character *character, CharacterMov
         }
         if (!adjust) {
             int32_t slot;
-            int32_t index;
+            register int32_t index;
             for (index = 0; index < work->candidateCount; ++index) {
                 if (work->candidates[work->indices[index]].bottom > work->candidates[work->candidateCount].bottom)
                     break;
@@ -793,7 +825,7 @@ const int32_t first = ((int16_t)(yaw - cpctGetAccumYaw(character) + 0x8000U));
             const int32_t second = ((int16_t)(yaw - cpctGetAccumYaw(character) + 0x8000U));
             if (((int32_t)(other->maxAngle)) < (first < 0 ? -second : second))
                 break;
-        
+
 }
 } else {
             if (SHEN_FABS(dx) > other->radialExtent + work->radialExtent || SHEN_FABS(dz) > other->radialExtent + work->radialExtent)
@@ -1131,9 +1163,9 @@ int32_t CCOW_AdjustMovementAroundAuxiliary(CharacterMovementWork *state) {
     result = 0;
     if (!COLS_GetShapeRepresentativePoint(&point, ((const CollisionQuery *)(state->collision->intersectionContext))))
         return 0;
-    target.x = point.x;
+    target.x = (&point)->x;
     target.y = 0.0f;
-    target.z = point.y;
+    target.z = (&point)->y;
     difference = CCOW_GetMovementAngleToTarget(&state->basePosition, &target, &state->movement);
     magnitude = difference < 0 ? -difference : difference;
     if (magnitude >= 0x4000) {
@@ -1197,29 +1229,35 @@ int32_t CCOW_RepositionFromLine(CharacterMovementWork *state, const CollisionQue
     float dx;
     float dz;
     float epsilon;
-    int16_t tangent;
+    int32_t tangent;
     float firstX;
     float firstZ;
     float secondX;
     float secondZ;
     float targetX;
     float targetZ;
+    int32_t normal;
+    float cross;
     targetX = state->collision->targetPosition.x;
     targetZ = state->collision->targetPosition.z;
     dx = line->start.x - line->end.x;
     dz = -line->start.y + line->end.y;
     epsilon = 0.001f;
     if (epsilon > SHEN_FABS(dx) && epsilon > SHEN_FABS(dz))
-        return 0;
+        goto degenerate;
     tangent = ((int16_t)(Shenmue_Atan2Fixed(-dx, -dz)));
     firstX = line->end.x - targetX;
     firstZ = -line->end.y - targetZ;
     secondX = line->start.x - targetX;
     secondZ = -line->start.y - targetZ;
     if ((epsilon > SHEN_FABS(firstX) && epsilon > SHEN_FABS(firstZ)) || (epsilon > SHEN_FABS(secondX) && epsilon > SHEN_FABS(secondZ)))
-        return 0;
-    return CCOW_RepositionFromFacing(state, ((int16_t)(tangent + (0.0f > firstX * secondZ - firstZ * secondX ? 0x4000 : -0x4000))), tangent,
-                                     state->collision->movementFailTimer);
+        goto degenerate;
+    cross = firstX * secondZ - firstZ * secondX;
+    normal = ((int16_t)(tangent + (0.0f > cross ? 0x4000 : -0x4000)));
+    return CCOW_RepositionFromFacing(state, normal, tangent, state->collision->movementFailTimer);
+
+degenerate:
+    return 0;
 }
 
 int32_t CCOW_RepositionFromPoint(CharacterMovementWork *state, const CollisionQuery *shape, int32_t mapCoordinates) {
@@ -1252,32 +1290,35 @@ int32_t CCOW_RecoverControlledMovement(CharacterMovementWork *state) {
 int32_t CCOW_RecoverFacingMovement(CharacterMovementWork *state) {
     int32_t result = 0;
     if (state->controlledPlayer) {
-        CharacterCollisionWork *const work = state->collision;
-        if (work->avoidanceMode == 1) {
-            if (work->movementCharacter && CHAR_IsActive(work->movementCharacter)) {
-                const CharacterCollisionWork *const other =
-                    ((const CharacterCollisionWork *)(GetHeapMemoryForMODL(work->movementCharacter, SHEN_NAME_VALUE(COMPONENT_CCOW))));
-                result = CCOW_RepositionFromPoint(state, &other->u.shape, 0);
-            }
-        } else if (work->avoidanceMode == 2) {
-            const CollisionQuery *const shape = ((const CollisionQuery *)(work->intersectionContext));
-            if (shape) {
-                if (shape->mode == CQ_Line)
-                    result = CCOW_RepositionFromLine(state, &shape->shape.line);
+        switch (state->collision->avoidanceMode) {
+        case 2:
+            if (state->collision->intersectionContext) {
+                if (((const CollisionQuery *)state->collision->intersectionContext)->mode == CQ_Line)
+                    result = CCOW_RepositionFromLine(state, &((const CollisionQuery *)state->collision->intersectionContext)->shape.line);
                 else
-                    result = CCOW_RepositionFromPoint(state, shape, 1);
+                    result = CCOW_RepositionFromPoint(state, ((const CollisionQuery *)state->collision->intersectionContext), 1);
             }
-        } else if (work->avoidanceMode == 7) {
-            const CollisionQuery *const shape = ((const CollisionQuery *)(work->intersectionContext));
-            if (shape->mode == CQ_Circle || shape->mode == CQ_Parallelogram) {
-                const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-                if (control->ryo == state->character && ((uint8_t)(ryoGetControlMode())) == 2 && CCOW_AdjustMovementAroundAuxiliary(state)) {
+            break;
+        case 1:
+            if (state->collision->movementCharacter && CHAR_IsActive(state->collision->movementCharacter)) {
+                result = CCOW_RepositionFromPoint(state, &((const CharacterCollisionWork *)GetHeapMemoryForMODL(
+                    state->collision->movementCharacter, SHEN_NAME_VALUE(COMPONENT_CCOW)))->u.shape, 0);
+            }
+            break;
+        case 7:
+            switch (((const CollisionQuery *)state->collision->intersectionContext)->mode) {
+            case CQ_Circle:
+            case CQ_Parallelogram:
+                if (((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo == state->character &&
+                    (uint8_t)ryoGetControlMode() == 2 && CCOW_AdjustMovementAroundAuxiliary(state)) {
                     result = 2;
                     state->reposition.x = 0.0f;
                     state->reposition.y = 0.0f;
                     state->reposition.z = 0.0f;
                 }
+                break;
             }
+            break;
         }
     }
     if (result)
@@ -1346,10 +1387,8 @@ void CCOW_Callback(Character *character, void *payload) {
                 else
                     work->stateFlags &= ~((work->proximityFlags & 7U) | 1U);
                 if (work->proximityFlags & 0x20U) {
-                    int32_t frames = ((int32_t)((distance - work->proximityDistance) * 4.0f));
-                    if (frames < 0)
-                        frames = -frames;
-                    work->proximityCooldown = ((uint32_t)(frames));
+                    const int32_t frames = ((int32_t)((distance - work->proximityDistance) * 4.0f));
+                    work->proximityCooldown = ((uint32_t)(frames < 0 ? -frames : frames));
                 }
             }
         }
@@ -1360,8 +1399,7 @@ void CCOW_Callback(Character *character, void *payload) {
     CHAR_GetAccumulatedDisplacement(character, &state.movement);
     if (((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo == character && ((uint8_t)(ryoGetControlMode())) == 2) {
         const float speed = CalculatePlanarMagnitude(state.movement.x, state.movement.z);
-        if (g_pControlPadController)
-            g_pControlPadController->resolvedMovementSpeed = speed;
+        CPCT_SetResolvedMovementSpeed(speed);
     }
     if (!(work->stateFlags & 7U))
         goto publish;
@@ -1371,6 +1409,7 @@ void CCOW_Callback(Character *character, void *payload) {
         goto publish;
     work->stateFlags |= 0x200U;
     {
+        float verticalOffset;
         original = state.movement;
         state.movement.x += work->lateralDamp;
         state.movement.y += work->lastAdjustMagnitude;
@@ -1386,16 +1425,18 @@ void CCOW_Callback(Character *character, void *payload) {
         if (!state.controlledPlayer) {
             if (work->targetPosition.x == state.basePosition.x && work->targetPosition.y == state.basePosition.y &&
                 work->targetPosition.z == state.basePosition.z) {
-                if ((int8_t)(work->stateByte) == 1 && state.yaw == work->cachedYaw && 0.001f > SHEN_FABS(state.movement.x) && 0.001f > SHEN_FABS(state.movement.y) &&
-                    0.001f > SHEN_FABS(state.movement.z))
+                if ((int8_t)(work->stateByte) == 1 && state.yaw == work->cachedYaw && SHEN_FABS(state.movement.x) < 0.001f && SHEN_FABS(state.movement.y) < 0.001f &&
+                    SHEN_FABS(state.movement.z) < 0.001f)
                     goto publish;
-            } else if (!(work->stateFlags & 0x800U) && 0.001f > SHEN_FABS(state.movement.x) && 0.001f > SHEN_FABS(state.movement.y) &&
-                       0.001f > SHEN_FABS(state.movement.z)) {
+            } else if (!(work->stateFlags & 0x800U) && SHEN_FABS(state.movement.x) < 0.001f && SHEN_FABS(state.movement.y) < 0.001f &&
+                       SHEN_FABS(state.movement.z) < 0.001f) {
                 work->stateFlags |= 0x400U;
                 state.movement.x = state.basePosition.x - work->targetPosition.x;
                 state.movement.y = state.basePosition.y - work->targetPosition.y;
                 state.movement.z = state.basePosition.z - work->targetPosition.z;
-                state.basePosition = work->targetPosition;
+                state.basePosition.x = work->targetPosition.x;
+                state.basePosition.y = work->targetPosition.y;
+                state.basePosition.z = work->targetPosition.z;
             }
         }
         state.movementLength = Vector3_CalcMagnitude(&state.movement);
@@ -1404,7 +1445,8 @@ void CCOW_Callback(Character *character, void *payload) {
         state.character = character;
         state.collision = work;
         state.yawTolerance = 0x7fff;
-        state.verticalOffset = 0.0f;
+        verticalOffset = 0.0f;
+        state.verticalOffset = verticalOffset;
         state.shape.mode = work->u.shape.mode;
         state.extents.x = work->width;
         state.extents.y = work->height;
@@ -1469,8 +1511,10 @@ void CCOW_Callback(Character *character, void *payload) {
         if (!(work->stateFlags & 0x80U)) {
             if (!state.grounded) {
                 if (work->stateFlags | 0x2000U) {
-                    work->lastAdjustMagnitude = state.movement.y = CCOW_GetLocalGroundHeight(work, &state.intersection) - state.basePosition.y;
-                    if (-0.29999999f > work->lastAdjustMagnitude) {
+                    const Vector3 *intersection = &state.intersection;
+                    verticalOffset = CCOW_GetLocalGroundHeight(work, intersection) - state.basePosition.y;
+                    work->lastAdjustMagnitude = state.movement.y = verticalOffset;
+                    if (work->lastAdjustMagnitude < -0.29999999f) {
                         work->lastAdjustMagnitude = 0.0f;
                         state.movement.y = 0.0f;
                     }
@@ -1482,6 +1526,7 @@ void CCOW_Callback(Character *character, void *payload) {
                 }
             }
             work->stateByte = 1;
+            goto grounded;
         } else {
             state.movement.y -= work->lastAdjustMagnitude;
             work->lastAdjustMagnitude = 0.0f;
@@ -1503,8 +1548,7 @@ grounded:
             original = state.movement;
             if (((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo == character && ((uint8_t)(ryoGetControlMode())) == 2) {
                 const float speed = CalculatePlanarMagnitude(state.movement.x, state.movement.z);
-                if (g_pControlPadController)
-                    g_pControlPadController->resolvedMovementSpeed = speed;
+                CPCT_SetResolvedMovementSpeed(speed);
             }
         } else {
             state.movement = original;
@@ -1513,15 +1557,13 @@ grounded:
             float correction;
             MotionInformationWork *const motion = MOTN_getMOTM(character);
             CHAR_GetLocalY(character);
-            work->verticalClampAcceleration += 0.0019999999f;
-            work->verticalClampLimit += work->verticalClampAcceleration;
+            work->verticalClampLimit += (work->verticalClampAcceleration += 0.0019999999f);
             if (state.movement.y > work->verticalClampLimit) {
                 state.movement.y = work->verticalClampLimit;
             } else if (-work->verticalClampLimit > state.movement.y) {
                 state.movement.y = -work->verticalClampLimit;
             } else {
-                work->verticalClampLimit -= 0.0019999999f;
-                if (0.0f > work->verticalClampLimit)
+                if ((work->verticalClampLimit -= 0.0019999999f) < 0.0f)
                     work->verticalClampLimit = 0.0f;
                 work->verticalClampAcceleration = 0.0f;
             }
@@ -1533,8 +1575,7 @@ grounded:
                 g_ryoFootVerticalOffset += correction;
             }
         } else {
-            work->verticalClampLimit -= 0.005f;
-            if (0.0f > work->verticalClampLimit)
+            if ((work->verticalClampLimit -= 0.005f) < 0.0f)
                 work->verticalClampLimit = 0.0f;
             work->verticalClampAcceleration = 0.0f;
         }
@@ -1549,8 +1590,15 @@ publish:
 
 Character *CCOW_FindInteractionTarget(Character *character, const Vector3 *position, uint32_t flags) {
     CharacterMovementWork work;
+#if CCOW_RETAIL_SHC
+    float offset;
+    float *bottom;
+    CharacterCollisionWork *collision;
+    if (!(collision = (CharacterCollisionWork *)GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_CCOW))))
+#else
     CharacterCollisionWork *const collision = ((CharacterCollisionWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_CCOW))));
     if (!collision)
+#endif
         return nullptr;
 
     work.grounded = 0;
@@ -1562,7 +1610,12 @@ Character *CCOW_FindInteractionTarget(Character *character, const Vector3 *posit
 #else
     work.yaw = cpctGetAccumYaw(character);
 #endif
+#if CCOW_RETAIL_SHC
+    offset = 0.0f;
+    work.verticalOffset = offset;
+#else
     work.verticalOffset = 0.0f;
+#endif
     work.basePosition.x = work.intersection.x = position->x;
     work.basePosition.y = work.intersection.y = position->y;
     work.basePosition.z = work.intersection.z = position->z;
@@ -1574,10 +1627,15 @@ Character *CCOW_FindInteractionTarget(Character *character, const Vector3 *posit
         work.extents.z = collision->depth;
     } else {
         work.shape.mode = CQ_Circle;
+#if CCOW_RETAIL_SHC
+        work.extents.x = work.extents.z = work.radialExtent = collision->distanceLimit;
+        work.extents.y = collision->height;
+#else
         work.radialExtent = collision->distanceLimit;
         work.extents.x = collision->distanceLimit;
         work.extents.y = collision->height;
         work.extents.z = collision->distanceLimit;
+#endif
     }
     if (flags & 8U) {
         work.movement.x = 0.099999995f;
@@ -1588,6 +1646,18 @@ Character *CCOW_FindInteractionTarget(Character *character, const Vector3 *posit
     }
     work.movementLength = VECTOR3_MAGNITUDE(work.movement);
     CCOW_BuildMovementShape(&work);
+#if CCOW_RETAIL_SHC
+    bottom = &work.bottom;
+    if (flags & 0x40U) {
+        *bottom = position->y;
+        work.top = position->y + collision->interactionHeight;
+        work.yawTolerance = ((int32_t)(collision->maxAngle));
+        CCOW_GatherMovementCandidates(&work, 0);
+        return CCOW_SelectMovementCandidate(&work, nullptr, collision->distanceLimit,
+                                            ((float)(int32_t)collision->maxAngle * 360.0f) / 65536.0f, collision->interactionHeight);
+    }
+    *bottom = position->y;
+#else
     if (flags & 0x40U) {
         float degrees;
         work.bottom = position->y;
@@ -1598,12 +1668,14 @@ Character *CCOW_FindInteractionTarget(Character *character, const Vector3 *posit
         return CCOW_SelectMovementCandidate(&work, nullptr, collision->distanceLimit, degrees, collision->interactionHeight);
     }
     work.bottom = position->y;
+#endif
     work.top = position->y + collision->height;
     work.yawTolerance = 0x7fff;
     CCOW_GatherMovementCandidates(&work, 0);
     return CCOW_SelectMovementCandidate(&work, nullptr, 1.0f, 2.0f, 0.0f);
 }
 
+#undef CCOW_RETAIL_SHC
 
 void ccowSetDistanceInteractLimits(Character *character, float distanceLimit, float interactionHeight, int32_t maxAngle) {
     CharacterCollisionWork *work;
@@ -1614,20 +1686,17 @@ void ccowSetDistanceInteractLimits(Character *character, float distanceLimit, fl
     }
 }
 
-
 void CCOW_SetInteractionFlags(Character *character, uint32_t flags) {
     CharacterCollisionWork *work;
     if ((work = ((CharacterCollisionWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_CCOW))))) != nullptr)
         work->interactionFlags |= flags;
 }
 
-
 void ccowClearInteractionFlags(Character *character, uint32_t flags) {
     CharacterCollisionWork *work;
     if ((work = ((CharacterCollisionWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_CCOW))))) != nullptr)
         work->interactionFlags &= ~flags;
 }
-
 
 uint32_t ccowGetInteractionFlags(Character *character) {
     uint32_t flags;
@@ -1638,7 +1707,6 @@ uint32_t ccowGetInteractionFlags(Character *character) {
         flags = work->interactionFlags;
     return flags;
 }
-
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 void ccowEnableCharaFlags(Character *character, uint32_t flags) {
@@ -1689,7 +1757,6 @@ void ccowSetLevel(Character *character, int32_t level) {
         work->level = ((uint8_t)(level));
 }
 
-
 int32_t ccowGetLevel(Character *character) {
     int32_t level;
     CharacterCollisionWork *work;
@@ -1703,7 +1770,6 @@ int32_t ccowGetLevel(Character *character) {
 #endif
     return level;
 }
-
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 int32_t CCOW_HasComponent(Character *character) {
@@ -1865,7 +1931,6 @@ int32_t CCOW_GetSteeringAngle(Character *character) {
 #endif
 }
 
-
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 float CCOW_GetRadialExtent(Character *character) {
     const CharacterCollisionWork *const work = ((const CharacterCollisionWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_CCOW))));
@@ -1881,7 +1946,6 @@ int32_t CCOW_IsPositionChanged(Character *character) {
         return 1;
     return (int8_t)(work->changed);
 }
-
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 void ccowSetGroundYOffset(Character *character, float offset) {
@@ -1922,7 +1986,7 @@ const CollisionQuery *COLS_NextCharacterCollisionShape(Character **character) {
 const CollisionQuery *COLS_GetNextCharacterCollisionShape(Character **character, int32_t mode) {
     Vector3 position;
     float playerY;
-    float playerTop;
+    register float playerTop;
     CharacterCollisionWork *work;
     CollisionQuery *result;
     Character *const player = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
@@ -1962,20 +2026,16 @@ const CollisionQuery *COLS_GetNextCharacterCollisionShape(Character **character,
 }
 #endif
 
-
-
-
-
-
-
-
-
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 #include "s1/chrd_dc.h"
 #include "s1/map_frustum_dc.h"
 #include "s1/shadow_volume_dc.h"
+#if SHENMUE_IS_S1
+SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionTokens[] = {"Level", "Adjust", "Contact", "Size", "Weight", nullptr};
+SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionContactTokens[] = {"Range", "Radius", "Height", nullptr};
+#endif
 #include "s1/task/char_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/scen/scen_dc.h"
@@ -2228,7 +2288,6 @@ void CCOW_Callback(Character *character, void *data) {
     CharacterCollisionWork *const work = ((CharacterCollisionWork *)(data));
     const MapControlData * control;
 
-
     CHAR_GetPosition(character, &world);
     work->changed = world.y != work->previousY ? 1 : 0;
     control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
@@ -2269,7 +2328,6 @@ void CCOW_Callback(Character *character, void *data) {
         work->proximityFlags &= ~0x10U;
     }
 
-    
     CHAR_GetLocalPosition(character, &state.basePosition);
     state.yaw = ((uint32_t)(MOTM_GetWorldYaw(character)));
     if (!(work->stateFlags & 7U))

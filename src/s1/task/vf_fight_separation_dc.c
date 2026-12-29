@@ -28,8 +28,7 @@ int32_t SeparateFightCharacters(uint32_t first, uint32_t second) {
     uint32_t yaw;
     GetFightPosition(first, &firstPosition);
     GetFightPosition(second, &secondPosition);
-    distance = CalculatePlanarDistanceSquaredBetweenPoints(&secondPosition, &firstPosition);
-    if (distance < 0.9f) {
+    if ((distance = CalculatePlanarDistanceSquaredBetweenPoints(&secondPosition, &firstPosition)) < 0.9f) {
         yaw = (ArcTan2Fixed(secondPosition.x - firstPosition.x, secondPosition.z - firstPosition.z) + 0x8000) & 0xffff;
         push.x = FightingStyle_NegativeSine(yaw) * (0.9f - distance);
         push.z = FightingStyle_NegativeCosine(yaw) * (0.9f - distance);

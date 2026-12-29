@@ -6,7 +6,7 @@
 #include "s1/task/trial_weather_data_dc.h"
 #endif
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 WeatherDateSchedule *g_weatherDateSchedule = nullptr;
 #endif
 
@@ -156,10 +156,13 @@ const uint32_t kTrialWeatherSnow[60] = {0x00010800U, 0x000b201eU, 0xff0b2040U, 0
 const uint32_t kTrialWeatherForecast[2] = {0x00010800U, 0x00fcfdfbU};
 #endif
 
-#if (SHENMUE_IS_PC || (SHENMUE_IS_DC && SHENMUE_IS_S1))
-const uint32_t kWeatherFcasInterpolation[2] = {0x00010800U, 0x00fcfdfbU};
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/weather_wind_dc.inc"
 #endif
-
 #if (SHENMUE_IS_PC || (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)))
 const WeatherWindYear kWeatherWindYears[3] = {{kWeatherWindMonths, 12}, {kWeatherWindMonths, 12}, {kWeatherWindMonths, 12}};
+#endif
+
+#if (SHENMUE_IS_PC || (SHENMUE_IS_DC && SHENMUE_IS_S1))
+const uint32_t kWeatherFcasInterpolation[2] = {0x00010800U, 0x00fcfdfbU};
 #endif

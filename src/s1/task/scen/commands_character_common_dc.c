@@ -276,25 +276,15 @@ void Script_CheckIsInsideCullVolume(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorBoolean(context, MT5_TestPrimaryClipSphere(*((const Vector3 **)(params)), *((const float *)(((const uint32_t *)(params)) + 1))));
 }
 
+#if !SHENMUE_IS_S1
 void Script_SetAnimatedSequenceCollisionCheckDisabled(ScenarioContext *context, void *params) {
-#if SHENMUE_IS_S1
-    SCEN_WriteAccumulatorBoolean(context, (int8_t)g_animatedCameraCollisionCheck);
-    switch (*((const int32_t *)(params))) {
-    case 0:
-        g_animatedCameraCollisionCheck = 0;
-        break;
-    case 1:
-        g_animatedCameraCollisionCheck = 1;
-        break;
-    }
-#else
     int32_t mode;
     context->stack->accumulator = ASEQ_GetCollisionCheck() ? 0xffffffffU : 0U;
     mode = *((const int32_t *)(params));
     if (!mode || mode == 1)
         ASEQ_SetCollisionCheck(mode);
-#endif
 }
+#endif
 
 void Script_EVT_SetPosition(ScenarioContext *context, void *params) {
     Vector3 position;
@@ -345,26 +335,25 @@ void Script_SetMotnFlags(ScenarioContext *context, void *params) {
 void Script_EVT_GetPosition(ScenarioContext *context, void *params) {
     const uint32_t *const words = ((const uint32_t *)(params));
     Character *const character = SCEN_FindCharacterByFunctionId(context, words[0]);
-    const uint32_t *const flags = &words[3];
     const int32_t *const nodeId = ((const int32_t *)(&words[1]));
     Vector3 *const *const position = ((Vector3 *const *)(&words[2]));
-    if (*flags & 0x40000000U) {
+    if (words[3] & 0x40000000U) {
         if (*nodeId == -1)
             CHAR_GetPosition(character, *position);
-        else if (*flags & 0x800000U)
+        else if (words[3] & 0x800000U)
             MOTM_GetLocalEffectorPosition(character, *nodeId, *position);
         else
             mtwkGetCharaBonePosition(character, *nodeId, *position);
-    } else if (*flags & 0x1000000U) {
+    } else if (words[3] & 0x1000000U) {
         if (*nodeId == -1)
             CHAR_GetLocalPosition(character, *position);
-        else if (*flags & 0x800000U)
+        else if (words[3] & 0x800000U)
             MOTM_GetWorldEffectorPosition(character, *nodeId, *position);
         else
             MOTM_GetWorldNodePosition(character, *nodeId, *position);
     } else if (*nodeId == -1) {
         CHAR_GetLocalPosition(character, *position);
-    } else if (*flags & 0x800000U) {
+    } else if (words[3] & 0x800000U) {
         MOTM_GetParentEffectorPosition(character, *nodeId, *position);
     } else {
         MOTM_GetParentNodePosition(character, *nodeId, *position);
@@ -464,39 +453,37 @@ void Script_EVT_SetFacingTowardPoint(ScenarioContext *context, void *rawParams) 
 
 int32_t ApplyScriptEulerFlags_uint32_t_uint16_t(Character *character, uint32_t flags, const Vector3i *source, const uint16_t *motionData) {
     Vector3i rotation = {0, 0, 0};
-    Vector3i *const value = &rotation;
-    const int32_t *const offset = (const int32_t *)source;
     if (flags & 0x40000000U)
-        CHAR_GetWorldRotation(character, value);
+        CHAR_GetWorldRotation(character, &rotation);
     else
-        CHAR_GetLocalRotation(character, value);
+        CHAR_GetLocalRotation(character, &rotation);
     if (flags & 0x80000000U) {
         if (flags & 0x20000000U)
-            value->x += offset[0];
+            rotation.x += source->x;
         if (flags & 0x10000000U)
-            value->y += offset[1];
+            rotation.y += source->y;
         if (flags & 0x08000000U)
-            value->z += offset[2];
+            rotation.z += source->z;
     } else {
         if (flags & 0x20000000U)
-            value->x = offset[0];
+            rotation.x = source->x;
         if (flags & 0x10000000U)
-            value->y = offset[1];
+            rotation.y = source->y;
         if (flags & 0x08000000U)
-            value->z = offset[2];
+            rotation.z = source->z;
     }
     if (flags & 0x04200000U) {
-        PickTurnAnimation(character, value->y, motionData, flags);
-        return offset[1];
+        PickTurnAnimation(character, rotation.y, motionData, flags);
+        return source->y;
     }
     if (flags & 0x40000000U) {
-        CHAR_SetWorldRotation(character, value);
+        CHAR_SetWorldRotation(character, &rotation);
         if (MOTM_HasComponent(character))
-            MOTI_SetRootRotation(MOTN_getMOTM(character), value);
+            MOTI_SetRootRotation(MOTN_getMOTM(character), &rotation);
     } else {
-        CHAR_SetLocalRotation(character, value);
+        CHAR_SetLocalRotation(character, &rotation);
         if (MOTM_HasComponent(character))
-            MOTI_SetRootRotation(MOTN_getMOTM(character), value);
+            MOTI_SetRootRotation(MOTN_getMOTM(character), &rotation);
     }
     return 0;
 }
@@ -545,9 +532,8 @@ float PickTurnAnimation(Character *character, int32_t yaw, const uint16_t *motio
 void Script_mtwkGetSetRotation(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     Vector3i *const *const rotation = ((Vector3i *const *)(&((const uint32_t *)(params))[1]));
-    const uint32_t *const flags = &((const uint32_t *)(params))[2];
-    if (*flags & 0x40000000U) {
-        if (*flags & 0x2000000U) {
+    if (((const uint32_t *)params)[2] & 0x40000000U) {
+        if (((const uint32_t *)params)[2] & 0x2000000U) {
             (*rotation)->x = 0;
             (*rotation)->y = ((uint16_t)(MOTM_GetWorldYaw(character)));
             (*rotation)->z = 0;
@@ -557,7 +543,7 @@ void Script_mtwkGetSetRotation(ScenarioContext *context, void *params) {
             (*rotation)->y &= 0xffff;
             (*rotation)->z &= 0xffff;
         }
-    } else if (*flags & 0x2000000U) {
+    } else if (((const uint32_t *)params)[2] & 0x2000000U) {
         (*rotation)->x = 0;
         (*rotation)->y = ((uint16_t)(MOTM_GetLocalYaw(character)));
         (*rotation)->z = 0;
@@ -867,27 +853,24 @@ void Script_SetCharaFlags(ScenarioContext *context, void *params) {
     Character *const character = SCEN_FindCharacterByFunctionId(context, words[0]);
 
 #if SHENMUE_IS_S1
-    const uint32_t *const mode = &words[1];
-    const uint32_t *const part = &words[2];
-    const uint32_t *const value = &words[3];
-    switch (*mode) {
+    switch (words[1]) {
     case 100:
-        switch (*part) {
+        switch (words[2]) {
         case 0:
-            CHAR_SetShadowPosition(character, ((const Vector3 *)(*value)));
+            CHAR_SetShadowPosition(character, ((const Vector3 *)(words[3])));
             break;
         case 1:
-            CHAR_SetShadowScale(character, ((const Vector3 *)(*value)));
+            CHAR_SetShadowScale(character, ((const Vector3 *)(words[3])));
             break;
         case 2:
-            CHAR_SetShadowYaw(character, ((int32_t)(*value)));
+            CHAR_SetShadowYaw(character, ((int32_t)(words[3])));
             break;
         }
         break;
     case 101:
-        CHAR_SetStoredShadowHeightEnabled(character, ((int32_t)(*part)));
-        if (*part)
-            CHAR_SetShadowHeight(character, *((const float *)(value)));
+        CHAR_SetStoredShadowHeightEnabled(character, ((int32_t)(words[2])));
+        if (words[2])
+            CHAR_SetShadowHeight(character, *((const float *)(&words[3])));
         break;
     case 0:
     case 1:
@@ -901,7 +884,7 @@ void Script_SetCharaFlags(ScenarioContext *context, void *params) {
     case 9:
     case 10:
     default:
-        CHAR_SetShadowMode(character, ((int32_t)(*mode)));
+        CHAR_SetShadowMode(character, ((int32_t)(words[1])));
         break;
     }
     SCEN_WriteAccumulatorBoolean(context, CHAR_GetShadowMode(character));
@@ -1020,8 +1003,9 @@ void Script_get_WOCC_0(ScenarioContext *context, void *params) {
 
 void Script_ccowUtils(ScenarioContext *context, void *params) {
     int32_t result;
-    Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
+    Character *character;
     result = 0;
+    character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)));
     switch (*((const uint32_t *)((const uint32_t *)(params) + 1))) {
     case 1:
         ccowEnableCharaFlags(character, 7);
@@ -1548,13 +1532,21 @@ void Script_charaSubmitMoveRequestEx(ScenarioContext *context, void *params) {
 
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+bool charaIsActiveModeDefault(Character *character);
+#endif
+
 void Script_IsMoveTargetRequestActive(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     Character *character;
     uint32_t result;
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     if (character)
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+        result = charaIsActiveModeDefault(character);
+#else
         result = charaHasMoveRequest(character);
+#endif
     else
         result = 0;
     SCEN_WriteAccumulatorWord(context, result);
@@ -1678,8 +1670,7 @@ void Script_GetSetMotionScale(ScenarioContext *context, void *params) {
 }
 
 void Script_motiSetAngFlags(ScenarioContext *context, void *params) {
-    const uint32_t *const words = ((const uint32_t *)(params));
-    Character *const character = SCEN_FindCharacterByFunctionId(context, words[0]);
+    Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)params)[0]);
     if (!character)
         return;
     {
@@ -1687,9 +1678,9 @@ void Script_motiSetAngFlags(ScenarioContext *context, void *params) {
     if (!motion) {
         const MapControlData *const control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
         SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
-    } else if (words[1] == 1) {
+    } else if (((const uint32_t *)params)[1] == 1) {
         motion->rootAngleFlags |= 0x1000000U;
-    } else if (words[1] == 0) {
+    } else if (((const uint32_t *)params)[1] == 0) {
         motion->rootAngleFlags &= ~0x1000000U;
     }
 }
@@ -1730,12 +1721,14 @@ void Script_CopyAndModifyChid(ScenarioContext *unused, void *params) {
     MDLM_RemoveRecord(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->modelLoaderTask, ((const char *)(*((const uint32_t *)(params)))));
 }
 
+#if SHENMUE_IS_S1
 void Script_clmdSetFlags(ScenarioContext *context, void *params) {
     Character *character;
     if (!(character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(params)))))
         return;
     CHAR_SetAttachedControlFlags(character, ((uint8_t)(((const uint32_t *)(params))[1])), ((int32_t)(((const uint32_t *)(params))[2])));
 }
+#endif
 
 #endif
 
@@ -1747,7 +1740,7 @@ const SHEN_ARRAY(uint16_t, 8, kDefaultTurnAnimationIds) = {670, 672, 674, 677, 6
 const SHEN_ARRAY(uint32_t, 7, kTurnAnimationYawOffsets) = {8192, 16384, 24576, 32768, 40960, 49152, 57344};
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 void UI_SetCashOverlayState(uint8_t state) {
     g_cashOverlayState = state;
 }

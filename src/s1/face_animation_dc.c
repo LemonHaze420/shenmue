@@ -9,6 +9,20 @@
 
 static Vector3 g_faceChannelDeltas[25] = SHEN_ZERO;
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void FACE_BuildChannelTransforms(int32_t frame, int32_t count, const void *basis, const FtblChannelRigRecord *rigs, const SHEN_BYTE *program, const void *channels, Vector3 *deltas);
+void FACE_AccumulateVertexOffsets(Vector3 *destination, const Vector3 *source, const Vector3 *deltas, const FtblBlendHeader *blend, int32_t vertexCount);
+void FACE_CompareVertexPositions(int32_t count, const Vector3 *eye, const Vector3 *rest, uint8_t *flags);
+
+void FACE_Calc(int32_t eyeFrame, int32_t mouthFrame, FtblChannelRigRecord **rigs, const FaceCalcContext *context, const Vector3 *restPositions, Vector3 *eyePass) {
+    FaceWork *const face = (FaceWork *)((SHEN_BYTE *)rigs - offsetof(FaceWork, channelRigs));
+    FACE_BuildChannelTransforms(eyeFrame, context->channelCount, context->channelRigs, *rigs, context->program, context->eyeChannels, g_faceChannelDeltas);
+    FACE_AccumulateVertexOffsets(eyePass, restPositions, g_faceChannelDeltas, face->blendHeader, face->vertexCount);
+    FACE_CompareVertexPositions(face->vertexCount, eyePass, restPositions, face->eyeVertexFlags);
+    FACE_BuildChannelTransforms(mouthFrame, context->channelCount, context->channelRigs, *rigs, context->program, context->mouthChannels, g_faceChannelDeltas);
+    FACE_AccumulateVertexOffsets(face->targets, eyePass, g_faceChannelDeltas, face->blendHeader, face->vertexCount);
+}
+#else
 static float FaceFmac(float first, float second, float accumulator) {
     return SHEN_FMA(first, second, accumulator);
 }
@@ -198,4 +212,5 @@ void FACE_Calc(int32_t eyeFrame, int32_t mouthFrame, FaceWork *face, const FaceC
     AccumulateVertexOffsets(face->targets, g_faceEyePassPositions, face->blendHeader, face->vertexCount);
 }
 
+#endif
 #endif

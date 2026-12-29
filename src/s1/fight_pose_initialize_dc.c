@@ -76,15 +76,21 @@ void LoadFightPoseBlurModel(FightPoseWork *work, const char *filename) {
         work->pack = nullptr;
         work->model = nullptr;
     }
-    reader = PACK_IsCharacterParseActive() ? PACK_GetActiveReader() : nullptr;
-    strcpy(work->filename, (*filename == '@' || *filename == '$') ? filename + 1 : filename);
+    if (PACK_IsCharacterParseActive())
+        reader = PACK_GetActiveReader();
+    else
+        reader = nullptr;
+    if (*filename == '@' || *filename == '$')
+        strcpy(work->filename, filename + 1);
+    else
+        strcpy(work->filename, filename);
 
     sprintf(directory, "scene/%02d/model/chara", ((int)(g_sceneId)));
     if (reader) {
-        if (!LoadFileIntoHeapMem(reader, work->filename, SHEN_NAME4('C', 'H', 'R', 'M')))
-            work->pack = nullptr;
-        else
+        if (LoadFileIntoHeapMem(reader, work->filename, SHEN_NAME4('C', 'H', 'R', 'M')))
             work->pack = PACK_FindCharacterModel(reader, work->filename);
+        else
+            work->pack = nullptr;
     }
     if (!work->pack)
         work->pack = PAKF_LoadCharacterModel(directory, work->filename);

@@ -12,7 +12,11 @@
 
 float g_motnHeadLookReach = 0.5f;
 
+#if defined(SHENMUE_S1_SHC)
+void MOTN_ApplyRawHeadLook(Vector3 *rootOffset, MotionNodeRuntime *node) {
+#else
 void MOTN_ApplyRawHeadLook() {
+#endif
     Matrix4x4 frame;
     Vector3 targetPoint;
     Vector3 rootPoint;
@@ -33,22 +37,22 @@ void MOTN_ApplyRawHeadLook() {
     root->y = g_pMotion->rootOffsetPosition.y;
     root->z = g_pMotion->rootOffsetPosition.z;
     if ((g_pMotion->rootAngleFlags & 0x40U) || !g_pMotion->worldTargets[2]) {
-        target->x = g_pMotion->rootOffsetPosition.x;
-        target->y = g_pMotion->rootOffsetPosition.y;
-        target->z = g_pMotion->rootOffsetPosition.z;
+        targetPoint.x = g_pMotion->rootOffsetPosition.x;
+        targetPoint.y = g_pMotion->rootOffsetPosition.y;
+        targetPoint.z = g_pMotion->rootOffsetPosition.z;
         g_pMotion->rootAngleFlags &= ~1U;
         g_pMotion->rootAngleFlags &= ~2U;
     } else {
-        target->x = g_pMotion->worldTargets[2]->x;
-        target->y = g_pMotion->worldTargets[2]->y;
-        target->z = g_pMotion->worldTargets[2]->z;
+        targetPoint.x = g_pMotion->worldTargets[2]->x;
+        targetPoint.y = g_pMotion->worldTargets[2]->y;
+        targetPoint.z = g_pMotion->worldTargets[2]->z;
     }
     GetMatrix(&frame);
     WorldToMatrixLocalPoint(&g_motnHeadFrame, target);
     WorldToMatrixLocalPoint(&g_motnHeadFrame, root);
     if ((((int16_t)(g_pMotion->headLookAngleCommand)) & 0x8000) && (((int16_t)(g_pMotion->headLookAngleCommand)) & 0x7fff) >= 101)
         extended = 1;
-    targetYaw = ((int16_t)(Shenmue_Atan2Fixed(-target->z, -target->y)));
+    targetYaw = ((int16_t)(Shenmue_Atan2Fixed(-targetPoint.z, -targetPoint.y)));
     if (extended == 1) {
         if (g_pMotion->motionFlags & 0x400000U)
             targetYaw -= g_pMotion->targetTurnAngle - ((int16_t)(g_pMotion->lookAtFlags));
@@ -56,8 +60,8 @@ void MOTN_ApplyRawHeadLook() {
     } else if (SHEN_FABS(((float)(targetYaw))) > 28672.0f) {
         g_pMotion->rootAngleFlags |= 0x10U;
     }
-    horizontal = SHEN_SQRT(SHEN_FMA(target->z, target->z, target->y * target->y));
-    targetPitch = ((int16_t)(-((int16_t)(Shenmue_Atan2Fixed(target->x, horizontal)))));
+    horizontal = SHEN_SQRT(SHEN_FMA(targetPoint.z, targetPoint.z, targetPoint.y * targetPoint.y));
+    targetPitch = ((int16_t)(-((int16_t)(Shenmue_Atan2Fixed(targetPoint.x, horizontal)))));
     if (g_pMotion->motionFlags & 0x4000U)
         MOTN_ClampHeadAngles(&targetYaw, &targetPitch);
     if (((int16_t)(g_pMotion->headLookAngleCommand)) != 0x8065) {

@@ -128,11 +128,11 @@ int32_t SCNF_ShowHelpMessage(ScenarioContext *context, void *params) {
 }
 
 int32_t SCNF_GetSelectedChoiceIndex(ScenarioContext *context, void *params) {
-    uint16_t selected;
+    uint32_t selected;
     int32_t result;
     const TimedHelpSelectorChoiceSet *const choices = ((const TimedHelpSelectorChoiceSet *)(((const uint32_t *)(params))[1]));
     if (((uint8_t)(UI_ICSpIsIdle()))) {
-        selected = UI_ICSpGetSelectedHelpToken();
+        selected = (uint16_t)UI_ICSpGetSelectedHelpToken();
         if (selected == ((uint16_t)(choices->choice0.helpToken)) && choices->choice0.enabled == 1)
             result = 0;
         else if (selected == ((uint16_t)(choices->choice2.helpToken)) && choices->choice2.enabled == 1)
@@ -149,6 +149,17 @@ int32_t SCNF_GetSelectedChoiceIndex(ScenarioContext *context, void *params) {
     return 0;
 }
 
+int32_t SCNF_ReturnMinusOne(ScenarioContext *context, void *rawParams) {
+    (void)rawParams;
+    SCEN_WriteAccumulatorWord(context, 0xffffffffU);
+    return 0x10000;
+}
+
+int32_t SCNF_CompleteImmediately(ScenarioContext *context, void *rawParams) {
+    (void)context;
+    (void)rawParams;
+    return 0x10000;
+}
 #endif
 
 int32_t SCNF_RequestActionSelector(ScenarioContext *context, void *params) {

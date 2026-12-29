@@ -9,8 +9,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-SHEN_INLINE constexpr SHEN_ARRAY(int32_t, 5, kPeripheralPortMap) = {0, 6, 12, 18, 1};
 enum { kPeripheralReceiveBegin = SHENMUE_IS_DEMO ? 0x0c2d4740 : 0x0c01af40 };
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_US_SHENMUE) || defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN)
+
+enum { kBackupWorkBegin = kPeripheralReceiveBegin - (15 * 512 + 32) };
+enum { kDiscWorkBegin = kBackupWorkBegin - 0x1500 };
+#endif
 enum { kPeripheralReceiveStride = 0x820 };
 enum { kPeripheralSendBegin = SHENMUE_IS_DEMO ? 0x0c2d6fe0 : 0x0c01d7e0 };
 #define kPeripheralProfileCounterRegister ((uintptr_t)(0xff100008))
@@ -29,22 +33,9 @@ struct PackedPeripheralState {
     uint8_t rightStickY;
 };
 
-
-
-
-
-
 struct InputStateStorage {
     InputSlot slots[4];
 };
-
-
-
-
-
-
-
-
 
 extern InputStateStorage g_inputState;
 extern SHEN_ARRAY(int32_t, 5, g_peripheralPortMap);

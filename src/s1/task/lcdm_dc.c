@@ -7,6 +7,12 @@
 
 #include <sg_lcd.h>
 
+static const uint8_t lcdmVibrationStop[1] = {0xff};
+static const uint8_t lcdmVibrationPulse[10] = {0xf0, 0xe0, 0x20, 0, 0, 0x20, 0xf0, 0xe0, 0x20, 0xff};
+static const uint8_t lcdmVibrationRamp[25] = {
+    0xf0, 0xe0, 8, 0xf2, 0xe4, 8, 0xf4, 0xe8, 8, 0xf6, 0xec, 8, 0xf8, 0xf0, 8, 0xfa, 0xf4, 8, 0xfc, 0xf8, 8, 0xfe, 0xfc, 8, 0xff};
+static const uint8_t *lcdmVibrationPatterns[3] = {lcdmVibrationStop, lcdmVibrationPulse, lcdmVibrationRamp};
+
 Task *g_lcdmTask = nullptr;
 LcdmTaskData *g_lcdmTaskData = nullptr;
 

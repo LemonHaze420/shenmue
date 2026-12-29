@@ -228,13 +228,16 @@ void CVRS_ReleaseBank(const char *name) {
     } while (--remaining);
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void CVRS_UpdateDirectIndex(int32_t operation, VoiceIndexHeader *index) {
     int32_t remaining;
     VoiceIndexHeader **slot;
     int32_t count;
-    CVRSEntry *entry = g_CVRS->entries;
+    int32_t recordCount;
+    CVRSEntry *entry;
+    VoiceIndexHeader *const requestedIndex = index;
     remaining = 20;
+    entry = g_CVRS->entries;
     do {
         if (!strcmp(entry->name, ((const char *)(index->retained08))))
             break;
@@ -243,13 +246,14 @@ void CVRS_UpdateDirectIndex(int32_t operation, VoiceIndexHeader *index) {
     if (!remaining)
         return;
     slot = ((VoiceIndexHeader **)(((SHEN_BYTE *)(entry->fileData)) + sizeof(VoiceIndexHeader)));
-    count = ((const VoiceIndexHeader *)(entry->fileData))->voiceRecords;
+    recordCount = ((const VoiceIndexHeader *)(entry->fileData))->voiceRecords;
     switch (operation) {
     case 1:
+        count = recordCount;
         if (count) {
             do {
                 if (!*slot) {
-                    *slot = index;
+                    *slot = requestedIndex;
                     break;
                 }
                 ++slot;
@@ -257,9 +261,10 @@ void CVRS_UpdateDirectIndex(int32_t operation, VoiceIndexHeader *index) {
         }
         break;
     case 0:
+        count = recordCount;
         if (count) {
             do {
-                if (*slot == index) {
+                if (*slot == requestedIndex) {
                     *slot = nullptr;
                     break;
                 }
@@ -296,7 +301,7 @@ CVWKRuntimeSlot *CVWK_OpenVoice(const char *identifier, uint32_t participant, ui
     char normalized[12];
     remaining = 20;
     cursor = normalized;
-    strncpy(normalized, identifier, sizeof(normalized));
+    strncpy(cursor, identifier, sizeof(normalized));
     for (count = 12; count; --count, ++cursor) {
         if (*cursor >= 'a' && *cursor <= 'z')
             *cursor -= 0x20;
@@ -306,7 +311,7 @@ CVWKRuntimeSlot *CVWK_OpenVoice(const char *identifier, uint32_t participant, ui
         if (bank->name[0]) {
             header = ((const VoiceIndexHeader *)(bank->fileData));
             record = ((VoiceIndexRecord *)(((SHEN_BYTE *)(header)) + sizeof(*header)));
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
             if (header->signature == VOICE_INDEX_DIRECT)
                 record = CVRS_FindVoiceInIndexList(((SHEN_BYTE *const *)(record)), header->voiceRecords, normalized);
             else
@@ -363,7 +368,7 @@ CVWKRuntimeSlot *CVWK_OpenVoice(const char *identifier, uint32_t participant, ui
         slot->sequenceOffset = UINT32_MAX;
         slot->auxiliaryFile = nullptr;
         slot->callback = SubtitlePlaybackCallback;
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         slot->text = nullptr;
         slot->japaneseText = nullptr;
 #endif
@@ -380,7 +385,7 @@ CVWKRuntimeSlot *CVWK_OpenVoice(const char *identifier, uint32_t participant, ui
 }
 
 
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void AssignReadSubtitleByID(CVWKRuntimeSlot *slot) {
     Task *const mapTask = g_mapControlTask;
     if (!slot) {
@@ -437,7 +442,7 @@ void FreeSequenceFileHandles(CVWKRuntimeSlot *slot) {
     slot->callback = nullptr;
 }
 
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void CVWK_StopSlotAudio(CVWKRuntimeSlot *slot) {
     SOND_StopStream(&slot->audioContext);
     if (slot->participantId)
@@ -559,7 +564,7 @@ VoiceIndexRecord *CVRS_FindVoiceRecord(VoiceIndexRecord *records, int32_t count,
     return remaining == 0 ? nullptr : records;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 VoiceIndexRecord *CVRS_FindVoiceInIndexList(SHEN_BYTE *const *indexes, int32_t count, const char *identifier) {
     if (count) {
         do {
@@ -603,7 +608,7 @@ void SEQ_Cleanup() {
 }
 
 #if SHENMUE_IS_S1
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 int32_t GetLoadedSubtitleLanguage() {
     return g_uiLoadedLanguage;
 }
@@ -636,7 +641,7 @@ void SubtitleAuxLoadCallback(CVWKRuntimeSlot *slot) {
     cursor = ((uint32_t *)(((SHEN_BYTE *)(cursor)) + ((cursor[0] >> 2) << 2)));
     text = ((const char *)(cursor + 1));
     if (cursor[0] > 8 || (cursor[0] == 8 && text[0]))
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         slot->text = text;
     else
         slot->text = nullptr;
@@ -646,7 +651,7 @@ void SubtitleAuxLoadCallback(CVWKRuntimeSlot *slot) {
     cursor = ((uint32_t *)(((SHEN_BYTE *)(cursor)) + ((cursor[0] >> 2) << 2)));
     if (cursor[0] >= 16)
         CVWK_ClearParticipantClip(scenario, cursor + 1, slot->participantId);
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     cursor = ((uint32_t *)(((SHEN_BYTE *)(cursor)) + ((cursor[0] >> 2) << 2)));
     if (*((const shen_name *)(cursor)) == SUBTITLE_JAPANESE_TEXT)
         slot->japaneseText = ((const char *)(cursor + 2));
@@ -659,7 +664,7 @@ void SubtitleAuxLoadCallback(CVWKRuntimeSlot *slot) {
 
 void SubtitlePlaybackCallback(CVWKRuntimeSlot *slot) {
     CVWKRuntimeSlot *const playing = slot;
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     Task *const scenario = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask;
     if (playing->subtitleEncoding != g_uiLoadedLanguage && playing->subtitleEncoding >= 0 && g_currentSubtitleSlot == slot)
         ReadSubtitleByID(scenario, playing);
@@ -670,7 +675,7 @@ void SubtitlePlaybackCallback(CVWKRuntimeSlot *slot) {
     if (SOND_IsStreamActive(&playing->audioContext))
         return;
     SOND_StopStream(&playing->audioContext);
-#if !(!defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#if !(!defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT))
     scenario = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask;
 #endif
     if (g_currentSubtitleSlot == slot) {
@@ -679,7 +684,7 @@ void SubtitlePlaybackCallback(CVWKRuntimeSlot *slot) {
         g_currentSubtitleSlot = nullptr;
     }
     if (playing->participantId) {
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         CVWKRuntimeSlot *other = g_pCVWK->slots;
 #else
         CVWKRuntimeSlot *other = ((CVWKRuntimeSlot *)(g_pCVWK));
@@ -706,7 +711,7 @@ void SubtitleFadeCallback(CVWKRuntimeSlot *slot) {
         shenForceClearCurrentSubtitles(slot);
 }
 
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void SubtitleHoldCallback(CVWKRuntimeSlot *slot) {
     CVWKRuntimeSlot *const hold = slot;
     if (hold->subtitleEncoding != g_uiLoadedLanguage && hold->subtitleEncoding >= 0 && g_currentSubtitleSlot == slot) {
@@ -717,7 +722,7 @@ void SubtitleHoldCallback(CVWKRuntimeSlot *slot) {
 }
 
 #endif
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void CVWK_ClearParticipantClip(Task *scenario, const void *clip, uint32_t participant) {
     Character *const character = CHID_Find(scenario, participant);
     if (!character) {
@@ -737,7 +742,7 @@ void CVWK_ClearParticipantClip(Task *scenario, const void *clip, uint32_t partic
 }
 #endif
 
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void ReadSubtitleByID(Task *scenario, CVWKRuntimeSlot *slot) {
     const char *text;
     slot->subtitleEncoding = g_uiLoadedLanguage;
@@ -770,13 +775,18 @@ void CVWK_DisableSubtitles(Task *scenario) {
 }
 
 int32_t CVWK_TryReuseAuxiliaryBlock(void *buffer, const char *bank, int32_t entry, int32_t sector) {
-    int32_t index;
+    int32_t remaining;
+    CVWKRuntimeSlot *slot;
     CVWKSubtitleBlock *block = ((CVWKSubtitleBlock *)(buffer));
     if (block->sector == sector && block->entry == ((uint32_t)(entry)) && !strcmp(block->bank, bank))
         return 1;
-    for (index = 0; index < 2; ++index) {
-        const CVWKSubtitleBlock *const cached = ((const CVWKSubtitleBlock *)(g_pCVWK->slots[index].cvfbBlock));
-        if (cached != buffer && !cached->pending && cached->sector == sector && cached->entry == ((uint32_t)(entry)) && !strcmp(cached->bank, bank)) {
+    slot = g_pCVWK->slots;
+    for (remaining = 2; remaining; --remaining, ++slot) {
+        const CVWKSubtitleBlock *cached;
+        if (slot->cvfbBlock == buffer)
+            continue;
+        cached = ((const CVWKSubtitleBlock *)(slot->cvfbBlock));
+        if (!cached->pending && cached->sector == sector && cached->entry == ((uint32_t)(entry)) && !strcmp(cached->bank, bank)) {
             memcpy(buffer, cached, sizeof(*cached));
             return 1;
         }

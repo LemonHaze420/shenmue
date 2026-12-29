@@ -107,7 +107,7 @@ void SetShouldLoadWeatherSprites(int32_t shouldLoad) {
     Weather_SetCloudEnabled(shouldLoad);
     if (!shouldLoad) {
         ADXF file;
-        if (g_skyMode)
+        if (g_skyScroll.mode)
             RefreshAndFreeCurrentSkyScroll();
         file = ((ADXF)(g_scrollCurrentInfo));
         if (g_scrollFlag == 1 && file && ADXF_GetStat(file) != ADXF_STAT_READEND) {

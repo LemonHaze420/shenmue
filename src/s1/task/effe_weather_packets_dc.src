@@ -1,0 +1,817 @@
+    .SECTION P,CODE,ALIGN=32
+    .EXPORT _EFFE_DrawWeatherNodes
+    .EXPORT _EFFE_RunWeatherCallbacks
+    .IMPORT _EFFE_SkipWeatherGroup
+    .EXPORT _EFFE_DrawSnowParticles
+    .EXPORT _EFFE_DrawRainParticles
+    .EXPORT _EFFE_DrawRippleParticles
+    .IMPORT __nj_vertex_buffer_
+    .IMPORT _g_matrixStack
+    .IMPORT _g_weatherFrameStep
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _Matrix4x4_Multiply
+    .IMPORT _MultiplyPreviousMatrix
+    .IMPORT _CopyTransformMatrix
+
+; Weather groups use an internal register convention. R11 holds the node,
+; R14 its current group, R9 the record, R13 the remaining record count and
+; R12 the store queue. R1_BANK and R2_BANK carry the two list cursors across
+; the particle callbacks. R3_BANK identifies the selected list.
+    .MACRO CheckGroup next
+    MOV.L @R14,R1
+    SHLL R1
+    BF \next
+    MOV.L @(16,R14),R13
+    TST R13,R13
+    BT \next
+    MOV.L @(4,R14),R9
+    TST R9,R9
+    BT \next
+    MOVA LProjectionScale,R0
+    FMOV @R0,FR12
+    .ENDM
+
+; Edge of the material block is the group's packed colour word.
+    .MACRO DrawGroup colour,queued,qacr,dispatch,stride,draw,transparent,next
+    SHLL R1
+    STC R2_BANK,R12
+    MOV #1,R7
+    MOV #12,R3
+    BT \queued
+    STC R1_BANK,R12
+    MOV #0,R7
+    MOV #16,R3
+\queued:
+    LDC R7,R3_BANK
+    MOV.L \qacr,R7
+    MOV.L R3,@(0,R7)
+    MOV.L R3,@(4,R7)
+    MOV R14,R0
+    ADD #\colour,R0
+    MOV.L @R0,R3
+    ADD #-16,R0
+    MOV R0,R4
+    ADD #20,R12
+    MOV.L R3,@-R12
+    ADD #12,R4
+    MOV.L @R4,R7
+    MOV.L R7,@-R12
+    ADD #-4,R4
+    MOV.L @R4,R7
+    MOV.L R7,@-R12
+    ADD #-4,R4
+    MOV.L @R4,R7
+    MOV.L R7,@-R12
+    ADD #-4,R4
+    MOV.L @R4,R7
+    MOV.L R7,@-R12
+    PREF @R12
+    ADD #32,R12
+    SHLL R1
+    BF \dispatch
+    MOVA _EFFE_RunWeatherCallbacks,R0
+; Callback-only groups step by R8 for all three particle types.
+    MOV #\stride,R8
+    BRA \draw
+    MOV R1,R2
+    .ALIGN 4
+\qacr:
+    .DATA.L H'FF000038
+\dispatch:
+    MOV #-28,R4
+    SHLD R4,R1
+    SHLL2 R1
+    MOVA LWeatherGroups,R0
+    MOV.L @(R0,R1),R0
+    MOV #0,R8
+\draw:
+    JSR @R0
+    MOV.L @(4,R9),R1
+    STC R3_BANK,R1
+    CMP/PL R1
+    BT \transparent
+    BRA \next
+    LDC R12,R1_BANK
+\transparent:
+    LDC R12,R2_BANK
+    .ENDM
+
+_EFFE_DrawWeatherNodes:
+    MOV.L R14,@-R15
+    MOV.L R13,@-R15
+    MOV.L R12,@-R15
+    MOV.L R11,@-R15
+    MOV.L R10,@-R15
+    MOV.L R9,@-R15
+    MOV.L R8,@-R15
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    MOVA LScreenSize,R0
+    FMOV FR13,@-R15
+    MOV R4,R11
+    FMOV FR12,@-R15
+    STS.L PR,@-R15
+    FMOV @R0+,FR0
+    FMOV @R0+,FR1
+    FMOV @R0+,FR2
+    MOVA LScreenDepth,R0
+    FMUL FR2,FR1
+    FMOV FR1,@-R0
+    FMUL FR2,FR0
+    FNEG FR1
+    FMOV FR0,@-R0
+    MOVA LScreenY,R0
+    FMOV FR1,@R0
+    ADD #-20,R0
+    FMOV FR0,@R0
+    MOV.L LPush,R1
+    JSR @R1
+    MOV R0,R4
+    MOV.L LMultiply,R1
+    MOV.L LProjectionStack,R4
+    JSR @R1
+    MOV.L @R4,R4
+    MOVA LWeatherProjection,R0
+    MOV.L LStoreProjection,R1
+    MOV #0,R5
+    JSR @R1
+    MOV R0,R4
+    FSCHG
+    MOVA LEndScale,R0
+    FMOV XD4,@-R0
+    MOV.L LMultiplyPrevious,R1
+    FMOV XD0,@-R0
+    FSCHG
+    JSR @R1
+    NOP
+    MOVA LListPointers,R0
+    MOV.L @R0+,R7
+    MOV.L @R7,R3
+    MOV.L R3,@-R15
+    MOV.L @R3,R6
+    MOV.L @R0+,R2
+    MOV.L R2,@-R15
+    AND R2,R6
+    MOV.L @R0+,R5
+    OR R5,R6
+    LDC R6,R1_BANK
+    MOV.L @(8,R3),R6
+    AND R2,R6
+    OR R5,R6
+    LDC R6,R2_BANK
+    MOV R11,R14
+LWeatherNode:
+    ADD #8,R14
+    CheckGroup LSnow
+    ADD #12,R0
+    FMOV @R0,FR13
+    MOV R14,R0
+    ADD #68,R0
+    FMOV @R0+,FR8
+    FMUL FR8,FR12
+    FMOV @R0,FR9
+    FMUL FR9,FR13
+    DrawGroup 64,LRainQueue,LRainQacr,LRainType,32,LRainDraw,LRainTransparent,LSnow
+LSnow:
+    ADD #124,R14
+    CheckGroup LRipple
+    MOV R14,R0
+    ADD #68,R0
+    FMOV @R0,FR8
+    FMUL FR8,FR12
+    DrawGroup 64,LSnowQueue,LSnowQacr,LSnowType,32,LSnowDraw,LSnowTransparent,LRipple
+LRipple:
+; The snow group occupies 100 bytes.
+    ADD #-27,R14
+    ADD #127,R14
+    CheckGroup LNextWeatherNode
+    MOV R14,R0
+    ADD #48,R0
+    FMOV @R0,FR12
+    DrawGroup 44,LRippleQueue,LRippleQacr,LRippleType,44,LRippleDraw,LRippleTransparent,LNextWeatherNode
+LNextWeatherNode:
+    MOV.L @R11,R11
+    MOV.L LEndOfList,R0
+    CMP/EQ R11,R0
+    BT LFinishWeather
+    BRA LWeatherNode
+    MOV R11,R14
+LEndOfList:
+    .DATA.L 0
+LFinishWeather:
+    MOV.L LPop,R1
+    JSR @R1
+    MOV #1,R4
+    STC R1_BANK,R12
+    MOV.L @R15+,R2
+    NEG R2,R4
+    AND R2,R12
+    MOV.L @R15+,R3
+    MOV.L @R3,R1
+    AND R4,R1
+    OR R1,R12
+; Only the translucent cursor is committed back to the shared descriptor.
+    STC R2_BANK,R12
+    MOV.L @(8,R3),R1
+    AND R2,R12
+    AND R4,R1
+    OR R1,R12
+    MOV.L R12,@(8,R3)
+    MOV.L LWeatherQacr,R7
+    MOV #12,R3
+    MOV.L R3,@(0,R7)
+    MOV.L R3,@(4,R7)
+    LDS.L @R15+,PR
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    MOV.L @R15+,R8
+    MOV.L @R15+,R9
+    MOV.L @R15+,R10
+    MOV.L @R15+,R11
+    MOV.L @R15+,R12
+    MOV.L @R15+,R13
+    RTS
+    MOV.L @R15+,R14
+LWeatherQacr:
+    .DATA.L H'FF000038
+
+    .ALIGN 32
+LListPointers:
+    .DATA.L __nj_vertex_buffer_
+    .DATA.L H'03FFFFFF
+    .DATA.L H'E0000000
+LProjectionStack:
+    .DATA.L _g_matrixStack+44
+LPush:
+    .DATA.L _Matrix4x4_Push
+LPop:
+    .DATA.L _Matrix4x4_Pop
+LMultiply:
+    .DATA.L _Matrix4x4_Multiply
+LMultiplyPrevious:
+    .DATA.L _MultiplyPreviousMatrix
+LStoreProjection:
+    .DATA.L _CopyTransformMatrix
+    .ALIGN 32
+LScreenSize:
+    .DATA.L H'44200000,H'43F00000,H'3F000000
+    .ALIGN 32
+LScreen:
+    .RES.B 20
+LScreenY:
+    .RES.B 20
+    .DATA.L H'BF000000
+    .RES.B 12
+LScreenDepth:
+    .DATA.L H'3F000000,H'3F800000
+LProjectionScale:
+    .RES.B 16
+LEndScale:
+    .ALIGN 32
+LWeatherGroups:
+    .DATA.L _EFFE_SkipWeatherGroup,_EFFE_DrawRainParticles
+    .DATA.L _EFFE_SkipWeatherGroup,_EFFE_DrawRippleParticles
+    .DATA.L _EFFE_SkipWeatherGroup,_EFFE_SkipWeatherGroup
+    .DATA.L _EFFE_DrawSnowParticles,_EFFE_DrawSnowParticles
+    .DATA.L _EFFE_SkipWeatherGroup,LRainWithoutUpdate
+    .DATA.L _EFFE_SkipWeatherGroup,LRipplesWithoutUpdate
+    .DATA.L _EFFE_SkipWeatherGroup,_EFFE_SkipWeatherGroup
+    .DATA.L LSnowWithoutUpdate,LSnowWithoutUpdate
+LWeatherProjection:
+    .RES.B 64
+
+; Save the camera in paired form while per-particle work changes XMTRX.
+    .MACRO SaveWeatherMatrix
+    FSCHG
+    FMOV XD0,@-R10
+    FMOV XD2,@-R10
+    FMOV XD4,@-R10
+    FMOV XD6,@-R10
+    FMOV XD8,@-R10
+    FMOV XD10,@-R10
+    FMOV XD12,@-R10
+    FMOV XD14,@-R10
+    FSCHG
+    .ENDM
+
+    .MACRO RestoreWeatherMatrix matrix,loop,done
+    MOV.L \matrix,R10
+    FSCHG
+    FMOV @R10+,XD14
+    FMOV @R10+,XD12
+    FMOV @R10+,XD10
+    FMOV @R10+,XD8
+    FMOV @R10+,XD6
+    FMOV @R10+,XD4
+    FMOV @R10+,XD2
+    FMOV @R10+,XD0
+    FSCHG
+    DT R13
+; Pools can be filled to capacity. Fetch the next update only when it exists.
+    BT \done
+    MOV.L @(4,R9),R1
+    BRA \loop
+    NOP
+    .ENDM
+
+    .ALIGN 32
+_EFFE_RunWeatherCallbacks:
+    STS.L PR,@-R15
+    MOV.L LCallbackMatrixEnd,R10
+    SHLL R2
+    BT LCallbacksDone
+    SaveWeatherMatrix
+LWeatherCallback:
+    MOV R11,R5
+    JSR @R1
+    MOV R9,R4
+    ADD R8,R9
+    PREF @R9
+    RestoreWeatherMatrix LCallbackMatrixStart,LWeatherCallback,LCallbacksDone
+    .ALIGN 4
+LCallbackMatrixEnd:
+    .DATA.L LCallbackMatrix+64
+LCallbackMatrixStart:
+    .DATA.L LCallbackMatrix
+LCallbacksDone:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 32
+LCallbackMatrix:
+    .RES.B 64
+
+; A snowflake is a two-queue sprite packet with packed 16-bit UVs.
+    .ALIGN 32
+LSnowWithoutUpdate:
+    MOV #1,R8
+_EFFE_DrawSnowParticles:
+    STS.L PR,@-R15
+    MOV.L LSnowNear,R7
+    FMOV @R7,FR13
+LSnowLoop:
+    TST R8,R8
+    BF/S LSnowVisibility
+    MOV R11,R5
+    JSR @R1
+    MOV R9,R4
+LSnowVisibility:
+    MOV.L @R9,R0
+    SHLL R0
+    BT LSnowPosition
+    DT R13
+    BRA LSnowAdvance
+    ADD #32,R9
+    .ALIGN 4
+LSnowPosition:
+    ADD #8,R9
+    FMOV @R9+,FR4
+    FMOV @R9+,FR5
+    FMOV @R9+,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    FLDI1 FR14
+    FCMP/GT FR13,FR7
+    BF/S LSnowNext
+    ADD #-12,R9
+    FDIV FR7,FR14
+    FMOV FR12,FR8
+    MOV #-1,R7
+    MOV.L R7,@R12
+    FMUL FR14,FR4
+    MOVA LSnowWidth,R0
+    FMOV @R0,FR6
+    FCMP/GT FR6,FR4
+    BT LSnowNext
+    FMUL FR14,FR5
+    MOVA LSnowHeight,R0
+    FMOV @R0,FR6
+    FCMP/GT FR6,FR5
+    BT LSnowNext
+    FLDI0 FR6
+    FCMP/GT FR6,FR4
+    BF LSnowNext
+    FCMP/GT FR6,FR5
+    BF LSnowNext
+    FMOV FR14,FR7
+    ADD #4,R12
+    FMUL FR7,FR8
+    FMOV FR4,@R12
+    ADD #4,R12
+    FMOV FR5,@R12
+    ADD #4,R12
+    FMOV FR7,@R12
+    ADD #4,R12
+    FSUB FR8,FR5
+    FMOV FR4,@R12
+    ADD #4,R12
+    FMOV FR5,@R12
+    ADD #4,R12
+    FMOV FR7,@R12
+    MOVA LSnowUV,R0
+    ADD #4,R12
+    FADD FR8,FR4
+    FMOV FR4,@R12
+    ADD #-28,R12
+    PREF @R12
+    ADD #32,R12
+    FMOV FR5,@R12
+    ADD #4,R12
+    FMOV FR7,@R12
+    ADD #4,R12
+    FADD FR8,FR5
+    FMOV FR4,@R12
+    ADD #4,R12
+    FMOV FR5,@R12
+    ADD #8,R12
+    MOV.L @R0+,R7
+    MOV.L R7,@R12
+    ADD #4,R12
+    MOV.L @R0+,R7
+    MOV.L R7,@R12
+    ADD #4,R12
+    MOV.L @R0,R7
+    MOV.L R7,@R12
+    ADD #-28,R12
+    PREF @R12
+    ADD #32,R12
+LSnowNext:
+    DT R13
+    ADD #24,R9
+LSnowAdvance:
+    PREF @R9
+    BT LSnowDone
+    BRA LSnowLoop
+    MOV.L @(4,R9),R1
+LSnowDone:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 32
+LSnowNear:
+    .DATA.L _g_weatherFrameStep
+LSnowWidth:
+    .DATA.L H'44200000
+LSnowHeight:
+    .DATA.L H'43F00000
+    .ALIGN 32
+LSnowUV:
+    .DATA.L H'00003F80,0,H'3F800000
+
+; ASMSH 4 lacks FSCA FPUL,DRn. The argument is the even FR index.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+; FV4 holds the transformed centre. R2 points at the second of three
+; angles. Form the X, Y, Z rotations directly in the paired matrix bank.
+    .MACRO WeatherAxes near
+    FSCHG
+    FMOV DR4,XD12
+    FMOV DR6,XD14
+    FSCHG
+    FSCA 4
+    FLDI0 FR0
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR1
+    FMOV FR4,FR2
+    FMOV FR2,FR5
+    FNEG FR5
+    FMOV FR1,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR4
+    FTRV XMTRX,FV4
+    LDS.L @R2+,FPUL
+    FSCHG
+    FMOV DR0,XD4
+    FMOV DR2,XD6
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+    FSCA 4
+    FLDI0 FR1
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR0
+    FMOV FR4,FR2
+    FNEG FR2
+    FMOV FR0,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR5
+    FTRV XMTRX,FV4
+    LDS.L @R2+,FPUL
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+    FSCA 4
+    FLDI0 FR2
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR0
+    FMOV FR4,FR1
+    FNEG FR4
+    FMOV FR0,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR6
+    FTRV XMTRX,FV4
+    MOV.L \near,R6
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD4
+    FMOV DR6,XD6
+    FSCHG
+    .ENDM
+
+; The four corners run in strip order. Delay each queue flush until
+; the next corner passes the near test, terminating a clipped strip at
+; the last accepted vertex.
+    .MACRO TransformCorner
+    FMOV FR0,FR4
+    FMOV FR1,FR5
+    FMOV FR2,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    .ENDM
+
+    .MACRO ProjectCorner
+    FMOV FR15,@-R12
+    FMUL FR15,FR5
+    FMOV FR5,@-R12
+    FMUL FR15,FR4
+    FMOV FR4,@-R12
+    MOV.L R12,@-R12
+    .ENDM
+
+    .MACRO LastCorner
+    FMOV FR14,@-R12
+    FMUL FR14,FR1
+    FMOV FR1,@-R12
+    FMUL FR14,FR0
+    FMOV FR0,@-R12
+    MOV.L R6,@-R12
+    PREF @R12
+    ADD #32,R12
+    .ENDM
+
+    .MACRO ClipCorner back,finish
+    MOV #-1,R6
+    MOV.L R6,@R10
+    PREF @R10
+    ADD #\back,R12
+    BRA \finish
+    NOP
+    .ENDM
+
+    .MACRO CheckCorner accept,finish,back
+    FCMP/GT FR6,FR7
+    BT \accept
+    ClipCorner \back,\finish
+\accept:
+    PREF @R10
+    FDIV FR7,FR15
+    .ENDM
+
+    .MACRO FourthCorner height,accept,finish
+    FSUB \height,FR1
+    FSUB \height,FR1
+    FLDI1 FR3
+    FTRV XMTRX,FV0
+    FLDI1 FR14
+    FMOV @R6,FR2
+    FCMP/GT FR2,FR3
+    BT \accept
+    MOV R12,R10
+    ADD #-16,R10
+    ClipCorner -80,\finish
+\accept:
+    FDIV FR3,FR14
+    ProjectCorner
+    PREF @R12
+    MOV #-1,R6
+    .ENDM
+
+    .ALIGN 32
+LRainWithoutUpdate:
+    MOV #1,R8
+_EFFE_DrawRainParticles:
+    STS.L PR,@-R15
+    FMOV FR8,FR12
+    FMOV FR9,FR13
+    MOV.L LRainMatrixEnd,R10
+    SaveWeatherMatrix
+LRainLoop:
+    TST R8,R8
+    BF/S LRainVisibility
+    MOV R11,R5
+    JSR @R1
+    MOV R9,R4
+LRainVisibility:
+    MOV.L @R9,R0
+    SHLL R0
+    BT LRainPosition
+    ADD #32,R9
+    BRA LRainNext
+    PREF @R9
+LRainMatrixEnd:
+    .DATA.L LRainMatrix+64
+    NOP
+LRainPosition:
+    ADD #8,R9
+    MOV R9,R2
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    FMOV @R2+,FR6
+    FLDI1 FR7
+    MOV R14,R2
+    ADD #76,R2
+    FTRV XMTRX,FV4
+    LDS.L @R2+,FPUL
+    WeatherAxes LRainNear
+    MOV R14,R7
+    FLDI0 FR0
+    ADD #64,R7
+    MOV.L @R7,R7
+    FSUB FR12,FR0
+    FLDI0 FR2
+    FMOV FR13,FR1
+    TransformCorner
+    ADD #24,R12
+    MOV.L R7,@R12
+    FLDI1 FR15
+    FMOV @R6,FR6
+    ADD #-8,R12
+    FCMP/GT FR6,FR7
+    BT/S LRainFirst
+    ADD #24,R9
+    ADD #-16,R12
+    PREF @R9
+    BRA LRainNext
+    NOP
+LRainFirst:
+    FDIV FR7,FR15
+    PREF @R9
+    FSUB FR13,FR1
+    FSUB FR13,FR1
+    ProjectCorner
+    MOV R12,R10
+    TransformCorner
+    ADD #56,R12
+    MOV.L R7,@R12
+    FLDI1 FR15
+    FMOV @R6,FR6
+    ADD #-8,R12
+    CheckCorner LRainSecond,LRainNext,-48
+    FADD FR12,FR0
+    FADD FR12,FR0
+    FADD FR13,FR1
+    FADD FR13,FR1
+    ProjectCorner
+    MOV R12,R10
+    TransformCorner
+    ADD #56,R12
+    MOV.L R7,@R12
+    FLDI1 FR15
+    FMOV @R6,FR6
+    ADD #-8,R12
+    CheckCorner LRainThird,LRainNext,-80
+    FourthCorner FR13,LRainLast,LRainNext
+    ADD #56,R12
+    MOV.L R7,@R12
+    ADD #-8,R12
+    LastCorner
+LRainNext:
+    RestoreWeatherMatrix LRainMatrixStart,LRainLoop,LRainDone
+LRainMatrixStart:
+    .DATA.L LRainMatrix
+LRainDone:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 32
+LRainNear:
+    .DATA.L _g_weatherFrameStep
+    .ALIGN 32
+LRainMatrix:
+    .RES.B 64
+
+; Ripple records have their own rotation, colour pointer and scale.
+    .MACRO RippleColour bytes,u,v
+    ADD #\bytes,R12
+    MOV.L R7,@-R12
+    FMOV \v,@-R12
+    FMOV \u,@-R12
+    .ENDM
+
+LRipplesWithoutUpdate:
+    MOV #1,R8
+_EFFE_DrawRippleParticles:
+    STS.L PR,@-R15
+    MOV.L LRippleMatrixEnd,R10
+    SaveWeatherMatrix
+LRippleLoop:
+    TST R8,R8
+    BF LRippleVisibility
+    MOV R11,R5
+    JSR @R1
+    MOV R9,R4
+LRippleVisibility:
+    MOV.L @R9,R0
+    SHLL R0
+    BT LRipplePosition
+    ADD #44,R9
+    BRA LRippleNext
+    PREF @R9
+LRippleMatrixEnd:
+    .DATA.L LRippleMatrix+64
+    NOP
+LRipplePosition:
+    FLDI1 FR8
+    FLDI0 FR9
+    ADD #8,R9
+    MOV R9,R2
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    FMOV @R2+,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+; The ripple angles follow its XYZ vector immediately.
+    ADD #0,R2
+    LDS.L @R2+,FPUL
+    MOV R9,R4
+    ADD #28,R4
+    PREF @R4
+    WeatherAxes LRippleNear
+    FMOV FR12,@-R15
+    FMOV @R4,FR15
+    FMUL FR15,FR12
+    ADD #-4,R4
+    MOV.L @R4,R7
+    MOV.L @R7,R7
+    FLDI0 FR0
+    FLDI0 FR1
+    FLDI0 FR2
+    FSUB FR12,FR0
+    FADD FR12,FR1
+    TransformCorner
+    RippleColour 28,FR8,FR8
+    FLDI1 FR15
+    FMOV @R6,FR6
+    FCMP/GT FR6,FR7
+    BT/S LRippleFirst
+    ADD #36,R9
+    ADD #-16,R12
+    PREF @R9
+    BRA LRippleRestore
+    NOP
+LRippleFirst:
+    FDIV FR7,FR15
+    PREF @R9
+    FSUB FR12,FR1
+    FSUB FR12,FR1
+    ProjectCorner
+    MOV R12,R10
+    TransformCorner
+    RippleColour 60,FR8,FR9
+    FLDI1 FR15
+    FMOV @R6,FR6
+    CheckCorner LRippleSecond,LRippleRestore,-48
+    FADD FR12,FR0
+    FADD FR12,FR0
+    FADD FR12,FR1
+    FADD FR12,FR1
+    ProjectCorner
+    MOV R12,R10
+    TransformCorner
+    RippleColour 60,FR9,FR8
+    FLDI1 FR15
+    FMOV @R6,FR6
+    CheckCorner LRippleThird,LRippleRestore,-80
+    FourthCorner FR12,LRippleLast,LRippleRestore
+    RippleColour 60,FR9,FR9
+    LastCorner
+LRippleRestore:
+    FMOV @R15+,FR12
+LRippleNext:
+    RestoreWeatherMatrix LRippleMatrixStart,LRippleLoop,LRippleDone
+    .ALIGN 4
+LRippleMatrixStart:
+    .DATA.L LRippleMatrix
+LRippleDone:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 32
+LRippleNear:
+    .DATA.L _g_weatherFrameStep
+    .ALIGN 32
+LRippleMatrix:
+    .RES.B 64
+    .END

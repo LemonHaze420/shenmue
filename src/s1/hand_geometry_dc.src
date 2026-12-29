@@ -1,0 +1,1431 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _HMOT_SampleAngle
+    .EXPORT _HND_BuildFingerTransforms
+    .EXPORT _HMOT_UpdateFingerTransformsRecursive
+    .EXPORT _HND_ComputeTargetDeltas
+    .EXPORT _HMOT_ComputeTargetDeltasRecursive
+    .EXPORT _HND_DeformVertices
+    .EXPORT _HND_TransformGripVertices
+    .EXPORT _HND_GetGripTriangleNormal
+    .EXPORT _HND_GripEdgeDistanceSquared
+    .EXPORT _HND_ClassifyGripPolygons
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _UnitCurrentMatrix
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _Matrix4x4_preTranslate
+    .IMPORT _Matrix4x4_RotateAroundZ_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundY_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundX_Wrapper
+    .IMPORT _GetMatrix
+    .IMPORT _GetTranslation
+
+; Locate the two keys around the requested frame. Convert the interpolated angle from degrees.
+_HMOT_SampleAngle:
+    MOV R4,R1
+    XOR R2,R2
+Lsearch:
+    MOV R2,R3
+    ADD R1,R2
+    SHLR R2
+    MOV R2,R0
+    SHLL2 R0
+    SHLL2 R0
+    MOV.L @(R0,R5),R0
+    CMP/GE R6,R0
+    BF Ladvance
+    MOV R2,R1
+    MOV R3,R2
+Ladvance:
+    MOV R2,R3
+    ADD #1,R3
+    CMP/GT R3,R1
+    BT Lsearch
+    MOV #12,R0
+    TST R1,R1
+    BF Lprevious
+    BRA Ldegrees
+    FMOV @(R0,R5),FR0
+Lprevious:
+    MOV R1,R2
+    ADD #-1,R2
+    SHLL2 R2
+    SHLL2 R2
+    ADD R5,R2
+    CMP/GE R4,R1
+    BF LinRange
+    BRA Ldegrees
+    FMOV @(R0,R2),FR0
+LinRange:
+    MOV.L @R2,R3
+    CMP/EQ R6,R3
+    BF Linterpolate
+    BRA Ldegrees
+    FMOV @(R0,R2),FR0
+Linterpolate:
+    ADD #8,R2
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    MOV.L @R2+,R0
+    SUB R3,R0
+    LDS R0,FPUL
+    SUB R3,R6
+    FLOAT FPUL,FR0
+    FMOV @R2+,FR6
+    LDS R6,FPUL
+    ADD #4,R2
+    FLOAT FPUL,FR1
+    FMOV @R2,FR7
+    FDIV FR0,FR1
+    FMOV FR1,FR2
+    FMUL FR1,FR2
+    FMOV FR2,FR3
+    FMUL FR1,FR3
+    FSUB FR2,FR3
+    FMUL FR3,FR6
+    FSUB FR2,FR1
+    FADD FR3,FR1
+    FMUL FR1,FR4
+    FADD FR3,FR3
+    FSUB FR3,FR2
+    FMUL FR2,FR7
+    FLDI1 FR1
+    FSUB FR2,FR1
+    FMUL FR1,FR5
+    FADD FR6,FR4
+    FADD FR7,FR5
+    FMUL FR4,FR0
+    FADD FR5,FR0
+Ldegrees:
+    MOV.L LdegreesPtr,R0
+    FMOV @R0,FR1
+    FMUL FR1,FR0
+    FTRC FR0,FPUL
+    RTS
+    STS FPUL,R0
+    .ALIGN 4
+LdegreesPtr:
+    .DATA.L LunitsPerDegree
+LunitsPerDegree:
+    .DATA.L H'43360B61
+
+; R8 is the frame. R9, R10 and R11 advance through the hierarchy, bind transforms and curves.
+_HND_BuildFingerTransforms:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV.L @R5,R0
+    MOV.L @R0+,R9
+    MOV.L @R0+,R10
+    MOV R5,R0
+    ADD #8,R0
+    MOV.L @R0,R11
+    ADD #17,R0
+    MOV.B @R0,R13
+    MOV R6,R12
+    MOV R5,R14
+    MOV.L Lpush,R0
+    JSR @R0
+    MOV #0,R4
+    MOV.L Lidentity,R0
+    JSR @R0
+    NOP
+    BSR _HMOT_UpdateFingerTransformsRecursive
+    NOP
+    MOV.L Lpop,R0
+    JSR @R0
+    MOV #1,R4
+    LDS.L @R15+,PR
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+Lpush:
+    .DATA.L _Matrix4x4_Push
+Lidentity:
+    .DATA.L _UnitCurrentMatrix
+Lpop:
+    .DATA.L _Matrix4x4_Pop
+
+; R12 advances through output matrices. R13 selects saved deltas and R14 holds the animation state.
+_HMOT_UpdateFingerTransformsRecursive:
+    STS.L PR,@-R15
+    MOV.B @R9+,R5
+    MOV.B @R9+,R1
+    MOV.L R1,@-R15
+    MOV R5,R1
+    SHLL R1
+    ADD R5,R1
+    SHLL2 R1
+    ADD R14,R1
+    MOV.L LjointArrays,R0
+    MOV.L @R0+,R3
+    MOV.L @R0+,R2
+    ADD R1,R3
+    ADD R1,R2
+    MOV.L R2,@-R15
+    MOV.L R5,@-R15
+    TST R5,R5
+    BT LjointRoot
+    MOV.L LjointScale,R0
+    FMOV @R0,FR0
+    MOV R10,R0
+    ADD #4,R0
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R5
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R6
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    BRA LjointAngles
+    STS FPUL,R7
+    .ALIGN 4
+LjointArrays:
+    .DATA.L Loffsets
+LjointScale:
+    .DATA.L LjointRadians
+LjointRoot:
+    MOV R5,R6
+    MOV R5,R7
+LjointAngles:
+    TST R13,R13
+    BT LreadCurves
+    MOV.L @R3+,R0
+    ADD R0,R5
+    MOV.L @R3+,R0
+    ADD R0,R6
+    MOV.L @R3+,R0
+    BRA Lapply
+    ADD R0,R7
+LreadCurves:
+    MOV.L R3,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    ADD #12,R3
+    MOV.L R7,@-R3
+    MOV.L R6,@-R3
+    MOV.L R5,@-R3
+    TST R11,R11
+    BT LjointDone
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LjointY
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@(8,R15)
+LjointY:
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LjointZ
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@(4,R15)
+LjointZ:
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LjointDone
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@R15
+LjointDone:
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R3
+    MOV R5,R0
+    MOV.L @R3+,R4
+    SUB R4,R0
+    MOV R6,R1
+    MOV.L @R3+,R4
+    SUB R4,R1
+    MOV R7,R2
+    MOV.L @R3+,R4
+    SUB R4,R2
+    MOV.L R2,@-R3
+    MOV.L R1,@-R3
+    MOV.L R0,@-R3
+Lapply:
+    MOV.L @R15+,R1
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    MOV.L Ltranslate,R0
+    TST R1,R1
+    BT Lbase
+    FMOV @R10,FR4
+    FLDI0 FR5
+    BRA Lplace
+    FMOV FR5,FR6
+    .ALIGN 4
+Ltranslate:
+    .DATA.L _Matrix4x4_preTranslate
+Lbase:
+    MOV R10,R1
+    ADD #4,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+Lplace:
+    JSR @R0
+    NOP
+    MOV.L LrotateZ,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    MOV.L LrotateY,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    MOV.L LrotateX,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    MOV.L Lmatrix,R0
+    JSR @R0
+    MOV R12,R4
+    MOV.L Lposition,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    ADD #80,R10
+    ADD #64,R12
+Lchild:
+    MOV.L @R15+,R0
+    CMP/PL R0
+    BF Lreturn
+    ADD #-1,R0
+    MOV.L R0,@-R15
+    MOV.L LchildPush,R0
+    JSR @R0
+    MOV #0,R4
+    BSR _HMOT_UpdateFingerTransformsRecursive
+    NOP
+    MOV.L LchildPop,R0
+    JSR @R0
+    MOV #1,R4
+    BRA Lchild
+    NOP
+    .ALIGN 4
+LrotateZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LrotateY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LrotateX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+Lmatrix:
+    .DATA.L _GetMatrix
+Lposition:
+    .DATA.L _GetTranslation
+LchildPush:
+    .DATA.L _Matrix4x4_Push
+LchildPop:
+    .DATA.L _Matrix4x4_Pop
+Lreturn:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 4
+
+; Offsets of angleDeltas and jointPositions in HandAnimationState, after two arrays of 71 Vector3i.
+Loffsets:
+    .DATA.L 28+71*12
+    .DATA.L 28+2*71*12
+LjointRadians:
+    .DATA.L H'4622F983
+
+; Record target angle deltas only. R14 points to the first targetAngleDeltas entry.
+_HND_ComputeTargetDeltas:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV.L @R5,R0
+    MOV.L @R0+,R9
+    MOV.L @R0+,R10
+    MOV R5,R0
+    ADD #8,R0
+    MOV.L @R0,R11
+    MOV #28,R14
+    ADD R5,R14
+    BSR _HMOT_ComputeTargetDeltasRecursive
+    NOP
+    LDS.L @R15+,PR
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+_HMOT_ComputeTargetDeltasRecursive:
+    STS.L PR,@-R15
+    MOV.B @R9+,R5
+    MOV.B @R9+,R1
+    MOV.L R1,@-R15
+    MOV R5,R13
+    SHLL R13
+    ADD R5,R13
+    SHLL2 R13
+    ADD R14,R13
+    TST R5,R5
+    BT LtargetRoot
+    MOV.L LtargetScale,R0
+    FMOV @R0,FR0
+    MOV R10,R0
+    ADD #4,R0
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R5
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R6
+    FMOV @R0+,FR1
+    FMUL FR0,FR1
+    FTRC FR1,FPUL
+    BRA LtargetAngles
+    STS FPUL,R7
+LtargetScale:
+    .DATA.L LtargetRadians
+LtargetRoot:
+    MOV R5,R6
+    MOV R5,R7
+LtargetAngles:
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    ADD #12,R13
+    MOV.L R7,@-R13
+    MOV.L R6,@-R13
+    MOV.L R5,@-R13
+    TST R11,R11
+    BT LtargetDone
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LtargetY
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@(8,R15)
+LtargetY:
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LtargetZ
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@(4,R15)
+LtargetZ:
+    MOV.L @R11+,R4
+    MOV.L @R11+,R5
+    CMP/PL R4
+    BF LtargetDone
+    BSR _HMOT_SampleAngle
+    MOV R8,R6
+    MOV.L R0,@R15
+LtargetDone:
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV R5,R0
+    MOV.L @R13+,R4
+    SUB R4,R0
+    MOV R6,R1
+    MOV.L @R13+,R4
+    SUB R4,R1
+    MOV R7,R2
+    MOV.L @R13+,R4
+    SUB R4,R2
+    MOV.L R2,@-R13
+    MOV.L R1,@-R13
+    MOV.L R0,@-R13
+    ADD #80,R10
+LtargetChild:
+    MOV.L @R15+,R0
+    CMP/PL R0
+    BF LtargetReturn
+    ADD #-1,R0
+    MOV.L R0,@-R15
+    BSR _HMOT_ComputeTargetDeltasRecursive
+    NOP
+    BRA LtargetChild
+    NOP
+LtargetReturn:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+LtargetRadians:
+    .DATA.L H'4622F983
+
+; Skin each vertex and the endpoint of its normal together. R4 records whether to mirror Z.
+_HND_DeformVertices:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    MOV R4,R0
+    ADD #16,R0
+    MOV.L @R0+,R6
+    MOV.L @R0,R7
+    MOV.L @R4,R0
+    ADD #4,R0
+    MOV.L @R0+,R8
+    MOV.L @R0+,R9
+    MOV.L @R0+,R10
+    MOV.L @R0,R11
+    ADD #14,R4
+    MOV.W @R4,R12
+    ADD #10,R4
+    MOV.B @R4,R0
+    MOV #1,R4
+    CMP/EQ #1,R0
+    BT Lvertex
+    CMP/EQ #3,R0
+    BT Lvertex
+    XOR R4,R4
+Lvertex:
+    CMP/PL R12
+    BT Lload
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+Lload:
+    FMOV @R6+,FR3
+    FMOV @R6+,FR2
+    FMOV @R6+,FR4
+    FMOV @R6+,FR6
+    FMOV @R6+,FR5
+    FMOV @R6+,FR7
+    FADD FR2,FR5
+    FADD FR3,FR6
+    FADD FR4,FR7
+    FNEG FR3
+    FNEG FR6
+    CMP/PL R4
+    BF Lsave
+    FNEG FR4
+    FNEG FR7
+Lsave:
+    FMOV FR2,FR8
+    FMOV FR3,FR9
+    FMOV FR4,FR10
+    FMOV FR5,FR11
+    FMOV FR6,FR12
+    FMOV FR7,FR13
+    ADD #24,R7
+    FMOV FR7,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    FMOV FR4,@-R15
+    FMOV FR3,@-R15
+    FMOV FR2,@-R15
+    MOV.B @R9+,R13
+Linfluence:
+    CMP/PL R13
+    BT Lskin
+    ADD #24,R15
+    FSUB FR8,FR11
+    FNEG FR9
+    FNEG FR12
+    FSUB FR9,FR12
+    CMP/PL R4
+    BF Lwrite
+    FNEG FR10
+    FNEG FR13
+Lwrite:
+    FSUB FR10,FR13
+    FMOV FR13,@-R7
+    FMOV FR11,@-R7
+    FMOV FR12,@-R7
+    FMOV FR10,@-R7
+    FMOV FR8,@-R7
+    FMOV FR9,@-R7
+    ADD #24,R7
+    BRA Lvertex
+    ADD #-1,R12
+
+; Use the destination as scratch space while transforming from the bind pose into the current joint.
+Lskin:
+    MOV.B @R10+,R1
+    SHLL2 R1
+    SHLL2 R1
+    MOV R1,R2
+    SHLL2 R2
+    ADD R2,R1
+    ADD R8,R1
+    ADD #16,R1
+    ADD R5,R2
+    MOV R15,R3
+    FMOV @R3+,FR2
+    FMOV @R3+,FR3
+    FMOV @R3+,FR4
+    FMOV @R3+,FR5
+    FMOV @R3+,FR6
+    FMOV @R3+,FR7
+    FMOV FR13,@-R7
+    FMOV FR12,@-R7
+    FMOV FR11,@-R7
+    FMOV FR10,@-R7
+    FMOV FR9,@-R7
+    FMOV FR8,@-R7
+    MOV R1,R0
+    ADD #48,R0
+    FMOV @R0+,FR0
+    FSUB FR0,FR2
+    FSUB FR0,FR5
+    FMOV @R0+,FR0
+    FSUB FR0,FR3
+    FSUB FR0,FR6
+    FMOV @R0+,FR0
+    FSUB FR0,FR4
+    FSUB FR0,FR7
+    FMOV @R1+,FR0
+    FMOV FR2,FR8
+    FMUL FR0,FR8
+    FMOV FR5,FR11
+    FMUL FR0,FR11
+    FMOV @R1+,FR0
+    FMAC FR0,FR3,FR8
+    FMAC FR0,FR6,FR11
+    FMOV @R1+,FR0
+    FMAC FR0,FR4,FR8
+    FMAC FR0,FR7,FR11
+    ADD #4,R1
+    FMOV @R1+,FR0
+    FMOV FR2,FR9
+    FMUL FR0,FR9
+    FMOV FR5,FR12
+    FMUL FR0,FR12
+    FMOV @R1+,FR0
+    FMAC FR0,FR3,FR9
+    FMAC FR0,FR6,FR12
+    FMOV @R1+,FR0
+    FMAC FR0,FR4,FR9
+    FMAC FR0,FR7,FR12
+    ADD #4,R1
+    FMOV @R1+,FR0
+    FMOV FR2,FR10
+    FMUL FR0,FR10
+    FMOV FR5,FR13
+    FMUL FR0,FR13
+    FMOV @R1+,FR0
+    FMAC FR0,FR3,FR10
+    FMAC FR0,FR6,FR13
+    FMOV @R1+,FR0
+    FMAC FR0,FR4,FR10
+    FMAC FR0,FR7,FR13
+    MOV R2,R0
+    ADD #48,R0
+    FMOV @R0+,FR2
+    FMOV FR2,FR5
+    FMOV @R0+,FR3
+    FMOV FR3,FR6
+    FMOV @R0+,FR4
+    FMOV FR4,FR7
+    FMOV @R2+,FR0
+    FMAC FR0,FR8,FR2
+    FMAC FR0,FR11,FR5
+    FMOV @R2+,FR0
+    FMAC FR0,FR8,FR3
+    FMAC FR0,FR11,FR6
+    FMOV @R2+,FR0
+    FMAC FR0,FR8,FR4
+    FMAC FR0,FR11,FR7
+    ADD #4,R2
+    FMOV @R2+,FR0
+    FMAC FR0,FR9,FR2
+    FMAC FR0,FR12,FR5
+    FMOV @R2+,FR0
+    FMAC FR0,FR9,FR3
+    FMAC FR0,FR12,FR6
+    FMOV @R2+,FR0
+    FMAC FR0,FR9,FR4
+    FMAC FR0,FR12,FR7
+    ADD #4,R2
+    FMOV @R2+,FR0
+    FMAC FR0,FR10,FR2
+    FMAC FR0,FR13,FR5
+    FMOV @R2+,FR0
+    FMAC FR0,FR10,FR3
+    FMAC FR0,FR13,FR6
+    FMOV @R2+,FR0
+    FMAC FR0,FR10,FR4
+    FMAC FR0,FR13,FR7
+    FMOV @R11+,FR0
+    MOV R15,R3
+    FMOV @R3+,FR1
+    FSUB FR1,FR2
+    FMOV @R7+,FR8
+    FMAC FR0,FR2,FR8
+    FMOV @R3+,FR1
+    FSUB FR1,FR3
+    FMOV @R7+,FR9
+    FMAC FR0,FR3,FR9
+    FMOV @R3+,FR1
+    FSUB FR1,FR4
+    FMOV @R7+,FR10
+    FMAC FR0,FR4,FR10
+    FMOV @R3+,FR1
+    FSUB FR1,FR5
+    FMOV @R7+,FR11
+    FMAC FR0,FR5,FR11
+    FMOV @R3+,FR1
+    FSUB FR1,FR6
+    FMOV @R7+,FR12
+    FMAC FR0,FR6,FR12
+    FMOV @R3+,FR1
+    FSUB FR1,FR7
+    FMOV @R7+,FR13
+    FMAC FR0,FR7,FR13
+    BRA Linfluence
+    ADD #-1,R13
+
+; Map grip vertices into the probe coordinate frame, skipping the source normals.
+_HND_TransformGripVertices:
+    MOV R4,R0
+    ADD #48,R0
+    FMOV @R0+,FR1
+    FMOV @R0+,FR2
+    FMOV @R0+,FR3
+    ADD #-12,R6
+LgripVertex:
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    FMOV @R5+,FR6
+    ADD #12,R5
+    MOV R4,R0
+    FMOV FR1,FR7
+    FMOV FR2,FR8
+    FMOV FR3,FR9
+    ADD #24,R6
+    FMOV @R0+,FR0
+    FMAC FR0,FR4,FR7
+    FMOV @R0+,FR0
+    FMAC FR0,FR4,FR8
+    FMOV @R0+,FR0
+    FMAC FR0,FR4,FR9
+    ADD #4,R0
+    FMOV @R0+,FR0
+    FMAC FR0,FR5,FR7
+    FMOV @R0+,FR0
+    FMAC FR0,FR5,FR8
+    FMOV @R0+,FR0
+    FMAC FR0,FR5,FR9
+    ADD #4,R0
+    FMOV @R0+,FR0
+    FMAC FR0,FR6,FR7
+    FMOV @R0+,FR0
+    FMAC FR0,FR6,FR8
+    FMOV @R0+,FR0
+    FMAC FR0,FR6,FR9
+    FMOV FR9,@-R6
+    FMOV FR8,@-R6
+    ADD #-1,R7
+    FMOV FR7,@-R6
+    CMP/PL R7
+    BT LgripVertex
+    RTS
+    NOP
+    .ALIGN 4
+
+; Normalize the cross product of the two grip triangle edges.
+_HND_GetGripTriangleNormal:
+    FMOV @R4+,FR1
+    FMOV @R6+,FR4
+    FMOV @R4+,FR2
+    FMOV @R6+,FR5
+    FSUB FR1,FR4
+    FMOV @R4+,FR3
+    FMOV @R6+,FR6
+    FSUB FR2,FR5
+    FMOV @R5+,FR7
+    FSUB FR3,FR6
+    FMOV @R5+,FR8
+    FSUB FR7,FR1
+    FMOV @R5+,FR9
+    FSUB FR8,FR2
+    FSUB FR9,FR3
+    FMOV FR2,FR7
+    FMUL FR6,FR7
+    FMOV FR3,FR8
+    FMUL FR4,FR8
+    FMOV FR1,FR9
+    FMUL FR5,FR9
+    FMUL FR6,FR1
+    FMUL FR4,FR2
+    FMUL FR5,FR3
+    FSUB FR1,FR8
+    FSUB FR2,FR9
+    FMOV FR8,FR1
+    FSUB FR3,FR7
+    FMOV FR9,FR0
+    FMUL FR8,FR1
+    FMAC FR0,FR9,FR1
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR1
+    FSQRT FR1
+    ADD #12,R7
+    FDIV FR1,FR9
+    FMOV FR9,@-R7
+    FDIV FR1,FR8
+    FMOV FR8,@-R7
+    FDIV FR1,FR7
+    RTS
+    FMOV FR7,@-R7
+
+; Closest probe and edge parameters, clamped to each segment. Update the interpolated probe radius.
+_HND_GripEdgeDistanceSquared:
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    FMOV @R4+,FR10
+    FMOV @R5+,FR1
+    FSUB FR10,FR1
+    FMOV @R4+,FR11
+    FMOV @R5+,FR2
+    FSUB FR11,FR2
+    FMOV @R4+,FR12
+    FMOV @R5+,FR3
+    FSUB FR12,FR3
+    FMOV @R6+,FR7
+    FMOV @R7+,FR4
+    FSUB FR7,FR4
+    FMOV @R6+,FR8
+    FSUB FR10,FR7
+    FMOV @R7+,FR5
+    FSUB FR8,FR5
+    FMOV @R6+,FR9
+    FSUB FR11,FR8
+    FMOV @R7+,FR6
+    FSUB FR9,FR6
+    FSUB FR12,FR9
+    FMOV FR7,FR10
+    FMUL FR1,FR10
+    FMOV FR8,FR0
+    FMAC FR0,FR2,FR10
+    FMOV FR9,FR0
+    FMAC FR0,FR3,FR10
+    FMOV FR4,FR11
+    FMUL FR1,FR11
+    FMOV FR5,FR0
+    FMAC FR0,FR2,FR11
+    FMOV FR6,FR0
+    FMAC FR0,FR3,FR11
+    FMOV FR1,FR12
+    FMUL FR1,FR12
+    FMOV FR2,FR0
+    FMAC FR0,FR2,FR12
+    FMOV FR3,FR0
+    FMAC FR0,FR3,FR12
+    FMOV FR7,FR13
+    FMUL FR4,FR13
+    FMOV FR8,FR0
+    FMAC FR0,FR5,FR13
+    FMOV FR9,FR0
+    FMAC FR0,FR6,FR13
+    FMOV FR4,FR14
+    FMUL FR4,FR14
+    FMOV FR5,FR0
+    FMAC FR0,FR5,FR14
+    FMOV FR6,FR0
+    FMAC FR0,FR6,FR14
+    FMOV FR11,FR15
+    FMUL FR11,FR15
+    FMOV FR14,FR0
+    FMUL FR12,FR0
+    MOV.L LparallelPtr,R0
+    FSUB FR0,FR15
+    FMOV @R0,FR0
+    FCMP/GT FR0,FR15
+    BT Lsolve
+    FNEG FR0
+    FCMP/GT FR15,FR0
+    BT Lsolve
+    ADD #4,R5
+    BRA Ldistance
+    FMOV @R4+,FR15
+LparallelPtr:
+    .DATA.L Lparallel
+Lsolve:
+    FMUL FR13,FR12
+    FMUL FR10,FR14
+    FMUL FR11,FR13
+    FMUL FR11,FR10
+    FSUB FR14,FR13
+    FSUB FR10,FR12
+    FLDI1 FR11
+    FDIV FR15,FR13
+    FLDI0 FR10
+    FDIV FR15,FR12
+    FCMP/GT FR11,FR13
+    BF LminProbe
+    BRA LclampedProbe
+    FMOV FR11,FR13
+LminProbe:
+    FCMP/GT FR13,FR10
+    BF LclampedProbe
+    FMOV FR10,FR13
+LclampedProbe:
+    FCMP/GT FR11,FR12
+    BF LminEdge
+    BRA LclampedEdge
+    FMOV FR11,FR12
+LminEdge:
+    FCMP/GT FR12,FR10
+    BF LclampedEdge
+    FMOV FR10,FR12
+LclampedEdge:
+    FMUL FR13,FR1
+    FMUL FR12,FR4
+    FMUL FR13,FR2
+    FMUL FR12,FR5
+    FMUL FR13,FR3
+    FMUL FR12,FR6
+    FSUB FR1,FR7
+    FSUB FR2,FR8
+    FSUB FR3,FR9
+    FADD FR4,FR7
+    FMOV @R4+,FR15
+    FADD FR5,FR8
+    FMOV @R5+,FR0
+    FADD FR6,FR9
+    FSUB FR15,FR0
+    FMAC FR0,FR13,FR15
+Ldistance:
+    FMOV FR15,@-R5
+    FMOV FR7,FR1
+    FMUL FR7,FR1
+    FMOV FR8,FR0
+    FMAC FR0,FR8,FR1
+    FMOV FR9,FR0
+    FMAC FR0,FR9,FR1
+    FMOV FR1,FR0
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .ALIGN 4
+Lparallel:
+    .DATA.L H'33D6BF95
+
+; Decode grip strips. The current vertex stride stays on the stack and is returned at the terminator.
+_HND_ClassifyGripPolygons:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV R5,R9
+    MOV R6,R10
+    MOV R7,R11
+    MOV #6,R0
+    MOV.L R0,@-R15
+Lcommand:
+    MOV.W @R9+,R14
+    MOV.L LterminatorPtr,R0
+    MOV.W @R0,R0
+    CMP/EQ R0,R14
+    BT Lfinish
+    CMP/PZ R14
+    BF Lstrip
+    CMP/PL R14
+    BF Lcommand
+    MOV #2,R0
+    CMP/GE R0,R14
+    BF Ltexture
+    MOV #7,R0
+    CMP/GT R0,R14
+    BT Ltexture
+    MOV.W @R9+,R0
+    BRA Lcommand
+    ADD R0,R9
+LterminatorPtr:
+    .DATA.L Lterminator
+Ltexture:
+    MOV #8,R0
+    CMP/GE R0,R14
+    BF Lmaterial
+    MOV #11,R0
+    CMP/GT R0,R14
+    BT Lmaterial
+    BRA Lcommand
+    ADD #2,R9
+Lmaterial:
+    MOV #12,R0
+    CMP/GE R0,R14
+    BF Lshort
+    MOV #15,R0
+    CMP/GT R0,R14
+    BT Lshort
+    MOV.W @R9+,R0
+    BRA Lcommand
+    ADD R0,R9
+Lshort:
+    MOV #16,R0
+    CMP/EQ R0,R14
+    BT Lplain
+    MOV #19,R0
+    CMP/EQ R0,R14
+    BF Luv
+Lplain:
+    MOV #2,R0
+    MOV.L R0,@R15
+    BRA Lcommand
+    ADD #4,R9
+Luv:
+    MOV #17,R0
+    CMP/GE R0,R14
+    BF Llong
+    MOV #21,R0
+    CMP/GT R0,R14
+    BT Llong
+    MOV #6,R0
+    MOV.L R0,@R15
+    BRA Lcommand
+    ADD #4,R9
+Llong:
+    MOV #24,R0
+    CMP/EQ R0,R14
+    BT Lcolor
+    MOV #27,R0
+    CMP/EQ R0,R14
+    BF LcolorUv
+Lcolor:
+    MOV #6,R0
+    MOV.L R0,@R15
+    BRA Lcommand
+    ADD #4,R9
+LcolorUv:
+    MOV #25,R0
+    CMP/GE R0,R14
+    BF Linvalid
+    MOV #29,R0
+    CMP/GT R0,R14
+    BT Linvalid
+    MOV #10,R0
+    MOV.L R0,@R15
+    BRA Lcommand
+    ADD #4,R9
+Linvalid:
+    TRAPA #1
+    SLEEP
+Lfinish:
+    MOV.L @R15+,R0
+    LDS.L @R15+,PR
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+
+; Resolve three vertex indices and select a nondegenerate projection for the barycentric test.
+Lstrip:
+    NEG R14,R14
+    ADD #-2,R14
+    CMP/PL R14
+    BT Ltriangle
+    TRAPA #1
+    SLEEP
+Ltriangle:
+    MOV.L @R15,R0
+    MOV.L R14,@-R15
+    MOV R10,R12
+    MOV.W @R9,R2
+    MOV R2,R1
+    ADD R1,R2
+    ADD R1,R2
+    SHLL2 R2
+    ADD R2,R12
+    MOV R10,R13
+    MOV.W @(R0,R9),R2
+    MOV R2,R1
+    ADD R1,R2
+    ADD R1,R2
+    SHLL2 R2
+    ADD R2,R13
+    MOV R10,R14
+    SHLL R0
+    MOV.W @(R0,R9),R2
+    MOV R2,R1
+    ADD R1,R2
+    ADD R1,R2
+    SHLL2 R2
+    ADD R2,R14
+    MOV R12,R4
+    MOV R13,R5
+    MOV R14,R6
+    ADD #-12,R15
+    BSR _HND_GetGripTriangleNormal
+    MOV R15,R7
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    MOV R12,R0
+    FMOV @R0+,FR7
+    FMOV @R0+,FR8
+    FMOV @R0+,FR9
+    MOV R13,R0
+    FMOV @R0+,FR1
+    FSUB FR7,FR1
+    FMOV @R0+,FR2
+    FSUB FR8,FR2
+    FMOV @R0+,FR3
+    FSUB FR9,FR3
+    MOV R14,R0
+    FMOV @R0+,FR4
+    FSUB FR7,FR4
+    FMOV @R0+,FR5
+    FSUB FR8,FR5
+    FMOV @R0+,FR6
+    FSUB FR9,FR6
+    MOV.L LepsilonPtr,R0
+    MOV #5,R1
+    MOV R8,R2
+    MOV R11,R3
+    XOR R4,R4
+    FMOV @R0,FR11
+    FLDI1 FR10
+    FMOV FR4,FR12
+    FMUL FR2,FR12
+    FMOV FR5,FR0
+    FMUL FR1,FR0
+    FSUB FR0,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Ldet
+    ADD #1,R4
+    FMOV FR4,FR12
+    FMUL FR3,FR12
+    FMOV FR6,FR0
+    FMUL FR1,FR0
+    FSUB FR0,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Ldet
+    ADD #1,R4
+    FMOV FR5,FR12
+    FMUL FR3,FR12
+    FMOV FR6,FR0
+    FMUL FR2,FR0
+    FSUB FR0,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Ldet
+    BRA Laxis
+    MOV #-1,R4
+LepsilonPtr:
+    .DATA.L Lepsilon
+Ldet:
+    FDIV FR12,FR10
+Laxis:
+    XOR R5,R5
+    FMOV FR1,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Linverse
+    ADD #1,R5
+    FMOV FR2,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Linverse
+    ADD #1,R5
+    FMOV FR3,FR12
+    FMOV FR12,FR0
+    FABS FR0
+    FCMP/GT FR0,FR11
+    BF Linverse
+    BRA Lfinger
+    MOV #-1,R5
+Linverse:
+    FLDI1 FR11
+    FDIV FR12,FR11
+
+; Reject completed fingers and probes outside the plane distance threshold.
+Lfinger:
+    CMP/PL R1
+    BT Lprobe
+    MOV.L @R15+,R14
+    MOV.L @R15,R0
+    ADD R0,R9
+    ADD #-1,R14
+    CMP/PL R14
+    BT Ltriangle
+    SHLL R0
+    BRA Lcommand
+    ADD R0,R9
+Lprobe:
+    MOV.L R11,@-R15
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    MOV.B @R2,R6
+    CMP/PZ R6
+    BT Lproject
+    BRA Lnext
+    NOP
+Lproject:
+    MOV R3,R11
+    FMOV @R11+,FR7
+    FMOV @R11+,FR8
+    FMOV @R11+,FR9
+    MOV R12,R0
+    FMOV @R0+,FR0
+    FSUB FR0,FR7
+    FMOV @R0+,FR0
+    FSUB FR0,FR8
+    FMOV @R0+,FR0
+    FSUB FR0,FR9
+    FMOV FR7,FR12
+    FMUL FR13,FR12
+    FMOV FR8,FR0
+    FMAC FR0,FR14,FR12
+    FMOV FR9,FR0
+    FMAC FR0,FR15,FR12
+    FMOV FR12,FR0
+    FNEG FR0
+    FABS FR12
+    MOV.L LthresholdPtr,R0
+    FMAC FR0,FR13,FR7
+    FMAC FR0,FR15,FR9
+    FMOV @R0,FR13
+    FMAC FR0,FR14,FR8
+    FMOV @R11+,FR15
+    FCMP/GT FR12,FR13
+    BT Lbarycentric
+    BRA Lnext
+    NOP
+    .ALIGN 4
+LthresholdPtr:
+    .DATA.L Lthreshold
+Lbarycentric:
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    FMOV FR4,@-R15
+    FMOV FR3,@-R15
+    FMOV FR2,@-R15
+    FMOV FR1,@-R15
+    FMOV FR10,@-R15
+    FMOV FR11,@-R15
+    MOV.L R1,@-R15
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV R4,R0
+    CMP/EQ #0,R0
+    BT Lxy
+    CMP/EQ #1,R0
+    BT Lxz
+    CMP/EQ #2,R0
+    BF Loutside
+    FMUL FR8,FR3
+    FMUL FR9,FR2
+    FSUB FR2,FR3
+    BRA Lsecond
+    FMOV FR3,FR2
+Lxz:
+    FMUL FR7,FR3
+    FMUL FR9,FR1
+    FMOV FR3,FR2
+    BRA Lsecond
+    FSUB FR1,FR2
+Lxy:
+    FMUL FR7,FR2
+    FMUL FR8,FR1
+    FSUB FR1,FR2
+Lsecond:
+    FMUL FR10,FR2
+    MOV R5,R0
+    CMP/EQ #0,R0
+    BT Lx
+    CMP/EQ #1,R0
+    BT Ly
+    CMP/EQ #2,R0
+    BF Loutside
+    FMUL FR2,FR6
+    FMOV FR9,FR7
+    BRA Lfirst
+    FSUB FR6,FR7
+Ly:
+    FMUL FR2,FR5
+    FMOV FR8,FR7
+    BRA Lfirst
+    FSUB FR5,FR7
+Lx:
+    FMUL FR2,FR4
+    FSUB FR4,FR7
+Lfirst:
+    FMUL FR11,FR7
+    FLDI0 FR0
+    FCMP/GT FR2,FR0
+    BT Loutside
+    FCMP/GT FR7,FR0
+    BT Loutside
+    FLDI1 FR0
+    FADD FR2,FR7
+    FCMP/GT FR0,FR7
+    BF Linside
+Loutside:
+    FMOV FR13,FR12
+Linside:
+    FMUL FR12,FR12
+
+; Test each edge and keep the radius belonging to the smallest distance.
+    FMOV @R11+,FR1
+    FMOV @R11+,FR2
+    FMOV @R11+,FR3
+    FMOV @R11+,FR14
+    FMOV FR14,@-R15
+    FMOV FR3,@-R15
+    FMOV FR2,@-R15
+    FMOV FR1,@-R15
+    ADD #-32,R11
+    MOV R11,R4
+    MOV R15,R5
+    MOV R12,R6
+    BSR _HND_GripEdgeDistanceSquared
+    MOV R13,R7
+    MOV #12,R0
+    FCMP/GT FR0,FR12
+    BF LkeepAB
+    FMOV @(R0,R15),FR15
+    FMOV FR0,FR12
+LkeepAB:
+    MOV R11,R4
+    FMOV FR14,@(R0,R15)
+    MOV R15,R5
+    MOV R13,R6
+    BSR _HND_GripEdgeDistanceSquared
+    MOV R14,R7
+    MOV #12,R0
+    FCMP/GT FR0,FR12
+    BF LkeepBC
+    FMOV @(R0,R15),FR15
+    FMOV FR0,FR12
+LkeepBC:
+    MOV R11,R4
+    FMOV FR14,@(R0,R15)
+    MOV R15,R5
+    MOV R14,R6
+    BSR _HND_GripEdgeDistanceSquared
+    MOV R12,R7
+    MOV #12,R0
+    FCMP/GT FR0,FR12
+    BF LkeepCA
+    FMOV @(R0,R15),FR15
+    FMOV FR0,FR12
+LkeepCA:
+    ADD #16,R15
+    FSQRT FR12
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    MOV.L @R15+,R2
+    MOV.L @R15+,R1
+    FMOV @R15+,FR11
+    FMOV @R15+,FR10
+    FMOV @R15+,FR1
+    FMOV @R15+,FR2
+    FMOV @R15+,FR3
+    FMOV @R15+,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    XOR R0,R0
+    MOV.L LmarginsPtr,R7
+    FMOV @R7+,FR7
+    FADD FR15,FR7
+    FCMP/GT FR12,FR7
+    BF Llimit
+    ADD #1,R0
+    FMOV @R7+,FR7
+    FADD FR15,FR7
+    FCMP/GT FR12,FR7
+    BF Llimit
+    ADD #1,R0
+    FCMP/GT FR12,FR15
+    BF Llimit
+    MOV #-1,R0
+    BRA Lnext
+    MOV.B R0,@R2
+LmarginsPtr:
+    .DATA.L Lmargins
+Llimit:
+    MOV.B @R2,R7
+    CMP/GT R7,R0
+    BF Lnext
+    MOV.B R0,@R2
+Lnext:
+    FMOV @R15+,FR13
+    ADD #1,R2
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    ADD #-1,R1
+    MOV.L @R15+,R11
+    BRA Lfinger
+    ADD #32,R3
+Lthreshold:
+    .DATA.L H'3D23D70A
+Lmargins:
+    .DATA.L H'3C83126F,H'3BC49BA6
+Lepsilon:
+    .DATA.L H'358637BD
+Lterminator:
+    .DATA.W H'8000
+
+; Align the following motion code to a cache line relative to the aligned hand entry.
+    .RES.B ((32-($-_HMOT_SampleAngle))&31)
+    .END

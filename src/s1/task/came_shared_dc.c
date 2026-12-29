@@ -10,6 +10,16 @@ void UpdateCombatCamera();
 #include "platform/dc/sdk_dc.h"
 void RecalculateCameraTargetYawAndPitch();
 
+#if SHENMUE_IS_DEMO
+void CAME_SetAnalogInputEnabled(int32_t enabled) {
+    useAnalogInput = enabled;
+}
+
+int32_t CAME_GetAnalogInputEnabled() {
+    return useAnalogInput;
+}
+#endif
+
 void CAME_ResetPerspectiveTransitions() {
     isScriptedCameraActive = 0;
     isPerspectiveTransitionActive = 0;
@@ -36,14 +46,17 @@ float CAME_GetPlayerFollowHeight() {
     return CameraHeightAbovePlayer;
 }
 
-#if SHENMUE_IS_DEMO
-void CAME_SetAnalogInputEnabled(int32_t enabled) {
-    useAnalogInput = enabled;
-}
-#endif
-
 void CAME_ResetLookAroundState() {
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->bit31 = 0;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->lookAroundIdle = 0;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->bit29 = 0;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->lookAtSettled = 0;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->headAnchorRaw = 0;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->sequenceMoving = 0;
+#else
     g_animatedCameraFlags &= 0x03ffffffU;
+#endif
     g_playerCameraState.owner = nullptr;
 }
 
@@ -105,12 +118,12 @@ int32_t CAME_IsCameraMoveActive() {
 #include <mathf.h>
 
 #if SHENMUE_IS_S1
-uint8_t g_bNegativeCamBlend = 0;
-Vector3 targetCameraStepPosition = SHEN_ZERO;
-Vector3 g_lookAroundPreviousEye = SHEN_ZERO;
-Vector3 g_lookAroundPreviousTarget = SHEN_ZERO;
-Vector3 g_lookAroundFilteredEye = SHEN_ZERO;
-Vector3 g_lookAroundFilteredTarget = SHEN_ZERO;
+uint8_t g_bNegativeCamBlend;
+Vector3 targetCameraStepPosition;
+Vector3 g_lookAroundPreviousEye;
+Vector3 g_lookAroundPreviousTarget;
+Vector3 g_lookAroundFilteredEye;
+Vector3 g_lookAroundFilteredTarget;
 
 #define CAME_IS_NORMAL_OR_ZERO(f)                                                                                                                  \
     ((!(0x00800000U > *(const uint32_t *)&(f)) && !(*(const uint32_t *)&(f) > 0x7f7fffffU)) ||                                                    \
@@ -122,8 +135,8 @@ Vector3 g_lookAroundFilteredTarget = SHEN_ZERO;
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 #include "s1/player_control_dc.h"
-float smoothed_cam_rots[32] = SHEN_ZERO;
-float filtered_cam_rots[32] = SHEN_ZERO;
+float smoothed_cam_rots[32];
+float filtered_cam_rots[32];
 
 float HandleColi(int32_t angle);
 
@@ -131,11 +144,11 @@ float HandleColi(int32_t angle);
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #if SHENMUE_IS_S1
-int32_t g_cameraTargetYaw = 0;
-int32_t g_cameraTargetPitch = 0;
-int16_t g_rawAnalogMagnitudeFixed = 0;
-Vector3 g_lookAroundEyeVelocity = SHEN_ZERO;
-Vector3 g_lookAroundTargetVelocity = SHEN_ZERO;
+int32_t g_cameraTargetYaw;
+int32_t g_cameraTargetPitch;
+int16_t g_rawAnalogMagnitudeFixed;
+Vector3 g_lookAroundEyeVelocity;
+Vector3 g_lookAroundTargetVelocity;
 #endif
 #if !SHENMUE_IS_S1
 void RecalculateCameraTargetYawAndPitch() {
@@ -165,8 +178,8 @@ void CAME_GetFollowDesiredTarget(Vector3 *target) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/vfma_base_dc.h"
 #if SHENMUE_IS_S1
-int32_t g_tmp_interp_count = 0;
-int32_t g_tmp_interp_count_0 = 0;
+int32_t g_tmp_interp_count;
+int32_t g_tmp_interp_count_0;
 #endif
 
 #endif
@@ -205,52 +218,24 @@ int32_t CAME_GetInputLookPitch() {
 float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
 #endif
 
-Vector3 g_developerCameraEye = SHEN_ZERO;
-Vector3 g_developerCameraTarget = SHEN_ZERO;
-int32_t g_developerCameraViewYaw = 0;
-int32_t g_developerCameraCapturedYaw = 0;
-DeveloperCameraView g_developerCameraSavedView = SHEN_ZERO;
-int32_t g_developerCameraMode = 0;
+Vector3 g_developerCameraEye;
+Vector3 g_developerCameraTarget;
+int32_t g_developerCameraViewYaw;
+int32_t g_developerCameraCapturedYaw;
+DeveloperCameraView g_developerCameraSavedView;
+int32_t g_developerCameraMode;
 int32_t g_developerCameraPitchStep = 0;
 int32_t g_developerCameraYawStep = 0;
-float g_developerCameraDolly = 0.0f;
-float g_developerCameraLift = 0.0f;
-float g_developerCameraStrafe = 0.0f;
+float g_developerCameraDolly;
+float g_developerCameraLift;
+float g_developerCameraStrafe;
 float g_developerCameraPan = 0.0f;
-int32_t g_developerCameraGuideMode = 0;
-int32_t g_developerCameraSavedSequenceFrame = 0;
-char g_developerCameraCharacterName[5] = SHEN_ZERO;
+int32_t g_developerCameraGuideMode;
+int32_t g_developerCameraSavedSequenceFrame;
+char g_developerCameraCharacterName[5];
 float g_developerCameraGuideHeight = 0.1f;
 float g_developerCameraGuideVelocity = 0.0f;
 int32_t g_developerCameraSelectionAccumulator = 0;
-
-void DeveloperCamera_MakePlayerRelative(Vector3 *eye, Vector3 *target) {
-    Vector3 playerPosition;
-    PushUnitMatrix();
-    CHAR_GetPosition(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, &playerPosition);
-    Matrix4x4_preTranslate(-playerPosition.x, -playerPosition.y, -playerPosition.z);
-    Matrix4x4_TransformPoint(eye, eye);
-    Matrix4x4_TransformPoint(target, target);
-    Matrix4x4_Pop(1);
-}
-
-void DeveloperCamera_GetWorldView(Vector3 *eye, Vector3 *target) {
-    if (!g_dCameraState) {
-        Vector3 playerPosition;
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-
-        CHAR_GetPosition(control->ryo, &playerPosition);
-        Matrix4x4_Push(nullptr);
-        njUnitMatrix(nullptr);
-        njTranslate(nullptr, playerPosition.x, playerPosition.y, playerPosition.z);
-        Matrix4x4_TransformPoint(&g_developerCameraEye, eye);
-        Matrix4x4_TransformPoint(&g_developerCameraTarget, target);
-        Matrix4x4_Pop(1);
-    } else {
-        *eye = g_developerCameraEye;
-        *target = g_developerCameraTarget;
-    }
-}
 
 void DeveloperCamera_CaptureNullsub(int32_t unused, const Vector3 *unused2, const Vector3 *unused3, int32_t unused4, int32_t unused5) {
 }
@@ -288,7 +273,7 @@ void RotateAndNormalise(CameraOrbitWork *work, const Vector3 *origin, int32_t ya
     int32_t sampleYaw;
     float negativePitchDepth;
     float positivePitchDepth;
-    float length;
+    register float length;
     float scale;
     Vector3 offset;
     sampleYaw = work->yaw + g_cam_input_base_yaw;
@@ -326,7 +311,7 @@ void RotateAndNormalise(CameraOrbitWork *work, const Vector3 *origin, int32_t ya
             end = (raw < -32768 || raw > 32767) ? (raw < -32768 ? -32768 : 32767) : raw;
             startRadians = ((float)(start)) * 3.1415926f / 32768.0f;
             endRadians = ((float)(end)) * 3.1415926f / 32768.0f;
-            depth = filtered_cam_rots[((uint32_t)(sector))] * ((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f) + depth;
+            depth = SHEN_FMA((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f, filtered_cam_rots[sector], depth);
             ++sectorOffset;
             sector = ((int32_t)(((uint32_t)(sectorOffset + bucket)) & 31U));
             base = 2047 * sector - sampleYaw - 1023;
@@ -337,7 +322,7 @@ void RotateAndNormalise(CameraOrbitWork *work, const Vector3 *origin, int32_t ya
             end = (raw < -32768 || raw > 32767) ? (raw < -32768 ? -32768 : 32767) : raw;
             startRadians = ((float)(start)) * 3.1415926f / 32768.0f;
             endRadians = ((float)(end)) * 3.1415926f / 32768.0f;
-            depth = filtered_cam_rots[((uint32_t)(sector))] * ((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f) + depth;
+            depth = SHEN_FMA((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f, filtered_cam_rots[sector], depth);
             ++sectorOffset;
             sector = ((int32_t)(((uint32_t)(sectorOffset + bucket)) & 31U));
             base = 2047 * sector - sampleYaw - 1023;
@@ -348,7 +333,7 @@ void RotateAndNormalise(CameraOrbitWork *work, const Vector3 *origin, int32_t ya
             end = (raw < -32768 || raw > 32767) ? (raw < -32768 ? -32768 : 32767) : raw;
             startRadians = ((float)(start)) * 3.1415926f / 32768.0f;
             endRadians = ((float)(end)) * 3.1415926f / 32768.0f;
-            depth = filtered_cam_rots[((uint32_t)(sector))] * ((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f) + depth;
+            depth = SHEN_FMA((((SinFixed(end) - SinFixed(start)) - endRadians) + startRadians) / 6.2831852f, filtered_cam_rots[sector], depth);
             ++sectorOffset;
         }
         delta = depth - work->orbit.x;
@@ -425,11 +410,22 @@ void camBeginDampedAnalogControl() {
     if (!g_playerCameraState.owner)
         return;
     g_turnYawOffsetActive = 1;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    SmoothCameraMovement(0);
+#else
     SmoothCameraMovement(0, 0);
+#endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->bit31 = 1;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->sequenceMoving = 1;
+    if (VFMA_GetActiveTaskData())
+        ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->headAnchorRaw = 1;
+#else
     ((int8_t *)(&g_animatedCameraFlags))[3] |= 0x80;
     ((int8_t *)(&g_animatedCameraFlags))[3] |= 0x10;
     if (VFMA_GetActiveTaskData())
         ((int8_t *)(&g_animatedCameraFlags))[3] |= 4;
+#endif
 
     CAME_GetEyePosition(&eye);
     CAME_GetTargetPosition(&target);
@@ -503,7 +499,118 @@ void CAME_SetTurnYawOffset(int32_t yaw) {
 #endif
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void CAME_SetLookAtEnabled(int32_t enabled) {
+    g_ctrlLookAtEnabled = enabled;
+}
+
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+
+void ctrlSeedLookAtFromHeadAngles() {
+    const MotionInformationWork *const motion = MOTN_getMOTM(g_playerCameraState.owner);
+    if (motion) {
+        g_ctrlLookAtYaw = -motion->headLookCurrentYaw;
+        g_ctrlLookAtPitch = -motion->lookAtState;
+        g_ctrl_set_lookat = 1;
+    }
+}
+
+int32_t ctrlUpdateCameraLookAtVectors() {
+    float speedWeight;
+    int32_t pitchBias;
+    int32_t yawInput;
+    int32_t yawBase;
+    int32_t pitchInput;
+    int32_t yawDifference;
+#if defined(SHENMUE_S1_SHC)
+    int32_t pitchDifference;
+    int32_t settled;
+#endif
+    Vector3 point;
+    g_playerCameraState.owner = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+    if (!g_ctrlLookAtEnabled || CAME_IsLookAroundPoseBlocked() || !g_playerCameraState.owner || !CAME_CanUseLookAround())
+        return 0;
+    if (!g_ctrl_set_lookat)
+        ctrlSeedLookAtFromHeadAngles();
+    mtwkGetCharaBonePosition(g_playerCameraState.owner, 0x2f, &g_lookAroundHeadAnchor);
+#if defined(SHENMUE_S1_SHC)
+    if (!(((const int8_t *)(&g_animatedCameraFlags))[3] & 4))
+#else
+    if (!((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->headAnchorRaw)
+#endif
+        g_lookAroundHeadAnchor.y += kLookAroundHeadHeightOffset;
+    speedWeight = VECTOR3_MAGNITUDE(g_playerCameraState.motionDelta) / 0.22999999f;
+    if (speedWeight > 1.0f)
+        speedWeight = 1.0f;
+    else if (0.0f > speedWeight)
+        speedWeight = 0.0f;
+    pitchBias = -(((int32_t)(speedWeight * 122880.0f / 45.0f)) & 0xffff);
+    yawInput = ((int16_t)((((uint32_t)(g_playerCameraAngles_0)) * 0x271cU) >> 16));
+    if (!g_turnYawOffsetActive) {
+        yawInput = -yawInput;
+        yawBase = CAME_GetFollowFacingYaw();
+    } else {
+        yawInput = -((1 - g_turnYawOffsetActive) * yawInput) - g_turnYawOffsetFromAccum * g_turnYawOffsetActive;
+        yawBase = g_turnYawOffsetFromAccum ? g_playerNodeYaw : g_previousPlayerNodeYaw;
+        g_turnYawOffsetFromAccum = 0;
+    }
+    pitchInput = -((g_playerCameraAngles_1 * 8192 >> 15) * g_cameraVerticalInputSign);
+    yawDifference = (int16_t)(g_ctrlLookAtYaw - yawInput);
+#if defined(SHENMUE_S1_SHC)
+    pitchDifference = (int16_t)(g_ctrlLookAtPitch - pitchInput);
+    settled = (yawDifference < 0 ? -yawDifference : yawDifference) < 0x16c &&
+        (pitchDifference < 0 ? -pitchDifference : pitchDifference) < 0x16c;
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->lookAtSettled = settled;
+#else
+    ((CameraAnimatedFlagBits *)&g_animatedCameraFlags)->lookAtSettled = (yawDifference < 0 ? -yawDifference : yawDifference) < 0x16c &&
+        (((int16_t)(g_ctrlLookAtPitch - pitchInput)) < 0 ? -((int16_t)(g_ctrlLookAtPitch - pitchInput)) : ((int16_t)(g_ctrlLookAtPitch - pitchInput))) < 0x16c ? 1 : 0;
+#endif
+    g_ctrlLookAtYaw = yawInput;
+    g_ctrlLookAtPitch = ApplyAnalogStickRotationSmoothing(g_ctrlLookAtPitch, pitchInput, 10);
+    g_ctrlLookAtAppliedYaw = ((int16_t)(g_ctrlLookAtYaw + yawBase));
+    g_ctrlLookAtAppliedPitch = ((int16_t)(g_ctrlLookAtPitch + pitchBias));
+    PushUnitMatrix();
+    mtwkGetCharaBonePosition(g_playerCameraState.owner, 0x2f, &point);
+    Matrix4x4_preTranslate(point.x, point.y, point.z);
+    Matrix4x4_RotateAroundY_Wrapper(g_ctrlLookAtAppliedYaw);
+    Matrix4x4_RotateAroundX_Wrapper(g_ctrlLookAtAppliedPitch + 0x1f4a0);
+    (&point)->x = 0.0f;
+    (&point)->y = 0.0f;
+    (&point)->z = -1.0f;
+    Matrix4x4_TransformPoint(&point, &point);
+    if (CAME_GetAuthorGameState() != 17) {
+        Matrix4x4_RotateAroundX_Wrapper(0x5b0);
+        (&point)->x = 0.0f;
+        (&point)->y = 0.0f;
+        (&point)->z = -1.0f;
+        Matrix4x4_TransformPoint(&point, &point);
+        g_ctrlLookAtPoint = point;
+        g_ctrlLookAtPoint.y += 0.12f;
+    } else {
+        g_ctrlLookAtPoint = point;
+    }
+    MATRIX_CALL(Pop)(1);
+    SetLookPointDetails(g_playerCameraState.owner, 182, &g_ctrlLookAtPoint, 0);
+    g_turnYawOffsetActive = ((int32_t)(((uint32_t)(g_turnYawOffsetActive)) - 1U));
+    if (g_turnYawOffsetActive < 0)
+        g_turnYawOffsetActive = 0;
+    return 1;
+}
+
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+#define CAME_MAX(a, b) (!((a) < (b)) ? (a) : (b))
+#else
+#define CAME_MAX(a, b) ((a) < (b) ? (b) : (a))
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void SmoothCameraMovement(int32_t incremental) {
+#else
 void SmoothCameraMovement(int32_t incremental, int32_t unused2) {
+#endif
     int32_t last;
     int32_t index;
     int32_t first;
@@ -536,15 +643,13 @@ void SmoothCameraMovement(int32_t incremental, int32_t unused2) {
     }
 
     for (index = first; index <= last; ++index) {
-        float *slot = &(smoothed_cam_rots[((uint32_t)(index)) & 31U]);
+        float *slot = smoothed_cam_rots + (index & 31);
         *slot = !(*slot < (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f) && !(*slot > 3.02f) ? *slot : (*slot < (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f ? (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f : 3.02f);
     }
 
     for (index = 0; index < 32; ++index)
-        filtered_cam_rots[index] = smoothed_cam_rots[((uint32_t)(index)) & 31U] <
-                                  (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f
-                              ? (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f
-                              : smoothed_cam_rots[((uint32_t)(index)) & 31U];
+        filtered_cam_rots[index] = CAME_MAX(smoothed_cam_rots[((uint32_t)(index)) & 31U],
+            (CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f >= 0.0f ? CosFixed(g_cam_input_base_yaw - 2047 * index) * 0.15f : 0.0f) + 0.45f);
 
     for (index = 0; index < 32; ++index)
         minimum[index] = filtered_cam_rots[index];
@@ -562,6 +667,8 @@ void SmoothCameraMovement(int32_t incremental, int32_t unused2) {
             filtered_cam_rots[index] += minimum[(index + offset) & 31] / 5.0f;
     }
 }
+
+#undef CAME_MAX
 
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
@@ -676,6 +783,7 @@ void camCtrlUpdateTargetFromInputAndDistance(float weight) {
 void camHandleDamping() {
     float weight;
 #if SHENMUE_IS_S1
+    const int8_t *flags;
     float reachBias = 0.0f;
 #else
     float reachBias;
@@ -707,8 +815,17 @@ void camHandleDamping() {
     if (!g_playerCameraState.owner)
         return;
     CHAR_SetWithinVisibleDistance(g_playerCameraState.owner, 1);
+#if SHENMUE_IS_S1
+    flags = (const int8_t *)&g_animatedCameraFlags;
+    if (!(flags[3] & 0x40) && !(flags[3] & 0x80))
+#else
     if (!(((const int8_t *)(&g_animatedCameraFlags))[3] & 0x40) && !(((const int8_t *)(&g_animatedCameraFlags))[3] & 0x80))
+#endif
         camBeginDampedAnalogControl();
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (!g_framePresentationPermission)
+        return;
+#endif
 #if SHENMUE_IS_S1
     if (CAME_IsLookAroundInputActive()) {
 #else
@@ -747,7 +864,11 @@ void camHandleDamping() {
     previousEye = g_tmp_interpolated_cam_pos;
     previousTarget = g_lookAroundTargetPosition;
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    SmoothCameraMovement(1);
+#else
     SmoothCameraMovement(1, 0);
+#endif
     RotateAndNormalise(&g_tmp_cam_fstep_0, &GCameraPos, g_cam_input_base_yaw, g_cam_input_pitch, 1, &targetCameraStepPosition);
     RotateAndNormalise(&g_cam_target_orbit_state, &GCameraPos, g_cam_input_base_yaw, g_cam_input_pitch, 0, &g_lookAroundTargetPosition);
     (&direction)->x = (&targetCameraStepPosition)->x - (&GCameraPos)->x;
@@ -760,7 +881,7 @@ void camHandleDamping() {
     currentDistance = Vector3_CalcMagnitude(&g_tmp_interpolated_cam_pos);
     weight *= (currentDistance + 7.0f) / 10.1f;
 #if SHENMUE_IS_S1
-    CAME_BlendVectors(&g_tmp_interpolated_cam_pos, &targetCameraStepPosition, &GCameraPos, (weight * distance) / (*(&reachBias) + distance));
+    CAME_BlendVectors(&g_tmp_interpolated_cam_pos, &targetCameraStepPosition, &GCameraPos, (weight * distance) / (reachBias + distance));
 #else
     reachBias += distance;
     CAME_BlendVectors(&g_tmp_interpolated_cam_pos, &targetCameraStepPosition, &GCameraPos, (weight * distance) / reachBias);
@@ -777,7 +898,11 @@ void camHandleDamping() {
     (&g_lookAroundTargetVelocity)->z = (&g_lookAroundTargetPosition)->z - (&previousTarget)->z;
     CAME_LimitVerticalStep(&g_tmp_interpolated_cam_pos, &g_lookAroundFilteredEye, &g_lookAroundPreviousEye);
     CAME_LimitVerticalStep(&g_lookAroundTargetPosition, &g_lookAroundFilteredTarget, &g_lookAroundPreviousTarget);
-    if (((const int8_t *)(&g_animatedCameraFlags))[3] & 4) {
+#if defined(SHENMUE_S1_SHC)
+    if (((const CameraAnimatedFlagBits *)flags)->headAnchorRaw) {
+#else
+    if (flags[3] & 4) {
+#endif
         Character *ryo;
         const float floor = MapProbe_UpdateIntersectionStateAtPoint(&g_tmp_interpolated_cam_pos) + 0.55f;
         if (floor > g_tmp_interpolated_cam_pos.y)
@@ -882,7 +1007,7 @@ void camCtrlCalcNewLookAtPoint(Vector3 *output) {
 #if SHENMUE_IS_S1
     CAME_GetInputLookPitch();
 #else
-    
+
     CAME_GetInputLookAngles(&inputYaw, &inputPitch);
 #endif
 #if SHENMUE_IS_S1
@@ -1034,10 +1159,28 @@ int32_t CAME_IsLookAroundPoseBlocked() {
 #endif
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t CAME_IsLookAroundPoseAllowed() {
+    int32_t blocked;
+    if (CAME_GetAuthorGameState() != 10 && !IsCombatCameraActive())
+        blocked = 0;
+    else
+        blocked = 1;
+    return !blocked;
+}
+
+float CAME_TraceLookAroundCollision(const struct LookAroundCollisionProbe *probe);
+void CAME_TraceLookAroundMap(CollisionQuery *query, int32_t *hitKind);
+void CAME_QueryLookAroundCollision(CollisionQuery *query, const uint8_t *unusedMask);
+#endif
+
 float HandleColi(int32_t angle) {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     Vector3 endpoint;
     Vector3 position;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    struct LookAroundCollisionProbe probe;
+#else
     struct {
         const Vector3 *start;
         const Vector3 *direction;
@@ -1045,6 +1188,7 @@ float HandleColi(int32_t angle) {
         float radius;
         uint32_t flags;
     } probe;
+#endif
     Vector3 start;
     Vector3 end;
     Vector3 direction;
@@ -1062,25 +1206,106 @@ float HandleColi(int32_t angle) {
             if (!(Vector3_NormalizeInPlace(&endpoint) == 0.0f)) {
                 probe.start = &start;
                 probe.direction = &direction;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+                probe.hitRecord = nullptr;
+#else
                 probe.retained08 = 0;
+#endif
                 probe.radius = 0.3f;
                 probe.flags = 1;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+                return CAME_TraceLookAroundCollision(&probe);
+#else
                 return CAME_TraceFollowCollision(((const CameraCollisionProbe *)(&probe)));
+#endif
             }
         }
     }
     return 0.0f;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float CAME_TraceLookAroundCollision(const struct LookAroundCollisionProbe *probe) {
+    float radius;
+    int32_t hitKind;
+    CollisionQuery query;
+    float fraction;
+    float distance;
+    const Vector3 *start;
+    const Vector3 *const direction = probe->direction;
+    int32_t *const hitRecord = probe->hitRecord;
+    uint32_t flags;
+    radius = probe->radius;
+    start = probe->start;
+    flags = probe->flags;
+    hitKind = 0;
+
+    if (radius > 0.0f) {
+        query.shape.extended10.u.type = CQ_Unknown10;
+        query.mode = CQ_Unknown10;
+        query.shape.extended10.u.type = CQ_Unknown10;
+        query.shape.extended10.u1.result.fraction = 1e+37f;
+        query.shape.extended10.u1.result.flags.result = 0;
+        query.shape.extended10.u1.result.flags.hitRecordRequested = hitRecord ? 1 : 0;
+        query.shape.extended10.direction.x = direction->x * 5.0f;
+        query.shape.extended10.direction.y = direction->z * 5.0f;
+        query.shape.extended10.position.x = start->x;
+        query.shape.extended10.position.y = start->z;
+        query.shape.extended10.width = radius;
+        query.shape.extended10.u1.result.flags.alternate = 0;
+    }
+    if (flags & 1)
+        CAME_TraceLookAroundMap(&query, &hitKind);
+    fraction = query.shape.extended10.u1.result.fraction;
+    if (hitRecord && hitKind == 1)
+        *hitRecord = query.shape.extended10.u1.result.hitRecord;
+    if (hitKind == 1 && !(fraction < 0.0f)) {
+        distance = fraction * 5.0f;
+        if (5.0f > distance)
+            fraction = distance;
+        else
+            fraction = 5.0f;
+    } else if (hitKind == 2) {
+        fraction = 0.0f;
+    } else {
+        fraction = 5.0f;
+    }
+    return fraction;
+}
+
+void CAME_TraceLookAroundMap(CollisionQuery *query, int32_t *hitKind) {
+    CAME_QueryLookAroundCollision(query, MAPCTRL_GetCollisionMask());
+    *hitKind = query->shape.extended9.CRQ_U1 result.flags.result;
+}
+
+void CAME_QueryLookAroundCollision(CollisionQuery *query, const uint8_t *unusedMask) {
+    int32_t result;
+    uint8_t temporary[32];
+    uint8_t mask[32];
+    (void)unusedMask;
+    if (!navHasTatehizaState()) {
+        CopyAndClearCollisionMaskBit(temporary, MAPCTRL_GetCollisionMask(), 8);
+        CopyAndClearCollisionMaskBit(mask, temporary, 9);
+    } else {
+        memcpy(mask, MAPCTRL_GetCollisionMask(), sizeof(mask));
+    }
+    COLS_QuerySweptMap(query, mask);
+    result = query->shape.extended9.CRQ_U1 result.flags.result;
+    CAME_TraceFollowCharacters(query, &result);
+    CAME_TraceFollowAuxiliary(query, &result);
+    query->shape.extended9.CRQ_U1 result.flags.result = ((uint32_t)(result));
+}
+#endif
+
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
 void CAME_BlendVectors(Vector3 *output, const Vector3 *first, const Vector3 *second, float weight) {
-    float fVar1;
-    fVar1 = 1.0 - weight;
-    output->x = fVar1 * first->x + second->x * weight;
-    output->y = fVar1 * first->y + second->y * weight;
-    output->z = fVar1 * first->z + second->z * weight;
+    float firstWeight;
+    firstWeight = 1.0 - weight;
+    output->x = first->x * firstWeight + second->x * weight;
+    output->y = first->y * firstWeight + second->y * weight;
+    output->z = first->z * firstWeight + second->z * weight;
 }
 
 #endif
@@ -1094,703 +1319,12 @@ void Script_ScreenToWorldAssign(ScenarioContext *context, void *arguments) {
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
-void DeveloperCamera_CaptureView() {
-    CAME_GetEyePosition(&g_developerCameraSavedView.eye);
-    CAME_GetTargetPosition(&g_developerCameraSavedView.target);
-    g_developerCameraSavedView.roll = CAME_GetRollAngle();
-    g_developerCameraSavedView.fieldOfView = CAME_GetFieldOfView();
-#if SHENMUE_IS_S1
-    g_developerCameraCapturedYaw = ((int32_t)(Shenmue_Atan2Fixed(
-        g_developerCameraSavedView.eye.x - g_developerCameraSavedView.target.x, g_developerCameraSavedView.eye.z - g_developerCameraSavedView.target.z)));
-#else
-    g_developerCameraCapturedYaw =
-        ((int32_t)(ArcTan2Fixed(g_developerCameraSavedView.eye.x - g_developerCameraSavedView.target.x, g_developerCameraSavedView.eye.z - g_developerCameraSavedView.target.z)));
-#endif
-    switch (g_dCameraState) {
-    case 0:
-        g_developerCameraEye = g_developerCameraSavedView.eye;
-        g_developerCameraTarget = g_developerCameraSavedView.target;
-        DeveloperCamera_MakePlayerRelative(&g_developerCameraEye, &g_developerCameraTarget);
-        break;
-    case 1:
-        g_developerCameraEye = g_developerCameraSavedView.eye;
-        g_developerCameraTarget = g_developerCameraSavedView.target;
-        break;
-    default:
-        return;
-    }
-    g_developerCameraYawStep = 0;
-    g_developerCameraPitchStep = 0;
-    g_developerCameraPan = 0.0f;
-    g_developerCameraStrafe = 0.0f;
-    g_developerCameraLift = 0.0f;
-    g_developerCameraDolly = 0.0f;
-    g_developerCameraMode = 9;
-    CHAR_BeginIterator(&g_developerCameraCharacterIterator, 0);
-    g_developerCameraGuideMode = 1;
-    g_developerCameraSavedSequenceFrame = -1;
-}
-
-void UpdateDeveloperCameraController() {
-    int32_t stickX;
-    int32_t stickY;
-    uint16_t pressed;
-    uint16_t flags;
-    int32_t capture = 0;
-    int32_t pitchMode;
-    Vector3 right;
-    Vector3 forward;
-    Vector3 axis;
-    Vector3 direction;
-    Vector3 eye;
-    Vector3 target;
-    Vector3i rotation;
-    int32_t debugLog;
-    if (g_developerCameraCapturePending) {
-        DeveloperCamera_CaptureView();
-        g_developerCameraCapturePending = 0;
-    }
-    flags = g_inputState.slots[0].held;
-    pressed = g_inputState.slots[0].pressedPriority;
-    stickX = 128 - g_inputState.slots[0].leftStickX;
-    if ((stickX < 0 ? -stickX : stickX) < 5)
-        stickX = 0;
-    stickY = 128 - g_inputState.slots[0].leftStickY;
-    if ((stickY < 0 ? -stickY : stickY) < 5)
-        stickY = 0;
-    if (flags & 4U)
-        flags &= 0xfffdU;
-    if (!(flags & 6U) && (pressed & 0x200U)) {
-        ++g_dCameraState;
-        if (g_dCameraState > 2)
-            g_dCameraState = 0;
-        switch (g_dCameraState) {
-        case 0:
-            CAME_GetEyePosition(&g_developerCameraEye);
-            CAME_GetTargetPosition(&g_developerCameraTarget);
-            DeveloperCamera_MakePlayerRelative(&g_developerCameraEye, &g_developerCameraTarget);
-#if SHENMUE_IS_S1
-            g_developerCameraCapturedYaw =
-                ((int32_t)(Shenmue_Atan2Fixed(g_developerCameraEye.x - g_developerCameraTarget.x, g_developerCameraEye.z - g_developerCameraTarget.z)));
-#else
-            g_developerCameraCapturedYaw =
-                ((int32_t)(ArcTan2Fixed(g_developerCameraEye.x - g_developerCameraTarget.x, g_developerCameraEye.z - g_developerCameraTarget.z)));
-#endif
-            g_developerCameraSavedView.roll = CAME_GetRollAngle();
-            g_developerCameraSavedView.fieldOfView = CAME_GetFieldOfView();
-            Matrix4x4_Pop(1);
-            break;
-        case 1:
-            g_developerCameraEye = g_developerCameraSavedView.eye;
-            g_developerCameraTarget = g_developerCameraSavedView.target;
-#if SHENMUE_IS_S1
-            g_developerCameraCapturedYaw =
-                ((int32_t)(Shenmue_Atan2Fixed(g_developerCameraEye.x - g_developerCameraTarget.x, g_developerCameraEye.z - g_developerCameraTarget.z)));
-#else
-            g_developerCameraCapturedYaw =
-                ((int32_t)(ArcTan2Fixed(g_developerCameraEye.x - g_developerCameraTarget.x, g_developerCameraEye.z - g_developerCameraTarget.z)));
-#endif
-            break;
-        case 2:
-            DeveloperCamera_ClearText();
-            DeveloperCamera_SetScenarioHidden(0);
-            if (g_developerCameraSavedSequenceFrame != -1) {
-                AllocSPLI_ForCamera(g_developerCameraSavedSequenceFrame);
-                g_developerCameraSavedSequenceFrame = -1;
-            }
-            break;
-        default:
-            g_dCameraState = 2;
-            break;
-        }
-    }
-    set_debug_text_position(15, 2);
-    debugLog = g_bDebugLog;
-    switch (g_dCameraState) {
-    case 0:
-        if (!SHENMUE_IS_S1 || debugLog)
-            DrawText_Debug("CAM FIXED ");
-        break;
-    case 1:
-        if (!SHENMUE_IS_S1 || debugLog)
-            DrawText_Debug(" CAM FREE ");
-        break;
-    case 2:
-    default:
-        if (!SHENMUE_IS_S1 || debugLog)
-            DrawText_Debug("CAM NORMAL");
-        return;
-    }
-    DeveloperCamera_SetScenarioHidden(1);
-    direction.x = g_developerCameraEye.x - g_developerCameraTarget.x;
-    direction.y = g_developerCameraEye.y - g_developerCameraTarget.y;
-    direction.z = g_developerCameraEye.z - g_developerCameraTarget.z;
-#if SHENMUE_IS_S1
-    g_developerCameraViewYaw = ((int32_t)(Shenmue_Atan2Fixed(direction.x, direction.z)));
-#else
-    g_developerCameraViewYaw = ((int32_t)(ArcTan2Fixed(direction.x, direction.z)));
-#endif
-    PushUnitMatrix();
-    Matrix4x4_RotateAroundY_Wrapper(g_developerCameraViewYaw);
-    axis.x = 1.0f;
-    axis.y = 0.0f;
-    axis.z = 0.0f;
-    Matrix4x4_TransformPoint(&axis, &right);
-    axis.x = 0.0f;
-    axis.y = 0.0f;
-    axis.z = 1.0f;
-    Matrix4x4_TransformPoint(&axis, &forward);
-    Matrix4x4_Pop(1);
-    if (g_developerCameraGuideHeight > 0.0f)
-        g_developerCameraGuideVelocity -= 0.0001f;
-    else
-        g_developerCameraGuideVelocity += 0.0001f;
-    g_developerCameraGuideHeight += g_developerCameraGuideVelocity;
-    pitchMode = 0;
-    if (!(flags & 6U)) {
-        if (pressed & 0x400U) {
-            DeveloperCamera_ClearText();
-            ++g_developerCameraMode;
-            if (g_developerCameraMode > 9)
-                g_developerCameraMode = 0;
-        }
-        if ((flags & 0x1000U) || (flags & 0x2000U)) {
-            if (flags & 0x1000U) {
-                if (g_developerCameraPitchStep >= 0)
-                    g_developerCameraPitchStep = -9;
-                else if (g_developerCameraPitchStep > -546)
-                    g_developerCameraPitchStep -= 4;
-                pitchMode = 1;
-            } else {
-                if (g_developerCameraPitchStep <= 0)
-                    g_developerCameraPitchStep = 9;
-                else if (g_developerCameraPitchStep < 546)
-                    g_developerCameraPitchStep += 4;
-                pitchMode = 2;
-            }
-            PushUnitMatrix();
-            TranslateVector(&g_developerCameraTarget);
-            Matrix4x4_RotateAroundY_Wrapper(g_developerCameraCapturedYaw);
-            Matrix4x4_RotateAroundX_Wrapper(g_developerCameraPitchStep);
-            Matrix4x4_RotateAroundY_Wrapper(-g_developerCameraCapturedYaw);
-            Matrix4x4_preTranslate(-g_developerCameraTarget.x, -g_developerCameraTarget.y, -g_developerCameraTarget.z);
-            Matrix4x4_TransformPoint(&g_developerCameraEye, &g_developerCameraEye);
-            Matrix4x4_Pop(1);
-        } else {
-            g_developerCameraPitchStep = 0;
-        }
-        if ((flags & 0x4000U) || (flags & 0x8000U)) {
-            if (flags & 0x8000U) {
-                if (g_developerCameraYawStep >= 0)
-                    g_developerCameraYawStep = -9;
-                else if (g_developerCameraYawStep > -546)
-                    g_developerCameraYawStep -= 4;
-            } else {
-                if (g_developerCameraYawStep <= 0)
-                    g_developerCameraYawStep = 9;
-                else if (g_developerCameraYawStep < 546)
-                    g_developerCameraYawStep += 4;
-            }
-            PushUnitMatrix();
-            TranslateVector(&g_developerCameraTarget);
-            Matrix4x4_RotateAroundY_Wrapper(g_developerCameraYawStep);
-            Matrix4x4_preTranslate(-g_developerCameraTarget.x, -g_developerCameraTarget.y, -g_developerCameraTarget.z);
-            Matrix4x4_TransformPoint(&g_developerCameraEye, &g_developerCameraEye);
-            Matrix4x4_Pop(1);
-        } else {
-            g_developerCameraYawStep = 0;
-        }
-        if ((flags & 0x80U) || (flags & 0x40U)) {
-            float length;
-            if (flags & 0x40U) {
-                if (!(g_developerCameraDolly > 0.0f))
-                    g_developerCameraDolly = 0.005f;
-                else if (g_developerCameraDolly < 2.0f)
-                    g_developerCameraDolly += 0.0025f;
-            } else {
-                if (!(g_developerCameraDolly < 0.0f))
-                    g_developerCameraDolly = -0.005f;
-                else if (g_developerCameraDolly > -2.0f)
-                    g_developerCameraDolly -= 0.0025f;
-            }
-            eye = g_developerCameraEye;
-            length = Vector3_CalcMagnitude(&direction);
-            g_developerCameraEye.x = g_developerCameraDolly * (direction.x / length) + g_developerCameraEye.x;
-            g_developerCameraEye.y = g_developerCameraDolly * (direction.y / length) + g_developerCameraEye.y;
-            g_developerCameraEye.z = g_developerCameraDolly * (direction.z / length) + g_developerCameraEye.z;
-            axis.x = g_developerCameraEye.x - g_developerCameraTarget.x;
-            axis.y = g_developerCameraEye.y - g_developerCameraTarget.y;
-            axis.z = g_developerCameraEye.z - g_developerCameraTarget.z;
-            if (!(Vector3_InnerProduct(&direction, &axis) > 0.0f) || 0.19999999f > Vector3_CalcMagnitude(&axis))
-                g_developerCameraEye = eye;
-        } else {
-            g_developerCameraDolly = 0.0f;
-        }
-        if (stickX)
-            g_developerCameraSelectionAccumulator -= stickX;
-        else
-            g_developerCameraSelectionAccumulator = 0;
-        if (g_developerCameraSelectionAccumulator > 250) {
-            g_developerCameraSelectionAccumulator = 0;
-            if (g_developerCameraMode >= 1 && g_developerCameraMode < 9)
-                DeveloperCamera_NextCharacter();
-        } else if (g_developerCameraSelectionAccumulator < -250) {
-            g_developerCameraSelectionAccumulator = 0;
-            if (g_developerCameraMode >= 1 && g_developerCameraMode < 9)
-                DeveloperCamera_PreviousCharacter();
-        }
-    } else if (flags & 4U) {
-        if ((flags & 0x1000U) || (flags & 0x2000U)) {
-            if (flags & 0x1000U) {
-                if (g_developerCameraPitchStep >= 0)
-                    g_developerCameraPitchStep = -9;
-                else if (g_developerCameraPitchStep > -546)
-                    g_developerCameraPitchStep -= 4;
-                pitchMode = 1;
-            } else {
-                if (g_developerCameraPitchStep <= 0)
-                    g_developerCameraPitchStep = 9;
-                else if (g_developerCameraPitchStep < 546)
-                    g_developerCameraPitchStep += 4;
-                pitchMode = 2;
-            }
-            PushUnitMatrix();
-            TranslateVector(&g_developerCameraEye);
-            Matrix4x4_RotateAroundY_Wrapper(g_developerCameraCapturedYaw);
-            Matrix4x4_RotateAroundX_Wrapper(g_developerCameraPitchStep);
-            Matrix4x4_RotateAroundY_Wrapper(-g_developerCameraCapturedYaw);
-            Matrix4x4_preTranslate(-g_developerCameraEye.x, -g_developerCameraEye.y, -g_developerCameraEye.z);
-            Matrix4x4_TransformPoint(&g_developerCameraTarget, &g_developerCameraTarget);
-            Matrix4x4_Pop(1);
-        } else {
-            g_developerCameraPitchStep = 0;
-        }
-        if ((flags & 0x4000U) || (flags & 0x8000U)) {
-            if (flags & 0x4000U) {
-                if (g_developerCameraYawStep <= 0)
-                    g_developerCameraYawStep = 9;
-                else if (g_developerCameraYawStep < 546)
-                    g_developerCameraYawStep += 4;
-            } else {
-                if (g_developerCameraYawStep >= 0)
-                    g_developerCameraYawStep = -9;
-                else if (g_developerCameraYawStep > -546)
-                    g_developerCameraYawStep -= 4;
-            }
-            PushUnitMatrix();
-            TranslateVector(&g_developerCameraEye);
-            Matrix4x4_RotateAroundY_Wrapper(g_developerCameraYawStep);
-            Matrix4x4_preTranslate(-g_developerCameraEye.x, -g_developerCameraEye.y, -g_developerCameraEye.z);
-            Matrix4x4_TransformPoint(&g_developerCameraTarget, &g_developerCameraTarget);
-            Matrix4x4_Pop(1);
-        } else {
-            g_developerCameraYawStep = 0;
-        }
-        if ((flags & 0x80U) || (flags & 0x40U)) {
-            float length;
-            if (flags & 0x40U) {
-                if (!(g_developerCameraDolly < 0.0f))
-                    g_developerCameraDolly = -0.005f;
-                else if (g_developerCameraDolly > -2.0f)
-                    g_developerCameraDolly -= 0.0025f;
-            } else {
-                if (!(g_developerCameraDolly > 0.0f))
-                    g_developerCameraDolly = 0.005f;
-                else if (g_developerCameraDolly < 2.0f)
-                    g_developerCameraDolly += 0.0025f;
-            }
-            target = g_developerCameraTarget;
-            length = Vector3_CalcMagnitude(&direction);
-            g_developerCameraTarget.x = g_developerCameraDolly * (direction.x / length) + g_developerCameraTarget.x;
-            g_developerCameraTarget.y = g_developerCameraDolly * (direction.y / length) + g_developerCameraTarget.y;
-            g_developerCameraTarget.z = g_developerCameraDolly * (direction.z / length) + g_developerCameraTarget.z;
-            axis.x = g_developerCameraEye.x - g_developerCameraTarget.x;
-            axis.y = g_developerCameraEye.y - g_developerCameraTarget.y;
-            axis.z = g_developerCameraEye.z - g_developerCameraTarget.z;
-            if (!(Vector3_InnerProduct(&direction, &axis) > 0.0f) || 0.19999999f > Vector3_CalcMagnitude(&axis))
-                g_developerCameraTarget = target;
-        } else {
-            g_developerCameraDolly = 0.0f;
-        }
-        if (pressed & 0x400U)
-            capture = 1;
-        if (flags & 0x200U)
-            DeveloperCamera_SetScenarioHidden(0);
-        g_developerCameraSavedView.roll = ((int16_t)(g_developerCameraSavedView.roll + (((int32_t)(((((float)(stickX)) / 500.0f) * 8192.0f) / 45.0f)) & 0xffff)));
-    } else {
-        g_developerCameraPitchStep = 0;
-        g_developerCameraYawStep = 0;
-        g_developerCameraDolly = 0.0f;
-        g_developerCameraSelectionAccumulator = 0;
-    }
-    if (!pitchMode)
-        g_developerCameraCapturedYaw = g_developerCameraViewYaw;
-    if (flags & 2U) {
-        if ((flags & 0x1000U) || (flags & 0x2000U)) {
-            if (flags & 0x1000U) {
-                if (!(g_developerCameraLift > 0.0f))
-                    g_developerCameraLift = 0.005f;
-                else if (g_developerCameraLift < 2.0f)
-                    g_developerCameraLift += 0.0025f;
-            } else {
-                if (!(g_developerCameraLift < 0.0f))
-                    g_developerCameraLift = -0.005f;
-                else if (g_developerCameraLift > -2.0f)
-                    g_developerCameraLift -= 0.0025f;
-            }
-            g_developerCameraEye.y += g_developerCameraLift;
-            g_developerCameraTarget.y += g_developerCameraLift;
-        } else {
-            g_developerCameraLift = 0.0f;
-        }
-        if ((flags & 0x4000U) || (flags & 0x8000U)) {
-            if (flags & 0x4000U) {
-                if (!(g_developerCameraStrafe < 0.0f))
-                    g_developerCameraStrafe = -0.005f;
-                else if (g_developerCameraStrafe > -2.0f)
-                    g_developerCameraStrafe -= 0.0025f;
-            } else {
-                if (!(g_developerCameraStrafe > 0.0f))
-                    g_developerCameraStrafe = 0.005f;
-                else if (g_developerCameraStrafe < 2.0f)
-                    g_developerCameraStrafe += 0.0025f;
-            }
-            g_developerCameraEye.x = g_developerCameraStrafe * right.x + g_developerCameraEye.x;
-            g_developerCameraEye.y = g_developerCameraStrafe * right.y + g_developerCameraEye.y;
-            g_developerCameraEye.z = g_developerCameraStrafe * right.z + g_developerCameraEye.z;
-            g_developerCameraTarget.x = g_developerCameraStrafe * right.x + g_developerCameraTarget.x;
-            g_developerCameraTarget.y = g_developerCameraStrafe * right.y + g_developerCameraTarget.y;
-            g_developerCameraTarget.z = g_developerCameraStrafe * right.z + g_developerCameraTarget.z;
-        } else {
-            g_developerCameraStrafe = 0.0f;
-        }
-        if ((flags & 0x40U) || (flags & 0x80U)) {
-            if (flags & 0x40U) {
-                if (!(g_developerCameraPan > 0.0f))
-                    g_developerCameraPan = 0.005f;
-                else if (g_developerCameraPan < 2.0f)
-                    g_developerCameraPan += 0.0025f;
-            } else {
-                if (!(g_developerCameraPan < 0.0f))
-                    g_developerCameraPan = -0.005f;
-                else if (g_developerCameraPan > -2.0f)
-                    g_developerCameraPan -= 0.0025f;
-            }
-            g_developerCameraEye.x = g_developerCameraPan * forward.x + g_developerCameraEye.x;
-            g_developerCameraEye.y = g_developerCameraPan * forward.y + g_developerCameraEye.y;
-            g_developerCameraEye.z = g_developerCameraPan * forward.z + g_developerCameraEye.z;
-            g_developerCameraTarget.x = g_developerCameraPan * forward.x + g_developerCameraTarget.x;
-            g_developerCameraTarget.y = g_developerCameraPan * forward.y + g_developerCameraTarget.y;
-            g_developerCameraTarget.z = g_developerCameraPan * forward.z + g_developerCameraTarget.z;
-        } else {
-            g_developerCameraPan = 0.0f;
-        }
-        if (pressed & 0x400U) {
-            if (++g_developerCameraGuideMode == 3)
-                g_developerCameraGuideMode = 0;
-        }
-        if ((pressed & 0x200U) && g_developerCameraMode >= 1 && g_developerCameraMode < 9) {
-            if (g_developerCameraCharacterIterator.current)
-                mtwkGetCharaBonePosition(g_developerCameraCharacterIterator.current, 5, &g_developerCameraTarget);
-            else
-                ASEQ_GetBaseTransform(&g_developerCameraTarget, &rotation);
-            if (!g_dCameraState) {
-                eye.x = eye.y = eye.z = 0.0f;
-                DeveloperCamera_MakePlayerRelative(&eye, &g_developerCameraTarget);
-            }
-        }
-        g_developerCameraSavedView.fieldOfView =
-            ((int16_t)(g_developerCameraSavedView.fieldOfView + (((int32_t)(((((float)(stickY)) / 1000.0f) * 8192.0f) / 45.0f)) & 0xffff)));
-    } else {
-        g_developerCameraLift = 0.0f;
-        g_developerCameraStrafe = 0.0f;
-        g_developerCameraPan = 0.0f;
-    }
-    DeveloperCamera_GetWorldView(&eye, &target);
-    SetActiveStack(Temporary2);
-    UnitCurrentMatrix();
-    Matrix4x4_SetupCameraProjectionMatrix(
-        ((int32_t)(((((((float)((int32_t)(ArcTanFixed(tanf((((((float)(g_developerCameraSavedView.fieldOfView)) * 360.0f) / 65536.0f) / 2.0f) / 180.0f * 3.1415f) * 0.75f)))) /
-                        10430.378f) * 360.0f) / 3.1415f) * 8192.0f) / 45.0f)) & 0xffff,
-        1.3333333f, 0.1f, 200000.0f);
-    SetActiveStack(Primary);
-    UnitCurrentMatrix();
-    CalcCameraTransform(((const Vector4 *)(&eye)), ((const Vector4 *)(&target)), ((int16_t)(-g_developerCameraSavedView.roll)));
-    g_developerCameraSavedView.eye = eye;
-    g_developerCameraSavedView.target = target;
-    Matrix4x4_Push(nullptr);
-    switch (g_developerCameraGuideMode) {
-    case 0:
-        Matrix4x4_preTranslate(target.x, target.y + g_developerCameraGuideHeight, target.z);
-        DrawBuiltInModel_int32_t_float(1, 0.5f);
-        break;
-    case 1:
-        Matrix4x4_preTranslate(target.x, target.y, target.z);
-        DrawBuiltInModel_int32_t_float(1, 0.5f);
-        break;
-    }
-    Matrix4x4_Pop(1);
-    switch (g_developerCameraMode) {
-    case 0:
-        set_debug_text_position(2, 3);
-        DrawText_Debug("%s", kDeveloperCameraModeNames[0]);
-        break;
-    case 1:
-    case 3:
-    case 5:
-    case 7:
-        if (g_developerCameraCharacterIterator.current) {
-            if (g_developerCameraMode == 1 || g_developerCameraMode == 3)
-                mtwkGetCharaBonePosition(g_developerCameraCharacterIterator.current, 5, &axis);
-            else
-                CHAR_GetPosition(g_developerCameraCharacterIterator.current, &axis);
-        } else {
-            ASEQ_GetBaseTransform(&axis, &rotation);
-        }
-        PushUnitMatrix();
-        Matrix4x4_preTranslate(-axis.x, -axis.y, -axis.z);
-        Matrix4x4_TransformPoint(&eye, &eye);
-        Matrix4x4_TransformPoint(&target, &target);
-        Matrix4x4_Pop(1);
-        set_debug_text_position(2, 3);
-        DrawText_Debug("%-13s ID:%s", kDeveloperCameraModeNames[g_developerCameraMode], DeveloperCamera_GetCharacterName(&g_developerCameraCharacterIterator));
-        if (g_developerCameraMode == 3 || g_developerCameraMode == 7) {
-            float radius = CalculatePlanarMagnitude(eye.x, eye.z);
-#if SHENMUE_IS_S1
-            rotation.y = ((int16_t)(-0x4000 - Shenmue_Atan2Fixed(eye.z, eye.x)));
-#else
-            rotation.y = ((int16_t)(-0x4000 - ArcTan2Fixed(eye.z, eye.x)));
-#endif
-            eye.z = eye.y;
-            eye.x = radius;
-            eye.y = ((float)(rotation.y)) / 182.04444f;
-            radius = CalculatePlanarMagnitude(target.x, target.z);
-#if SHENMUE_IS_S1
-            rotation.y = ((int16_t)(-0x4000 - Shenmue_Atan2Fixed(target.z, target.x)));
-#else
-            rotation.y = ((int16_t)(-0x4000 - ArcTan2Fixed(target.z, target.x)));
-#endif
-            target.z = target.y;
-            target.x = radius;
-            target.y = ((float)(rotation.y)) / 182.04444f;
-        }
-        break;
-    case 2:
-    case 4:
-    case 6:
-    case 8:
-        if (g_developerCameraCharacterIterator.current) {
-            if (g_developerCameraMode == 2 || g_developerCameraMode == 4)
-                mtwkGetCharaBonePosition(g_developerCameraCharacterIterator.current, 5, &axis);
-            else
-                CHAR_GetPosition(g_developerCameraCharacterIterator.current, &axis);
-            rotation.z = 0;
-            rotation.x = 0;
-            rotation.y = MOTM_GetWorldYaw(g_developerCameraCharacterIterator.current);
-            if ((g_developerCameraMode == 2 || g_developerCameraMode == 4) && MOTM_HasComponent(g_developerCameraCharacterIterator.current))
-                rotation.y = MOTI_GetNodeYaw(5, MOTN_getMOTM(g_developerCameraCharacterIterator.current));
-        } else {
-            ASEQ_GetBaseTransform(&axis, &rotation);
-        }
-        PushUnitMatrix();
-        Matrix4x4_RotateAroundZ_Wrapper(-rotation.z);
-        Matrix4x4_RotateAroundY_Wrapper(-rotation.y);
-        Matrix4x4_RotateAroundX_Wrapper(-rotation.x);
-        Matrix4x4_preTranslate(-axis.x, -axis.y, -axis.z);
-        Matrix4x4_TransformPoint(&eye, &eye);
-        Matrix4x4_TransformPoint(&target, &target);
-        Matrix4x4_Pop(1);
-        set_debug_text_position(2, 3);
-        DrawText_Debug("%-13s ID:%s", kDeveloperCameraModeNames[g_developerCameraMode], DeveloperCamera_GetCharacterName(&g_developerCameraCharacterIterator));
-        if (g_developerCameraMode == 4 || g_developerCameraMode == 8) {
-            float radius = CalculatePlanarMagnitude(eye.x, eye.z);
-#if SHENMUE_IS_S1
-            rotation.y = ((int16_t)(-0x4000 - Shenmue_Atan2Fixed(eye.z, eye.x)));
-#else
-            rotation.y = ((int16_t)(-0x4000 - ArcTan2Fixed(eye.z, eye.x)));
-#endif
-            eye.z = eye.y;
-            eye.x = radius;
-            eye.y = ((float)(rotation.y)) / 182.04444f;
-            radius = CalculatePlanarMagnitude(target.x, target.z);
-#if SHENMUE_IS_S1
-            rotation.y = ((int16_t)(-0x4000 - Shenmue_Atan2Fixed(target.z, target.x)));
-#else
-            rotation.y = ((int16_t)(-0x4000 - ArcTan2Fixed(target.z, target.x)));
-#endif
-            target.z = target.y;
-            target.x = radius;
-            target.y = ((float)(rotation.y)) / 182.04444f;
-        }
-        break;
-    }
-    if (g_developerCameraMode != 9) {
-        set_debug_text_position(2, 4);
-        DrawText_Debug("CAM :");
-        set_debug_text_position(2, 5);
-        DrawText_Debug("%3.4f", eye.x);
-        set_debug_text_position(2, 6);
-        DrawText_Debug("%3.4f", eye.y);
-        set_debug_text_position(2, 7);
-        DrawText_Debug("%3.4f", eye.z);
-        set_debug_text_position(2, 8);
-        DrawText_Debug("TAR :");
-        set_debug_text_position(2, 9);
-        DrawText_Debug("%3.4f", target.x);
-        set_debug_text_position(2, 10);
-        DrawText_Debug("%3.4f", target.y);
-        set_debug_text_position(2, 11);
-        DrawText_Debug("%3.4f", target.z);
-        set_debug_text_position(2, 12);
-        DrawText_Debug("ZANG :");
-        set_debug_text_position(2, 13);
-        DrawText_Debug("%3.5f", ((float)(g_developerCameraSavedView.roll)) / 182.04444f);
-        set_debug_text_position(2, 14);
-        DrawText_Debug("PERS :");
-        set_debug_text_position(2, 15);
-        DrawText_Debug("%3.5f", ((float)(g_developerCameraSavedView.fieldOfView)) / 182.04444f);
-    }
-    if (capture)
-        DeveloperCamera_CaptureNullsub(g_developerCameraMode, &eye, &target, g_developerCameraSavedView.roll, g_developerCameraSavedView.fieldOfView);
-}
-
-void DeveloperCamera_ClearText() {
-    int32_t row;
-    for (row = 3; row <= 15; ++row) {
-        set_debug_text_position(2, row);
-        DrawText_Debug("                    ");
-    }
-    for (row = 21; row <= 25; ++row) {
-        set_debug_text_position(0, row);
-        DrawText_Debug("                                          ");
-    }
-}
-
-void DeveloperCamera_PreviousCharacter() {
-    CharacterIterator previous;
-    CharacterIterator current;
-    if (!CHAR_BeginIterator(&previous, 0)) {
-        g_developerCameraCharacterIterator = previous;
-        return;
-    }
-    if (previous.current == g_developerCameraCharacterIterator.current) {
-        while (CHAR_NextIterator(&g_developerCameraCharacterIterator))
-            ;
-        return;
-    }
-    current = previous;
-    while (CHAR_NextIterator(&current)) {
-        if (current.current == g_developerCameraCharacterIterator.current)
-            break;
-        previous = current;
-    }
-    g_developerCameraCharacterIterator = previous;
-}
-
-#if SHENMUE_IS_DEMO
-void DeveloperCamera_NoOp_0() {
-}
-#endif
-
-const char *DeveloperCamera_GetCharacterName(const CharacterIterator *iterator) {
-    uint32_t name;
-    Character *current = iterator->current;
-    if (!current) {
-        const char *source = "POS ";
-        char *output = g_developerCameraCharacterName;
-        *output++ = *source++;
-        *output++ = *source++;
-        *output++ = *source++;
-        *output++ = *source++;
-        *output++ = *source++;
-    } else {
-        const char *source = ((const char *)(&name));
-        *((uint32_t *)(source)) = SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, *(&current));
-        g_developerCameraCharacterName[0] = source[0];
-        g_developerCameraCharacterName[1] = source[1];
-        g_developerCameraCharacterName[2] = source[2];
-        g_developerCameraCharacterName[3] = source[3];
-        g_developerCameraCharacterName[4] = 0;
-    }
-    return g_developerCameraCharacterName;
-}
-
-void DeveloperCamera_SetScenarioHidden(int32_t hidden) {
-    const MapControlData *control;
-#if SHENMUE_IS_S1
-    ForEachCewpEntityApplyCallback(hidden ? 0 : 1, CHAR_SetVisibilityEnabled, 0);
-#else
-    ForEachCewpEntityApplyCallback(hidden ? 0 : 1, SetCharacterVisibility, 0);
-#endif
-    control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    if (hidden)
-        HLib_DelayTask(control->scenarioTask, 0);
-    else
-        SetMainCallbackToInitForCleanup(control->scenarioTask);
-}
-
-int32_t DeveloperCamera_BlocksGameCamera() {
-    const int32_t enabled = g_developerCameraEnabled;
-    return enabled && g_dCameraState != 2 ? 1 : 0;
-}
-
-int32_t IsDeveloperCameraEnabled() {
-    return g_developerCameraEnabled;
-}
-
-void DeveloperCamera_SetEnabled(int32_t enabled) {
-    g_developerCameraEnabled = enabled;
-    if (!enabled) {
-        DeveloperCamera_SetScenarioHidden(0);
-        return;
-    }
-    g_dCameraState = 0;
-    g_developerCameraCapturePending = 1;
-}
-
-#if SHENMUE_IS_S1
-void DeveloperCamera_GetSavedEye(Vector3 *eye) {
-    *eye = g_developerCameraSavedView.eye;
-}
-#endif
-
-#if SHENMUE_IS_S1
-void DeveloperCamera_GetSavedTarget(Vector3 *target) {
-    *target = g_developerCameraSavedView.target;
-}
-#endif
-
-#if SHENMUE_IS_S1
-int32_t DeveloperCamera_GetSavedRoll() {
-    return g_developerCameraSavedView.roll;
-}
-#endif
-
-#if SHENMUE_IS_S1
-int32_t DeveloperCamera_GetSavedFieldOfView() {
-    return g_developerCameraSavedView.fieldOfView;
-}
-#endif
-
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-
 #if SHENMUE_IS_DEMO
 
 void CAME_FollowDistanceNullsub(float unused2, int32_t unused3) {
 }
 
 void CAME_FollowTargetNullsub(int32_t unused) {
-}
-
-void CAME_SetCombatCameraActive(int32_t active) {
-    if (active == 1 && !g_combatCameraAvailability)
-        active = 0;
-    g_VF_camera_active = active;
-}
-
-int32_t IsCombatCameraActive() {
-    return g_VF_camera_active;
 }
 #endif
 

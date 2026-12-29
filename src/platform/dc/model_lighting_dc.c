@@ -121,7 +121,7 @@ void PrepareMultipleModelLights() {
                 direction.x = ModelFloatFromBits(source[0x68 / 4]);
                 direction.y = ModelFloatFromBits(source[0x6c / 4]);
                 direction.z = ModelFloatFromBits(source[0x70 / 4]);
-                njCalcVector(0, &direction, &direction);
+                TransformCurrentVector(&direction, &direction);
                 source[0x80 / 4] = ModelFloatToBits(direction.x);
                 source[0x84 / 4] = ModelFloatToBits(direction.y);
                 source[0x88 / 4] = ModelFloatToBits(direction.z);
@@ -130,7 +130,7 @@ void PrepareMultipleModelLights() {
                     position.x = ModelFloatFromBits(source[0x5c / 4]);
                     position.y = ModelFloatFromBits(source[0x60 / 4]);
                     position.z = ModelFloatFromBits(source[0x64 / 4]);
-                    njCalcPoint(0, &position, &position);
+                    TransformCurrentPoint(&position, &position);
                     source[0x74 / 4] = ModelFloatToBits(position.x);
                     source[0x78 / 4] = ModelFloatToBits(position.y);
                     source[0x7c / 4] = ModelFloatToBits(position.z);

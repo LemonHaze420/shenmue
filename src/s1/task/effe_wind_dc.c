@@ -19,6 +19,9 @@ void EFFE_ClearWords(int32_t *word, int32_t *last) {
     while (((int32_t)(word)) <= ((int32_t)(last)));
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void WIND_BuildSakuraKernel(float *kernel, uint32_t count, float shape, float range);
+#else
 void WIND_InitializeSakuraWindState() {
     float shape;
     float range;
@@ -105,6 +108,7 @@ void WIND_InitializeSakuraWindState() {
     g_sakuraWindNoise[0] = 0.0f;
     g_sakuraWindNoiseIndex = 0;
 }
+#endif
 
 float WIND_NextSakuraNoise() {
     const float value = g_sakuraWindNoise[g_sakuraWindNoiseIndex];
@@ -190,6 +194,37 @@ float WIND_SampleSakuraStrength(const float *kernel, float strength) {
     }
     return (((float)(index - 1)) * strength) * 0.099999994f;
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static void WIND_BuildSakuraAngleWeights(float *weights) {
+    int32_t column;
+    for (column = 0; column < 9; ++column) {
+        int32_t row;
+        float cumulative = 0.0f;
+        for (row = 0; row < 16; ++row) {
+            cumulative += SHEN_DC_BITS_FLOAT(kWeatherAngleWeights[row][column]);
+            weights[row * 9 + column] = cumulative;
+        }
+    }
+}
+
+void WIND_InitializeSakuraWindState() {
+    float total;
+    int32_t index;
+    g_sakuraKernel = (float *)HLib_AllocHeapMemBlock(0xc0, SHEN_NAME_VALUE(WEATHER_WBLT));
+    WIND_BuildSakuraKernel(g_sakuraKernel, 48, 1.78f, 4.8f);
+    total = 0.0f;
+    for (index = 0; index < 48; ++index)
+        total += g_sakuraKernel[index];
+    g_sakuraKernelTotalWeight = total;
+    g_sakuraAngleWeights = (float *)HLib_AllocHeapMemBlock(0x240, SHEN_NAME_VALUE(WEATHER_S2AT));
+    WIND_BuildSakuraAngleWeights(g_sakuraAngleWeights);
+    g_sakuraWindNoise = (float *)HLib_AllocHeapMemBlock(0x400, SHEN_NAME_VALUE(WEATHER_NOISE));
+    WIND_InitSakuraWindLUT(g_sakuraWindNoise, 256, 13);
+    g_sakuraWindNoise[0] = 0.0f;
+    g_sakuraWindNoiseIndex = 0;
+}
+#endif
 
 void Weather_Wind_UpdateFromWDAT(WeatherWindData *wind) {
     float strength;

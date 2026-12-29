@@ -27,33 +27,10 @@ SHEN_CONST MotnAnimationHeader *MOTN_GetDataForAnimId(uint16_t animationId) {
 
 #endif
 
-uint32_t MOTN_GetAnimationFlag(uint16_t animationId) {
-    const MotnAnimationHeader *animation;
-    if (!animationId)
-        return 0;
-    if (!(animation = MOTN_GetDataForAnimId(animationId)))
-        return 0;
-    return animation->sourceRig & 0x8000U;
-}
-
-int32_t MOTN_GetFrameCountFromAnimId(uint16_t animationId) {
-    const MotnAnimationHeader *animation;
-#if SHENMUE_IS_S1
-    const uint32_t *basePose = kBasePoseMotionIds;
-    int32_t basePoseIndex = 0;
-    do {
-        if (*basePose == animationId)
-            return g_basePoseMotionFrames;
-        ++basePoseIndex;
-        ++basePose;
-    } while (basePoseIndex < (int32_t)(sizeof(kBasePoseMotionIds) / sizeof(kBasePoseMotionIds[0])));
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/motion_animation_flag_dc.inc"
+#include "s1/motion_frame_count_dc.inc"
 #endif
-    if (!animationId)
-        return 0;
-    if (!(animation = MOTN_GetDataForAnimId(animationId)))
-        return 0;
-    return animation->attribute & 0x7fffU;
-}
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)) && (SHENMUE_IS_S1)
 const uint32_t kBasePoseMotionIds[] = {

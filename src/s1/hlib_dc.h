@@ -9,7 +9,6 @@
 
 #if defined(SHENMUE_PLATFORM_DREAMCAST)
 
-
 struct TaskData {
     shen_name taskToken;
     uint32_t content_size;
@@ -44,14 +43,6 @@ struct Task {
     TaskData *task_data_ptr;
 };
 
-
-
-
-
-
-
-
-
 #endif
 
 #define TASK_NONE ((shen_name)(SHEN_NAME4('N', 'O', 'N', 'E')))
@@ -84,12 +75,6 @@ struct TasksInfo {
 };
 
 #if defined(SHENMUE_PLATFORM_DREAMCAST)
-
-
-
-
-
-
 
 #endif
 
@@ -204,6 +189,17 @@ uint32_t HLib_FreeTaskDataDefault(TaskData *taskData);
 #define HLib_FreeTaskData(taskData, token) HLib_FreeTaskDataDefault(taskData)
 #else
 uint32_t HLib_FreeTaskData(TaskData *taskData, int32_t token);
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+typedef struct HLibTaskDefinition {
+    TaskCallback callback;
+    int16_t queue;
+    uint16_t order;
+    uint32_t size;
+    const struct HLibTaskDefinition *child;
+    const struct HLibTaskDefinition *nextSibling;
+} HLibTaskDefinition;
 #endif
 
 #endif

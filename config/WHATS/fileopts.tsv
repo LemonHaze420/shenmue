@@ -1,10 +1,13 @@
 src/s1/calendar_dc.c	pcv5r28	-nospeed
+src/s1/model_ordinary_tree_dc.src	pcv5r28	-define=CHECK_PRESENTATION=0,S1_MODEL=0
 src/s1/chrd_shadow_dc.c	pcv5r28	-macsave=0
 src/s1/cloth_geometry_dc.c	pcv5r28	-macsave=0
-src/s1/cloth_grid_dc.c	pcv5r28	-macsave=0
+src/s1/cloth_grid_dc.c	pcv5r28	-macsave=0 -noloop
 src/s1/cloth_initialize_dc.c	pcv5r28	-macsave=0
 src/s1/cloth_mesh_dc.c	pcv5r28	-nospeed
 src/s1/cloth_seams_dc.c	pcv5r28	-macsave=0
+src/s1/cloth_constraint_dc.src	pcv5r28	-define=GUARD_LENGTH=0
+src/s1/cloth_simulation_dc.c	pcv5r28	-macsave=0
 src/s1/collision_character_dc.c	pcv5r28	-macsave=0 -rtnext
 src/s1/collision_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/collision_path_dc.c	pcv5r28	-nospeed
@@ -21,12 +24,13 @@ src/s1/fcv_dc.c	pcv5r28	-macsave=0
 src/s1/fight_pose_dc.c	pcv5r28	-nospeed
 src/s1/game_utils_dc.c	pcv5r28	-nospeed
 src/s1/hand_draw_dc.c	pcv5r28	-nospeed
-src/s1/line_walk_script_dc.c	pcv5r28	-nospeed
+src/s1/line_walk_dc.c	pcv5r28	-noinline
 src/s1/map_info_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/map_scene_parameters_dc.c	pcv5r28	-macsave=0
 src/s1/modules/modules_dc.c	pcv5r28	-nospeed
 src/s1/motion_constraints_dc.c	pcv5r28	-macsave=0
 src/s1/motion_file_dc.c	pcv5r28	-noinline
+src/s1/motion_node_lookup_dc.src	pcv5r28	-define=S1_NODES=0
 src/s1/motion_head_dc.c	pcv5r28	-macsave=0
 src/s1/motion_head_target_dc.c	pcv5r28	-nospeed
 src/s1/motion_hierarchy_dc.c	pcv5r31	-nospeed -align16
@@ -36,7 +40,6 @@ src/s1/motion_pose_dc.c	pcv5r28	-nospeed
 src/s1/motion_raw_frame_dc.c	pcv5r28	-macsave=0
 src/s1/motion_raw_head_dc.c	pcv5r28	-nospeed -align16
 src/s1/motion_secondary_update_dc.c	pcv5r28	-nospeed
-src/s1/osage_constraints_dc.c	pcv5r28	-nospeed
 src/s1/osage_initialize_dc.c	pcv5r28	-macsave=0
 src/s1/osage_pendant_dc.c	pcv5r28	-nospeed -align16
 src/s1/party_motion_dc.c	pcv5r28	-nospeed
@@ -45,7 +48,6 @@ src/platform/dc/fft_parameters_dc.c	pcv5r28	-nospeed -align16
 src/platform/dc/particle_effects_dc.c	pcv5r28	-macsave=0
 src/platform/dc/texture_dc.c	pcv5r28	-nospeed -loop
 src/s1/player_control_script_dc.c	pcv5r28	-macsave=0
-src/s1/reference_board_dc.c	pcv5r28	-nospeed
 src/s1/reference_board_state_dc.c	pcv5r28	-nospeed
 src/s1/room_dc.c	pcv5r28	-macsave=0
 src/s1/shadow_volume_dc.c	pcv5r28	-size
@@ -53,17 +55,20 @@ src/s1/sky_texture_dc.c	pcv5r28	-macsave=0
 src/s1/surface_dc.c	pcv5r28	-macsave=0 -align16
 src/s1/task/came_face_controls_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/came_shared_dc.c	pcv5r28	-macsave=0
+src/s1/task/came_developer_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_target_angles_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_collision_state_dc.c	pcv5r28	-macsave=0
+src/s1/task/came_player_blend_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_transform_dc.c	pcv5r28	-macsave=0
 src/s1/task/char_draw_dc.c	pcv5r28	-nospeed
 src/s1/task/compass_dc.c	pcv5r28	-nospeed
 src/s1/task/conv_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/cycle_man_dc.c	pcv5r28	-macsave=0 -noinline -noloop
 src/s1/task/cycle_man_mnrb_dc.c	pcv5r28	-macsave=0 -noloop -inline=80
+src/s1/task/cycle_man_shared_dc.c	pcv5r28	-macsave=0
 src/s1/task/cycle_man_steering_dc.c	pcv5r31	-nospeed
 src/s1/task/dswk_dc.c	pcv5r28	-nospeed -macsave=0 -loop
-src/s1/task/effe_air_dc.c	pcv5r28	-nospeed
+src/s1/task/effe_air_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/effe_air_tables_dc.c	pcv5r28	-nospeed
 src/s1/task/effe_controls_dc.c	pcv5r28	-nospeed
 src/s1/task/effe_instances_dc.c	pcv5r28	-macsave=0
@@ -71,7 +76,7 @@ src/s1/task/effe_parameters_dc.c	pcv5r28	-nospeed
 src/s1/task/effe_particle_instance_dc.c	pcv5r28	-macsave=0
 src/s1/task/effe_particle_test_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/task/effe_registry_dc.c	pcv5r28	-nospeed
-src/s1/task/effe_terrain_draw_dc.c	pcv5r28	-noloop
+src/s1/task/effe_terrain_draw_dc.c	pcv5r28	-noloop -align16
 src/s1/task/effe_trwv_query_dc.c	pcv5r28	-nospeed -align16
 src/s1/task/effe_wind_dc.c	pcv5r28	-macsave=0 -nospeed -loop
 src/s1/task/esop_dc.c	pcv5r28	-nospeed -macsave=0
@@ -97,7 +102,7 @@ src/s1/task/srch_dc.c	pcv5r28	-macsave=0
 src/s1/task/time_arithmetic_dc.c	pcv5r28	-macsave=0
 src/s1/task/time_dc.c	pcv5r28	-macsave=0 -nospeed
 src/s1/task/tmex_dc.c	pcv5r28	-macsave=0
-src/s1/task/vehicle_rig_dc.c	pcv5r28	-nospeed
+src/s1/task/vehicle_rig_dc.c	pcv5r28	-noinline
 src/s1/task/vf_actor_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/vf_collision_math_dc.c	pcv5r28	-nospeed
 src/s1/task/vf_ground_effect_dc.c	pcv5r28	-size
@@ -112,7 +117,6 @@ src/s1/task/wind_dc.c	pcv5r28	-nospeed
 src/s1/task/wind_text_dc.c	pcv5r31	-nospeed -macsave=0
 src/s1/task/wzog_list_dc.c	pcv5r28	-macsave=0
 src/s1/telephone_book_dc.c	pcv5r28	-macsave=0
-src/s1/telephone_camera_dc.c	pcv5r28	-nospeed -macsave=0
 src/s1/telephone_dc.c	pcv5r28	-nospeed
 src/s1/telephone_hand_dc.c	pcv5r28	-macsave=0
 src/s1/texture_loader_dc.c	pcv5r28	-macsave=0
@@ -122,7 +126,6 @@ src/s1/ui_item_draw_dc.c	pcv5r28	-macsave=0
 src/s1/ui_item_labels_dc.c	pcv5r28	-macsave=0
 src/s1/ui_item_popup_dc.c	pcv5r28	-nospeed
 src/s1/ui_item_selection_dc.c	pcv5r28	-macsave=0 -noloop -rtnext
-src/s1/ui_notification_dc.c	pcv5r28	-loop -size
 src/s1/ui_subtitles_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/ui_voice_pause_dc.c	pcv5r28	-macsave=0
 src/s1/debug_print_dc.c	pcv5r28	-align16
@@ -135,25 +138,24 @@ src/s1/nav_steering_dc.c	pcv5r28	-macsave=0 -inline=5
 src/s1/player_locomotion_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/player_navigation_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/task/scenario_movement_splines_dc.c	pcv5r28	-macsave=0
+src/s1/task/scenario_sequence_dc.c	pcv5r28	-macsave=0
 src/s1/task/cach_retail_dc.c	pcv5r28	-macsave=0
 src/s1/task/came_dc.c	pcv5r28	-macsave=0 -noinline
 src/s1/player_control_dc.c	pcv5r28	-noinline -macsave=0
 src/s1/task/fork_rider_dc.c	pcv5r28	-noinline
-src/s1/line_walk_obstacles_dc.c	pcv5r28	-noinline
 src/s1/task/lght_parameters_dc.c	pcv5r28	-noinline
 src/s1/task/weather_effect_controls_dc.c	pcv5r28	-align16
 src/s1/task/sond_dc.c	pcv5r28	-noinline
 src/s1/file_loader_dc.c	pcv5r28	-noinline -macsave=0
 src/s1/task/fork_shared_dc.c	pcv5r28	-noinline
 src/common/math_dc.c	pcv5r28	-align16
-src/s1/task/vf_reaction_shared_dc.c	pcv5r28	-noloop
+src/s1/task/vf_reaction_shared_dc.c	pcv5r28	-noloop -macsave=0
 src/s1/task/cycle_man_commands_dc.c	pcv5r28	-size
 src/s1/player_stats_dc.c	pcv5r28	-noloop
 src/s1/hlib_memory_dc.c	pcv5r28	-noloop
 src/common/vector_ops_dc.c	pcv5r31	
 src/s1/chrd_dc.c	pcv5r28	-noinline
 src/s1/ui_qte_dc.c	pcv5s1c	
-src/s1/collision_sweep_dc.c	pcv5r28	-noloop
 src/s1/task/tmlt_dc.c	pcv5s1c	
 src/s1/task/effe_trwv_draw_dc.c	pcv5r28	-noloop -macsave=0
 src/s1/task/char_space_dc.c	pcv5r28	-noinline
@@ -168,6 +170,7 @@ src/s1/ui_dc.c	pcv5s1c
 src/s1/task/scnf_bytecode_dc.c	pcv5r28	-noloop
 src/s1/task/effe_trwv_waveform_dc.c	pcv5r28	-macsave=0 -nospeed -loop
 src/s1/task/effe_trwv_bow_dc.c	pcv5r28	-macsave=0
+src/s1/cycle_stack_dc.c	pcv5r28	-inline=16 -macsave=0
 src/s1/face_lifecycle_dc.c	pcv5r28	-macsave=0
 src/s1/task/paus_dc.c	pcv5s1c	
 src/s1/task/map_events_dc.c	pcv5r28	-noinline
@@ -182,11 +185,9 @@ src/s1/task/vf_collision_dc.c	pcv5r28	-nospeed
 reference/snd/aosdk/zlib/zutil.c	pcv5r28	-macsave=0
 reference/snd/aosdk/zlib/inflate.c	pcv5r28	-nospeed
 src/platform/dc/particles_dc.c	pcv5r28	-align16
-src/platform/dc/fog_dc.c	pcv5r28	-align16
 src/s1/notebook_page_dc.c	pcv5r31	
 src/s1/motion_raw_nodes_dc.c	pcv5r28	-noloop
 src/s1/motion_clock_dc.c	pcv5r31	
-src/s1/cuff_dc.c	pcv5s1c	
 src/s1/vending_model_dc.c	pcv5r28	-align16
 src/s1/telephone_main_dc.c	pcv5r28	-align16
 src/s1/task/updb_dc.c	pcv5r31	
@@ -209,3 +210,7 @@ src/s1/task/effe_emitters_dc.c	pcv5r28	-inline=40
 src/s1/task/effe_trwv_assets_dc.c	pcv5r28	-inline=40
 src/s1/motion_dispatch_dc.c	pcv5r28	-inline=40
 src/s1/task/vf_contact_dc.c	pcv5r28	-inline=10
+src/s1/task/pack_dc.c	pcv5r28	-macsave=0
+src/s1/task/weather_clip_dc.c	pcv5r28	-macsave=0
+src/s1/map_frustum_dc.c	pcv5r28	-macsave=0
+src/s1/task/wzog_training_dc.c	pcv5r28	-macsave=0

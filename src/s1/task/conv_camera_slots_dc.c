@@ -20,6 +20,35 @@
 #include <mathf.h>
 #include <string.h>
 
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 16, kConvCamSlotFilterShortTransition) = {SHEN_ARRAY_BEGIN{0, 0, 4, 16}, {0, 0, 9, 16},
+    {0, 0, 11, 16}, {0, 1, 5, 16}, {0, 1, 8, 16}, {0, 1, 11, 16}, {0, 1, 15, 16}, {0, 1, 16, 16}, {0, 1, 18, 16}, {0, 1, 19, 16}, {0, 1, 20, 16},
+    {0, 1, 21, 16}, {0, 1, 22, 16}, {0, 1, 23, 16}, {0, 1, 24, 16}, {0, 1, 25, 16} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 6, kConvCamSlotFilterUnused2) = {
+    SHEN_ARRAY_BEGIN{0, 1, 15, 6}, {0, 1, 16, 6}, {0, 1, 25, 6}, {0, 1, 29, 6}, {0, 1, 30, 6}, {0, 1, 31, 6} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 8, kConvCamSlotFilterMac2Class1) = {
+    SHEN_ARRAY_BEGIN{0, 1, 0, 8}, {0, 1, 2, 8}, {0, 1, 12, 8}, {0, 1, 17, 8}, {0, 1, 18, 8}, {0, 1, 19, 8}, {0, 1, 20, 8}, {0, 1, 23, 8} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 4, kConvCamSlotFilterMac2Class2) = {
+    SHEN_ARRAY_BEGIN{0, 1, 0, 4}, {0, 1, 17, 4}, {0, 1, 20, 4}, {0, 1, 23, 4} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 4, kConvCamSlotFilterMac2Class3) = {
+    SHEN_ARRAY_BEGIN{0, 1, 2, 4}, {0, 1, 12, 4}, {0, 1, 18, 4}, {0, 1, 19, 4} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 29, kConvCamSlotFilterMac2Class5) = {SHEN_ARRAY_BEGIN{0, 1, 0, 29}, {0, 1, 1, 29},
+    {0, 1, 2, 29}, {0, 1, 3, 29}, {0, 1, 4, 29}, {0, 1, 5, 29}, {0, 1, 6, 29}, {0, 1, 7, 29}, {0, 1, 8, 29}, {0, 1, 12, 29}, {0, 1, 13, 29}, {0, 1, 14, 29},
+    {0, 1, 15, 29}, {0, 1, 16, 29}, {0, 1, 17, 29}, {0, 1, 18, 29}, {0, 1, 19, 29}, {0, 1, 20, 29}, {0, 1, 21, 29}, {0, 1, 22, 29}, {0, 1, 23, 29},
+    {0, 1, 24, 29}, {0, 1, 25, 29}, {0, 1, 26, 29}, {0, 1, 27, 29}, {0, 1, 28, 29}, {0, 1, 29, 29}, {0, 1, 30, 29}, {0, 1, 31, 29} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 8, kConvCamSlotFilterCurrentCycleOwner) = {
+    SHEN_ARRAY_BEGIN{0, 1, 3, 8}, {0, 1, 4, 8}, {0, 1, 6, 8}, {0, 1, 7, 8}, {0, 1, 9, 8}, {0, 1, 10, 8}, {0, 1, 11, 8}, {0, 1, 15, 8} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 6, kConvCamSlotFilterCycleOwnerUnflagged) = {
+    SHEN_ARRAY_BEGIN{0, 0, 9, 6}, {0, 0, 10, 6}, {0, 0, 11, 6}, {0, 0, 12, 6}, {0, 0, 13, 6}, {0, 0, 14, 6} SHEN_ARRAY_END};
+SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 10, kConvCamSlotFilterUnused15) = {SHEN_ARRAY_BEGIN{0, 0, 0, 10}, {0, 0, 1, 10},
+    {0, 0, 2, 10}, {0, 0, 3, 10}, {0, 0, 9, 10}, {0, 0, 10, 10}, {0, 0, 11, 10}, {0, 0, 12, 10}, {0, 0, 13, 10}, {0, 0, 14, 10} SHEN_ARRAY_END};
+
+SHEN_INLINE SHEN_CONSTEXPR SHEN_ARRAY(const ConversationCameraSlotFilterEntry *, 17, kConvCamSlotFilterTableById) = {(&kConvCamSlotFilterShortTransition[0]),
+    (&kConvCamSlotFilterNoMapRuntimeFlag[0]), (&kConvCamSlotFilterUnused2[0]), (&kConvCamSlotFilterTwoEntityConversation[0]),
+    (&kConvCamSlotFilterShortOrMultiParticipantConversation[0]), (&kConvCamSlotFilterAnchorAMac2Class0[0]), (&kConvCamSlotFilterMac2Class1[0]),
+    (&kConvCamSlotFilterMac2Class2[0]), (&kConvCamSlotFilterMac2Class3[0]), (&kConvCamSlotFilterAnchorAMac2Class4[0]), (&kConvCamSlotFilterMac2Class5[0]),
+    (&kConvCamSlotFilterCurrentCycleOwner[0]), (&kConvCamSlotFilterDoorInteractionCue[0]), (&kConvCamSlotFilterCycleOwnerUnflagged[0]),
+    (&kConvCamSlotFilterDefaultCyclePolicy[0]), (&kConvCamSlotFilterUnused15[0]), (&kConvCamSlotFilterCurrentStaticDoorActor[0])};
+
 int8_t CONV_IsSelectedOtherKind5MoveObject() {
     MobjEntry *const entry = FindEntryByIdentifier(g_Conv.selectedOtherCharaId);
     if (entry && entry->ctx->moveObjRuntime && entry->ctx->moveObjRuntime->moveObjectKind == 5)
@@ -190,9 +219,12 @@ void ApplyCurrentCycleConvCamCandidateFilter() {
 
 void ForcePrimaryConversationSlotByDistance() {
     int8_t index;
-    if ((isVerticalDifferenceLessThanHalf() || (DoesCycleEntryHaveFlagsSet(g_Conv.selectedOtherCharaId) && CheckPositionDifference())) &&
-        g_Conv.anchorCharaIdB == g_Conv.selectedOtherCharaId) {
-        if (g_Conv.anchorDistanceXZ < 0.78f) {
+    const ConversationCameraState *state;
+    if (!(isVerticalDifferenceLessThanHalf() || (DoesCycleEntryHaveFlagsSet(g_Conv.selectedOtherCharaId) && CheckPositionDifference())))
+        return;
+    state = &g_Conv;
+    if (state->anchorCharaIdB == state->selectedOtherCharaId) {
+        if (state->anchorDistanceXZ < 0.78f) {
             for (index = 0; index < kConvPrimaryCandidateCount; ++index) {
                 if (index != 5)
                     g_convCamCandidates[index].enabled = 0;
@@ -222,13 +254,21 @@ int8_t isVerticalDifferenceLessThanHalf() {
     return 0;
 }
 
+#if defined(SHENMUE_S1_SHC)
+float convAnchorDistanceXZ(const Vector3 *b, const Vector3 *a);
+#endif
+
 int8_t CheckDistanceBetweenCoordinates() {
     Vector3 root;
     Vector3 head;
     const MobjCycle *const cycle = FindCycleByIdentifier(g_Conv.selectedOtherCharaId);
     mtwkGetCharaBonePosition(g_Conv.selectedOtherParticipant, kMotnHeadBase, &head);
     mtwkGetCharaBonePosition(g_Conv.selectedOtherParticipant, kMotnRoot, &root);
+#if defined(SHENMUE_S1_SHC)
+    if ((int32_t)cycle->moveConfig->configWord2C > 50 && convAnchorDistanceXZ(&head, &root) > 0.2f)
+#else
     if (((int32_t)(cycle->moveConfig->configWord2C)) > 50 && SHEN_SQRT(SHEN_FMA(head.x - root.x, head.x - root.x, (head.z - root.z) * (head.z - root.z))) > 0.19999998f)
+#endif
         return 1;
     return 0;
 }
@@ -242,7 +282,7 @@ int8_t CheckPositionDifference() {
     mtwkGetCharaBonePosition(g_Conv.selectedOtherParticipant, kMotnHeadBase, &otherHead);
     mtwkGetCharaBonePosition(g_Conv.selectedOtherParticipant, kMotnRoot, &root);
     mtwkGetCharaBonePosition(g_Conv.selectedOtherParticipant, kMotnRightShoulder, &shoulder);
-    return SHEN_FABS(ryoHead.y - otherHead.y) > 0.29999998f && SHEN_FABS(root.y - shoulder.y) < 0.29f;
+    return SHEN_FABS(ryoHead.y - otherHead.y) > 0.299999983f && SHEN_FABS(root.y - shoulder.y) < 0.29f;
 }
 
 int8_t DoesCycleEntryHaveFlagsSet(uint32_t token) {
@@ -383,8 +423,8 @@ void CullSecondaryCandidatesByPathCollision() {
     Vector3 target3;
     uint8_t mask[0x20];
     uint8_t temporary[0x20];
-    int32_t path01;
-    int32_t path12;
+    register int32_t path01;
+    register int32_t path12;
     int32_t path23;
     int32_t path34;
     int32_t eye0A;
@@ -395,7 +435,7 @@ void CullSecondaryCandidatesByPathCollision() {
     int32_t eye0B;
     int32_t eye1B;
     int32_t eye2B;
-    int32_t eye3B;
+    register int32_t eye3B;
     int32_t eye4B;
     int32_t sight0;
     int32_t sight1;
@@ -407,7 +447,7 @@ void CullSecondaryCandidatesByPathCollision() {
     float start;
     float end;
     float step;
-    if (g_Conv.cueDoorInteractionFlags[g_Conv.activeCueIndex] == 1) {
+    if ((int8_t)g_Conv.cueDoorInteractionFlags[g_Conv.activeCueIndex] == 1) {
         CopyAndClearCollisionMaskBit(mask, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(temporary, mask, 9);
         CopyAndClearCollisionMaskBit(mask, temporary, 7);
@@ -510,7 +550,7 @@ void CullConversationCameraSlotsByVerticalRange() {
     Vector3 startEye;
     Vector3 otherRoot;
     Vector3 ryoHead;
-    int8_t slot;
+    register int8_t slot;
     float start;
     float end;
     float step;
@@ -557,6 +597,7 @@ void CullConversationCameraSlotsByVerticalRange() {
                 start = 0.5f;
                 end = 0.5f;
                 break;
+            case kConvSpan00To100:
             default:
                 start = 0.0f;
                 end = 1.0f;
@@ -586,6 +627,8 @@ void ComputeSecondarySlotPathSpans() {
     uint8_t mask[0x20];
     uint8_t temporary[0x20];
     int8_t slot;
+    int32_t hit;
+    ConversationCameraCandidate *candidates;
     if (TestConversationParticipantLineCollision() == 1) {
         CopyAndClearCollisionMaskBit(mask, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(temporary, mask, 9);
@@ -594,13 +637,13 @@ void ComputeSecondarySlotPathSpans() {
         CopyAndClearCollisionMaskBit(temporary, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(mask, temporary, 9);
     }
+    candidates = &g_convCamCandidates[0];
     for (slot = 0; slot < kConvPrimaryCandidateCount; ++slot) {
-        int32_t hit;
         convBuildCamera(&eye0, &target0, kConvDomainSameAxis, slot, 0.0f);
         convBuildCamera(&eye4, &target4, kConvDomainSameAxis, slot, 1.0f);
         hit = ctrlCheckColi(&eye0, &eye4, 0.22f, mask);
         if (hit)
-            g_convCamCandidates[slot].enabled = 0;
+            candidates[slot].enabled = 0;
     }
     for (slot = 0; slot < 32; ++slot) {
         if (IsConvCamCandidateSlotEnabled(kConvDomainCrossAxis, slot) == 1) {
@@ -675,8 +718,9 @@ void ComputeSecondarySlotPathSpans() {
                 third = 4;
             if (!path34 && !sight3 && !sight4 && !eye3A && !eye4A && !eye3B && !eye4B && !near3 && !near4)
                 fourth = 8;
-            for (entry = 0; entry < shortTransition[0].count; ++entry) {
-                if (shortTransition[entry].domain == kConvDomainCrossAxis && (int8_t)shortTransition[entry].index == slot && (!first || !second || !third || !fourth)) {
+            for (entry = 0; entry < (int8_t)shortTransition[0].count; ++entry) {
+                if ((int8_t)shortTransition[entry].domain == kConvDomainCrossAxis && (int8_t)shortTransition[entry].index == slot &&
+                    (!first || !second || !third || !fourth)) {
                     first = 0;
                     second = 0;
                     third = 0;
@@ -738,8 +782,8 @@ void ComputeSecondarySlotPathSpans() {
             g_secondarySlotPathSpanEntries[slot].slot = slot;
             if (g_secondarySlotPathSpanEntries[slot].type == kConvSpanNone) {
                 for (entry = 0; entry < kConvCandidateCount; ++entry) {
-                    if (g_convCamCandidates[entry].domain == kConvDomainCrossAxis && g_convCamCandidates[entry].index == slot)
-                        g_convCamCandidates[entry].enabled = 0;
+                    if ((int8_t)candidates[entry].domain == kConvDomainCrossAxis && (int8_t)candidates[entry].index == slot)
+                        candidates[entry].enabled = 0;
                 }
             }
         }

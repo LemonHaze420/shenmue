@@ -5,6 +5,11 @@
 #include "platform/dc/sdk_dc.h"
 #include "s1/task/char_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+void MOTN_NoOp_9(void) {
+}
+#endif
+
 void MOTN_CaptureLimbTwist(MotionNodeRuntime *node) {
     Vector3 position;
     Matrix4x4 frame;
@@ -19,7 +24,7 @@ void MOTN_CaptureLimbTwist(MotionNodeRuntime *node) {
     LoadMatrix(&g_motnBoneFrame);
     njTranslate(nullptr, child->bindPosition->x, child->bindPosition->y, child->bindPosition->z);
     Matrix4x4_RotateZY(&position);
-    njInvertMatrix(nullptr);
+    Matrix4x4_Invert(nullptr);
     Matrix4x4_Multiply(&frame);
     GetMatrix(&frame);
 

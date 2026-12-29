@@ -1,0 +1,42 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _CLMD_EnableDenormalFlush
+    .EXPORT _CLMD_RestoreDenormalMode
+    .EXPORT _g_clothDenormalModeChanged
+
+; Only restore FPSCR.DN when the cloth update actually set it.
+_CLMD_EnableDenormalFlush:
+    MOV #4,R1
+    STS FPSCR,R0
+    SWAP.W R1,R1
+    MOV #0,R2
+    TST R0,R1
+    BF LsaveChanged
+    MOV #1,R2
+    OR R1,R0
+    LDS R0,FPSCR
+LsaveChanged:
+    MOV.L LchangedOut,R0
+    RTS
+    MOV.L R2,@R0
+LchangedOut:
+    .DATA.L _g_clothDenormalModeChanged
+
+_CLMD_RestoreDenormalMode:
+    MOV.L LchangedIn,R2
+    STS FPSCR,R0
+    MOV.L @R2,R1
+    TST R1,R1
+    BT Ldone
+    MOV #4,R1
+    SWAP.W R1,R1
+    NOT R1,R1
+    AND R1,R0
+    LDS R0,FPSCR
+Ldone:
+    RTS
+    NOP
+LchangedIn:
+    .DATA.L _g_clothDenormalModeChanged
+_g_clothDenormalModeChanged:
+    .DATA.L 0
+    .END

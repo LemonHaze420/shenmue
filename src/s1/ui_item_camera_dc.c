@@ -15,10 +15,10 @@ IconCameraTransition g_iconCameraTransition = SHEN_ZERO;
 void UI_BeginIconCameraTransition(IconCameraTransition *work) {
 #if SHENMUE_IS_S1
     Character *ryo;
-    int32_t yaw;
-#else
+#elif SHENMUE_DC_HOST
     MapControlData *control;
 #endif
+    int32_t yaw;
     Vector3 position;
 #if SHENMUE_IS_S1
     ryo = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
@@ -30,27 +30,35 @@ void UI_BeginIconCameraTransition(IconCameraTransition *work) {
     work->mode = 2;
     CAME_GetEyePosition(&work->savedEye);
     CAME_GetTargetPosition(&work->savedTarget);
+#if SHENMUE_IS_DEMO && SHENMUE_DC_HOST
+    control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+    work->savedAlpha = control->ryo->renderOpacity;
+    work->eye = work->savedEye;
+    work->target = work->savedTarget;
+#else
+    {
 #if SHENMUE_IS_S1
-    g_iconCameraTransition.savedAlpha = ryo->renderOpacity;
+        const float *const opacity = &ryo->renderOpacity;
+#else
+        const float *const opacity = &((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo->renderOpacity;
+#endif
+        g_iconCameraTransition.savedAlpha = *opacity;
+    }
     work->eye.x = work->savedEye.x;
     work->eye.y = work->savedEye.y;
     work->eye.z = work->savedEye.z;
     work->target.x = work->savedTarget.x;
     work->target.y = work->savedTarget.y;
     work->target.z = work->savedTarget.z;
-    yaw = -charaGetWorldYaw(ryo);
-#else
-    control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    work->savedAlpha = control->ryo->renderOpacity;
-    work->eye = work->savedEye;
-    work->target = work->savedTarget;
-    {
-const int32_t yaw = -CHAR_GetLocalYaw(control->ryo);
 #endif
-
 #if SHENMUE_IS_S1
+    yaw = -charaGetWorldYaw(ryo);
     CHAR_GetPosition(ryo, &position);
+#elif SHENMUE_DC_HOST
+    yaw = -CHAR_GetLocalYaw(control->ryo);
+    navGetPlayerPosition(&position);
 #else
+    yaw = navGetPlayerLocalYaw();
     navGetPlayerPosition(&position);
 #endif
     position.y += 1.6f;
@@ -60,11 +68,7 @@ const int32_t yaw = -CHAR_GetLocalYaw(control->ryo);
     work->targetTarget.x = position.x;
     work->targetTarget.y = position.y;
     work->targetTarget.z = position.z;
-#if SHENMUE_IS_S1
     work->targetTarget.x += 0.19999999f * CalculateFixedSine(yaw);
-#else
-    work->targetTarget.x = SHEN_FMA(0.19999999f, CalculateFixedSine(yaw), work->targetTarget.x);
-#endif
     work->targetTarget.z += -(0.19999999f * CalculateFixedCosine(yaw));
     work->eyeStep.x = (work->targetEye.x - work->eye.x) / ((float)(work->frames));
     work->eyeStep.y = (work->targetEye.y - work->eye.y) / ((float)(work->frames));
@@ -78,13 +82,13 @@ const int32_t yaw = -CHAR_GetLocalYaw(control->ryo);
     work->alphaStep = -(work->alpha / ((float)(work->frames / 2)) * 1.0f);
 #if SHENMUE_IS_S1
     ryo->renderOpacity = work->alpha;
-#else
+#elif SHENMUE_DC_HOST
     control->ryo->renderOpacity = work->alpha;
-#endif
-
-#if SHENMUE_IS_S1
 #else
-}
+    {
+        float *const opacity = &((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo->renderOpacity;
+        *opacity = work->alpha;
+    }
 #endif
 }
 
@@ -131,32 +135,39 @@ uint8_t UI_UpdateIconCameraTransition(IconCameraTransition *work) {
 #endif
     finished = 0;
     if (++work->frame > work->frames) {
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_DEMO && SHENMUE_DC_HOST
+        work->eye = work->targetEye;
+        work->target = work->targetTarget;
+#else
         work->eye.x = work->targetEye.x;
         work->eye.y = work->targetEye.y;
         work->eye.z = work->targetEye.z;
         work->target.x = work->targetTarget.x;
         work->target.y = work->targetTarget.y;
         work->target.z = work->targetTarget.z;
-#else
-        work->eye = work->targetEye;
-        work->target = work->targetTarget;
 #endif
         finished = 1;
+#if SHENMUE_IS_S1 || SHENMUE_DC_HOST
         work->alpha = work->mode ? 0.0f : work->savedAlpha;
+#else
+        if (work->mode)
+            work->alpha = 0.0f;
+        else
+            work->alpha = work->savedAlpha;
+#endif
     } else {
         if (work->mode == 2) {
-#if SHENMUE_IS_S1
             int32_t yaw;
-#endif
             Vector3 position;
             int16_t frames;
             float divisor;
 #if SHENMUE_IS_S1
             yaw = -charaGetWorldYaw(ryo);
+#elif !SHENMUE_DC_HOST
+            yaw = navGetPlayerLocalYaw();
 #else
             MapControlData *const control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-            const int32_t yaw = -CHAR_GetLocalYaw(control->ryo);
+            yaw = -CHAR_GetLocalYaw(control->ryo);
 #endif
 
 #if SHENMUE_IS_S1
@@ -171,11 +182,7 @@ uint8_t UI_UpdateIconCameraTransition(IconCameraTransition *work) {
             work->targetTarget.x = position.x;
             work->targetTarget.y = position.y;
             work->targetTarget.z = position.z;
-#if SHENMUE_IS_S1
             work->targetTarget.x += 0.19999999f * CalculateFixedSine(yaw);
-#else
-            work->targetTarget.x = SHEN_FMA(0.19999999f, CalculateFixedSine(yaw), work->targetTarget.x);
-#endif
             work->targetTarget.z += -(0.19999999f * CalculateFixedCosine(yaw));
             frames = ((int16_t)(((int16_t)(work->frames)) - ((int16_t)(work->frame))));
             if (frames <= 0)

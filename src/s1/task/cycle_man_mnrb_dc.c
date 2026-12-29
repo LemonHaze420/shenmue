@@ -130,7 +130,7 @@ uint32_t TickMnrBRectangle(MobjCycle *cycle, int32_t active, float radius) {
             {
 const int32_t *const motionTokens = ((const int32_t *)(cycle->moveConfig + 1));
             cycle->activeAnimationId = motionTokens[1];
-        
+
 }
 } else {
             cycle->u11.mnrBApproach.phase = 3;
@@ -167,7 +167,7 @@ const uint32_t result = InitializeMnrBRectangle(cycle, nullptr, cycle->u11.mnrBA
             cycle->position.z = position.z;
             cycle->u11.mnrBApproach.phase = 1;
             return result;
-        
+
 }
 }
         return 1;
@@ -635,7 +635,7 @@ uint32_t path[5] = {0};
         RotateAroundYAndTransformWorldCoords(&root, seat->approach + seat->approachCount - 1, &seat->position, yaw);
         BeginTimedPath(cycle, path, active);
         return 1;
-    
+
 }
 }
     case ENUM_VALUE(ChairVisitPhase, Sit): {
@@ -688,7 +688,7 @@ uint32_t path[5] = {0};
     path[4] = 0x3f800000U;
         BeginTimedPath(cycle, path, active);
         return 1;
-    
+
 }
 }
     case ENUM_VALUE(ChairVisitPhase, Exit): {
@@ -707,7 +707,7 @@ uint32_t path[5] = {0};
     path[4] = 0x3f800000U;
         BeginTimedPath(cycle, path, active);
         return 1;
-    
+
 }
 }
     default:
@@ -990,6 +990,7 @@ typedef struct MnrbCycleFlagBits {
     uint32_t reserved26 : 1;
     uint32_t reserved0 : 26;
 } MnrbCycleFlagBits;
+uint32_t GetCycleVehicleSound(uint32_t index);
 uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time);
 uint32_t TickMnrbCounterUse(MobjCycle *cycle, int32_t active, int32_t time);
 uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time);
@@ -1066,25 +1067,10 @@ const McirPreset *FindMcirPreset(McirPresetName name);
 uint32_t CanOccupyMcirPosition(uint32_t variant, uint32_t chairWord);
 McirPosition *FindFreeMcirPosition(MobjCycle *cycle, McirChairGroup *group);
 
-void SetMorsSoundGates(MobjCycle *cycle, uint32_t primary, uint32_t secondary) {
-    uint32_t bit;
-    uint32_t gates = primary ? 1U : 0U;
-    if (secondary)
-        gates |= 2U;
-    for (bit = 1; bit <= 2; bit <<= 1) {
-        if (cycle->modelState && ((((uint32_t)(cycle->motnCycleYawDelta)) ^ gates) & bit)) {
-            uint32_t command = 0xffffffffU;
-            if (SHEN_NAME_VALUE(g_areaIdCopy) == SHEN_NAME4('D', '0', '0', '0'))
-                command = (gates & bit) ? 0x2305a9U : 0x2405a9U;
-            else if (SHEN_NAME_VALUE(g_areaIdCopy) == SHEN_NAME4('M', 'F', 'S', 'Y'))
-                command = (gates & bit) ? 0x5905a9U : 0x5a05a9U;
-            if (command != 0xffffffffU)
-                Execute3DSoundCommand(command, 4, &cycle->pos, 4.0f, 15.0f, 0);
-        }
-    }
-    cycle->motnCycleYawDelta = ((int32_t)(gates));
-}
-
+#if defined(SHENMUE_S1_SHC)
+static uint32_t BeginEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time);
+static uint32_t ReplayEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing);
+#else
 uint32_t UpdateEntryStateAnimPoolTrigger(MobjCycle *cycle, const uint32_t *command, int32_t time) {
     uint32_t result;
     if (cycle->reversePath == 0) {
@@ -1126,6 +1112,7 @@ uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, ui
     *cursor = ((uint32_t *)(((SHEN_BYTE *)(command)) + bytes));
     return 1;
 }
+#endif
 
 static int16_t MnrbDegrees(float degrees) {
     return ((int16_t)(((int32_t)((degrees * 8192.0f) / 45.0f))));
@@ -1152,6 +1139,31 @@ static void SetMnrbAnimation(MobjCycle *cycle, uint16_t animation, int32_t activ
     cycle->activeAnimId = animation;
 }
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t ParseMnrBCommand(MobjCycle *cycle, char **cursor, int32_t active, int32_t time) {
+    char *command = *cursor - sizeof(uint32_t);
+    uint32_t handled = 1;
+    switch (*(uint32_t *)command) {
+    case 0x17:
+        cycle->activeCommandRecord = (const uint32_t *)command;
+        command += BeginUseMnrbEntry(cycle, ((const MnrbUseCommand *)(command)), active, time);
+        break;
+    case 0x18:
+        cycle->activeCommandRecord = (const uint32_t *)command;
+        command += SetupMnrBSchedule(cycle, (const uint32_t *)command, active, time);
+        break;
+    case 0x22:
+        cycle->activeCommandRecord = (const uint32_t *)command;
+        command += BeginEntryStateAnimPool(cycle, (const uint32_t *)command, active, time);
+        break;
+    default:
+        handled = 0;
+    }
+    if (handled)
+        *cursor = command;
+    return handled;
+}
+#else
 uint32_t ParseMnrBCommand(MobjCycle *cycle, char **cursor, int32_t active, int32_t time) {
     const uint32_t *const command = ((const uint32_t *)(*cursor)) - 1;
     uint32_t bytes;
@@ -1174,35 +1186,107 @@ uint32_t ParseMnrBCommand(MobjCycle *cycle, char **cursor, int32_t active, int32
     *cursor = ((char *)(((uintptr_t)(command)) + bytes));
     return 1;
 }
+#endif
 
 uint32_t TickMnrBCommand(MobjEntry *entry, int32_t time, int32_t active, int32_t *opcode) {
-    MobjCycle *const cycle = entry->ctx;
-    uint32_t done;
-    switch (cycle->currentOpcode) {
+    uint32_t handled = 1;
+    switch ((int16_t)entry->ctx->currentOpcode) {
     case 0x17:
-        done = TickUseMnrbEntry(cycle, active, time);
+        if (TickUseMnrbEntry(entry->ctx, active, time))
+            *opcode = 0;
         break;
     case 0x18:
-        done = TickScheduleMnrbEntry(cycle, active, time);
+        if (TickScheduleMnrbEntry(entry->ctx, active, time))
+            *opcode = 0;
         break;
     case 0x22:
-        done = TickEntryStateAnimPool(cycle, active, time);
+        if (TickEntryStateAnimPool(entry->ctx, active, time))
+            *opcode = 0;
         break;
     default:
-        return 0;
+        handled = 0;
+        break;
     }
-    if (done)
-        *opcode = 0;
-    return 1;
+    return handled;
 }
 
-uint32_t GetMcirPresetArea(uint32_t identifier) {
-    McirPresetName name;
-    const McirPreset *preset;
-    name.value = identifier;
-    preset = FindMcirPreset(name);
-    return preset ? preset->area : SHEN_NAME4('_', '_', '_', '_');
+#if defined(SHENMUE_S1_SHC)
+uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, uint32_t *keepParsing) {
+    uint32_t handled = 1;
+    switch (**cursor) {
+    case 0x17:
+        *cursor = (uint32_t *)((char *)*cursor + ReplayUseMnrBEntry(cycle, *cursor, time, keepParsing));
+        break;
+    case 0x18:
+        *cursor = (uint32_t *)((char *)*cursor + ReplayScheduleMnrBEntry(cycle, *cursor, time, keepParsing));
+        break;
+    case 0x22:
+        *cursor = (uint32_t *)((char *)*cursor + ReplayEntryStateAnimPool(cycle, *cursor, time, keepParsing));
+        break;
+    default:
+        handled = 0;
+        break;
+    }
+    return handled;
 }
+#endif
+
+void SetMorsSoundGates(MobjCycle *cycle, uint32_t primary, uint32_t secondary) {
+    uint32_t gates = 0;
+    uint32_t command;
+    uint8_t shown = cycle->modelState;
+    if (primary) {
+        gates |= 1U;
+        if (shown && !(cycle->motnCycleYawDelta & 1U)) {
+            command = GetCycleVehicleSound(1);
+            if (command != 0xffffffffU)
+                Execute3DSoundCommand(command, 4, &cycle->pos, 4.0f, 15.0f, 0);
+        }
+    } else if (shown && (cycle->motnCycleYawDelta & 1U)) {
+        command = GetCycleVehicleSound(2);
+        if (command != 0xffffffffU)
+            Execute3DSoundCommand(command, 4, &cycle->pos, 4.0f, 15.0f, 0);
+    }
+    if (secondary) {
+        gates |= 2U;
+        if (shown && !(cycle->motnCycleYawDelta & 2U)) {
+            command = GetCycleVehicleSound(1);
+            if (command != 0xffffffffU)
+                Execute3DSoundCommand(command, 4, &cycle->pos, 4.0f, 15.0f, 0);
+        }
+    } else if (shown && (cycle->motnCycleYawDelta & 2U)) {
+        command = GetCycleVehicleSound(2);
+        if (command != 0xffffffffU)
+            Execute3DSoundCommand(command, 4, &cycle->pos, 4.0f, 15.0f, 0);
+    }
+    cycle->motnCycleYawDelta = (int32_t)gates;
+}
+
+#if defined(SHENMUE_S1_SHC)
+void UpdateMorsSoundGate(MobjCycle *cycle, uint32_t command) {
+    uint32_t mode = command & 3U;
+    switch (mode) {
+    case 0:
+        cycle->motnCycleYawDelta |= 1;
+        cycle->activeAnimId = 0;
+        break;
+    case 1:
+        cycle->motnCycleYawDelta &= ~1;
+        cycle->activeAnimId = 0;
+        break;
+    case 2:
+        cycle->motnCycleYawDelta |= 2;
+        cycle->morsSecondaryProgress = 0;
+        break;
+    case 3:
+        cycle->motnCycleYawDelta &= ~2;
+        cycle->morsSecondaryProgress = 0;
+        break;
+    }
+    if (!(command & 0x100U))
+        cycle->motionBlendFrames = 0;
+}
+#endif
 
 bool ComputeMnrbReservationPoint(const MnrbReservation *reservation, float *outX, float *outZ, int32_t *outYaw, const MnrbLine *line) {
     const Vector3 *points;
@@ -1325,6 +1409,19 @@ uint32_t BeginMnrbQueueUse(MobjCycle *cycle, const MnrbUseCommand *command, int3
     return result;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(MnrbQueueExitYaw)
+#endif
+static int32_t MnrbQueueExitYaw(const Vector3 *queuePoint, float seatX, float seatZ) {
+#if defined(SHENMUE_S1_SHC)
+    seatX = queuePoint->x - seatX;
+    seatZ = queuePoint->z - seatZ;
+    return ArcTan2Fixed(seatX, seatZ);
+#else
+    return ArcTan2Fixed(queuePoint->x - seatX, queuePoint->z - seatZ);
+#endif
+}
+
 uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
     MotionInformationWork *const motion = cycle->mot;
     Character *const character = cycle->obj;
@@ -1338,10 +1435,11 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
     MobjCycle *owner;
     bool admitted;
     uint32_t done;
-    Vector3 point;
     CyclePositionAndYaw target;
+    Vector3 point;
     float dx;
     float dz;
+    float distance;
     float seatX;
     float seatZ;
     first = ((uint16_t)(cycle->morsCommandArg->waitAnimations[0]));
@@ -1357,11 +1455,11 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
     line = entry->line;
     reservation = cycle->u5.morsReservation;
     owner = FindConfiguredCycle(SHEN_NAME_VALUE(line->ownerTokens[0]));
-    admitted = owner && owner->currentOpcode == CycleOpcode_ScheduleMnrBEntry &&
+    admitted = owner && (int16_t)owner->currentOpcode == CycleOpcode_ScheduleMnrBEntry &&
         SHEN_NAME_VALUE(owner->morsCommandArg->owner) == SHEN_NAME_VALUE(cycle->morsCommandArg->owner) && ((uint16_t)(owner->morsCommandStatus)) >= 2 &&
         reservation && !reservation->previous;
-    done = 0;
     if (reservation) {
+        done = 0;
         switch (((uint16_t)(cycle->morsCommandStatus))) {
         case 1:
             if (!TickPositionAndHeadingMove(cycle, active)) {
@@ -1371,7 +1469,8 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     dx = 0;
                 if (SHEN_FABS(dz) < 1.1920929e-07f)
                     dz = 0;
-                if (CalculatePlanarMagnitude(dx, dz) < 0.099999994f && admitted) {
+                distance = CalculatePlanarMagnitude(dx, dz);
+                if (distance < 0.099999994f && admitted) {
                     animation = served;
                     cycle->morsCommandStatus = 0x30003;
                 } else {
@@ -1379,12 +1478,13 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     cycle->morsCommandStatus = 0x30002;
                 }
                 if (active && motion && character) {
-                    if (cycle->activeAnimId == animation) {
-                        MOTI_SetPlaybackRate(motion, cycle->moveConfig->motionRadiusTimingScalar);
-                        MOTI_SetPendingAnimation(motion, animation);
-                    } else
+                    if (cycle->activeAnimId != animation)
                         freeTalkConv_SetMoveAndFacingConstraint(
                             character, &cycle->pos, cycle->desiredPathYaw, animation, 0, cycle->moveConfig->motionRadiusTimingScalar, 0, 0);
+                    else {
+                        MOTI_SetPlaybackRate(motion, cycle->moveConfig->motionRadiusTimingScalar);
+                        MOTI_SetPendingAnimation(motion, animation);
+                    }
                 }
                 cycle->activeAnimId = animation;
             } else if (cycle->workFloat4C < 0) {
@@ -1397,7 +1497,7 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     target.position.y = MapProbe_UpdateIntersectionStateAtPoint(&point);
                 else
                     target.position.y = point.y;
-                target.yaw = ((int32_t)(ArcTan2Fixed(line->areaPoints[0].x - seatX, line->areaPoints[0].z - seatZ)));
+                target.yaw = MnrbQueueExitYaw(line->areaPoints, seatX, seatZ);
                 RemoveMnrbReservation(entry, reservation);
                 cycle->u5.morsReservation = nullptr;
                 reservation = nullptr;
@@ -1424,7 +1524,8 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                 dx = 0;
             if (SHEN_FABS(dz) < 1.1920929e-07f)
                 dz = 0;
-            if (CalculatePlanarMagnitude(dx, dz) < cycle->steeringHalfWidth && admitted) {
+            distance = CalculatePlanarMagnitude(dx, dz);
+            if (distance < cycle->steeringHalfWidth && admitted) {
                 animation = served;
                 cycle->morsCommandStatus = 0x30003;
             } else if (!cycle->mot || MOTI_IsAnimationComplete(cycle->mot)) {
@@ -1435,12 +1536,13 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
             if (animation) {
                 if (active && motion && character) {
                     MOTM_SetActive(character, 1);
-                    if (cycle->activeAnimId == animation) {
-                        MOTI_SetPlaybackRate(motion, cycle->moveConfig->motionRadiusTimingScalar);
-                        MOTI_SetPendingAnimation(motion, animation);
-                    } else
+                    if (cycle->activeAnimId != animation)
                         freeTalkConv_SetMoveAndFacingConstraint(
                             character, &cycle->pos, cycle->desiredPathYaw, animation, 0, cycle->moveConfig->motionRadiusTimingScalar, 0, 0);
+                    else {
+                        MOTI_SetPlaybackRate(motion, cycle->moveConfig->motionRadiusTimingScalar);
+                        MOTI_SetPendingAnimation(motion, animation);
+                    }
                 }
                 cycle->activeAnimId = animation;
             }
@@ -1458,7 +1560,7 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                 target.position.y = mapUpdateIntersectionStateAtLocalPoint(&point);
             else
                 target.position.y = point.y;
-            target.yaw = ((int32_t)(ArcTan2Fixed(line->areaPoints[0].x - seatX, line->areaPoints[0].z - seatZ)));
+            target.yaw = MnrbQueueExitYaw(line->areaPoints, seatX, seatZ);
             RemoveMnrbReservation(entry, reservation);
             cycle->u5.morsReservation = nullptr;
             reservation = nullptr;
@@ -1468,11 +1570,14 @@ uint32_t TickMnrbQueueUse(MobjCycle *cycle, int32_t active, int32_t time) {
                 cycle->morsCommandStatus = 0x3000f;
             break;
         }
-    } else if (((uint16_t)(cycle->morsCommandStatus)) == 4) {
-        if (!TickPositionAndHeadingMove(cycle, active))
-            cycle->morsCommandStatus = 0x3000f;
-    } else
-        done = 1;
+    } else {
+        done = 0;
+        if ((uint16_t)cycle->morsCommandStatus == 4) {
+            if (!TickPositionAndHeadingMove(cycle, active))
+                cycle->morsCommandStatus = 0x3000f;
+        } else
+            done = 1;
+    }
     if (((uint16_t)(cycle->morsCommandStatus)) == 15) {
         if (reservation) {
             RemoveMnrbReservation(entry, reservation);
@@ -1500,8 +1605,10 @@ uint32_t InitializeMnrBReturnPath(MobjCycle *cycle, const uint32_t *command, int
     source = command + 3;
     for (index = 0; index < 2; ++index) {
         animations[index] = ((uint16_t)(*source++));
-        if (!animations[index])
-            animations[index] = cycle->moveConfig->motionParamIds[0];
+        if (!animations[index]) {
+            const MobjData *config = cycle->moveConfig;
+            animations[index] = config->motionParamIds[0];
+        }
     }
     deadline = ((int32_t)(command[2]));
     if (deadline <= 0)
@@ -1535,7 +1642,7 @@ uint32_t InitializeMnrBReturnPath(MobjCycle *cycle, const uint32_t *command, int
                 else
                     angle = ArcTan2Fixed(dx, dz);
             } else {
-                angle = ((uint16_t)(((int32_t)((points[1].y * 8192.0f) / 45.0f))));
+                angle = (int32_t)((points[1].y * 8192.0f) / 45.0f) & 0xffff;
             }
             target.yaw = ((int16_t)(angle));
             if (BeginPositionAndHeadingMove(cycle, &target, active, cycle->moveConfig->motionParamIds[0], 65536.0f))
@@ -1566,18 +1673,21 @@ uint32_t InitializeMnrBReturnPath(MobjCycle *cycle, const uint32_t *command, int
 }
 
 uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
+    uint32_t result;
     Character *character;
     MotionInformationWork *motion;
     MnrbRuntimeEntry *entry;
     const MnrbLine *line;
     const Vector3 *points;
+    int32_t yaw;
     const uint32_t *source;
+    const uint16_t *motionIds;
     int32_t deadline;
     int32_t n;
-    uint16_t animations[3];
-    uint16_t animation;
-    CyclePositionAndYaw target;
     Vector3 probe;
+    CyclePositionAndYaw target;
+    uint16_t animation;
+    uint16_t animations[3];
     if (active) {
         character = cycle->obj;
         motion = cycle->mot;
@@ -1593,8 +1703,10 @@ uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
     source = ((const MnrbScheduleCommand *)(cycle->morsCommandArg))->animations;
     for (n = 0; n < 3; ++n) {
         animations[n] = ((uint16_t)(*source++));
-        if (!animations[n])
-            animations[n] = cycle->moveConfig->motionParamIds[0];
+        if (!animations[n]) {
+            motionIds = cycle->moveConfig->motionParamIds;
+            animations[n] = motionIds[0];
+        }
     }
     switch (((uint16_t)(cycle->morsCommandStatus))) {
     case 1:
@@ -1612,18 +1724,19 @@ uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
                 if (SHEN_FABS(dz) < 1.1920929e-07f)
                     dz = 0.0f;
                 if (SHEN_FABS(dx) < 1.1920929e-07f && SHEN_FABS(dz) < 1.1920929e-07f)
-                    target.yaw = 0;
+                    yaw = 0;
                 else
-                    target.yaw = ArcTan2Fixed(dx, dz);
+                    yaw = ArcTan2Fixed(dx, dz);
             } else
-                target.yaw = ((uint16_t)(((int32_t)((points[cycle->u4.morsAuxOffsetOrState].y * 8192.0f) / 45.0f))));
+                yaw = ((int32_t)((points[cycle->u4.morsAuxOffsetOrState].y * 8192.0f) / 45.0f)) & 0xffff;
+            target.yaw = yaw;
             if (!BeginPositionAndHeadingMove(cycle, &target, active, cycle->moveConfig->motionParamIds[0], 65536.0f))
                 cycle->morsCommandStatus = 0x30002U;
         } else
             cycle->morsCommandStatus = 0x30002U;
         if (((uint16_t)(cycle->morsCommandStatus)) != 2)
             break;
-        animation = animations[RandomInt() % 2];
+        animation = animations[((int32_t)(RandomInt())) % 2];
         if (character && motion) {
             MOTM_SetActive(character, 1);
             if (cycle->activeAnimId != animation) {
@@ -1642,7 +1755,7 @@ uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
         break;
     case 2:
         ((MnrbCycleFlagBits *)(&cycle->flags))->reserved27 = 0;
-        if (entry->reservations && ((uint16_t)(((const MobjCycle *)(entry->reservations->owner))->morsCommandStatus)) >= 2) {
+        if (entry && entry->reservations && ((uint16_t)(((const MobjCycle *)(entry->reservations->owner))->morsCommandStatus)) >= 2) {
             animation = animations[2];
             if (character && motion) {
                 if (cycle->activeAnimId != animation) {
@@ -1667,7 +1780,7 @@ uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
             cycle->morsCommandStatus = 0x3000FU;
             break;
         }
-        animation = animations[RandomInt() % 2];
+        animation = animations[((int32_t)(RandomInt())) % 2];
         if (character && motion) {
             if (cycle->activeAnimId != animation) {
                 probe.x = line->ownerPoints[line->ownerPointCount - 2].x;
@@ -1690,8 +1803,10 @@ uint32_t TickMnrbQueueOwner(MobjCycle *cycle, int32_t active, int32_t time) {
         break;
     }
     if (((uint16_t)(cycle->morsCommandStatus)) == 15)
-        return !character || !charaHasBlockingTPMRequest(character);
-    return 0;
+        result = !character || !charaHasBlockingTPMRequest(character);
+    else
+        result = 0;
+    return result;
 }
 
 void ReplayMnrBReturnPath(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
@@ -1705,7 +1820,7 @@ static bool ComputeMnrbBusQueuePoint(float *outX, float *outZ, int32_t *outYaw, 
     MobjCycle *previous;
     MobjEntry *running;
     float firstX;
-    float firstY;
+    register float firstY;
     float firstZ;
     float secondX;
     float secondZ;
@@ -1719,14 +1834,17 @@ static bool ComputeMnrbBusQueuePoint(float *outX, float *outZ, int32_t *outYaw, 
     float z;
     int32_t yaw;
     if (outX && outZ && outYaw && reservation && line) {
-        firstX = line->areaPoints[1].x;
-        firstY = line->areaPoints[1].y;
-        firstZ = line->areaPoints[1].z;
-        secondX = line->areaPoints[2].x;
-        secondZ = line->areaPoints[2].z;
-        ownerX = line->areaPoints[3].x;
-        ownerY = line->areaPoints[3].y;
-        ownerZ = line->areaPoints[3].z;
+        const Vector3 *point = &line->areaPoints[1];
+        firstX = point->x;
+        firstY = point->y;
+        firstZ = point->z;
+        ++point;
+        secondX = point->x;
+        secondZ = point->z;
+        ++point;
+        ownerX = point->x;
+        ownerY = point->y;
+        ownerZ = point->z;
         owner = FindConfiguredCycle(line->ownerTokens[0]);
         if (!owner || owner->currentOpcode != CycleOpcode_ScheduleMnrBEntry || ((int16_t)(owner->morsCommandStatus >> 16U)) ||
             ((uint16_t)(owner->morsCommandStatus)) != 3 || !(GetMnrBProgress(owner, 1) > 0.9f))
@@ -1792,7 +1910,7 @@ static bool ComputeMnrbBusQueuePoint(float *outX, float *outZ, int32_t *outYaw, 
             const float cosine = CosFixed(owner->desiredPathYaw);
             x = SHEN_FMA(cosine, ownerX, sine * ownerZ) + owner->pos.x;
             z = SHEN_FMA(cosine, ownerZ, -(sine * ownerX)) + owner->pos.z;
-            yaw = owner->desiredPathYaw + ((uint16_t)(((int32_t)((ownerY * 8192.0f) / 45.0f))));
+            yaw = owner->desiredPathYaw + (((int32_t)((ownerY * 8192.0f) / 45.0f)) & 0xffff);
             if (SHEN_FABS(x - cycleX) < 1.1920929e-07f && SHEN_FABS(z - cycleZ) < 1.1920929e-07f)
                 result = false;
             else
@@ -1800,7 +1918,7 @@ static bool ComputeMnrbBusQueuePoint(float *outX, float *outZ, int32_t *outYaw, 
         } else {
             float dx;
             float dz;
-            yaw = ((uint16_t)(((int32_t)((firstY * 8192.0f) / 45.0f))));
+            yaw = (((int32_t)((firstY * 8192.0f) / 45.0f)) & 0xffff);
             x = firstX;
             z = firstZ;
             dx = firstX - cycleX;
@@ -1824,9 +1942,9 @@ static bool ComputeMnrbBusQueuePoint(float *outX, float *outZ, int32_t *outYaw, 
 
 uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     uint32_t done = 0;
-    Character *const character = active ? cycle->obj : nullptr;
-    MotionInformationWork *const motion = active ? cycle->mot : nullptr;
-    const uint32_t unblocked = !character || !charaHasBlockingTPMRequest(character);
+    Character *character;
+    MotionInformationWork *motion;
+    uint32_t unblocked;
     int16_t current;
     int16_t state;
     int16_t entered;
@@ -1842,18 +1960,22 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     float exitX;
     float exitY;
     float exitZ;
-    float terminalX;
-    float terminalY;
-    float terminalZ;
+    Vector3 terminal;
     float ownerX;
     float ownerZ;
-    float routeX;
-    float routeY;
-    float routeZ;
+    Vector3 route;
     int32_t terminalYaw;
     int32_t exitYaw;
     MnrbReservation *reservation;
     CyclePositionAndYaw target;
+    if (active) {
+        character = cycle->obj;
+        motion = cycle->mot;
+    } else {
+        character = nullptr;
+        motion = nullptr;
+    }
+    unblocked = !character || !charaHasBlockingTPMRequest(character);
     ((MnrbCycleFlagBits *)(&cycle->flags))->reserved31 = 0;
     ((MnrbCycleFlagBits *)(&cycle->flags))->steerMapFacing = 0;
     ((MnrbCycleFlagBits *)(&cycle->flags))->reserved26 = 0;
@@ -1862,16 +1984,19 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     waitAnimation = command->waitAnimations[((int32_t)(RandomInt())) % 2];
     finalAnimation = command->servedAnimation;
     entry = cycle->morsEntry;
-    line = entry ? entry->line : nullptr;
+    if (entry)
+        line = entry->line;
+    else
+        line = nullptr;
     owner = cycle->u4.morsLinkedOwner;
-    if (!owner || owner->currentOpcode != CycleOpcode_ScheduleMnrBEntry || ((int16_t)(owner->morsCommandStatus >> 16U)) ||
+    if (!owner || (int16_t)owner->currentOpcode != CycleOpcode_ScheduleMnrBEntry || ((int16_t)(owner->morsCommandStatus >> 16U)) ||
         ((uint16_t)(owner->morsCommandStatus)) != 3)
         owner = nullptr;
     ownerRunning = 0;
     for (running = g_RunningPrograms; owner && running; running = running->nextDormantProgram)
         if (running->ctx == owner) {
-            owner = nullptr;
             ownerRunning = 1;
+            owner = nullptr;
         }
     if (owner && ((command->waitPolicy > 0 && !(GetMnrBProgress(owner, 1) > 0.5f)) || (command->waitPolicy <= 0 && !(GetMnrBProgress(owner, 2) > 0.9f))))
         owner = nullptr;
@@ -1879,9 +2004,9 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     exitX = points[0].x;
     exitY = points[0].y;
     exitZ = points[0].z;
-    terminalX = points[6].x;
-    terminalY = points[6].y;
-    terminalZ = points[6].z;
+    terminal.x = points[6].x;
+    terminal.y = points[6].y;
+    terminal.z = points[6].z;
     if (owner) {
         const Vector3 *local;
         float x;
@@ -1899,30 +2024,34 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
         else
             local = &line->areaPoints[5];
         x = local->x;
-        routeY = local->y;
+        route.y = local->y;
         z = local->z;
         sine = SinFixed(owner->desiredPathYaw);
         cosine = CosFixed(owner->desiredPathYaw);
-        routeX = SHEN_FMA(cosine, x, z * sine) + owner->pos.x;
-        routeZ = (cosine * z - sine * x) + owner->pos.z;
+        route.x = SHEN_FMA(cosine, x, z * sine) + owner->pos.x;
+        route.z = (cosine * z - sine * x) + owner->pos.z;
     } else {
         ownerX = 65536.0f;
         ownerZ = 65536.0f;
-        routeX = 65536.0f;
-        routeY = 0.0f;
-        routeZ = 65536.0f;
+        route.x = 65536.0f;
+        route.y = 0.0f;
+        route.z = 65536.0f;
     }
     reservation = cycle->u5.morsReservation;
     if (ownerRunning && unblocked) {
         RestoreCycleGroundTransform(cycle, 0);
+#if defined(SHENMUE_S1_SHC)
+        cycle->pos = command->position;
+#else
         cycle->pos.x = command->position.x;
         cycle->pos.y = command->position.y;
         cycle->pos.z = command->position.z;
+#endif
         cycle->desiredPathYaw = 0;
         current = 15;
     }
     state = current;
-    terminalYaw = ((uint16_t)(((int32_t)((terminalY * 8192.0f) / 45.0f))));
+    terminalYaw = ((uint16_t)(((int32_t)((terminal.y * 8192.0f) / 45.0f))));
     switch (current) {
     case 0: {
         int32_t deadline;
@@ -1930,7 +2059,7 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
         MnrbReservation *next;
         if (!unblocked)
             break;
-        if (owner && owner->currentOpcode == CycleOpcode_ScheduleMnrBEntry && owner->morsRequest) {
+        if (owner && (int16_t)owner->currentOpcode == CycleOpcode_ScheduleMnrBEntry && owner->morsRequest) {
             state = command->waitPolicy > 0 ? 13 : 15;
             break;
         }
@@ -1941,7 +2070,7 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
             previous = entry->reservations;
             if (!previous)
                 next = nullptr;
-            else if (((MobjCycle *)(previous->owner))->morsCommandArg->waitPolicy < 1) {
+            else if (((MobjCycle *)(previous->owner))->morsCommandArg->waitPolicy <= 0) {
                 next = previous;
                 previous = nullptr;
             } else {
@@ -1967,11 +2096,18 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
             cycle->u5.morsReservation = reservation;
             state = 1;
         } else {
+#if defined(SHENMUE_S1_SHC)
+            previous = entry->reservations;
+            cycle->scheduledTriggerTime = 500;
+            while (previous && previous->next)
+                previous = previous->next;
+#else
             cycle->scheduledTriggerTime = 500;
             previous = entry->reservations;
             if (previous)
                 while (previous->next)
                     previous = previous->next;
+#endif
             reservation = AllocateMnrbReservation();
             ++entry->reservationCount;
             reservation->previous = previous;
@@ -2006,6 +2142,7 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                 float x;
                 float z;
                 RestoreCycleGroundTransform(cycle, 0);
+                state = 13;
                 x = cycle->pos.x - cycle->moveTargetPos.x;
                 z = cycle->pos.z - cycle->moveTargetPos.z;
                 if (SHEN_FABS(x) < 1.1920929e-07f)
@@ -2014,7 +2151,6 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     z = 0.0f;
                 exitX -= x;
                 exitZ -= z;
-                state = 13;
             }
         }
         break;
@@ -2066,9 +2202,9 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
             (!reservation->previous || !reservation->previous->owner ||
                 ((MobjCycle *)(reservation->previous->owner))->morsCommandArg->waitPolicy > 0 ||
                 ((uint16_t)(((MobjCycle *)(reservation->previous->owner))->morsCommandStatus)) >= 11)) {
-            cycle->pos.x = routeX;
-            cycle->pos.z = routeZ;
-            cycle->desiredPathYaw = ((uint16_t)(((int32_t)((routeY * 8192.0f) / 45.0f)))) + owner->desiredPathYaw;
+            cycle->pos.x = route.x;
+            cycle->pos.z = route.z;
+            cycle->desiredPathYaw = ((uint16_t)(((int32_t)((route.y * 8192.0f) / 45.0f)))) + owner->desiredPathYaw;
             if (active)
                 cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&cycle->pos);
             cycle->activeAnimId = command->waitAnimations[0];
@@ -2076,9 +2212,9 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
             state = 9;
         } else if (!reservation || reservation->seatOrderKey <= time) {
             cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
-            cycle->pos.x = terminalX;
+            cycle->pos.x = terminal.x;
             cycle->pos.y = 0.0f;
-            cycle->pos.z = terminalZ;
+            cycle->pos.z = terminal.z;
             cycle->desiredPathYaw = terminalYaw;
             state = 15;
         }
@@ -2098,8 +2234,8 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
             (cycle->u3.u.morsMotionCursor > length ? length : cycle->u3.u.morsMotionCursor), &root);
         sine = SinFixed(cycle->desiredPathYaw);
         cosine = CosFixed(cycle->desiredPathYaw);
-        cycle->pos.x = SHEN_FMA(sine, root.z, cosine * root.x) + routeX;
-        cycle->pos.z = (cosine * root.z - sine * root.x) + routeZ;
+        cycle->pos.x = SHEN_FMA(sine, root.z, cosine * root.x) + route.x;
+        cycle->pos.z = (cosine * root.z - sine * root.x) + route.z;
         if (active) {
             root.y = cycle->pos.y;
             cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&root);
@@ -2114,15 +2250,12 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
         }
         if (cycle->u3.u.morsMotionCursor > length) {
             Vector3 probe;
-            probe.x = terminalX;
-            target.position.x = terminalX;
+            probe.x = terminal.x;
+            target.position.x = terminal.x;
             probe.y = cycle->pos.y;
-            probe.z = terminalZ;
-            target.position.z = terminalZ;
-            if (active)
-                target.position.y = MapProbe_UpdateIntersectionStateAtPoint(&probe);
-            else
-                target.position.y = probe.y;
+            probe.z = terminal.z;
+            target.position.z = terminal.z;
+            target.position.y = active ? MapProbe_UpdateIntersectionStateAtPoint(&probe) : probe.y;
             target.yaw = terminalYaw;
             state = BeginPositionAndHeadingMove(cycle, &target, active, cycle->moveConfig->motionParamIds[0], 30.0f) ? 11 : 15;
         }
@@ -2157,11 +2290,12 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     default:
         break;
     }
-    exitYaw = ((uint16_t)(((int32_t)((exitY * 8192.0f) / 45.0f))));
+    exitYaw = (int32_t)((exitY * 8192.0f) / 45.0f) & 0xffff;
     if (current != state) {
         do {
             entered = state;
-            if (state == 1) {
+            switch (state) {
+            case 1:
                 if (ComputeMnrbBusQueuePoint(&target.position.x, &target.position.z, &target.yaw, reservation, line)) {
                     uint16_t animation;
                     Vector3 probe;
@@ -2186,10 +2320,11 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     entered = 0;
                     state = 2;
                 }
-            } else if (state == 2) {
+                break;
+            case 2: {
                 uint16_t animation;
                 if (!unblocked)
-                    continue;
+                    break;
                 if (SHEN_FABS(cycle->pos.x - ownerX) < 1.1920929e-07f && SHEN_FABS(cycle->pos.z - ownerZ) < 1.1920929e-07f) {
                     animation = finalAnimation;
                     state = 6;
@@ -2197,7 +2332,7 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                 } else {
                     MotionInformationWork *const playing = cycle->mot;
                     if (playing && !MOTI_IsAnimationComplete(playing))
-                        continue;
+                        break;
                     animation = waitAnimation;
                 }
                 if (character && motion) {
@@ -2210,7 +2345,9 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     }
                 }
                 cycle->activeAnimId = animation;
-            } else if (state == 13) {
+                break;
+            }
+            case 13:
                 target.position.x = cycle->pos.x + exitX;
                 target.position.z = cycle->pos.z + exitZ;
                 target.position.y = cycle->pos.y;
@@ -2222,13 +2359,15 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
                     cycle->u5.morsReservation = nullptr;
                     reservation = nullptr;
                 }
-            } else if (state == 14) {
+                break;
+            case 14:
                 target.position.x = command->position.x;
                 target.position.y = command->position.y;
                 target.position.z = command->position.z;
                 target.yaw = 0;
                 if (!BeginPositionAndHeadingMove(cycle, &target, active, cycle->moveConfig->motionParamIds[0], 65536.0f))
                     state = 15;
+                break;
             }
         } while (entered != state);
     }
@@ -2236,7 +2375,7 @@ uint32_t TickMnrbBusStopUse(MobjCycle *cycle, int32_t active, int32_t time) {
     return done;
 }
 
-static uint32_t BeginMnrbBusStopUse(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
+uint32_t BeginMnrbBusStopUse(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
     MnrbRuntimeEntry *entry;
     uint32_t result;
     if (cycle->areaID == g_areaIdCopy) {
@@ -2463,9 +2602,10 @@ bool FindMnrbSeatInterval(float *start, float *end, int32_t *startFree, int32_t 
         return validLeft || validRight;
     } else {
         const float length = *end - *start;
-        if (*startFree && *endFree)
+        const int32_t freeStart = *startFree;
+        if (freeStart && *endFree)
             return true;
-        if ((*startFree || *endFree) && length > clearance)
+        if ((freeStart || *endFree) && length > clearance)
             return true;
         return length > clearance * 2.0f;
     }
@@ -2534,7 +2674,7 @@ bool FindMnrbCounterSeat(float *outX, float *outZ, int32_t *outYaw, const MnrbRe
     return result;
 }
 
-static uint32_t BeginMnrbCounterUse(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
+uint32_t BeginMnrbCounterUse(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
     cycle->morsCommandArg = command;
     cycle->u6.morsClientState = 0;
     cycle->u5.morsReservation = nullptr;
@@ -2555,11 +2695,19 @@ uint32_t TickMnrbCounterUse(MobjCycle *cycle, int32_t active, int32_t time) {
     const MnrbUseCommand *command;
     const MnrbLine *line;
     bool unblocked;
+#if defined(SHENMUE_S1_SHC)
+    uint32_t waiting;
+#else
     uint16_t waiting;
+#endif
     uint16_t served;
     uint16_t animation;
     uint16_t state;
+#if defined(SHENMUE_S1_SHC)
+    register MnrbReservation *reservation;
+#else
     MnrbReservation *reservation;
+#endif
     uint32_t done;
     if (active) {
         character = cycle->obj;
@@ -2677,6 +2825,25 @@ uint32_t TickMnrbCounterUse(MobjCycle *cycle, int32_t active, int32_t time) {
     return done;
 }
 
+static MnrbReservation *AllocateMnrbReservation() {
+    MnrbReservation *reservation = g_mnrbReservations;
+    int32_t index;
+    if (reservation) {
+        index = 0;
+        while (reservation->owner) {
+            ++index;
+            ++reservation;
+            if (index >= 144)
+                break;
+        }
+        if (index == 144)
+            reservation = nullptr;
+    } else {
+        reservation = nullptr;
+    }
+    return reservation;
+}
+
 uint32_t InitializeMnrBWait(MobjCycle *cycle, const uint32_t *command, int32_t unused0, int32_t unused1) {
     cycle->morsCommandArg = ((const MnrbUseCommand *)(command));
     cycle->morsCommandStatus = 0x10000;
@@ -2693,7 +2860,7 @@ uint32_t TickMnrbCounterOwner(MobjCycle *cycle, int32_t active, int32_t time) {
     int32_t deadline;
     uint32_t done;
     bool unblocked;
-    uint16_t waiting;
+    int32_t waiting;
     uint16_t serve;
     uint16_t animation;
     float firstX;
@@ -2831,22 +2998,21 @@ uint32_t TickMnrbCounterOwner(MobjCycle *cycle, int32_t active, int32_t time) {
                 state = 5;
             }
         } else if (unblocked) {
-            float distance;
             float x;
             float z;
-            distance = length * RandomFloat();
-            point.x = target.position.x = SHEN_FMA(distance, dx, firstX);
+            length = length * RandomFloat();
+            point.x = target.position.x = SHEN_FMA(length, dx, firstX);
             point.y = cycle->pos.y;
-            point.z = target.position.z = SHEN_FMA(distance, dz, firstZ);
+            point.z = target.position.z = SHEN_FMA(length, dz, firstZ);
             x = cycle->pos.x - firstX;
             z = cycle->pos.z - firstZ;
             if (SHEN_FABS(x) < 1.1920929e-07f)
                 x = 0;
             if (SHEN_FABS(z) < 1.1920929e-07f)
                 z = 0;
-            distance -= CalculatePlanarMagnitude(x, z);
+            length -= CalculatePlanarMagnitude(x, z);
             animation = waiting;
-            if (((int32_t)(RandomInt())) % 2 && active == 1 && (distance > 0.9f || distance < -0.9f)) {
+            if (((int32_t)(RandomInt())) % 2 && active == 1 && (length > 0.9f || length < -0.9f)) {
                 target.position.y = mapUpdateIntersectionStateAtLocalPoint(&point);
                 target.yaw = yaw;
                 if (BeginPositionAndHeadingMove(cycle, &target, active, waiting, 65536)) {
@@ -2909,25 +3075,28 @@ uint32_t TickMnrbCounterOwner(MobjCycle *cycle, int32_t active, int32_t time) {
     return done;
 }
 
-void ReplayMnrBWait(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
-    int32_t trigger;
-    int32_t value;
-    const MnrbRuntimeEntry *entry;
-    const MnrbLine *line;
-    *keepParsing = 1;
-    entry = FindMnrbRuntimeEntry((shen_name)(command[1]));
-    value = ((int32_t)(command[2]));
-    if (value > 0)
-        trigger = value;
-    else
-        trigger = time - value;
-    line = entry->line;
-    if ((uint32_t)time < ((uint32_t)(line->activeTimeStart)) || (uint32_t)time >= ((uint32_t)(line->activeTimeEnd)))
-        if (time >= trigger)
-            return;
-    *keepParsing = 0;
-    SetupMnrBSchedule(cycle, command, 0, time);
+#if defined(SHENMUE_S1_SHC)
+static uint32_t BeginEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time) {
+    const int32_t *words = (const int32_t *)command;
+    int32_t deadline = words[1];
+    uint32_t count;
+    if (deadline < 0)
+        deadline = time - deadline;
+    cycle->scheduledTriggerTime = deadline;
+    cycle->u2.entryStateCommand = command;
+    count = 0;
+    if (time < deadline) {
+        const MnrbAnimPoolEntry *pool = (const MnrbAnimPoolEntry *)words[2];
+        if (pool) {
+            while (pool[count].animation != 0xffffffffU)
+                ++count;
+        }
+    }
+    cycle->morsCommandStatus = count;
+    cycle->u4.morsAuxOffsetOrState = -1;
+    return 12;
 }
+#endif
 
 uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) {
     uint32_t result;
@@ -2940,8 +3109,8 @@ uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) 
         character = cycle->obj;
         motion = cycle->mot;
     } else {
-        motion = nullptr;
         character = nullptr;
+        motion = nullptr;
     }
     if (character)
         MOTM_SetActive(character, 1);
@@ -2985,194 +3154,74 @@ uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) 
     return result;
 }
 
+#if defined(SHENMUE_S1_SHC)
+static uint32_t ReplayEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
+    BeginEntryStateAnimPool(cycle, command, 0, time);
+    *keepParsing = cycle->morsCommandStatus == 0;
+    return 12;
+}
+#endif
+
+void ReplayMnrBWait(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
+    int32_t trigger;
+    int32_t value;
+    const MnrbRuntimeEntry *entry;
+    const MnrbLine *line;
+    *keepParsing = 1;
+    entry = FindMnrbRuntimeEntry((shen_name)(command[1]));
+    value = ((int32_t)(command[2]));
+    if (value > 0)
+        trigger = value;
+    else
+        trigger = time - value;
+    line = entry->line;
+    if ((uint32_t)time < ((uint32_t)(line->activeTimeStart)) || (uint32_t)time >= ((uint32_t)(line->activeTimeEnd)))
+        if (time >= trigger)
+            return;
+    *keepParsing = 0;
+    SetupMnrBSchedule(cycle, command, 0, time);
+}
+
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void CYCLE_NoOp_5() {
 }
 #endif
 
-static MnrbReservation *AllocateMnrbReservation() {
-    MnrbReservation *reservation = g_mnrbReservations;
-    int32_t index;
-    if (reservation) {
-        index = 0;
-        while (reservation->owner) {
-            ++index;
-            ++reservation;
-            if (index >= 144)
-                break;
+#if defined(SHENMUE_S1_SHC)
+void ReleaseMnrbResources(void) {
+    if (g_mnrbFile) {
+        HLib_FreeTaskDataDefault((TaskData *)g_mnrbFile);
+        g_mnrbFile = nullptr;
+    }
+    if (g_mnrbEntries) {
+        HLib_FreeTaskDataDefault((TaskData *)g_mnrbEntries);
+        g_mnrbEntries = nullptr;
+    }
+    if (g_mnrbReservations) {
+        HLib_FreeTaskDataDefault((TaskData *)g_mnrbReservations);
+        g_mnrbReservations = nullptr;
+    }
+}
+
+void ClearMnrbReservations(void) {
+    if (g_mnrbFile && g_mnrbEntries) {
+        uint32_t index;
+        for (index = 0; index < g_mnrbFile->entryCount; ++index) {
+            g_mnrbEntries[index].reservationCount = 0;
+            g_mnrbEntries[index].reservations = nullptr;
         }
-        if (index == 144)
-            reservation = nullptr;
-    } else {
-        reservation = nullptr;
     }
-    return reservation;
-}
-
-void PruneMnrbReservations(MnrbRuntimeEntry *entry) {
-    MnrbReservation *reservation;
-    if (!entry)
-        return;
-    reservation = entry->reservations;
-    while (reservation) {
-        MnrbReservation *const next = reservation->next;
-        const MobjCycle *const owner = ((const MobjCycle *)(reservation->owner));
-        if (!owner || owner->currentOpcode != CycleOpcode_UseMnrBEntry)
-            RemoveMnrbReservation(entry, reservation);
-        reservation = next;
+    if (g_mnrbReservations) {
+        int32_t index;
+        for (index = 0; index < kMnrbReservationCount; ++index) {
+            g_mnrbReservations[index].previous = nullptr;
+            g_mnrbReservations[index].next = nullptr;
+            g_mnrbReservations[index].owner = nullptr;
+            g_mnrbReservations[index].seatOrderKey = 0;
+        }
     }
-}
-
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-int32_t CYCLE_ReturnConst_0() {
-    return 56;
 }
 #endif
-
-uint32_t BeginUseMnrbEntry(MobjCycle *cycle, const MnrbUseCommand *command, int32_t active, int32_t time) {
-    uint32_t skipped = 1;
-    if (!cycle || !command) {
-        cycle->morsCommandStatus = 0;
-    } else {
-        MnrbRuntimeEntry *const entry = FindMnrbRuntimeEntry(command->owner);
-        cycle->morsEntry = entry;
-        cycle->morsCommandArg = nullptr;
-        cycle->u5.morsReservation = nullptr;
-        PruneMnrbReservations(entry);
-        if (!entry)
-            cycle->morsCommandStatus = 0;
-        else {
-            cycle->morsCommandStatus = entry->line->kind << 16U;
-            switch (entry->line->kind) {
-            case 0:
-                skipped = BeginMnrbBusStopUse(cycle, command, active, time);
-                break;
-            case 1:
-                skipped = BeginMnrbCounterUse(cycle, command, active, time);
-                break;
-            case 3:
-                skipped = BeginMnrbQueueUse(cycle, command, active, time);
-                break;
-            }
-        }
-    }
-    if (skipped && cycle)
-        cycle->currentOpcode = CycleOpcode_AdvanceScript;
-    return 0x38;
-}
-
-uint32_t TickUseMnrbEntry(MobjCycle *cycle, int32_t active, int32_t time) {
-    uint32_t done;
-    if (cycle) {
-        PruneMnrbReservations(cycle->morsEntry);
-        switch (((int16_t)(cycle->morsCommandStatus >> 16U))) {
-        case 0:
-            done = TickMnrbBusStopUse(cycle, active, time);
-            break;
-        case 1:
-            done = TickMnrbCounterUse(cycle, active, time);
-            break;
-        case 3:
-            done = TickMnrbQueueUse(cycle, active, time);
-            break;
-        default:
-            done = 1;
-            break;
-        }
-        if (done && cycle->morsEntry && cycle->u5.morsReservation) {
-            RemoveMnrbReservation(cycle->morsEntry, cycle->u5.morsReservation);
-            cycle->morsEntry = nullptr;
-            cycle->u5.morsReservation = nullptr;
-        }
-    } else
-        done = 1;
-    return done;
-}
-
-uint32_t ReplayUseMnrBEntry(MobjCycle *unused0, const uint32_t *unused1, int32_t unused2, uint32_t *keepParsing) {
-    *keepParsing = 1;
-    return 0x38;
-}
-
-uint32_t SetupMnrBSchedule(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time) {
-    uint32_t advance = 0;
-    if (cycle && command) {
-        MnrbRuntimeEntry *const entry = FindMnrbRuntimeEntry((shen_name)(command[1]));
-        if (entry) {
-            cycle->morsEntry = entry;
-            PruneMnrbReservations(entry);
-            if (entry && entry->line) {
-                cycle->morsCommandStatus = entry->line->kind << 16U;
-                cycle->morsDeadlineTime = command[2];
-                cycle->u5.morsReservation = nullptr;
-                switch (entry->line->kind) {
-                case 0:
-                    advance = InitializeMnrBOwner(cycle, command, active, time);
-                    break;
-                case 1:
-                    advance = ((uint32_t (*)(MobjCycle *, const uint32_t *, int32_t, int32_t))(InitializeMnrBWait))(cycle, command, active, time);
-                    break;
-                case 3:
-                    InitializeMnrBReturnPath(cycle, command, active, time);
-                    break;
-                }
-            } else
-                advance = 1;
-        } else {
-            cycle->morsCommandStatus = 0;
-            cycle->morsDeadlineTime = 0;
-            advance = 1;
-        }
-    } else {
-        advance = 1;
-        cycle->morsCommandStatus = 0;
-    }
-    if (advance)
-        cycle->currentOpcode = CycleOpcode_AdvanceScript;
-    return 0x28;
-}
-
-uint32_t TickScheduleMnrbEntry(MobjCycle *cycle, int32_t active, int32_t time) {
-    uint32_t done;
-    if (cycle) {
-        switch (((int16_t)(cycle->morsCommandStatus >> 16U))) {
-        case 0:
-            done = TickMnrbBusStopOwner(cycle, active, time);
-            break;
-        case 1:
-            done = TickMnrbCounterOwner(cycle, active, time);
-            break;
-        case 3:
-            done = TickMnrbQueueOwner(cycle, active, time);
-            break;
-        default:
-            done = 1;
-            break;
-        }
-    } else
-        done = 1;
-    return done;
-}
-
-uint32_t ReplayScheduleMnrBEntry(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
-    if (cycle && command) {
-        MnrbRuntimeEntry *const entry = FindMnrbRuntimeEntry((shen_name)(command[1]));
-        if (entry) {
-            switch (entry->line->kind) {
-            case 0:
-                break;
-            case 1:
-                ((void (*)(MobjCycle *, const uint32_t *, int32_t, uint32_t *))(ReplayMnrBWait))(cycle, command, time, keepParsing);
-                break;
-            case 3:
-                ((void (*)(MobjCycle *, const uint32_t *, int32_t, uint32_t *))(ReplayMnrBReturnPath))(cycle, command, time, keepParsing);
-                break;
-            }
-        }
-    } else
-        *keepParsing = 1;
-    return 0x28;
-}
 
 int32_t GetShutterStateByName(shen_name name) {
     int32_t n;
@@ -3183,6 +3232,12 @@ int32_t GetShutterStateByName(shen_name name) {
             return ((int8_t)(g_shutterStates[n].state));
     return -1;
 }
+
+void SetLinkedChairSteering(MobjCycle *cycle, bool seated);
+bool LinkedChairAnchorClear(MobjCycle *cycle, const Vector3 *anchor);
+bool LinkedChairStandBlocked(const MobjCycle *cycle);
+uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *facing);
+void LinkedChairAdjustedPosition(MobjCycle *cycle, McirPosition *seat, int32_t entering, Vector3 *result, McirPresetName group, int16_t *animation, int32_t *facing);
 
 uint32_t FindMoveObjIdleMotion(MobjCycle *cycle) {
     uint32_t index;
@@ -3207,6 +3262,321 @@ uint32_t FindMoveObjIdleMotion(MobjCycle *cycle) {
         }
     }
     return 0;
+}
+
+uint32_t ExecuteMoveObjState(register MobjCycle *cycle, const Vector3 *player, int32_t time, int32_t active, int32_t skipBlend) {
+    int32_t state;
+    int32_t next;
+    McirChairGroup *chairGroup;
+    McirPosition *seat;
+    int16_t animation;
+    int32_t facing;
+    uint32_t command[3];
+    Vector3 adjusted;
+    Vector2 offset;
+    McirPresetName group;
+    register uint8_t *scenarioEnabled;
+    register const uint32_t **subcommand;
+    group.value = cycle->moveObjCommand[1];
+    scenarioEnabled = &cycle->linkedCycleScenarioEnabled;
+    subcommand = &cycle->moveObjSubcommandPtr;
+    ((CycleFlagBytes *)&cycle->flags)->bit7 = 0;
+    switch (state = cycle->linkedCycleState) {
+    case 0:
+        break;
+    case 0x21:
+        if (!TickPathFollowMotion(cycle, player, active))
+            state = 0;
+        break;
+    case 2:
+        if (!active || MOTI_IsAnimationComplete(cycle->mot)) {
+            state = 0;
+        } else if ((cycle->moveObjPhase == 3 || cycle->moveObjPhase == 9) && cycle->areaID == g_areaIdCopy) {
+            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
+            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
+        }
+        break;
+    case 7:
+        if (cycle->mot) {
+            if (time > ((int32_t)(cycle->steeringWaitFrames)) && MOTI_IsAnimationComplete(cycle->mot))
+                state = 0;
+        } else if (time > ((int32_t)(cycle->steeringWaitFrames))) {
+            state = 0;
+        }
+        break;
+    case 0x1a:
+        if (!active || MOTI_IsAnimationComplete(cycle->mot))
+            state = 0;
+        break;
+    case 0x27:
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+    case 0x10:
+    case 0x11:
+    case 0x2d:
+    case 0x2e:
+        state = 0;
+        break;
+    default:
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+        return 0;
+    }
+    if (state)
+        return 1;
+    if (cycle->moveObjPhase == 2) {
+        if (!LinkedChairAnchorClear(cycle, &cycle->moveObjAnchorPos))
+            return 1;
+        if (cycle->areaID == g_areaIdCopy) {
+            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
+            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
+        }
+    } else if (cycle->moveObjPhase == 8) {
+        if (!LinkedChairAnchorClear(cycle, &cycle->moveObjAnchorPos))
+            return 1;
+        if (LinkedChairStandBlocked(cycle))
+            return 1;
+        if (cycle->areaID == g_areaIdCopy) {
+            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
+            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
+        }
+    }
+    switch (cycle->moveObjPhase) {
+    case 0:
+        next = 1;
+        break;
+    case 1:
+        next = 2;
+        break;
+    case 2:
+        next = 3;
+        break;
+    case 3:
+        cycle->moveObjSubcommandIndex = 0;
+        (*subcommand) = cycle->moveObjCommand + 5;
+        cycle->pos = cycle->moveObjAnchorPos;
+        if (cycle->obj)
+            CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
+        next = 4;
+        break;
+    case 4:
+    case 5:
+    case 6:
+        if (((int32_t)(cycle->moveObjSubcommandIndex)) < ((int32_t)(cycle->moveObjSubcommandCount)) - 1) {
+            ++cycle->moveObjSubcommandIndex;
+            next = cycle->moveObjPhase;
+        } else if (cycle->moveObjPhase == 5) {
+            cycle->moveObjSubcommandIndex = 0;
+            (*subcommand) = cycle->moveObjCommand + 5;
+            next = time > cycle->linkedCycleEndTime ? 6 : 5;
+        } else if (cycle->moveObjPhase == 6) {
+            next = 7;
+        } else {
+            cycle->moveObjSubcommandIndex = 0;
+            (*subcommand) = cycle->moveObjCommand + 5;
+            next = 5;
+        }
+        break;
+    case 11:
+        next = 12;
+        break;
+    case 12:
+        return 0;
+    case 7:
+        next = 8;
+        break;
+    case 8:
+        next = 9;
+        break;
+    case 9:
+        next = 10;
+        break;
+    case 10:
+        return 0;
+    default:
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+        return 0;
+    }
+    cycle->moveObjPhase = ((CycleMoveObjPhase)(next));
+    switch (next) {
+    case 1:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, false);
+        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
+        if (!chairGroup) {
+            cycle->linkedCycleState = 0;
+            cycle->moveObjPhase = CycleMoveObjPhase_Finished;
+            return 1;
+        }
+        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
+        if (!seat) {
+            cycle->linkedCycleState = 0;
+            cycle->moveObjPhase = CycleMoveObjPhase_Finished;
+            return 1;
+        }
+        cycle->moveObjBaseYaw = seat->yaw;
+        LinkedChairAdjustedPosition(cycle, seat, 1, &adjusted, group, &animation, &facing);
+        GetMcirRigOffset(((int32_t)(cycle->moveConfig->anchorGroupCode)), &offset, group);
+        cycle->moveObjAnchorPos.x = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.x, SHEN_FMA(CalculateFixedSine(seat->yaw), offset.y, seat->position.x));
+        cycle->moveObjAnchorPos.y = seat->position.y;
+        cycle->moveObjAnchorPos.z = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.y, seat->position.z) - offset.x * CalculateFixedSine(seat->yaw);
+        cycle->linkedCycleState = 0x21;
+        command[0] = 0x21;
+        command[1] = ((uint32_t)(seat->approachCount));
+        command[2] = ((uint32_t)(seat->approach));
+        seat->approach[seat->approachCount - 1] = adjusted;
+        if (!cycle->linkedCyclePaused) {
+            *scenarioEnabled = 1;
+            InitPathFollowMotion(cycle, command, active);
+        } else {
+            cycle->linkedCycleState = 0;
+        }
+        break;
+    case 2:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, false);
+        cycle->linkedCycleState = 0;
+        if (!cycle->linkedCyclePaused)
+            cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
+        break;
+    case 3:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, false);
+        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
+        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
+        LinkedChairAdjustedPosition(cycle, seat, 1, &adjusted, group, &animation, &facing);
+        cycle->pos = adjusted;
+        if (cycle->obj)
+            CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
+        cycle->moveTargetYaw = ((int16_t)(cycle->moveObjBaseYaw));
+        cycle->desiredPathYaw = ((int16_t)(cycle->moveObjBaseYaw));
+        cycle->linkedCycleState = 2;
+        if (!cycle->linkedCyclePaused)
+            ApplyActiveAnimAndMotionVariant(cycle, animation, !facing);
+        else
+            cycle->linkedCycleState = 0;
+        break;
+    case 4:
+    case 5:
+    case 6: {
+        uint32_t op;
+        SetLinkedChairSteering(cycle, true);
+        cycle->linkedCycleState = 0;
+        op = (*subcommand)[0];
+        switch (op) {
+        case 2:
+            if (cycle->moveObjPhase == 5) {
+                *scenarioEnabled = 0;
+                cycle->linkedCycleState = op;
+                ApplyActiveAnimAndMotionVariant(cycle, (*subcommand)[1], 0);
+            }
+            (*subcommand) += 2;
+            break;
+        case 0x1a:
+            if (cycle->moveObjPhase == 5) {
+                *scenarioEnabled = 1;
+                cycle->linkedCycleState = op;
+                ApplyAnimationStateCommand(cycle, (*subcommand));
+            }
+            (*subcommand) += 4;
+            break;
+        case 7:
+            if (cycle->moveObjPhase == 5) {
+                cycle->linkedCycleState = op;
+                cycle->steeringWaitFrames = ((uint32_t)(time)) + (*subcommand)[1];
+            }
+            (*subcommand) += 2;
+            return 1;
+        case 0x10:
+            if (cycle->moveObjPhase == 5) {
+                cycle->linkedCycleState = op;
+                QueueObjectInteraction_MobjCycle(cycle, (*subcommand));
+            }
+            (*subcommand) += 12;
+            break;
+        case 0x11:
+            if (cycle->moveObjPhase == 5) {
+                cycle->linkedCycleState = op;
+                RemoveObjectInteraction(cycle, (*subcommand)[1]);
+            }
+            (*subcommand) += 2;
+            break;
+        case 0x2d:
+            if (cycle->moveObjPhase == 4) {
+                cycle->linkedCycleState = op;
+                QueueObjectInteraction_MobjCycle(cycle, (*subcommand));
+            }
+            (*subcommand) += 12;
+            break;
+        case 0x2e:
+            if (cycle->moveObjPhase == 6) {
+                cycle->linkedCycleState = op;
+                RemoveObjectInteraction(cycle, (*subcommand)[1]);
+            }
+            (*subcommand) += 2;
+            break;
+        case 0x27:
+        default:
+            *scenarioEnabled = 0;
+            RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+            cycle->moveObjPhase = CycleMoveObjPhase_EndSubcommands;
+            return 1;
+        }
+        break;
+    }
+    case 7:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, true);
+        break;
+    case 8:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, true);
+        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
+        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
+        LinkedChairAdjustedPosition(cycle, seat, 0, &adjusted, group, &animation, &facing);
+        cycle->moveObjAnchorPos = adjusted;
+        cycle->linkedCycleState = 0;
+        break;
+    case 9:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, false);
+        animation = LinkedChairAnimation(cycle, false, &facing);
+        cycle->moveTargetYaw = ((int16_t)(cycle->moveObjBaseYaw));
+        cycle->desiredPathYaw = ((int16_t)(cycle->moveObjBaseYaw));
+        cycle->linkedCycleState = 2;
+        ApplyActiveAnimAndMotionVariant(cycle, animation, !facing);
+        break;
+    case 10:
+        *scenarioEnabled = 1;
+        SetLinkedChairSteering(cycle, false);
+        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
+        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
+        LinkedChairAdjustedPosition(cycle, seat, 0, &adjusted, group, &animation, &facing);
+        cycle->pos = adjusted;
+        SHEN_NAME_VALUE(seat->occupant) = 0;
+        cycle->linkedCycleState = 0x21;
+        command[0] = 0x21;
+        command[1] = ((uint32_t)(seat->returnCount));
+        command[2] = ((uint32_t)(seat->returnPath));
+        InitPathFollowMotion(cycle, command, active);
+        break;
+    case 12:
+        *scenarioEnabled = 1;
+        SetLinkedChairSteering(cycle, false);
+        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
+        if (!chairGroup)
+            return 0;
+        cycle->linkedCycleState = 0x21;
+        command[0] = 0x21;
+        command[1] = ((uint32_t)(chairGroup->returnCount));
+        command[2] = ((uint32_t)(chairGroup->returnPath));
+        InitPathFollowMotion(cycle, command, active);
+        break;
+    default:
+        *scenarioEnabled = 0;
+        SetLinkedChairSteering(cycle, false);
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+        return 0;
+    }
+    return 1;
 }
 
 typedef struct {
@@ -3274,7 +3644,11 @@ uint32_t InitializeMoveObjContext_MobjCycle_int32_t(MobjCycle *cycle, const uint
     return 1;
 }
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t EndMoveObjForHistory_MobjCycle_uint32_t(MobjCycle *cycle, const uint32_t *command, int32_t time) {
+#else
 uint32_t EndMoveObjForHistory_MobjCycle_uint32_t(MobjCycle *cycle, const uint32_t *command) {
+#endif
     McirChairGroup *group;
     McirPosition *occupied;
     const McirPosition *seat;
@@ -3289,6 +3663,93 @@ uint32_t EndMoveObjForHistory_MobjCycle_uint32_t(MobjCycle *cycle, const uint32_
     seat = FindFreeMcirPosition(cycle, group);
     cycle->pos = seat ? seat->returnPath[seat->returnCount - 1] : group->returnPath[group->returnCount - 1];
     return 1;
+}
+
+bool LinkedChairSharesPresetArea(const MobjCycle *cycle, const MobjCycle *other) {
+    if (((int16_t)(cycle->currentOpcode)) == CycleOpcode_StartLinkedCycle && ((int16_t)(other->currentOpcode)) == CycleOpcode_StartLinkedCycle) {
+        const McirPreset *first;
+        const McirPreset *second;
+        first = FindMcirPreset(((const McirCommandHead *)cycle->moveObjCommand)->name);
+        second = FindMcirPreset(((const McirCommandHead *)other->moveObjCommand)->name);
+        if (first && second && first->area == second->area)
+            return true;
+    }
+    return false;
+}
+
+bool LinkedChairBlockedByDoor(const MobjCycle *cycle, const MobjCycle *other) {
+    int32_t opcode;
+    if (((int16_t)(cycle->currentOpcode)) != CycleOpcode_StartLinkedCycle)
+        return false;
+    opcode = ((int16_t)(other->currentOpcode));
+    if (opcode != CycleOpcode_RequestNearestDoorTransition && opcode != CycleOpcode_DoorUse)
+        return false;
+    if (cycle->areaID == SHEN_NAME4('D', '0', '0', '0'))
+        return false;
+    if (cycle->areaID == SHEN_NAME4('M', 'F', 'S', 'Y')) {
+        const McirPreset *const preset = FindMcirPreset(((const McirCommandHead *)cycle->moveObjCommand)->name);
+        if (preset && preset->area == SHEN_NAME4('M', 'T', 'E', 'K'))
+            return false;
+    }
+    return true;
+}
+
+#if defined(SHENMUE_S1_SHC)
+static McirChair *FindOccupiedMcirChair(uint32_t character, McirChairGroup *group);
+
+uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *facing) {
+    Vector3 position;
+    Vector3 *point = &position;
+    Vector2 offset;
+    McirPresetName group;
+    McirChairGroup *chairs;
+    McirChair *chair;
+    McirPosition *seat;
+    int32_t yaw;
+    int32_t base;
+    int32_t index;
+    group.value = cycle->moveObjCommand[1];
+    chairs = FindMcirChairGroup(g_mcirCharacterGroups, group);
+    chair = FindOccupiedMcirChair(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairs);
+    seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairs);
+    GetMcirRigOffset(cycle->moveConfig->anchorGroupCode, &offset, group);
+    point->x = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.x, SHEN_FMA(CalculateFixedSine(seat->yaw), offset.y, seat->position.x));
+    point->y = seat->position.y;
+    point->z = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.y, seat->position.z) - offset.x * CalculateFixedSine(seat->yaw);
+    point->x -= seat->approach[seat->approachCount - 2].x;
+    point->z -= seat->approach[seat->approachCount - 2].z;
+    if (SHEN_FABS(point->x) < 0.0009999999f && SHEN_FABS(point->z) < 0.0009999999f)
+        *facing = 1;
+    else {
+        yaw = ArcTan2Fixed(point->x, point->z);
+        base = cycle->moveObjBaseYaw;
+        *facing = base < yaw ? (uint16_t)(yaw - base) <= 0x8000 : (uint16_t)(base - yaw) > 0x8000;
+    }
+    index = entering ? 0U : 1U;
+    if (cycle->areaID == SHEN_NAME4('D', 'G', 'C', 'T'))
+        return cycle->moveConfig->motionParamIds[29 + index];
+    if (SHEN_FABS(chair->height - 0.45f) < 1.1920929e-07f)
+        return cycle->moveConfig->motionParamIds[(chair->identifier == 0 || chair->flags == 3 ? 25 : 27) + index];
+    if (SHEN_FABS(chair->height - 0.29999998f) < 1.1920929e-07f)
+        return cycle->moveConfig->packedMotionParams[2 + index];
+    if (!(SHEN_FABS(chair->height - 0.59999996f) < 1.1920929e-07f)) {
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+        RecordDebugIdentifier(cycle->moveObjCommand[1]);
+        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->areaID));
+    }
+    return cycle->moveConfig->packedMotionParams[index];
+}
+#endif
+
+uint32_t GetMcirPresetArea(uint32_t identifier) {
+    McirPresetName name;
+    const McirPreset *preset;
+    uint32_t area = SHEN_NAME4('_', '_', '_', '_');
+    name.value = identifier;
+    preset = FindMcirPreset(name);
+    if (preset)
+        area = preset->area;
+    return area;
 }
 
 uint32_t IsMcirRestrictedArea(uint32_t area) {
@@ -3341,10 +3802,8 @@ McirChairGroup *FindMcirChairGroup(McirCharacterGroup *table, McirPresetName nam
     if (table)
         for (index = 0; index < table->count; ++index) {
             group = table->groups + index;
-            if (group->identifier == name.value) {
-                result = group;
-                break;
-            }
+            if (group->identifier == name.value)
+                return group;
         }
     return result;
 }
@@ -3364,6 +3823,25 @@ McirPosition *FindFreeMcirPosition(MobjCycle *cycle, McirChairGroup *group) {
 done:
     return result;
 }
+
+#if defined(SHENMUE_S1_SHC)
+static McirChair *FindOccupiedMcirChair(uint32_t character, McirChairGroup *group) {
+    int32_t chair;
+    int32_t position;
+    McirChair *result = nullptr;
+    if (group)
+        for (chair = 0; chair < group->chairCount; ++chair) {
+            McirChair *const entry = &group->chairs[chair];
+            for (position = 0; position < entry->positionCount; ++position)
+                if (entry->positions[position].occupant == character) {
+                    result = entry;
+                    goto done;
+                }
+        }
+done:
+    return result;
+}
+#endif
 
 McirPosition *FindMcirOccupiedPosition(uint32_t character, McirChairGroup *group) {
     int32_t chair;

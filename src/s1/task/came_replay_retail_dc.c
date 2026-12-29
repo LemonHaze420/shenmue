@@ -10,6 +10,19 @@ int32_t g_twoCharacterReplayAttackFrames = 0;
 
 static void CAME_UpdateTwoCharacterReplay();
 
+void CAME_InitializeTwoCharacterCamera() {
+    ApplyPendingGameState(0);
+    if (g_areaId == SHEN_NAME_VALUE(CAMERA_FIGHT_REPLAY_AREA)) {
+        CAME_GetEyePosition(&g_twoCharacterReplayEye);
+        CAME_GetTargetPosition(&g_twoCharacterReplayTarget);
+        CAME_SetConversationInactive(1);
+        CAME_SetOverrideActive(0);
+        CAME_SetFieldOfView(CAME_GetBaseFieldOfView());
+    } else {
+        shenTransitionToCam3();
+    }
+}
+
 void CAME_UpdateTwoCharacterCamera() {
     if (g_areaId == SHEN_NAME_VALUE(CAMERA_FIGHT_REPLAY_AREA))
         CAME_UpdateTwoCharacterReplay();
@@ -25,7 +38,6 @@ static void CAME_UpdateTwoCharacterReplay() {
     uint32_t attack;
     uint8_t state;
     float distance;
-    float scale;
     float blend;
     float magnitude;
     float dot;
@@ -49,12 +61,10 @@ static void CAME_UpdateTwoCharacterReplay() {
     attack = first->hitStateFlags2 & 0x20000000U;
     second = first->u1.target;
     if (attack) {
-        ++g_twoCharacterReplayAttackFrames;
-        if (((float)(g_twoCharacterReplayAttackFrames)) > 64.0f)
+        if ((float)++g_twoCharacterReplayAttackFrames > 64.0f)
             g_twoCharacterReplayAttackFrames = 64;
     } else {
-        --g_twoCharacterReplayAttackFrames;
-        if (g_twoCharacterReplayAttackFrames < 0)
+        if (--g_twoCharacterReplayAttackFrames < 0)
             g_twoCharacterReplayAttackFrames = 0;
     }
     midpoint.x = (first->u2.collisionCandidatePosition.x + second->u2.collisionCandidatePosition.x) / 2.0f;
@@ -78,7 +88,6 @@ static void CAME_UpdateTwoCharacterReplay() {
     } else {
         distance = 2.0f;
     }
-    scale = kTwoCharacterReplayRangeScale;
     anchor.x = 2.04f;
     anchor.y = 0.79999995f;
     anchor.z = -3.0f;
@@ -88,7 +97,7 @@ static void CAME_UpdateTwoCharacterReplay() {
     blend = __builtin_fmaf(planar.x, planar.x, blend);
     blend = __builtin_sqrtf(blend);
     blend = (blend + -1.5f) / 1.0f;
-    distance *= scale;
+    distance *= kTwoCharacterReplayRangeScale;
     if (0.0f > blend)
         blend = 0.0f;
     else if (blend > 1.0f)
@@ -102,14 +111,14 @@ static void CAME_UpdateTwoCharacterReplay() {
     magnitude = __builtin_fmaf(direction.x, direction.x, magnitude);
     magnitude = __builtin_fmaf(direction.z, direction.z, magnitude);
     magnitude = __builtin_sqrtf(magnitude);
-    if (kCameraPlanarDirectionEpsilon > SHEN_FABS(magnitude)) {
-        direction.x = 1.0f;
-        direction.y = 0.0f;
-        direction.z = 0.0f;
-    } else {
+    if (!(kCameraPlanarDirectionEpsilon > SHEN_FABS(magnitude))) {
         direction.x /= magnitude;
         direction.y /= magnitude;
         direction.z /= magnitude;
+    } else {
+        direction.x = 1.0f;
+        direction.y = 0.0f;
+        direction.z = 0.0f;
     }
     direction.x *= distance;
     direction.y *= distance;
@@ -137,7 +146,7 @@ static void CAME_UpdateTwoCharacterReplay() {
 }
 
 #if SHENMUE_IS_S1
-void CAME_NoOp_0() {
+void CAME_NoOp_0(Character *first, Character *second) {
 }
 #endif
 

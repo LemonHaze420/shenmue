@@ -103,16 +103,25 @@ static bool npcKaidanYieldToRyo(MobjCycle *cycle, int32_t steeringActive);
 static float cmGetRelativeMovementZFor(MobjCycle *cycle, int32_t steeringActive);
 static bool npcKaidanIsStairBlocked(MobjCycle *cycle);
 static bool npcUpdateMoKaidan(MobjCycle *cycle);
-static bool npcKaidanAdvanceStairSegment(MobjCycle *cycle, float distance);
+static uint32_t npcKaidanAdvanceStairSegment(MobjCycle *cycle, float distance);
 static void ConvertAngles(MobjCycle *cycle, float distance);
 static bool kaidanHasPathRemaining(MobjCycle *cycle, const CollisionPointQueryOutputs *outputs);
 static float Vector3_SubtractInto(const Vector3 *from, const Vector3 *to);
 
+#if defined(SHENMUE_S1_SHC)
+void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command, int32_t active) {
+#else
 void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command) {
+#endif
+    MobjData *config = cycle->moveConfig;
     float distance;
     cycle->u2.stairPackedAnimIds = command[1];
     cycle->u3.u3.stairGuideEntryId = -1;
+#if defined(SHENMUE_S1_SHC)
+    cycle->u3.u3.stairCommandWork = *((const float *)(&command[4]));
+#else
     memcpy(&cycle->u3.u3.stairCommandWork, &command[4], sizeof(cycle->u3.u3.stairCommandWork));
+#endif
     cycle->u3.u3.stairStage = 0;
     cycle->u3.u3.stairProbeTravel = 0;
     cycle->motionBlendFrames = 5;
@@ -120,7 +129,7 @@ void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command) {
     cycle->pathPointCount = ((uint16_t)(command[2]));
     cycle->pathPoints = ((Vector3 *)(command[3]));
     distance = Vector3_SubtractInto(&cycle->pos, &cycle->pathPoints[0]);
-    if (cycle->moveConfig->obj_id == SHEN_NAME4('O', 'N', 'O', '_')) {
+    if (config->obj_id == SHEN_NAME4('O', 'N', 'O', '_')) {
         if (cycle->u2.stairPackedAnimIds == 0x8099)
             cycle->u2.stairPackedAnimIds = 0x8194;
         if (cycle->u2.stairPackedAnimIds == 0x8091)
@@ -134,7 +143,7 @@ void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command) {
         return;
     } else
         cycle->pathPointIndex = 0;
-    cycle->activeAnimId = cycle->moveConfig->motionParamIds[8];
+    cycle->activeAnimId = config->motionParamIds[8];
     cycle->pathMoveSpeed = 1.0f;
 }
 
@@ -216,11 +225,11 @@ static bool npcKaidanYieldToRyo(MobjCycle *cycle, int32_t steeringActive) {
     if (ryoYaw - cycle->desiredPathYaw >= 0x4000 && ryoYaw - cycle->desiredPathYaw <= 0xc000 && !(cycle->u3.u3.stairProbeTravel > 0.59999997f) && KaidanSpheresIntersect(&ryoSphere, &self)) {
         Vector3 pushed = {0.0f, 0.0f, 0.0f};
         Vector3 offset = {0.0f, 0.0f, -0.03f};
-        float previous;
-        previous = cycle->pathSegmentDistanceOrWork;
-        KaidanRotateAroundY(&offset, &pushed, &cycle->pos, ryoYaw);
-        cycle->pos.x = pushed.x;
-        cycle->pos.z = pushed.z;
+        Vector3 *const result = &pushed;
+        float previous = cycle->pathSegmentDistanceOrWork;
+        KaidanRotateAroundY(&offset, result, &cycle->pos, ryoYaw);
+        cycle->pos.x = result->x;
+        cycle->pos.z = result->z;
         ConvertAngles(cycle, cmGetRelativeMovementZFor(cycle, steeringActive));
         cycle->u3.u3.stairProbeTravel += cycle->pathSegmentDistanceOrWork - previous;
         return true;
@@ -251,7 +260,7 @@ static float cmGetRelativeMovementZFor(MobjCycle *cycle, int32_t steeringActive)
             cycle->animMoveSpeedScale *= 1.25f;
     }
     if (!steeringActive || !(cycle->animMoveSpeedScale > 0.0f))
-        cycle->animMoveSpeedScale = cycle->pathPointIndex == 1 ? 0.018518517f : 0.041666664f;
+        cycle->animMoveSpeedScale = cycle->pathPointIndex == 1 ? 0.018518517f : 0.041666665f;
     return cycle->animMoveSpeedScale * cycle->pathMoveSpeed;
 }
 
@@ -299,7 +308,7 @@ static bool npcKaidanIsStairBlocked(MobjCycle *cycle) {
             else
                 pair = 1;
             if (*command == CycleOpcode_FollowStairPath2D)
-                pair *= 3;
+                pair = pair * 3;
             else if (g_playerInStairPrivateVolume)
                 pair = 0;
             if (guide == temporary || guide == temporary + pair)
@@ -349,7 +358,7 @@ static bool npcUpdateMoKaidan(MobjCycle *cycle) {
     return 0;
 }
 
-static bool npcKaidanAdvanceStairSegment(MobjCycle *cycle, float distance) {
+static uint32_t npcKaidanAdvanceStairSegment(MobjCycle *cycle, float distance) {
     MobjData *config;
     const uint32_t *command;
     int32_t guide;
@@ -362,9 +371,9 @@ static bool npcKaidanAdvanceStairSegment(MobjCycle *cycle, float distance) {
         threshold = 0.19999999f;
     if (cycle->pathSegmentDistanceOrWork > threshold) {
         ConvertAngles(cycle, distance);
-        position->x = position->x - target->x * distance;
-        position->y = position->y - target->y * distance;
-        position->z = position->z - target->z * distance;
+        position->x -= target->x * distance;
+        position->y -= target->y * distance;
+        position->z -= target->z * distance;
         return true;
     }
     config = cycle->moveConfig;
@@ -429,9 +438,7 @@ static void ConvertAngles(MobjCycle *cycle, float distance) {
         target->x = 0.0f;
         target->y = 0.0f;
         target->z = 0.0f;
-        position->x = point->x;
-        position->y = point->y;
-        position->z = point->z;
+        *position = *point;
         return;
     }
     if (!(0.001f > SHEN_FABS(target->x)) || !(0.001f > SHEN_FABS(target->y)) || !(0.001f > SHEN_FABS(target->z))) {
@@ -468,7 +475,7 @@ static bool kaidanHasPathRemaining(MobjCycle *cycle, const CollisionPointQueryOu
 
 Vector3 CameraStair_GetSelectedGuideCenter() {
     Vector3 center = {0.0f, 0.0f, 0.0f};
-    const Vector2 *origin;
+    register const Vector2 *origin;
     const Vector2 *edge;
     const Vector2 *volatile current;
     float centerX;
@@ -489,13 +496,12 @@ Vector3 CameraStair_GetSelectedGuideCenter() {
 static float Vector3_SubtractInto(const Vector3 *from, const Vector3 *to) {
     Vector3 delta;
     float result;
-    Vector3 *const d = &delta;
     float *const r = &result;
-    d->x = from->x - to->x;
-    d->y = from->y - to->y;
-    d->z = from->z - to->z;
-    if (!(0.001f > (SHEN_FABS(d->x)) && 0.001f > (SHEN_FABS(d->y)) && 0.001f > (SHEN_FABS(d->z))))
-        *r = SHEN_NORMALIZE_PTR(d);
+    delta.x = from->x - to->x;
+    delta.y = from->y - to->y;
+    delta.z = from->z - to->z;
+    if (!(0.001f > (SHEN_FABS(delta.x)) && 0.001f > (SHEN_FABS(delta.y)) && 0.001f > (SHEN_FABS(delta.z))))
+        *r = SHEN_NORMALIZE_PTR(&delta);
     else
         *r = 0.0f;
     return *r;
@@ -534,12 +540,13 @@ static void KaidanRotateAroundY(const Vector3 *offset, Vector3 *output, const Ve
 }
 
 void KDAN_PruneStaleOccupancyEntries() {
-    KaidanOccupancyEntry *entry;
+    register KaidanOccupancyEntry *entry;
     for (entry = g_kaidanOccupancyHead; entry; entry = entry->activeNext) {
         if (entry->stairGuideEntryId != -1) {
             uint32_t occupancy = 0;
-            if (entry->cycle && entry->cycle->moveConfig && !(((uintptr_t)(entry->cycle->moveConfig)) & 3U) && entry->cycle->cycleCommandPtr &&
-                !(((uintptr_t)(entry->cycle->cycleCommandPtr)) & 3U) && entry->charaId == entry->cycle->moveConfig->obj_id) {
+            MobjData *config;
+            if (entry->cycle && (config = entry->cycle->moveConfig) && !(((uintptr_t)(config)) & 3U) && entry->cycle->cycleCommandPtr &&
+                !(((uintptr_t)(entry->cycle->cycleCommandPtr)) & 3U) && entry->charaId == config->obj_id) {
                 if (entry->cycle->currentOpcode == CycleOpcode_FollowStairPath2D)
                     occupancy = 1;
                 if (*((const uint32_t *)(entry->cycle->cycleCommandPtr)) == CycleOpcode_FollowStairPath2D)
@@ -654,8 +661,7 @@ int32_t CameraStair_QueryGuideCollision(ScenarioContext *context,
         g_playerInStairPrivateVolume = 1;
         g_playerRawStairGuideEntryId = CheckSTIR_case(position, ((uint16_t)(yaw)));
     } else {
-        g_temporaryKaidanId = CheckSTIR_case(position, ((uint16_t)(yaw)));
-        g_playerRawStairGuideEntryId = g_temporaryKaidanId;
+        g_playerRawStairGuideEntryId = g_temporaryKaidanId = CheckSTIR_case(position, ((uint16_t)(yaw)));
         g_playerInStairPrivateVolume = 0;
     }
     if (g_temporaryKaidanId == -1) {
@@ -705,7 +711,7 @@ int32_t CheckSTIR_case(SHEN_CREF(Vector3) position, uint16_t yaw) {
     CollisionPointQueryOutputs outputs;
     float distance;
     int32_t result = -1;
-    Vector3 *const worldPoint = &world;
+    register Vector3 *const worldPoint = &world;
     CameraStairDynamicGuide *const hit = &guide;
     CollisionPointQueryOutputs *const query = &outputs;
     Vector3 *const localPoint = &local;
@@ -729,7 +735,10 @@ int32_t CheckSTIR_case(SHEN_CREF(Vector3) position, uint16_t yaw) {
     if (result == -1) {
         localPoint->z = 0.0f;
         for (distance = 0.0f;;) {
-            localPoint->x = distance > 1.5f ? distance + -1.5f : -distance;
+            if (distance > 1.5f)
+                localPoint->x = distance + -1.5f;
+            else
+                localPoint->x = -distance;
             KaidanRotateAroundY(localPoint, worldPoint, &position, yaw);
             if (CheckIsPointIntersectWith(worldPoint, query, SHEN_NAME_VALUE(STAIR_GUIDE_REGION))) {
                 *worldPoint = CameraStair_GetSelectedGuideCenter();
@@ -811,10 +820,11 @@ bool Angle16_IsWithinMaxDelta(int32_t angle, int32_t otherAngle, int32_t maxAngl
     return 1;
 }
 
-float CameraStair_ApplyGuideFacingCorrection(ScenarioContext *context, uint32_t charaId, uint32_t guideIndex, const CameraStairGuideEntry *guides) {
+float CameraStair_ApplyGuideFacingCorrection(ScenarioContext *context, uint32_t charaId, register uint32_t guideIndex, const CameraStairGuideEntry *guides) {
     Vector3 position;
     Vector3 point;
     Vector3i rotation = {0, 0, 0};
+    Vector3i *const angles = &rotation;
     float sine;
     float cosine;
     int32_t directionAngle;
@@ -831,7 +841,7 @@ float CameraStair_ApplyGuideFacingCorrection(ScenarioContext *context, uint32_t 
     point.z = -(((float)(((uint32_t)(guides->stepCount)))) * 0.3f);
     sine = SinFixed(((int32_t)(guides->yawAngle16)));
     cosine = CosFixed(((int32_t)(guides->yawAngle16)));
-    point.x = guides->x + point.z * sine;
+    point.x = guides->x + sine * point.z;
     point.z = guides->z + point.z * cosine;
 #if SHENMUE_IS_S1
     directionAngle = Shenmue_Atan2NegatedFixed(point.x - position.x, point.z - position.z);
@@ -863,8 +873,8 @@ float CameraStair_ApplyGuideFacingCorrection(ScenarioContext *context, uint32_t 
     } else if (delta > 5.0f) {
         delta = 5.0f;
     }
-    rotation.y = ((int32_t)((guideDegrees + delta) * 8192.0f / 45.0f)) & 0xffff;
-    CHAR_SetWorldRotation(character, &rotation);
+    angles->y = ((int32_t)((guideDegrees + delta) * 8192.0f / 45.0f)) & 0xffff;
+    CHAR_SetWorldRotation(character, angles);
     return delta;
 }
 

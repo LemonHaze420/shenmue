@@ -5,7 +5,7 @@
 
 
 void ScaleFogIntensity(float *table, float intensity) {
-    size_t index;
+    int32_t index;
     for (index = 0; index < 128; ++index) {
         float *value = &table[index];
         *value *= intensity;

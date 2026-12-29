@@ -9,16 +9,21 @@
 #include <umachine.h>
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 TaskData *g_pFirstTaskData = nullptr;
 SHEN_BYTE *g_pCurrentTaskData = nullptr;
 TaskData *g_pFirstTaskData_0 = nullptr;
 TaskData *g_pLastTaskData = nullptr;
 TaskData *g_pLastTaskData_0 = nullptr;
+#else
+SHEN_BYTE *g_pCurrentTaskData = nullptr;
+#endif
 SHEN_BYTE *g_renderTaskBase = nullptr;
 TaskData *g_mallocFirst = nullptr;
 TaskData *g_mallocLast = nullptr;
 
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void HLib_Init() {
     TaskData *const base = ((TaskData *)(kHeapBegin));
     TaskData *const first = base + 1;
@@ -45,9 +50,12 @@ void HLib_Init() {
     last->taskToken = ((shen_name)(SHEN_NAME4('H', 'L', 'i', 'b')));
 }
 
+#endif
+
 void HLib_AllocationFailed() {
 }
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void HLib_KeepMemBlockOnReset(void *data) {
     if (!data)
         return;
@@ -178,6 +186,7 @@ int32_t HLib_ShrinkMemBlock(void *data, uint32_t requestedSize) {
     }
     return 1;
 }
+#endif
 
 uint32_t HLib_GetAllocationToken(const void *data) {
     if (!data)
@@ -215,14 +224,27 @@ void HLib_RequireAllocationToken(void *data) {
 
 #if SHENMUE_IS_S1
 
+TaskData *HLib_FindAllocationByToken(uint32_t token) {
+    TaskData *data;
+    TaskData *const first = g_pFirstTaskData + 1;
+    for (data = first; data; data = HLib_GetNextAllocation(data)) {
+        const uint32_t current = HLib_GetAllocationToken(data);
+        if (current == token)
+            return data;
+    }
+    return nullptr;
+}
+
 int32_t HLib_ReserveMemBlock(uintptr_t address, uint32_t bytes, shen_name token) {
     TaskData *end;
-    uint32_t size;
     TaskData *block;
-    const uintptr_t aligned = address & ~((uintptr_t)(31));
-    TaskData *const allocation = ((TaskData *)(aligned)) - 1;
-    size = (bytes + ((uint32_t)(address - aligned)) + 0x3fU) & ~31U;
-    end = ((TaskData *)(((SHEN_BYTE *)(allocation)) + size));
+    TaskData *allocation;
+    const uintptr_t original = address;
+    address &= ~((uintptr_t)(31));
+    bytes += (uint32_t)(original - address);
+    bytes = (bytes + 0x3fU) & ~31U;
+    allocation = ((TaskData *)(address)) - 1;
+    end = ((TaskData *)(((SHEN_BYTE *)(allocation)) + bytes));
     if (g_pFirstTaskData >= allocation || allocation >= g_pLastTaskData)
         return 0;
     for (block = g_pFirstTaskData; block->next_ptr; block = block->next_ptr) {
@@ -230,7 +252,7 @@ int32_t HLib_ReserveMemBlock(uintptr_t address, uint32_t bytes, shen_name token)
         if (block->status != HLIB_FREE_TOKEN || block > allocation || end > next)
             continue;
         allocation->taskToken = token;
-        allocation->content_size = size;
+        allocation->content_size = bytes;
         allocation->status = HLIB_USED_TOKEN;
         allocation->alignment = 0;
         if (block != allocation) {
@@ -256,6 +278,7 @@ int32_t HLib_ReserveMemBlock(uintptr_t address, uint32_t bytes, shen_name token)
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 #if SHENMUE_IS_DEMO
 uint32_t HLib_FreeTaskDataDefault(TaskData *taskData) {
 #else
@@ -304,6 +327,7 @@ uint32_t HLib_FreeTaskData(TaskData *taskData, int32_t token) {
     return 1;
 #endif
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -486,6 +510,30 @@ void HLib_GetHeapStats(uint32_t *total, uint32_t *largest, uint32_t *fragmented)
 
 #if SHENMUE_IS_S1
 
+void HLib_SetArenaStart(TaskData *data) {
+    TaskData *block = data;
+    if (!data)
+        return;
+    --block;
+    if (block->status == HLIB_USED_TOKEN) {
+        block->prev_ptr = nullptr;
+        g_pFirstTaskData_0 = g_pFirstTaskData;
+        g_pFirstTaskData = block->next_ptr;
+    }
+}
+
+void HLib_SetArenaEnd(TaskData *data) {
+    TaskData *block = data;
+    if (!data)
+        return;
+    --block;
+    if (block->status == HLIB_USED_TOKEN) {
+        block->next_ptr = nullptr;
+        g_pLastTaskData_0 = g_pLastTaskData;
+        g_pLastTaskData = block;
+    }
+}
+
 void *UpdateTaskData_0() {
     uint32_t total;
     uint32_t largest;
@@ -513,17 +561,18 @@ void HLib_NoOp_3() {
 void HLib_ResetArena() {
     TaskData *block;
     TaskData *const previous = g_pFirstTaskData->prev_ptr;
-    if ((previous->alignment & 0x80U) && (g_pLastTaskData->alignment & 0x80U)) {
+    TaskData *const last = g_pLastTaskData;
+    if ((previous->alignment & 0x80U) && (last->alignment & 0x80U)) {
         HLib_Init();
         return;
     }
     block = previous->next_ptr;
     block->taskToken = HLIB_FREE_TOKEN;
-    block->content_size = ((SHEN_BYTE *)(g_pLastTaskData)) - ((SHEN_BYTE *)(block));
-    block->next_ptr = g_pLastTaskData;
+    block->content_size = ((SHEN_BYTE *)(last)) - ((SHEN_BYTE *)(block));
+    block->next_ptr = last;
     block->status = HLIB_FREE_TOKEN;
     block->alignment = 0;
-    g_pLastTaskData->prev_ptr = block;
+    last->prev_ptr = block;
 }
 #endif
 

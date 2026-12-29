@@ -40,7 +40,14 @@ extern const uint16_t kMotionSequenceLiftValues[15];
 extern const uint8_t kMotionSequenceLiftFrames[5];
 extern const uint8_t kMotionSequenceLiftTypes[2];
 void MOTN_InitializeSequenceLiftCurve();
+#if defined(SHENMUE_S1_SHC)
+void MOTN_SetBranchInterpolation(MotionNodeRuntime *node, float amount);
+#else
 void MOTN_SetBranchInterpolation(float amount, MotionNodeRuntime *node);
+#endif
+#if defined(SHENMUE_S1_SHC)
+int32_t MOTN_BlendRotateByAngle(Matrix4x4 *output, float amount, const Matrix4x4 *source, const Matrix4x4 *active);
+#endif
 int32_t MOTN_InterpolateTurnMatrices(float amount, Matrix4x4 *output, const Matrix4x4 *source, const Matrix4x4 *active);
 void MOTN_BlendCubicNodeTranslationRotation(float amount, MotionNodeRuntime *source, MotionNodeRuntime *active);
 void MOTN_SolveCubicBoneHierarchy(float amount, MotionNodeRuntime *source, MotionNodeRuntime *active);

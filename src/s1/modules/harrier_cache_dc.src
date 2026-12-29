@@ -1,0 +1,117 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _InvalidateCpuCacheLines
+    .EXPORT _PurgeAndDisableCpuCache
+    .EXPORT _EnableCpuCache
+
+; R4 starts on a cache line. R5 is a positive line count.
+_InvalidateCpuCacheLines:
+    OCBI @R4
+    DT R5
+    BF/S _InvalidateCpuCacheLines
+    ADD #32,R4
+    RTS
+    NOP
+
+; Capture the caller's mapping before jumping to the uncached P2 alias.
+_PurgeAndDisableCpuCache:
+    STC SR,R5
+    MOV.W LpurgeMask,R1
+    OR R5,R1
+    LDC R1,SR
+    STS PR,R1
+    BSR LcapturePC
+    STS PR,R0
+LcapturePC:
+    LDS R1,PR
+    MOV.L LramMask,R1
+    AND R1,R0
+    MOV.L LpurgeTarget,R1
+    MOV.L LpurgeP2,R2
+    OR R2,R1
+    MOV.L LlineCount,R2
+    MOV.L LpurgeCCR,R3
+    MOV.L LpurgeResume,R4
+    JMP @R1
+    NOP
+LpurgeMask:
+    .DATA.W H'00E0
+    .ALIGN 4
+LramMask:
+    .DATA.L H'8C000000
+LpurgeTarget:
+    .DATA.L LpurgeUncached
+LpurgeP2:
+    .DATA.L H'A0000000
+LlineCount:
+    .DATA.L H'1000000/32
+LpurgeCCR:
+    .DATA.L H'FF00001C
+LpurgeResume:
+    .DATA.L LpurgeReturn
+LpurgeUncached:
+    DT R2
+    OCBP @R0
+    BF/S LpurgeUncached
+    ADD #32,R0
+    MOV #0,R0
+    MOV.L R0,@R3
+; Respect the SH-4 CCR write delay before restoring SR and fetching from P1.
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    LDC R5,SR
+    JMP @R4
+    NOP
+LpurgeReturn:
+    RTS
+    NOP
+
+; R4 supplies the cache-control bits to set.
+_EnableCpuCache:
+    STC SR,R2
+    MOV.W LenableMask,R1
+    OR R2,R1
+    LDC R1,SR
+    MOV.L LenableTarget,R0
+    MOV.L LenableP2,R1
+    OR R1,R0
+    MOV.L LenableCCR,R1
+    MOV.L LenableResume,R3
+    JMP @R0
+    NOP
+LenableMask:
+    .DATA.W H'00E0
+LenableTarget:
+    .DATA.L LenableUncached
+LenableP2:
+    .DATA.L H'A0000000
+LenableCCR:
+    .DATA.L H'FF00001C
+LenableResume:
+    .DATA.L LenableReturn
+LenableUncached:
+    MOV.L @R1,R0
+    OR R4,R0
+    MOV.L R0,@R1
+; The enable path waits eight instructions after changing CCR.
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    NOP
+    LDC R2,SR
+    JMP @R3
+    NOP
+LenableReturn:
+    RTS
+    NOP
+    .END

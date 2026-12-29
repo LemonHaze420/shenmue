@@ -14,37 +14,62 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "platform/dc/texture_dc.h"
 #include "platform/dc/particles_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/pvr_decoder_dc.h"
+#include <string.h>
+
+int njCheckTextureFormatLow(KMSURFACEDESC *surface, int width, int height, unsigned type);
+#endif
 
     int
     kmiFBallocEx(int bytes, KMSURFACEDESC *first, KMSURFACEDESC *second);
     int
     kmGarbageCollectTexture();
 
-TextureCell g_textureCells[kTextureCellCount] = SHEN_ZERO;
-CachedTextureSurface g_cachedTextureSurfaceSlots[4] = SHEN_ZERO;
-TextureCell *g_textureCellStorage = nullptr;
-int32_t g_textureCellCapacity = 0;
-TextureCacheBlock g_textureCacheBlocks[kTextureCacheBlockCount] = SHEN_ZERO;
-TextureCacheBlock *g_textureCacheBlockStorage = nullptr;
-TextureCell *g_textureCellHead = nullptr;
-TextureCell *g_textureCellTail = nullptr;
-TextureCell *g_textureCellFree = nullptr;
-int32_t g_spriteTextureBank = 0;
+TextureCell g_textureCells[kTextureCellCount];
+CachedTextureSurface g_cachedTextureSurfaceSlots[4];
+TextureCell *g_textureCellStorage;
+int32_t g_textureCellCapacity;
+TextureCacheBlock g_textureCacheBlocks[kTextureCacheBlockCount];
+TextureCacheBlock *g_textureCacheBlockStorage;
+TextureCell *g_textureCellHead;
+TextureCell *g_textureCellTail;
+TextureCell *g_textureCellFree;
+int32_t g_spriteTextureBank;
 uint8_t g_textureCacheForceNew = 0;
 uint8_t g_textureCacheState = 0;
 uintptr_t g_textureCacheCursor = 0;
-uintptr_t g_persistentTextureBase = 0;
-uint32_t g_persistentTextureBytes = 0;
-int32_t g_persistentTextureUsed = 0;
-KMSURFACEDESC g_persistentTextureSurface = SHEN_ZERO;
+uintptr_t g_persistentTextureBase;
+uint32_t g_persistentTextureBytes;
+int32_t g_persistentTextureUsed;
+KMSURFACEDESC g_persistentTextureSurface;
 KMSURFACEDESC g_textureCachePartnerSurface = SHEN_ZERO;
-uint32_t g_textureUploadCount = 0;
+uint32_t g_textureUploadCount;
 uint32_t g_textureUploadFailureCount = 0;
-uint32_t g_textureCacheBlockBytes = 0;
-int16_t g_textureCacheReadyBlocks = 0;
-int16_t g_textureCacheCapacity = 0;
+uint32_t g_textureCacheBlockBytes;
+int16_t g_textureCacheReadyBlocks;
+int16_t g_textureCacheCapacity;
 
 static uint32_t TextureDimensionBits(uint32_t dimension) {
+#if defined(SHENMUE_S1_SHC)
+    if (dimension == 8)
+        dimension = 0;
+    else if (dimension == 16)
+        dimension = 1;
+    else if (dimension == 32)
+        dimension = 2;
+    else if (dimension == 64)
+        dimension = 3;
+    else if (dimension == 128)
+        dimension = 4;
+    else if (dimension == 256)
+        dimension = 5;
+    else if (dimension == 512)
+        dimension = 6;
+    else if (dimension == 1024)
+        dimension = 7;
+    return dimension;
+#else
     switch (dimension) {
     case 8:
         return 0;
@@ -65,6 +90,7 @@ static uint32_t TextureDimensionBits(uint32_t dimension) {
     default:
         return dimension;
     }
+#endif
 }
 
 void PublishTextureCell(TextureCell *cell) {
@@ -74,6 +100,10 @@ void PublishTextureCell(TextureCell *cell) {
     cell->tsp = (TextureDimensionBits(surface->KMS_U0 USize) << 3U) | TextureDimensionBits(surface->KMS_U1 VSize);
     cell->texture = ((flags & 2U) << 23U) | (((uint32_t)((flags & 1U) != 0)) << 31U) | ((flags & 8U) << 27U) | (surface->PixelFormat & 0x38000000U) |
         ((~flags & 4U) << 24U) | ((flags & 16U) << 21U) | (((uintptr_t)(surface->pSurface)) >> 3U);
+#if defined(SHENMUE_S1_SHC)
+    if (cell == &g_defaultTextureSurface)
+        return;
+#endif
     {
     NJS_TEXMEMLIST *bridge = &(g_textureMemory[cell->handle]);
     bridge->globalIndex = ((uint16_t)(cell->handle));
@@ -263,7 +293,7 @@ int32_t FreeTextureCell(int32_t handle) {
 
 void ResolveModelTextureIds(const NJS_TEXNAME *records, int32_t count, int32_t *textureIds) {
     int32_t index;
-    for (index = 0; index < count; ++index) {
+    for (index = 0; index < count; ++index, ++records) {
         const uint32_t *name = ((const uint32_t *)(records->filename));
         const uint32_t high = name[1];
         const uint32_t low = name[0];
@@ -272,7 +302,6 @@ void ResolveModelTextureIds(const NJS_TEXNAME *records, int32_t count, int32_t *
             textureIds[index] = cell->handle;
         else
             textureIds[index] = -1;
-        ++records;
     }
 }
 
@@ -280,12 +309,11 @@ void CopyModelTextureIds(const int32_t *source, int32_t count, int32_t *textureI
     int32_t index;
     if (!source)
         return;
-    for (index = 0; index < count; ++index) {
+    for (index = 0; index < count; ++index, ++source) {
         if (*source >= 0)
             textureIds[index] = *source;
         else
             textureIds[index] = -1;
-        ++source;
     }
 }
 
@@ -341,6 +369,151 @@ int32_t ReservePersistentTextureMemory(uint32_t bytes) {
     g_persistentTextureUsed = 0;
     return status;
 }
+
+#if defined(SHENMUE_S1_SHC)
+static PvrHeader g_textureUploadHeader;
+
+#pragma inline(ReadTexturePayload)
+static const uint32_t *ReadTexturePayload(const uint32_t *payload) {
+    char name[5];
+    const char *cursor = (const char *)payload;
+    int32_t hasIndex = 0;
+    name[0] = *cursor++;
+    name[1] = *cursor++;
+    name[2] = *cursor++;
+    name[3] = *cursor;
+    name[4] = 0;
+    if (!strcmp(name, "GBIX"))
+        hasIndex = 1;
+    if (hasIndex == 1) {
+        memcpy(&g_textureUploadHeader, payload + 3, sizeof(g_textureUploadHeader));
+        payload += 7;
+    } else {
+        memcpy(&g_textureUploadHeader, payload, sizeof(g_textureUploadHeader));
+        payload += 4;
+    }
+    if (g_textureUploadHeader.dataFormat == 0x0a)
+        g_textureUploadHeader.dataFormat = 0x09;
+    return payload;
+}
+
+#pragma inline(PublishNamedTextureCell)
+static int32_t PublishNamedTextureCell(TextureCell *cell, uint32_t nameLow, uint32_t nameHigh, int16_t allocationType) {
+    PublishTextureCell(cell);
+    cell->nameLow = nameLow;
+    cell->nameHigh = nameHigh;
+    cell->allocationType = allocationType;
+    g_textureNameLow[cell->handle] = nameLow;
+    g_textureNameHigh[cell->handle] = nameHigh;
+    return cell->handle;
+}
+
+static int32_t LoadTextureCellSurface(const uint32_t *payload, int32_t handle) {
+    uint32_t format;
+    register const uint32_t *pixels = ReadTexturePayload(payload);
+    format = g_textureUploadHeader.pixelFormat | ((uint32_t)g_textureUploadHeader.dataFormat << 8U);
+    if (kmCreateTextureSurface(&g_textureCellStorage[handle].surface, (int16_t)g_textureUploadHeader.width,
+                             (int16_t)g_textureUploadHeader.height, format) != 0) {
+        ++g_textureUploadFailureCount;
+        return -1;
+    }
+    kmLoadTexture(&g_textureCellStorage[handle].surface, (uint32_t *)pixels, 0, 0);
+    ++g_textureUploadCount;
+    return 0;
+}
+
+int32_t AdmitDirectTexture(const uint32_t *texture) {
+    TextureCell *cell;
+    uint32_t nameLow;
+    uint32_t nameHigh;
+    texture += 2;
+    nameLow = *texture++;
+    nameHigh = *texture++;
+    if (*texture != SHEN_NAME_VALUE(TEXTURE_PVR)) {
+        while (*texture != SHEN_NAME_VALUE(TEXTURE_GBIX)) {
+            ++texture;
+            if (*texture == SHEN_NAME_VALUE(TEXTURE_PVR))
+                break;
+        }
+    }
+    cell = FindReusableTextureCell(nameLow, nameHigh);
+    if (cell)
+        return cell->handle;
+    cell = AllocateTextureCell();
+    if (!cell)
+        return -1;
+    if (LoadTextureCellSurface(texture, cell->handle) == -1)
+        return -1;
+    return PublishNamedTextureCell(cell, nameLow, nameHigh, 1);
+}
+
+static int32_t LoadCachedTextureCellSurface(const uint32_t *payload, int32_t handle) {
+    uint32_t format;
+    register const uint32_t *pixels = ReadTexturePayload(payload);
+    format = g_textureUploadHeader.pixelFormat | ((uint32_t)g_textureUploadHeader.dataFormat << 8U);
+    g_textureCellStorage[handle].surface.pSurface = (Uint32 *)g_textureCacheCursor;
+    njCheckTextureFormatLow(&g_textureCellStorage[handle].surface, (int16_t)g_textureUploadHeader.width,
+                             (int16_t)g_textureUploadHeader.height, format);
+    g_textureCacheCursor = (g_textureCacheCursor +
+        g_textureCellStorage[handle].surface.KMS_USIZE dwTextureSize + 0x7ffU) & ~(uintptr_t)0x7ff;
+    kmLoadTexture(&g_textureCellStorage[handle].surface, (uint32_t *)pixels, 0, 0);
+    ++g_textureUploadCount;
+    return 0;
+}
+
+int32_t AdmitCachedTexture(const uint32_t *texture) {
+    TextureCell *cell;
+    uint32_t nameLow;
+    uint32_t nameHigh;
+    texture += 2;
+    nameLow = *texture++;
+    nameHigh = *texture++;
+    if (*texture != SHEN_NAME_VALUE(TEXTURE_PVR)) {
+        while (*texture != SHEN_NAME_VALUE(TEXTURE_GBIX)) {
+            ++texture;
+            if (*texture == SHEN_NAME_VALUE(TEXTURE_PVR))
+                break;
+        }
+    }
+    if (!g_textureCacheForceNew) {
+        cell = FindReusableTextureCell(nameLow, nameHigh);
+        if (cell)
+            return cell->handle;
+    }
+    cell = AllocateTextureCell();
+    if (!cell)
+        return -1;
+    if (LoadCachedTextureCellSurface(texture, cell->handle) == -1)
+        return -1;
+    return PublishNamedTextureCell(cell, nameLow, nameHigh, 2);
+}
+
+int32_t AdmitPersistentTexture(const uint32_t *texture) {
+    TextureCell *cell;
+    uint32_t nameLow;
+    uint32_t nameHigh;
+    texture += 2;
+    nameLow = *texture++;
+    nameHigh = *texture++;
+    if (*texture != SHEN_NAME_VALUE(TEXTURE_PVR)) {
+        while (*texture != SHEN_NAME_VALUE(TEXTURE_GBIX)) {
+            ++texture;
+            if (*texture == SHEN_NAME_VALUE(TEXTURE_PVR))
+                break;
+        }
+    }
+    cell = AllocateTextureCell();
+    if (!cell)
+        return -1;
+    g_textureCacheCursor = g_persistentTextureBase + (uintptr_t)g_persistentTextureUsed;
+    if (LoadCachedTextureCellSurface(texture, cell->handle) == -1)
+        return -1;
+    g_persistentTextureUsed = (int32_t)(g_textureCacheCursor - g_persistentTextureBase);
+    if (g_persistentTextureUsed > (int32_t)(g_persistentTextureSurface.KMS_USIZE dwTextureSize * 2U))
+        return -2;
+    return PublishNamedTextureCell(cell, nameLow, nameHigh, 4);
+}
+#endif
 
 #if SHENMUE_IS_S1
 uint32_t GetTextureUploadCount() {

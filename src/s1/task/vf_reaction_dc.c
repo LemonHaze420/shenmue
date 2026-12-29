@@ -432,3 +432,332 @@ const VFQueuedActionHandler kVfPreActionHandlers[46] = {vfClearQueuedActionField
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
 const uint16_t kVfMotionTransitionAnimations[] = {494, 495, 496, 501, 385, 384, 383, 0};
 #endif
+
+#if !SHENMUE_IS_DC || SHENMUE_IS_S1
+#include "s1/task/vf_internal_dc.h"
+#include "s1/task/moves_state_retail_dc.h"
+#include "s1/task/move_skill_retail_dc.h"
+
+bool ApplyPendingHitReaction(VFActor *actor);
+void vfPlayActorSound(uint32_t command, VFActor *actor);
+
+SHEN_INLINE constexpr SHEN_ARRAY(uint32_t, 6, kVFMoveSfxTypes) = {0x003376abU, 0x003676abU, 0x003776abU, 0x004276abU, 0x000b09a9U, 0x000809a9U};
+SHEN_INLINE constexpr SHEN_ARRAY(uint32_t, 4, kVFAicaSoundCommands) = {0x004076abU, 0x004176abU, 0x004376abU, 0x004476abU};
+
+uint16_t VFCL_SelectContextReactionAnimation(VFActor *attacker, const VFActor *defender);
+
+bool vfQueueCounterReaction(VFActor *actor, VFActor *other) {
+    const SHEN_BYTE *header;
+    uint32_t animation;
+    uint16_t frame;
+    int16_t window;
+    const uint16_t lastHitMoveId = actor->lastHitMoveId;
+    if ((actor->hitStateFlags2 & 0x2000U) == 0 || actor->lastProcessedHitMoveId != lastHitMoveId) {
+        if ((actor->groundContactFlags & 1) != 0)
+            goto noReaction;
+        g_vfHitActionContext = 0;
+        VFCL_SelectContextReactionAnimation(other, actor);
+        animation = g_vfHitActionContext;
+        if (!animation)
+            goto noReaction;
+        window = other->attackWindowEndFrame - actor->pairReferenceFrame;
+        header = MOTN_FindAnimationExtraRecord(animation & 0x0fffU, 2);
+        if (!header)
+            goto noReaction;
+        frame = *((const uint16_t *)(header + 2));
+        if ((int16_t)(frame - 1) < window)
+            goto noReaction;
+        actor->pendingAnimationId = animation;
+        ApplyPendingHitReaction(actor);
+        actor->lastProcessedHitMoveId = lastHitMoveId;
+    } else {
+        frame = actor->attackWindowEndFrame;
+        if (((int16_t)(frame)) > 1)
+            --frame;
+        if (((int16_t)(actor->currentAnimationEndFrame)) > ((int16_t)(frame))) {
+            actor->currentAnimationEndFrame = frame;
+            actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
+        }
+    }
+    return true;
+noReaction:
+    return false;
+}
+
+float vfClampReactionValue(float low, float high, float value) {
+    if (value < low)
+        value = low;
+    if (value > high)
+        value = high;
+    return value;
+}
+
+void vfHandleImpactSfxAndDefeat(VFActor *self, int16_t damage, uint8_t attackerSelectMode) {
+    VFActor *attacker;
+    uint32_t triggerMask;
+    int32_t groupHpFloor = 0;
+    VFMAData *const game = self->game;
+    if (game->playerSlot != -1 && (int8_t)self->slotIndex == game->playerSlot) {
+        if ((game->flags & PlayerAggro) != 0)
+            return;
+    } else if ((game->flags & PlayerAggro) != 0 && (game->flags & EnemyAggro) != 0) {
+        return;
+    }
+    if (damage == 0)
+        return;
+
+    switch (attackerSelectMode) {
+    case 0:
+        attacker = self->FMWP_U hitSourceActor;
+        if (!attacker)
+            attacker = self->pairedActor;
+        break;
+    case 1:
+        attacker = self->pairedFighter;
+        if (!attacker)
+            attacker = self->FMW_U1 targetActor;
+        break;
+    default:
+        attacker = nullptr;
+        break;
+    }
+    if (self->game->playerCharacter && self->character == game->playerCharacter) {
+        damage = (int16_t)(int32_t)((1.0f - game->playerAssistScale) * damage);
+        if (damage < 1)
+            damage = 1;
+    }
+    if (self->fightStyleIndex == 0x1bU && (int8_t)self->slot->VFSRS_U4_U currentHpRegenerationPhase == 3 &&
+        ((int8_t)attacker->fighterRankId == 88 || (int8_t)attacker->fighterRankId == 89))
+        damage = 10000;
+
+    triggerMask = self->triggerMask;
+    if ((triggerMask & 0x04010000U) != 0)
+        return;
+    if ((triggerMask & kWaveBased) != 0 && self->currentHp <= damage && (int8_t)self->fighterIdAlt3 != (int16_t)self->requiredFighterRank)
+        return;
+    if ((triggerMask & kHpTeamBased) != 0)
+        groupHpFloor = (int16_t)self->groupHpFloor;
+    if (self->currentHp > groupHpFloor) {
+        self->currentHp -= damage;
+        if (self->currentHp < groupHpFloor)
+            self->currentHp = groupHpFloor;
+        if (self->currentHp == 0) {
+            if (game->soundFlag != 0 && (game->soundSlots[(int8_t)self->slotIndex] & 1) != 0)
+                vfResetSfxTimers(game);
+            game->soundSlots[(int8_t)self->slotIndex] = 0;
+            if (self->fightStyleIndex != 0) {
+                uint8_t randomSfx;
+                uint8_t sample;
+                randomSfx = 0;
+                if ((self->moveFlags & 0x4000U) == 0) {
+                    uint8_t sfxType;
+                    switch (self->fightStyleIndex) {
+                    case 0x14U:
+                    case 0x1cU:
+                    case 0x1dU:
+                        sfxType = 4;
+                        break;
+                    case 0x06U:
+                    case 0x1bU:
+                        sfxType = 5;
+                        break;
+                    case 0x0dU:
+                        sfxType = 2;
+                        break;
+                    case 0x11U:
+                        sfxType = 3;
+                        break;
+                    case 0x21U:
+                        sfxType = 0;
+                        break;
+                    case 0x05U:
+                    case 0x2eU:
+                        sfxType = 1;
+                        break;
+                    default:
+                        randomSfx = 1;
+                        sample = (int32_t)(RandomFloat() * 4.0f);
+                        vfPlayActorSound(kVFAicaSoundCommands[sample], self);
+                        break;
+                    }
+                    if (randomSfx != 1)
+                        vfPlayActorSound(kVFMoveSfxTypes[sfxType], self);
+                    self->moveFlags |= 0x4000U;
+                }
+            }
+
+            if (self->character != game->playerCharacter && game->state == VFS_InBattle) {
+                ++game->defeatedEnemies;
+                if (attacker) {
+                    if ((int8_t)attacker->slotIndex == game->playerSlot) {
+                        ++game->timer2;
+                        game->comboTimer = 15;
+                    } else if (game->VFMAD_U1 slotTeamId[(int8_t)attacker->slotIndex] == game->VFMAD_U1 slotTeamId[game->playerSlot]) {
+                        ++game->previousDefeatedEnemies;
+                    }
+                }
+            } else {
+                vfPlayActorSound(0x000c77abU, self);
+                if ((self->hitStateFlags2 & 0x0001d010U) == 0) {
+                    ((MotionInformationWork *)self->motion)->motionFlags &= ~8U;
+                    ((MotionInformationWork *)self->motion)->mobjCallback = nullptr;
+                    vfUpdateDefaultReactionAnim_s1(game->battleMeta.groups[(int8_t)self->slotIndex], 0x04ecU);
+                    FIGP_SetMode(self->character, 0);
+                    game->flags |= BattleCamUiLock;
+                }
+                if (g_areaId != SHEN_NAME4('G', 'M', 'C', 'T'))
+                    ResetMoveUsageCounts();
+            }
+
+            if (attacker) {
+                ++attacker->knockoutCount;
+                if ((int8_t)game->reactionTypeIndex == 1) {
+                    switch (attacker->fightStyleIndex) {
+                    case 0: {
+                        VFActor *strongestEnemy;
+                        uint8_t slot;
+                        Character **character;
+                        uint8_t *team;
+                        VFActor **actor;
+                        VFActor *candidate;
+                        if ((game->battleMeta.waves[(int8_t)self->slotIndex]->selectFlags & 0xa0U) == 0) {
+                            vfAssignVoiceFor(game, 11);
+                            vfAssignVoiceFor(game, 12);
+                        }
+                        if (attacker->knockoutCount % 15U == 0) {
+                            vfmaAssignVoiceReactForFrame(game, 10);
+                            vfmaAssignVoiceReactForFrame(game, 14);
+                        }
+                        strongestEnemy = nullptr;
+                        for (slot = 0, character = game->characters, team = game->VFMAD_U1 slotTeamId, actor = game->actors; slot < 6; ++slot, ++actor, ++team, ++character) {
+                            if (*character && *team == 0) {
+                                candidate = *actor;
+                                if (candidate->fightStyleIndex != 0)
+                                    strongestEnemy = candidate;
+                            }
+                        }
+                        if ((int8_t)game->primaryTargetSlot == -1 && attacker->knockoutCount > 25 && strongestEnemy &&
+                            attacker->knockoutCount > (uint8_t)(strongestEnemy->knockoutCount + 15))
+                            vfAssignVoiceFor(game, 3);
+                        break;
+                    }
+                    case 0x1dU:
+                        if ((game->battleMeta.waves[(int8_t)self->slotIndex]->selectFlags & 0xa0U) == 0) {
+                            vfmaAssignVoiceReactForFrame(game, 1);
+                            vfAssignVoiceFor(game, 2);
+                        }
+                        if (attacker->knockoutCount % 5U == 0)
+                            vfmaAssignVoiceReactForFrame(game, 0);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    if (self->currentHp != 0 && (triggerMask & kSfxEventPending) != 0 && self->currentHp <= self->soundHpFloor)
+        self->triggerState |= kSfxEventPending;
+}
+
+#if defined(SHENMUE_S1_SHC)
+#define VF_FALL_MIN_HEIGHT 0.8f
+#else
+#define VF_FALL_MIN_HEIGHT 0.79999995f
+#endif
+
+void vfSelectFallLandingMotion(VFActor *actor) {
+    uint8_t queued = 0;
+    if ((actor->moveFlags & 0x8000U) != 0 && (actor->motionFlags & 1U) == 0) {
+        int16_t difference;
+        if ((actor->hitStateFlags2 & 0x80000U) != 0 && actor->game->guardEffectTimer > 0U) {
+            const uint16_t strength = actor->hitDamage;
+            actor->hitStunFrames = (strength >> 1) + actor->guardImpactAccum;
+            actor->guardImpactAccum = 0;
+            if (strength != 0)
+                vfHandleImpactSfxAndDefeat(actor, strength, 0);
+        }
+        difference = ArcTan2Fixed(actor->moveVelocity.x, actor->moveVelocity.z);
+        difference -= (actor->hitStateFlags2 & 0x80000U) == 0 ? (int16_t)actor->facingAngle : (int16_t)actor->temporaryFacingAngle;
+        if (difference < 0)
+            difference = -difference;
+        if (difference >= -0x4000 && difference <= 0x4000) {
+            if (((int16_t)actor->airTiltAngle) >= -0x2000 && ((int16_t)actor->airTiltAngle) <= 0x2000 && (actor->hitStateFlags2 & 0x800U) == 0 &&
+                actor->groundY + VF_FALL_MIN_HEIGHT <= actor->FMWP_U2 contactCurrentPosition.y) {
+#if defined(SHENMUE_S1_SHC)
+                const float minimum = actor->fightStyleIndex == 6 ? VF_FALL_MIN_HEIGHT : 0.6f;
+                uint16_t animation;
+                if (actor->guardProbeWorldPosition.y < minimum)
+                    animation = 643;
+                else
+                    animation = actor->FMWP_U2 contactCurrentPosition.y > actor->groundY + 1.7f ? 644 : 630;
+                actor->queuedReactionAnimationId = animation;
+#else
+                if (actor->guardProbeWorldPosition.y >= (actor->fightStyleIndex == 6 ? 0.79999995f : 0.59999996f))
+                    actor->queuedReactionAnimationId = actor->FMWP_U2 contactCurrentPosition.y <= actor->groundY + 1.6999999f ? 630 : 644;
+                else
+                    actor->queuedReactionAnimationId = 643;
+#endif
+                queued = 1;
+            }
+        } else if (((int16_t)actor->airAngle) >= -0x2000 && ((int16_t)actor->airAngle) <= 0x2000 && (actor->hitStateFlags2 & 0x800U) != 0 &&
+                   actor->groundY + VF_FALL_MIN_HEIGHT <= actor->FMWP_U2 contactCurrentPosition.y) {
+            queued = 1;
+            actor->queuedReactionAnimationId = 629;
+        }
+        if (queued == 1) {
+            actor->FMWP_U2 contactCurrentPosition.x = actor->position.x;
+            actor->FMWP_U2 contactCurrentPosition.z = actor->position.z;
+            if (actor->moveVelocity.y > 0.0f)
+                actor->moveVelocity.y *= 0.39999998f;
+            actor->temporaryFacingAngle += actor->facingAngleStep;
+            actor->queuedReactionEvent = 31;
+            actor->knockbackAcceleration = actor->timeScale;
+        }
+    }
+}
+
+#undef VF_FALL_MIN_HEIGHT
+
+void vfRecalculateKnockbackFallFrames(VFActor *actor) {
+    Vector3 probe;
+    float ground;
+    float velocity;
+    float threshold;
+    uint8_t remaining;
+    VFMAData *const game = actor->game;
+    actor->predictedGroundLanding = actor->groundY;
+    if (actor->moveVelocity.x == 0.0f && actor->moveVelocity.z == 0.0f)
+        return;
+    probe.x = actor->FMWP_U2 contactCurrentPosition.x + actor->moveVelocity.x * ((float)(((int16_t)(actor->knockbackFramesRemaining))));
+    probe.y = actor->FMWP_U2 contactCurrentPosition.y;
+    probe.z = actor->FMWP_U2 contactCurrentPosition.z + actor->moveVelocity.z * ((float)(((int16_t)(actor->knockbackFramesRemaining))));
+    ground = shenCheckIntersectionWithOffset(actor->character, &probe);
+    if (ground == actor->groundY)
+        return;
+    if (actor->groundY > ground) {
+        remaining = ((uint8_t)(actor->knockbackFramesRemaining));
+        velocity = -actor->moveVelocity.y;
+    } else {
+        remaining = 0;
+        velocity = actor->moveVelocity.y;
+        probe.x = actor->FMWP_U2 contactCurrentPosition.x;
+        probe.z = actor->FMWP_U2 contactCurrentPosition.z;
+    }
+    probe.y = actor->FMWP_U2 contactCurrentPosition.y;
+    threshold = ground + 0.02f;
+    for (;;) {
+        do {
+            probe.x += actor->moveVelocity.x;
+            probe.z += actor->moveVelocity.z;
+            velocity = (velocity - actor->knockbackStrength * actor->knockbackStrength * game->knockbackGravityScale) + actor->knockbackAccelerationBias;
+        } while (!(velocity < 0.0f));
+        shenCheckIntersectionWithOffset(actor->character, &probe);
+        probe.y += velocity;
+        if (threshold > probe.y - actor->knockbackReactionTime && velocity < 0.0f) {
+            actor->knockbackFramesRemaining = remaining;
+            actor->predictedGroundLanding = ground;
+            return;
+        }
+        ++remaining;
+    }
+}
+#endif

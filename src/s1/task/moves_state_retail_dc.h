@@ -11,6 +11,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if defined(SHENMUE_S1_SHC)
+typedef uint16_t WzogSurfaceId;
+#else
+typedef int16_t WzogSurfaceId;
+#endif
+
 struct MovesHelpRectangle {
     float centreX;
     float x;
@@ -85,39 +91,6 @@ typedef struct MovesListState {
     int16_t listQueuedScroll;
 } MovesListState;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 extern uint16_t g_wzogTransitionFlags;
 extern MovesListState g_wzogList;
 extern PadCaptureEntry *g_wzogPreviousInput;
@@ -141,9 +114,9 @@ extern MovesHelpRectangle g_wzogHelpRectangle;
 extern ScreenSpaceFillParams g_wzogUnderline;
 extern ScreenSpaceFillParams g_wzogFooter;
 extern ScreenSpaceParams g_wzogMarker;
-extern int16_t g_wzogPopupSurfaces[3];
-extern int16_t g_wzogTrainingExtraSurface;
-extern int16_t g_wzogTrainingCaptions[2];
+extern WzogSurfaceId g_wzogPopupSurfaces[3];
+extern WzogSurfaceId g_wzogTrainingExtraSurface;
+extern WzogSurfaceId g_wzogTrainingCaptions[2];
 extern int16_t g_wzogCategorySurfaces[4];
 extern int16_t g_wzogSavedHelpToken;
 extern uint16_t g_wzogRefreshState;
@@ -177,7 +150,8 @@ void WZOG_ClosePresentation();
 void WZOG_SyncTrainingFocus();
 void WZOG_SetLanguageScale();
 bool WZOG_HasTextureSpace(int32_t width, int32_t height);
-void WZOG_PadText(char *text, int16_t columns, bool ascii);
+void WZOG_PadText(char *text, int16_t columns);
+void WZOG_PadAsciiText(char *text, int16_t columns);
 uint16_t WZOG_RepeatInput(uint8_t index, uint16_t pressed, uint16_t held);
 bool WZOG_CreateListRow(int16_t bank, int16_t ordinal, int16_t index, int16_t mode);
 bool WZOG_RebuildList(uint8_t mode);

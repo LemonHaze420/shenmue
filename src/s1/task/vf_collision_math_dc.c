@@ -127,6 +127,31 @@ void VFCL_ScaleVector(Vector3 *output, const Vector3 *source, float scale) {
     output->z = value.z * scale;
 }
 
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)))
+#if SHENMUE_IS_S1
+#include "platform/dc/matrix_dc.h"
+#include <umachine.h>
+#include <private.h>
+
+void Vector3_OuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *out);
+float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
+
+void VFCL_NormalizeVectorUnchecked(Vector3 *vector) {
+    float lanes[4];
+    float inverse;
+    lanes[0] = vector->x;
+    lanes[1] = vector->y;
+    lanes[2] = vector->z;
+    lanes[3] = 0.0f;
+    inverse = fsrra(fipr(lanes, lanes));
+    vector->z *= inverse;
+    vector->y *= inverse;
+    vector->x *= inverse;
+}
+#endif
+
 static void RotateAxisSinCos(const Vector3 *axis, float sine, float cosine) {
     const float xx = axis->x * axis->x;
     const float yy = axis->y * axis->y;
@@ -159,9 +184,15 @@ void VFCL_AlignCurrentMatrix(const Vector3 *from, const Vector3 *to) {
     float length;
     float cosine;
     Vector3 axis;
+#if SHENMUE_IS_S1
+    Vector3_OuterProduct(from, to, &axis);
+    length = Vector3_NormalizeInPlace(&axis);
+    cosine = Vector3_InnerProduct(from, to);
+#else
     VFCL_CrossProduct(from, to, &axis);
     length = njUnitVector(&axis);
     cosine = njInnerProduct(from, to);
+#endif
     if (length != 0.0f) {
         RotateAxisSinCos(&axis, length, cosine);
     } else if (0.0f > cosine) {

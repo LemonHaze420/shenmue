@@ -12,7 +12,10 @@ void Matrix4x4_Multiply(const Matrix4x4 *matrix);
 #define SHENMUE_MATRIX_NULL 0
 #define SHENMUE_MATRIX_FMA(a, b, c) ((a) * (b) + (c))
 Matrix4x4 g_worldToScreenMatrix = {0};
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 Matrix4x4 g_savedWorkMatrix = {0};
+#endif
+
 float g_projectionViewportWidth = 640.0f;
 float g_projectionViewportHeight = 480.0f;
 float g_projectionViewportOriginY = 0.0f;
@@ -23,8 +26,14 @@ float InnerProduct4(const Vector4 *first, const Vector4 *second) {
 }
 
 void CalcCameraTransform(const Vector4 *eye, const Vector4 *target, int16_t zAngle) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    const uint32_t angle = (uint16_t)zAngle;
+    if (angle)
+        Matrix4x4_RotateAroundZ_Wrapper(angle);
+#else
     if ((uint16_t)(zAngle))
-        njRotateZ(SHENMUE_MATRIX_NULL, (uint16_t)(zAngle));
+        RotateCurrentZ((uint16_t)(zAngle));
+#endif
     {
     Vector3 direction;
     float horizontalSquared;
@@ -41,12 +50,17 @@ void CalcCameraTransform(const Vector4 *eye, const Vector4 *target, int16_t zAng
     const float inverseFull = InverseSqrt(fullSquared);
     RotateXSinCos(-(direction.y * inverseFull), inverseFull / inverseHorizontal);
     RotateYSinCos(direction.x * inverseHorizontal, -(direction.z * inverseHorizontal));
-    njTranslate(SHENMUE_MATRIX_NULL, -eye->x, -eye->y, -eye->z);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    TranslateInverseVector((const Vector3 *)eye);
+#else
+    TranslateCurrent(-eye->x, -eye->y, -eye->z);
+#endif
 }
 }
 }
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void TransformPosition(const Vector3 *input, Vector4 *output) {
     float vector[4];
     vector[0] = input->x;
@@ -55,6 +69,7 @@ void TransformPosition(const Vector3 *input, Vector4 *output) {
     vector[3] = 1.0f;
     ftrv(vector, &output->x);
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 void CX1_NoOp_4() {
@@ -76,9 +91,31 @@ void CX1_NoOp_2() {
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void CopyTransformMatrix(Matrix4x4 *destination, const Matrix4x4 *source) {
+    if (!destination) {
+        if (source)
+            LoadMatrix(source);
+    } else if (!source) {
+        GetMatrix(destination);
+    } else {
+        float *out = (float *)destination;
+        const float *in = (const float *)source;
+        int count = 16;
+        do {
+            *out++ = *in++;
+        } while (--count);
+    }
+}
 
-
-
+void GetPreviousMatrix(Matrix4x4 *memory) {
+    const Matrix4x4 *previous = g_matrixStack.top.stack - 1;
+    if (memory)
+        CopyTransformMatrix(memory, previous);
+    else
+        LoadMatrixPairs(previous);
+}
+#else
 Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
@@ -89,7 +126,9 @@ Matrix4x4 *GetMatrix(Matrix4x4 *memory) {
 void GetPreviousMatrix(Matrix4x4 *memory) {
     njSetMatrix(memory, g_matrixStack.top.stack - 1);
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void SaveWorkMatrix() {
     GetMatrix(&g_savedWorkMatrix);
 }
@@ -107,20 +146,24 @@ void LoadMatrix(const Matrix4x4 *memory) {
         memory = g_matrixStack.top.stack;
     ld_ext((float (*)[4])memory);
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 void CX1_NoOp_6() {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void CX1_NoOp_0() {
 }
+#endif
 
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void CX1_NoOp_3() {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void LoadMatrixPairs(const Matrix4x4 *memory) {
     if (!memory)
         memory = g_matrixStack.top.stack;
@@ -138,6 +181,7 @@ bool Matrix4x4_Push(const Matrix4x4 *transform) {
     return available;
 }
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 void Matrix4x4_NoOp_3() {
@@ -148,7 +192,6 @@ void Matrix4x4_NoOp_3() {
 void Matrix4x4_NoOp_2() {
 }
 #endif
-
 
 Matrix4x4 *MatrixStack_InitStackTableEntries(MatrixStackEntry *entry, Matrix4x4 *memory, int32_t capacity) {
     const uintptr_t address = (uintptr_t)(memory);
@@ -185,9 +228,11 @@ void SetupStack() {
     LoadMatrix(SHENMUE_MATRIX_NULL);
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void UnitCurrentMatrix() {
     njUnitMatrix(SHENMUE_MATRIX_NULL);
 }
+#endif
 
 void MultiplyPreviousMatrix() {
     CX1_MATRIX_METHOD(Multiply)(g_matrixStack.top.stack - 1);
@@ -197,6 +242,7 @@ void CX1_MATRIX_METHOD(RotateAroundY)(float sine, float cosine) {
     RotateYSinCos(sine, cosine);
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void CX1_MATRIX_METHOD(RotateAroundY_Wrapper)(int32_t angle) {
     Vector2 values;
     CalculateFixedSinCos(angle, &values);
@@ -345,6 +391,7 @@ void CX1_MATRIX_METHOD(Pop)(int32_t count) {
 }
 }
 }
+#endif
 
 #if !MATCHING
 void InitializeTransformConstants() {

@@ -90,10 +90,9 @@ void TRWV_InitRippleRecords(TrwvRippleList *list, TrwvRippleRecord *records, flo
     g_trwvActiveRipples->initialHandler = RippleStart;
     for (row = 0; row < 17; ++row) {
         int32_t column;
-        const float x = ((float)(row - 8)) * spacing;
         for (column = 0; column < 17; ++column, ++records) {
             records->gridIndex = ((uint8_t)(column + row * 17));
-            records->x = x;
+            records->x = ((float)(row - 8)) * spacing;
             records->z = ((float)(column - 8)) * spacing;
             records->alpha = 5;
             records->step = 1;

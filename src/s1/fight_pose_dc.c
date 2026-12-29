@@ -1,5 +1,7 @@
 #include "shenmue_dc.h"
+#define SHENMUE_FIGP_OWNER
 #include "s1/fight_pose_dc.h"
+#undef SHENMUE_FIGP_OWNER
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "platform/dc/matrix_dc.h"
@@ -105,7 +107,7 @@ void FIGP_DrawMotionBlur(Character *character) {
     MotionInformationWork *motion;
     const VFMAData *fight;
     int32_t count;
-    uint8_t rows;
+    int32_t rows;
     uint8_t part;
     uint8_t frame;
     int32_t previousDrawMode;

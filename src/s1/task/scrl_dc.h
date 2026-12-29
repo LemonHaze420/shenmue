@@ -48,20 +48,6 @@ struct SkyTextureRecord {
 
 extern const SHEN_ARRAY(Vector2, 4, kSkySegmentCentres);
 extern const SHEN_ARRAY(Vector2, 4, kSkyQuadCorners);
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-SHEN_INLINE constexpr SHEN_ARRAY(Vector2, 4, kSkyUpperCentres) = {
-    SHEN_ARRAY_BEGIN{-1440.0f, -676.0f}, {-480.0f, -676.0f}, {480.0f, -676.0f}, {1440.0f, -676.0f} SHEN_ARRAY_END};
-SHEN_INLINE constexpr SHEN_ARRAY(Vector2, 4, kSkyUpperCorners) = {
-    SHEN_ARRAY_BEGIN{-480.0f, -496.0f}, {480.0f, -496.0f}, {-480.0f, 496.0f}, {480.0f, 496.0f} SHEN_ARRAY_END};
-#else
-SHEN_INLINE constexpr SHEN_ARRAY(Vector2, 4, kSkyUpperCentres) = {
-    SHEN_ARRAY_BEGIN{-1440.0f, -807.75f}, {-480.0f, -807.75f}, {480.0f, -807.75f}, {1440.0f, -807.75f} SHEN_ARRAY_END};
-SHEN_INLINE constexpr SHEN_ARRAY(Vector2, 4, kSkyUpperCorners) = {
-    SHEN_ARRAY_BEGIN{-480.0f, -627.75f}, {480.0f, -627.75f}, {-480.0f, 627.75f}, {480.0f, 627.75f} SHEN_ARRAY_END};
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-SHEN_INLINE constexpr float kSkyVerticalProjection = 8523.0f;
-#endif
 
 extern SHEN_ARRAY(SkyTextureRecord, 2, g_skyTextures);
 
@@ -80,36 +66,38 @@ extern SHEN_ARRAY(OriginalStrip, 4, g_skyCloudPackets);
 SHEN_INLINE constexpr float kSkyYawToPixels = (960.0f * (360.0f / 65536.0f)) / 120.0f;
 extern bool g_skyFixEnabled;
 #endif
-extern float g_skyScrollX;
-extern float g_skyScrollY;
 
-extern uint32_t g_cloudXY[4];
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+typedef struct SkyScrollState {
+    float x;
+    float y;
+    uint32_t cloudColours[4];
+    int32_t enabled;
+    int32_t textureLoaded;
+    uint32_t shouldOverrideClearColour;
+    uint32_t overrideClearColour;
+    uint32_t clearColour;
+    int32_t showSkyTexture;
+    int32_t mode;
+    int32_t fadeFrames;
+    int32_t fadeSlot;
+    int32_t fadeFreesSlot;
+    int32_t screenTintEnabled;
+    uint32_t screenTint;
+    int32_t verticalOffset;
+    int32_t horizontalOffset;
+} SkyScrollState;
+
+extern SkyScrollState g_skyScroll;
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner);
 uint32_t SCRL_GetCloudCornerColour(int32_t corner);
 void SCRL_SetOverrideClearColour(uint32_t colour);
 uint32_t SCRL_GetOverrideClearColour();
 void SCRL_SetShouldOverrideClearColour(uint32_t enabled);
 uint32_t SCRL_GetShouldOverrideClearColour();
+void SCRL_SetSkyEnabled(int32_t enabled);
 #endif
-extern int32_t g_bSkyEnabled;
-
-extern int32_t g_skyTextureLoaded;
-extern uint32_t g_shouldOverrideClearColour;
-extern uint32_t g_overrideClearColour;
-extern uint32_t g_SkyClearColour;
-extern int32_t g_bShowSkyTexture;
-
-extern int32_t g_skyMode;
-
-extern int32_t g_skyFadeFrames;
-
-extern int32_t g_skyFadeSlot;
-extern int32_t g_skyFadeFreesSlot;
-extern int32_t g_shouldAdjustSky;
-extern uint32_t g_skyCorner;
-extern int32_t g_spriteVerticalOffset;
-extern int32_t g_spriteHorizontalOffset;
 
 extern char g_scrollRequestPath[kSkyNameCapacity];
 extern char g_scrollRequestFile[kSkyNameCapacity];
@@ -145,6 +133,7 @@ void ResetSkyPacket(OriginalStrip *strip);
 int32_t CheckForFileAt(const char *path, const char *file);
 #if SHENMUE_IS_DEMO
 void SCRL_SetVerticalOffset(int32_t offset);
+int32_t GetSpriteVerticalOffset();
 void SCRL_SetHorizontalOffset(int32_t offset);
 #endif
 void SCRL_ReadSprite(const char *path, const char *file);

@@ -29,7 +29,7 @@ struct ScntDialogueTokenReader {
 
 struct ScntDialogueState {
     int32_t columns SHEN_DEFAULT(46);
-    SHEN_ARRAY(uint8_t, 4, config);
+    int32_t rows;
     ScntDialogueTokenReader tokenReader SHEN_DEFAULT({});
     uint32_t flags SHEN_DEFAULT(0);
 };
@@ -128,6 +128,7 @@ int32_t SCNT_SubtitlePageIsActive(Task *scenario);
 void SCNT_AdvanceSubtitlePage(Task *scenario);
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 extern const shen_name SCNT_PLAYER_ALIASES[5];
+void SCNT_ShowSystemSubtitle(Task *scenario, int32_t encodingMode, const char *text);
 void SCNT_DisableSubtitles(Task *scenario);
 void SCNT_RequestDialogueSurface(Task *scenario);
 void SCNT_ForceSubtitleDisplay(Task *scenario);
@@ -139,11 +140,14 @@ uint32_t scntCheckHasParticipant(uint32_t name);
 #if SHENMUE_IS_DEMO
 bool SCNT_WaitForSubtitleText(Task *scenarioTask);
 #endif
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t navGetDebugAnimationFlag(void);
+#else
 bool SCNT_IsTimeLimitComplete();
+#endif
 
 void SCNT_ResetRuntime();
 void SCNT_ResetConversationState();
-void SCNT_InitializeScenarioDialogue(ScenarioTaskData *data, Task *windTask);
 Task *SCNT_GetTask();
 bool SCNT_ValidateLifecycle();
 void SCNT_EnsureFreeTalkRuntime();

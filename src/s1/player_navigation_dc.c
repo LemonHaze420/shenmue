@@ -25,6 +25,78 @@
 #include <mathf.h>
 #endif
 
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+SHEN_INLINE constexpr PlayerMotionMetadata kPlayerMotionMetadataSets[3][33] = {
+    {{ 903,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
+        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
+        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
+        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
+        { 1374,  0x0,  1.2857143f}, { 593,  0x0,  1.0f},
+        { 603,  0x0,  1.0f}, { 604,  0x0,  1.0f},
+        { 605,  0x0,  1.0f}, { 606,  0x0,  1.0f},
+        { 609,  0x0,  1.0f}, { 608,  0x0,  1.0f},
+        { 607,  0x0,  1.0f}, { 623,  0x0,  1.0f},
+        { 623,  0x80,  1.0f}, { 724,  0x0,  1.19999993f},
+        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
+        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
+        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
+        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
+        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
+        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
+        { 39,  0x0,  1.0f}},
+    {{ 1193,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
+        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
+        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
+        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
+        { 1195,  0x80,  1.3f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 606,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 623,  0x0,  1.0f},
+        { 623,  0x80,  1.0f}, { 724,  0x0,  1.19999993f},
+        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
+        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
+        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
+        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
+        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
+        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
+        { 1192,  0x0,  1.0f}},
+    {{ 1193,  0x0,  1.0f}, { 1068,  0x0,  1.0f},
+        { 1043,  0x0,  1.0f}, { 1069,  0x0,  1.0f},
+        { 1071,  0x0,  1.0f}, { 1074,  0x0,  1.0f},
+        { 1072,  0x0,  1.0f}, { 1073,  0x0,  1.0f},
+        { 1194,  0x80,  1.3f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 606,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 593,  0x0,  1.0f},
+        { 593,  0x0,  1.0f}, { 623,  0x0,  1.0f},
+        { 623,  0x80,  1.0f}, { 724,  0x0,  1.19999993f},
+        { 66,  0x80,  1.0f}, { 1307,  0x0,  1.0f},
+        { 1309,  0x0,  1.0f}, { 55,  0x0,  1.0f},
+        { 56,  0x0,  1.0f}, { 59,  0x0,  1.0f},
+        { 1310,  0x0,  1.0f}, { 1308,  0x0,  1.0f},
+        { 1407,  0x0,  1.0f}, { 107,  0x0,  1.0f},
+        { 115,  0x80,  1.0f}, { 108,  0x80,  1.0f},
+        { 1192,  0x0,  1.0f}}};
+#elif SHENMUE_IS_DC && SHENMUE_IS_S1
+SHEN_INLINE constexpr PlayerMotionMetadata kPlayerMotionMetadataSets[3][33] = {
+    {{903, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
+        {1374, 0x0, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
+        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {724, 0x0, 1.19999993f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
+        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
+        {870, 0x0, 1.0f}},
+    {{1193, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
+        {1195, 0x80, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
+        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {1418, 0x0, 1.19999993f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
+        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
+        {870, 0x0, 1.0f}},
+    {{1193, 0x0, 1.0f}, {1068, 0x0, 1.0f}, {1043, 0x0, 1.0f}, {1069, 0x0, 1.0f}, {1071, 0x0, 1.0f}, {1074, 0x0, 1.0f}, {1072, 0x0, 1.0f}, {1073, 0x0, 1.0f},
+        {1194, 0x80, 1.2857143f}, {593, 0x0, 1.0f}, {603, 0x0, 1.0f}, {604, 0x0, 1.0f}, {605, 0x0, 1.0f}, {606, 0x0, 1.0f}, {609, 0x0, 1.0f}, {608, 0x0, 1.0f},
+        {607, 0x0, 1.0f}, {623, 0x0, 1.0f}, {623, 0x80, 1.0f}, {724, 0x0, 1.19999993f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f},
+        {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x0, 1.0f}, {870, 0x80, 1.0f}, {870, 0x80, 1.0f},
+        {870, 0x0, 1.0f}}};
+#endif
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "common/matrix_stack_dc.h"
 #include "platform/dc/sdk_dc.h"
@@ -145,18 +217,18 @@ int32_t ryoUpdateTurnMode(Character *character) {
         yaw = ((int16_t)(charaGetWorldYaw(character)));
 #endif
     }
-    g_navStrafeBlocked = 0;
-    g_turnYawResolveMode = 0;
-    g_turnModeYawFraction = 0;
-    g_turnModeYaw = yaw;
+    g_playerTurnState.strafeBlocked = 0;
+    g_playerTurnState.resolveMode = 0;
+    g_playerTurnState.yawFraction = 0;
+    g_playerTurnState.yaw = yaw;
 #if SHENMUE_IS_S1
-    g_smoothedAnimationYaw = yaw;
+    g_playerTurnState.smoothedAnimationYaw = yaw;
 #else
-    g_smoothedAnimationYaw = g_playerDiagonalWalkStartsEnabled ? -ReturnCurrentFixed16Angle() : yaw;
+    g_playerTurnState.smoothedAnimationYaw = g_playerDiagonalWalkStartsEnabled ? -ReturnCurrentFixed16Angle() : yaw;
 #endif
-    g_turnFrameCount = 9999;
-    g_turnHoldFrameCount = 0;
-    g_angleWrapPolicy = 0;
+    g_playerTurnState.frameCount = 9999;
+    g_playerTurnState.holdFrameCount = 0;
+    g_playerTurnState.wrapPolicy = 0;
     return yaw;
 }
 
@@ -353,17 +425,9 @@ int32_t COLS_TraceSweptCharacters(CollisionQuery *query, int32_t *hitKind, float
     const CollisionQuery *shape = COLS_BeginMovingCharacterCollisionShape(&character);
     while (shape) {
         if (COLS_IsSceneRaycastCharacter(character)) {
-            uint32_t result;
             COLS_DispatchSweptQuery(shape, &query->shape.extended9);
-            result = query->shape.extended9.CRQ_U1 result.flags.result;
-            if (result == 1 && nearest > query->shape.extended9.CRQ_U1 result.fraction) {
-                query->shape.extended9.CRQ_U1 result.hitRecord = ((int32_t)(0U - ((uint32_t)(query->shape.extended9.CRQ_U1 result.hitRecord))));
-                *hitKind = 1;
-                source = shape->mode == CQ_Circle && MOTN_getMOTM(character) ? 2 : 1;
-                nearest = query->shape.extended9.CRQ_U1 result.fraction;
-                g_sceneRaycastSource = source;
-                *fraction = nearest;
-            } else if (result == 2) {
+            switch (query->shape.extended9.CRQ_U1 result.flags.result) {
+            case 2:
                 query->shape.extended9.CRQ_U1 result.fraction = 0.0f;
                 *hitKind = 2;
                 source = shape->mode == CQ_Circle && MOTN_getMOTM(character) ? 2 : 1;
@@ -371,6 +435,16 @@ int32_t COLS_TraceSweptCharacters(CollisionQuery *query, int32_t *hitKind, float
                 query->shape.extended9.CRQ_U1 result.fraction = 0.0f;
                 *fraction = 0.0f;
                 return source;
+            case 1:
+                if (nearest > query->shape.extended9.CRQ_U1 result.fraction) {
+                    query->shape.extended9.CRQ_U1 result.hitRecord = ((int32_t)(0U - ((uint32_t)(query->shape.extended9.CRQ_U1 result.hitRecord))));
+                    *hitKind = 1;
+                    source = shape->mode == CQ_Circle && MOTN_getMOTM(character) ? 2 : 1;
+                    nearest = query->shape.extended9.CRQ_U1 result.fraction;
+                    g_sceneRaycastSource = source;
+                    *fraction = nearest;
+                }
+                break;
             }
         }
         shape = COLS_NextMovingCharacterCollisionShape(&character);
@@ -382,22 +456,24 @@ void COLS_TraceSweptAuxiliary(CollisionQuery *query, int32_t *hitKind, float *fr
     float nearest = query->shape.extended9.CRQ_U1 result.fraction;
     const CollisionQuery *shape = COLS_BeginAuxiliaryCollisionShape();
     while (shape) {
-        uint32_t result;
         COLS_DispatchSweptQuery(shape, &query->shape.extended9);
-        result = query->shape.extended9.CRQ_U1 result.flags.result;
-        if (result == 1 && nearest > query->shape.extended9.CRQ_U1 result.fraction) {
-            query->shape.extended9.CRQ_U1 result.hitRecord = ((int32_t)(0U - ((uint32_t)(query->shape.extended9.CRQ_U1 result.hitRecord))));
-            *hitKind = 1;
-            g_sceneRaycastSource = 2;
-            nearest = query->shape.extended9.CRQ_U1 result.fraction;
-            *fraction = query->shape.extended9.CRQ_U1 result.fraction;
-        } else if (result == 2) {
+        switch (query->shape.extended9.CRQ_U1 result.flags.result) {
+        case 2:
             query->shape.extended9.CRQ_U1 result.fraction = 0.0f;
             *hitKind = 2;
             g_sceneRaycastSource = 2;
             query->shape.extended9.CRQ_U1 result.fraction = 0.0f;
             *fraction = 0.0f;
             return;
+        case 1:
+            if (nearest > query->shape.extended9.CRQ_U1 result.fraction) {
+                query->shape.extended9.CRQ_U1 result.hitRecord = ((int32_t)(0U - ((uint32_t)(query->shape.extended9.CRQ_U1 result.hitRecord))));
+                *hitKind = 1;
+                g_sceneRaycastSource = 2;
+                nearest = query->shape.extended9.CRQ_U1 result.fraction;
+                *fraction = query->shape.extended9.CRQ_U1 result.fraction;
+            }
+            break;
         }
         shape = COLS_NextAuxiliaryCollisionShape();
     }
@@ -409,20 +485,21 @@ float navTraceMovement(const NavigationSweepRequest *request) {
     CollisionQuery query;
 
 #if SHENMUE_IS_S1
+    register const int32_t noHit = 0;
     float distance;
     int32_t *const hitYaw = request->hitYaw;
-    const float radius = request->radius;
+    register const float radius = request->radius;
     const uint32_t mask = request->mask;
     const Vector3 *const position = request->position;
     const Vector3 *const direction = request->direction;
     int32_t hitKind = 0;
     float fraction = 1.0f;
-    g_sceneRaycastSource = 0;
+    g_sceneRaycastSource = noHit;
     if (radius > 0.0f) {
         query.mode = CQ_Unknown10;
         query.shape.extended9.CRQ_U type = query.mode;
         query.shape.extended9.CRQ_U1 result.fraction = 1e+37f;
-        query.shape.extended9.CRQ_U1 result.flags.result = 0;
+        query.shape.extended9.CRQ_U1 result.flags.result = noHit;
         query.shape.extended9.CRQ_U1 result.flags.hitRecordRequested = hitYaw ? 1 : 0;
         query.shape.extended9.direction.x = direction->x * 10.0f;
         query.shape.extended9.direction.y = direction->z * 10.0f;
@@ -433,14 +510,14 @@ float navTraceMovement(const NavigationSweepRequest *request) {
         query.mode = CQ_Unknown9;
         query.shape.extended9.CRQ_U type = query.mode;
         query.shape.extended9.CRQ_U1 result.fraction = 1e+37f;
-        query.shape.extended9.CRQ_U1 result.flags.result = 0;
+        query.shape.extended9.CRQ_U1 result.flags.result = noHit;
         query.shape.extended9.CRQ_U1 result.flags.hitRecordRequested = hitYaw ? 1 : 0;
         query.shape.extended9.direction.x = direction->x * 10.0f;
         query.shape.extended9.direction.y = direction->z * 10.0f;
         query.shape.extended9.position.x = position->x;
         query.shape.extended9.position.y = position->z;
     }
-    query.shape.extended9.CRQ_U1 result.flags.alternate = 0;
+    query.shape.extended9.CRQ_U1 result.flags.alternate = noHit;
     if (mask & 1U)
         COLS_TraceSweptMap(&query, &hitKind, &fraction);
     if ((mask & 2U) && fraction > 0.0f)
@@ -563,7 +640,7 @@ float navGetTurnProbeSpeedLimit(const Vector3 *probe, int32_t yaw) {
 }
 #endif
 
-float ryoComputeSpeed01FromYawAndClearance(int32_t mode, const Vector3 *probe, int32_t probeYaw, int32_t baseYaw) {
+float ryoComputeSpeed01FromYawAndClearance(int32_t mode, register const Vector3 *probe, int32_t probeYaw, int32_t baseYaw) {
     int32_t facingDifference;
     int32_t bias;
     float limit;
@@ -679,9 +756,7 @@ float ryoComputeSpeed01FromYawAndClearance(int32_t mode, const Vector3 *probe, i
             return limit;
         }
         bounded = distance > g_navigationRecomputedSpeed ? distance : g_navigationRecomputedSpeed;
-        if (!(10.0f > bounded))
-            return 10.0f;
-        return distance > g_navigationRecomputedSpeed ? distance : g_navigationRecomputedSpeed;
+        return 10.0f > bounded ? (distance > g_navigationRecomputedSpeed ? distance : g_navigationRecomputedSpeed) : 10.0f;
     }
     return 10.0f > distance ? distance : 10.0f;
 }
@@ -691,8 +766,8 @@ float ryoComputeSpeed01FromYawAndClearance(int32_t mode, const Vector3 *probe, i
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 float navProbeDesiredYaw(int32_t unused, int32_t previousYaw, float radius) {
     float result;
-    previousYaw += CHAR_GetLocalYaw(g_playerCharacter);
-    result = ryoComputeNavAngleDeltaAtYaw(&g_navigationSavedProbePosition, previousYaw - charaGetWorldYaw(g_playerCharacter) + 0x8000, nullptr, radius);
+    result = ryoComputeNavAngleDeltaAtYaw(&g_navigationSavedProbePosition,
+        CHAR_GetLocalYaw(g_playerCharacter) + previousYaw - charaGetWorldYaw(g_playerCharacter) + 0x8000, nullptr, radius);
     g_navigationRecomputedSpeed = result;
     return result;
 }
@@ -733,10 +808,10 @@ void navUpdateMovementConstraintFlags() {
         threshold = 0.099999995f;
         break;
     }
-    if (g_navigationInputSpeed > threshold)
-        g_navigationSpeedConstraintActive = 0;
-    else
+    if (!(g_navigationInputSpeed > threshold))
         g_navigationSpeedConstraintActive = 1;
+    else
+        g_navigationSpeedConstraintActive = 0;
     if (CPCT_IsDirectionInput(0x1000) || navIsMovementBlendActive() || CPCT_IsDirectionInput(0)) {
         const int32_t magnitude = g_navigationMovementYawOffset < 0 ? -g_navigationMovementYawOffset : g_navigationMovementYawOffset;
         if (magnitude > 0x31c7)
@@ -787,6 +862,20 @@ void navUpdateMovementConstraintFlags() {
     } else if (input->held & 0x8000U) {
         g_navigationTurnConstraintActive = g_navigationMovementYawOffset > 0x1555 && g_navigationMovementYawOffset < 0x31c7 ? 1 : 0;
     }
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void CPCT_EnableDeltaYaw(void) {
+    g_deltaYaw = 1;
+}
+
+void CPCT_ClearDeltaYaw(void) {
+    g_deltaYaw = 0;
+}
+
+int32_t CPCT_GetDeltaYaw(void) {
+    return g_deltaYaw;
 }
 #endif
 
@@ -981,7 +1070,7 @@ void PlayerMovementInputStateController(InputSlot *input) {
         g_currentTurnMode = 10;
     } else if (movement == 17) {
         g_currentTurnMode = 11;
-    } else if (MOTI_GetInterpolationAmount(g_playerMotion) > 0.0f && movement == 0) {
+    } else if (g_playerMotion->interpolationAmount > 0.0f && movement == 0) {
         g_currentTurnMode = 15;
     } else if (g_turningPhase == 1) {
         if ((input->held & 0x5000U) == 0x5000U)
@@ -992,12 +1081,17 @@ void PlayerMovementInputStateController(InputSlot *input) {
             g_currentTurnMode = 6;
         else if (input->held & 0x8000U)
             g_currentTurnMode = 7;
-    } else if (!(input->held & 0xc000U) || !ryoCanMove()) {
+    } else if (input->held & 0xc000U) {
+        if (ryoCanMove()) {
+            if (input->held & 0x8000U)
+                g_currentTurnMode = 3;
+            else if (input->held & 0x4000U)
+                g_currentTurnMode = 1;
+        } else {
+            g_currentTurnMode = 0;
+        }
+    } else {
         g_currentTurnMode = 0;
-    } else if (input->held & 0x8000U) {
-        g_currentTurnMode = 3;
-    } else if (input->held & 0x4000U) {
-        g_currentTurnMode = 1;
     }
     switch (g_currentTurnMode) {
     case 5:
@@ -1038,19 +1132,19 @@ void PlayerMovementInputStateController(InputSlot *input) {
             g_turningPhase = 1;
             break;
 #endif
-        case 11:
-        case 12:
-            g_targetPlayerYaw = ((int16_t)(g_currentPlayerYaw + navGetRetainedTurnYaw()));
-            g_turningPhase = 1;
-            break;
         case 13:
             g_targetPlayerYaw = ((int16_t)(g_currentPlayerYaw - 0x8000));
             CPCT_ResetMovementInputState();
             g_turningPhase = 1;
             break;
+        case 11:
+        case 12:
+            g_targetPlayerYaw = ((int16_t)(g_currentPlayerYaw + navGetRetainedTurnYaw()));
+            g_turningPhase = 1;
+            break;
         default:
             if (navFindLegalFacing(&g_playerNavigationPosition, g_currentPlayerYaw - 0x8000, 2)) {
-                int16_t difference;
+                int32_t difference;
                 g_targetPlayerYaw = navGetPathTurnYaw();
                 difference = ((int16_t)(g_targetPlayerYaw - g_currentPlayerYaw));
                 if ((difference < 0 ? -difference : difference) < 0x4001)
@@ -1150,8 +1244,17 @@ void ryoUpdateEntityPositionForNavigation(Character *character) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t navIsFacingYawConstrained(void) {
+    const struct PlayerTurnState *const turn = &g_playerTurnState;
+    if ((int8_t)turn->resolveMode == 4 || (int8_t)turn->resolveMode == 5)
+        return 1;
+    return 0;
+}
+#endif
+
 int32_t shenGetYawTarget(Character *character, int32_t mode, int32_t previous) {
-    int32_t yaw;
+    register int32_t yaw;
     int32_t result;
     switch (mode) {
     case 1:
@@ -1161,7 +1264,7 @@ int32_t shenGetYawTarget(Character *character, int32_t mode, int32_t previous) {
         result = ((int16_t)(charaGetWorldYaw(character)));
         break;
     case 3:
-        if (((int8_t)(g_navStrafeBlocked)) == 1) {
+        if (((int8_t)(g_playerTurnState.strafeBlocked)) == 1) {
             yaw = charaGetWorldYaw(character);
             yaw += charaGetWorldYaw(character);
             yaw -= MOTM_GetWorldYaw(character);
@@ -1191,20 +1294,19 @@ int32_t shenGetYawTarget(Character *character, int32_t mode, int32_t previous) {
 
 void ryoUpdateTurnAnimWithYaw(Character *character) {
 #if SHENMUE_IS_S1
-    int32_t mode;
+    int32_t mode = 0;
 #else
-    uint8_t mode;
+    uint8_t mode = 0;
 #endif
     float weight;
     int32_t delta;
     float yaw;
-    float change;
     int32_t result;
-    const int32_t previous = g_smoothedAnimationYaw;
+    const int32_t previous = g_playerTurnState.smoothedAnimationYaw;
 #if SHENMUE_IS_S1
-    const int32_t previousMode = g_turnYawResolveMode;
+    const int32_t previousMode = (int8_t)g_playerTurnState.resolveMode;
 #else
-    const uint8_t previousMode = g_turnYawResolveMode;
+    const uint8_t previousMode = g_playerTurnState.resolveMode;
 #endif
 #if SHENMUE_IS_S1
     const int32_t movement = navGetControlSignal();
@@ -1214,12 +1316,11 @@ void ryoUpdateTurnAnimWithYaw(Character *character) {
     const int32_t animation = GetPlayerAnimationState();
 #if SHENMUE_IS_DEMO
     if (g_playerDiagonalWalkStartsEnabled)
-        g_turnFrameCount = 9999;
+        g_playerTurnState.frameCount = 9999;
     else
 #endif
-        if (g_turnFrameCount < 9999)
-        ++g_turnFrameCount;
-    mode = 0;
+    if (g_playerTurnState.frameCount < 9999)
+        ++g_playerTurnState.frameCount;
     switch (movement) {
     case 5:
     case 6:
@@ -1333,8 +1434,8 @@ void ryoUpdateTurnAnimWithYaw(Character *character) {
                     g_blockedDirectionMask = input->held & 0xf000U;
                     g_blockedDirectionFrames = GetPlayerAnimationState() == 6 ? 20 : 24;
                 }
-                g_turnFrameCount = 0;
-                g_angleWrapPolicy = ((int8_t)(navChooseTurnWrapPolicy(1)));
+                g_playerTurnState.frameCount = 0;
+                g_playerTurnState.wrapPolicy = ((int8_t)(navChooseTurnWrapPolicy(1)));
             }
         } else if (!g_playerDiagonalWalkStartsEnabled && (input->pressedPriority & 0x200U) && !turning) {
             g_turnPhaseTracking = 1;
@@ -1371,44 +1472,44 @@ void ryoUpdateTurnAnimWithYaw(Character *character) {
         if (g_playerDiagonalWalkStartsEnabled)
             mode = 5;
 #endif
-        if (!hold)
-            g_turnHoldFrameCount = 0;
-        else if (g_turnHoldFrameCount < 9999)
-            ++g_turnHoldFrameCount;
+        if (hold) {
+            if (g_playerTurnState.holdFrameCount < 9999)
+                ++g_playerTurnState.holdFrameCount;
+        } else {
+            g_playerTurnState.holdFrameCount = 0;
+        }
     }
 
     yaw = ((float)(previous));
-    if (g_turnFrameCount < 20) {
-        float ramp;
-        float scale;
+    if (g_playerTurnState.frameCount < 20) {
         mode = 3;
-        delta = ((int16_t)(shenGetYawTarget(character, 3, previous) - previous));
-        ramp = ((float)(g_turnFrameCount)) / 20.0f;
-        weight = 0.049999997f;
-        scale = 0.14999999f;
-        weight = SHEN_FMA(scale, ramp, weight);
-        if (g_angleWrapPolicy == 0) {
+        delta = shenGetYawTarget(character, mode, previous) - previous;
+        delta = (int16_t)delta;
+        weight = SHEN_FMA(0.149999992f, (float)g_playerTurnState.frameCount / 20.0f, 0.049999998f);
+        switch (g_playerTurnState.wrapPolicy) {
+        case 0:
             if (delta <= -0x78e3)
                 delta += 0x10000;
-        } else if (g_angleWrapPolicy == 1) {
+            break;
+        case 1:
             if (delta >= 0)
                 delta -= 0x10000;
-        } else if (g_angleWrapPolicy == 2 && delta < 0) {
-            delta += 0x10000;
+            break;
+        case 2:
+            if (delta < 0)
+                delta += 0x10000;
+            break;
         }
+        result = (int16_t)(int32_t)SHEN_FMA(weight, (float)delta, yaw);
     } else if (mode != 4 && mode != 5) {
-        delta = ((int16_t)(shenGetYawTarget(character, mode, previous) - previous));
-        weight = 0.19999999f;
+        delta = shenGetYawTarget(character, mode, previous) - previous;
+        delta = (int16_t)delta;
+        result = (int16_t)(int32_t)SHEN_FMA(0.19999999f, (float)delta, yaw);
     } else {
-        g_smoothedAnimationYaw = shenGetYawTarget(character, mode, previous);
-        g_turnYawResolveMode = mode;
-        return;
+        result = shenGetYawTarget(character, mode, previous);
     }
-    change = ((float)(delta));
-    yaw = SHEN_FMA(weight, change, yaw);
-    result = ((int32_t)(yaw));
-    g_smoothedAnimationYaw = ((int16_t)(result));
-    g_turnYawResolveMode = mode;
+    g_playerTurnState.smoothedAnimationYaw = result;
+    g_playerTurnState.resolveMode = mode;
 }
 
 #if SHENMUE_IS_S1
@@ -1498,11 +1599,12 @@ void ryoUpdateLocomotionSpeedScalar(Character *character) {
 }
 #endif
 
-void ryoDriveMotionAndTranslation(Character *character, InputSlot *input) {
+void ryoDriveMotionAndTranslation(Character *character, register InputSlot *input) {
     int32_t startAnimation;
-    int32_t movement;
+    register int32_t movement;
+    register const int32_t idle = 0;
 #if SHENMUE_IS_S1
-    MotionInformationWork *const motion = g_playerMotion;
+    register MotionInformationWork *const motion = g_playerMotion;
 #else
     MotionInformationPrefix *const motion = g_playerMotion;
 #endif
@@ -1519,17 +1621,17 @@ void ryoDriveMotionAndTranslation(Character *character, InputSlot *input) {
 #else
     if (movement == 15 || movement == 21)
 #endif
-        g_navigationAnimationState = 0;
+        g_navigationAnimationState = idle;
     switch (g_navigationAnimationState) {
     case 2:
         CPCT_ClearInputTurnOffsets();
         if (!(input->held & g_blockedDirectionMask))
-            g_navigationAnimationState = 0;
+            g_navigationAnimationState = idle;
         break;
     case 1:
         CPCT_ClearInputTurnOffsets();
         if ((input->held & 0xf000U) != g_blockedDirectionMask || g_blockedDirectionFrames < 0) {
-            g_navigationAnimationState = 0;
+            g_navigationAnimationState = idle;
             g_blockedDirectionFrames = 0;
         } else {
             --g_blockedDirectionFrames;
@@ -1539,7 +1641,7 @@ void ryoDriveMotionAndTranslation(Character *character, InputSlot *input) {
         CPCT_ClearInputTurnOffsets();
         if (navGetScriptControlState() == 1 || navGetPathState() != 1 || g_movementBlockedFrames > 14 || !g_blockedDirectionMask ||
             (input->held & ~g_blockedDirectionMask & 0xf000U))
-            g_navigationAnimationState = 0;
+            g_navigationAnimationState = idle;
         else
             g_blockedDirectionMask = input->held & 0xf000U;
         break;
@@ -1548,12 +1650,12 @@ void ryoDriveMotionAndTranslation(Character *character, InputSlot *input) {
     case 6:
 #if SHENMUE_IS_S1
         if (!CPCT_IsDirectionInput(0x2000))
-            g_navigationAnimationState = 0;
+            g_navigationAnimationState = idle;
         CPCT_ClearInputTurnOffsets();
 #else
         CPCT_ClearInputTurnOffsets();
         if (g_playerDiagonalWalkStartsEnabled || !(input->held & 0x2000U))
-            g_navigationAnimationState = 0;
+            g_navigationAnimationState = idle;
 #endif
         break;
     }
@@ -1575,10 +1677,7 @@ const int32_t pathState = navGetPathState();
     }
 #endif
 #if SHENMUE_IS_S1
-    if (!g_navigationTurnEnabled)
-        g_locomotionSpeed = 0.0f;
-    else
-        g_locomotionSpeed = ryoUpdateCachedStates();
+    g_locomotionSpeed = !g_navigationTurnEnabled ? 0.0f : ryoUpdateCachedStates();
 #else
     g_locomotionSpeed = g_navigationTurnEnabled ? ryoUpdateCachedStates() : 0.0f;
 #endif
@@ -1722,7 +1821,7 @@ const int32_t pathState = navGetPathState();
             }
             break;
         case 3: {
-            const bool requested = ryoRequestAnimWithTest(ryoCanMove() ? 0xffff : 0xfffe);
+            register const bool requested = ryoRequestAnimWithTest(ryoCanMove() ? 0xffff : 0xfffe);
             if (!(GetPlayerAnimationState() == 1 || GetPlayerAnimationState() == 5 || GetPlayerAnimationState() == 3 || GetPlayerAnimationState() == 7 ||
                     GetPlayerAnimationState() == 4 || GetPlayerAnimationState() == 8 || GetPlayerAnimationState() == 10) ||
                 requested) {
@@ -1910,7 +2009,7 @@ bool navIsProbeHeightAllowed(float height) {
 
 #if SHENMUE_IS_DEMO
 void navSetStrafeBlocked(uint8_t value) {
-    g_navStrafeBlocked = value;
+    g_playerTurnState.strafeBlocked = value;
 }
 #endif
 
@@ -1932,7 +2031,7 @@ int32_t navGetCameraFacingYaw() {
 }
 
 void navSetStrafeBlocked(int32_t blocked) {
-    g_navStrafeBlocked = blocked;
+    g_playerTurnState.strafeBlocked = blocked;
 }
 
 int32_t navGetCurrentPlayerYaw() {
@@ -1978,7 +2077,7 @@ void ryoUpdateTurnModeEx() {
     g_navigationTurnEnabled = 0;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 int32_t ryoGetNavigationPreviousHitSource() {
     return g_navigationPreviousHitSource;
 }

@@ -1,6 +1,6 @@
 #include "s1/model_loader_dc.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 

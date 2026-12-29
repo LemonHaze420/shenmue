@@ -19,7 +19,7 @@ int32_t SCEN_PollPlayerLoadHold();
 #define TASK_SCNC ((shen_name)(SHEN_NAME4('S', 'C', 'N', 'C')))
 #define SCNA_RELATION ((shen_name)(SHEN_NAME4('S', 'C', 'N', 'A')))
 #define SCEN_NULL_CHARACTER ((shen_name)(SHEN_NAME4('n', 'u', 'l', 'l')))
-SHEN_INLINE constexpr float kScenTimelineFrameStep = 0.03333333f;
+SHEN_INLINE constexpr float kScenTimelineFrameStep = 0.033333333f;
 #define SCEN_FREE_CHARACTER ((shen_name)(SHEN_NAME4('$', 'f', 'r', 'e')))
 
 enum ScenarioConversationFlag SHEN_ENUM_BASE(uint8_t) { SCNF_ConversationRequested = 0x40 };
@@ -134,6 +134,7 @@ void SCNF_CapturePadContext();
 void IncrementScenTalkCount(int32_t characterIndex);
 int32_t SCEN_PlayerAllowsInteraction();
 void SCNF_LogStateChange(const ScenRuntimeObject *object, int32_t eventCode);
+void SCNF_LogStateChangeWithPoint(const ScenRuntimeObject *object, int32_t eventCode, const Vector3 *point);
 SHEN_BYTE *DecodeScenExpression(SHEN_BYTE *instruction, ScenRuntimeObject *object);
 
 #define SCNC_ASEQ ((shen_name)(SHEN_NAME4('A', 'S', 'E', 'Q')))
@@ -209,6 +210,7 @@ extern uint32_t g_scnfRequestedObjectName;
 extern uint32_t g_scenSequenceCharactersReady;
 extern SHEN_ARRAY(uint32_t, 9, g_scenSearchCharacters);
 extern int16_t g_debug_talk_status;
+int16_t SCNF_GetDebugTalkStatus();
 extern uint32_t g_scenRuntimeObjectCursor;
 extern SHEN_ARRAY(ScenRuntimeObject *, 19, g_scenRuntimeObjectBuckets);
 ScenRuntimeObject *FindScenRuntimeObject(uint32_t name);
@@ -281,6 +283,7 @@ uint32_t StoreScenRuntimeObjectText(uint32_t name);
 int32_t SCNF_GetConversationCueFlag();
 void SCEN_SetConversationRequestsEnabled(int32_t enabled);
 int32_t SCNF_HasFocusedInteraction();
+const uint32_t *SCEN_GetSearchCharacters(void);
 extern int32_t g_scenFocusState;
 extern int32_t g_scenInteractionMode;
 
@@ -316,7 +319,6 @@ struct ScenarioTaskData {
 
 extern ScenarioRelationQueue *g_scenarioRelationQueues;
 extern int32_t g_generatedCharacterId;
-SHEN_INLINE constexpr char kGeneratedCharacterNameFormat[] = " %03d";
 
 typedef int16_t ScenarioStepValue;
 int32_t SCEN_GetBoneFacingYaw(Character *character, int32_t firstBone, int32_t secondBone);

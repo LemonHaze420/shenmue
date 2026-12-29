@@ -11,9 +11,20 @@
 #include "s1/ui_state_retail_dc.h"
 #include <stdio.h>
 
+SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupTrainingNames[4] = {"train moves equally", "Hand move", "Leg move", "Throw move"};
+SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupHandNames[19] = {"Tiger Knuckle", "Elbow Slam", "Twist Knuckle", "Elbow Assault", "Upper Knuckle",
+    "Sleeve Strike", "Rain Thrust", "Big Wheel", "TwinHandWaves", "Backfist Willow", "AvalancheLance", "KatanaMistSlash", "Mistral Flash", "Pit Blow",
+    "Double Blow", "Swallow Flip", "Rising Flash", "Twin Blades", "Stab Armor"};
+SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupLegNames[18] = {"Crescent Kick", "Trample Kick", "SideReaperKick", "AgainstCascade", "Surplice Slash",
+    "Thunder Kick", "HoldAgainstLeg", "Brutal Tiger", "Dark Moon", "Cyclone Kick", "Windmill", "Swallow Dive", "Tornado Kick", "Nothing Skill", "Crawl Cyclone",
+    "Mud Spider", "TwinSwallowLeap", "Shadow Reaper"};
+SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupThrowNames[14] = {"Overthrow", "Sweep Throw", "Vortex Throw", "Mist Reaper", "Demon Drop", "Shoulder Buster",
+    "Tengu Drop", "DarksideHazuki", "BackTwistDrop", "Shadow Step", "Arm Break Fire", "Tiger Storm", "Shadow Blade", "Cross Charge"};
+
 void EnqueueEWZO(uint8_t mode, uint16_t animationSetId, uint16_t moveId) {
     char text[20];
     const char *name;
+    int32_t popupMode;
     if (mode & 0x80U) {
         animationSetId = g_wzogPendingPopupAnimationSet;
         moveId = g_wzogPendingPopupMoveId;
@@ -21,24 +32,27 @@ void EnqueueEWZO(uint8_t mode, uint16_t animationSetId, uint16_t moveId) {
         g_wzogPendingPopupMoveId = 0;
         mode &= 0x7fU;
     }
-    if (!(mode & 1U)) {
-        if (g_wzogPopupTask || !animationSetId)
+    popupMode = mode;
+    if (!(popupMode & 1U)) {
+        if (g_wzogPopupTask || (int16_t)animationSetId == 0)
             return;
         g_wzogPopupTask = HLib_EnqueueTaskWithoutParameter(EWZO_Callback, 15, 0);
         LoadFont("WAZA.FON");
         g_wzogPopupSurfaces[0] =
             ((int16_t)(WIND_CreateCenteredTextSurface(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, kMovePopupTrainingNames[animationSetId], 256, 0xffffU, ((int16_t)(0xb000U)), 0)));
-        name = animationSetId == 3 ? kMovePopupThrowNames[moveId] :
-            animationSetId == 2                      ? kMovePopupLegNames[moveId] :
-                                                       kMovePopupHandNames[moveId];
-
+        if ((int16_t)animationSetId == 3)
+            name = kMovePopupThrowNames[moveId];
+        else if ((int16_t)animationSetId == 2)
+            name = kMovePopupLegNames[moveId];
+        else
+            name = kMovePopupHandNames[moveId];
         sprintf(text, "%s", name);
         g_wzogPopupSurfaces[1] = ((int16_t)(WIND_CreateCenteredTextSurface(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, text, 256, 0xffffU, ((int16_t)(0xb000U)), 0)));
         g_wzogPopupSavedSicnState = ((uint16_t)(UI_SICNQuery(0)));
         g_wzogPopupSurfaces[2] = ((int16_t)(WIND_CreateCenteredTextSurface(
-            ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, mode == 2 ? "has been learned." : "has been mastered.", 256, 0xffffU, ((int16_t)(0xb000U)), 0)));
+            ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, popupMode == 2 ? "has been learned." : "has been mastered.", 256, 0xffffU, ((int16_t)(0xb000U)), 0)));
         LoadFont("DC_KANJI.FON");
-        if (mode == 2) {
+        if (popupMode == 2) {
             shenExecuteAICACommand(0xaab, 0, 0);
             g_wzogPopupSoundFrames = -1;
         } else {
@@ -77,17 +91,17 @@ void EWZO_Callback(TaskData *unused) {
     sprite->halfScreenY = 184.0f;
     sprite->halfScreenX = 320.0f;
     if (sprite->pvrSurfaceIndex != -1)
-        AdjustScreenSpaceWithParams_0(&g_wzogPopupTextSprite, 0);
+        DrawScreenSpaceSprite(&g_wzogPopupTextSprite);
     sprite->pvrSurfaceIndex = g_wzogPopupSurfaces[1];
     sprite->halfScreenX = 320.0f;
     sprite->halfScreenY = 224.0f;
     if (sprite->pvrSurfaceIndex != -1)
-        AdjustScreenSpaceWithParams_0(&g_wzogPopupTextSprite, 0);
+        DrawScreenSpaceSprite(&g_wzogPopupTextSprite);
     sprite->pvrSurfaceIndex = g_wzogPopupSurfaces[2];
     sprite->halfScreenX = 320.0f;
     sprite->halfScreenY = 264.0f;
     if (sprite->pvrSurfaceIndex != -1)
-        AdjustScreenSpaceWithParams_0(&g_wzogPopupTextSprite, 0);
+        DrawScreenSpaceSprite(&g_wzogPopupTextSprite);
 }
 #else
 #include "s1/initialization.h"

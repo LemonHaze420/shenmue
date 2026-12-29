@@ -59,6 +59,12 @@ uint16_t MOTI_GetCurrentAnimationId(MotionInformationState *motion) {
 #endif
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t MOTI_GetPendingAnimationId(MotionInformationState *motion) {
+    return motion->pendingAnimId;
+}
+#endif
+
 int32_t MOTN_GetSignedCurrentAnimationId(MotionInformationState *motion) {
 #if SHENMUE_IS_DEMO
     return motion ? ((int16_t)(motion->currentAnimationId)) : 0;

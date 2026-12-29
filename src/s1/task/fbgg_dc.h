@@ -104,19 +104,30 @@ extern uint32_t g_vehicleRideFrameCount;
 #if SHENMUE_IS_S1
 uint32_t VEHI_GetRideFrameCount();
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+Vector3 *VEHI_GetAnkleTarget(int32_t side);
+#else
 extern Vector3 g_vehicleRightAnkleTarget;
 extern Vector3 g_vehicleLeftAnkleTarget;
+#endif
 
 FBGGWork *FBGG_GetWork(Character *character);
 void LoadAndSetupFBGG(Character *character);
 void FBGG_Callback(Character *character, void *rawWork);
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+void FBGG_LoadSoundBanks(FBGGWork *work);
+void FBGG_EnterFollowerControl();
 int32_t FBGG_GetCameraFollowAngle();
 void Recursive_TranslateScaleRotate(const Mt5Object *node);
 void Recursive_TranslateScaleRotate_LocalToWorld(const Mt5Object *node, Vector3 *output);
 int32_t FBGG_CaptureModelNodePositions(Mt5Object *model, FBGGWork *work);
 void ryoUpdateFollower(Character *rider, InputSlot *input);
+#if defined(SHENMUE_S1_SHC)
+uint32_t VEHI_GetPathHeading(float x, float z);
+int32_t BuildMOTNNodeWorldTransforms(Mt5Object *root, const Vector3 *translation, const Vector3i *euler, SHEN_CREF(Vector3) offset, float pitchDegrees);
+#else
 int32_t BuildMOTNNodeWorldTransforms(Mt5Object *root, SHEN_CREF(Vector3) translation, SHEN_CREF(Vector3i) euler, SHEN_CREF(Vector3) offset, float pitchDegrees);
+#endif
 int32_t VEHI_GetModelRideMode(Mt5Object *model);
 #else
 void Recursive_TranslateScaleRotate(SHEN_CREF(Mt5RuntimeNode) node);

@@ -44,7 +44,12 @@ extern EffeRegistryEntry g_effeFftRegistry[2];
 #if SHENMUE_IS_S1
 extern FftEffect *g_effeFftData[2];
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+extern EffeRegistryEntry g_effeTerrainRegistry[2];
+extern EffeRegistryEntry g_effeTextureRegistry[4];
+#else
 extern EffeTerrainTextureRegistry g_effeTerrainTextureRegistry;
+#endif
 extern EffeEmitterTransform g_effeEmitterTransforms[16];
 extern int32_t g_effeScriptPaused;
 
@@ -53,6 +58,10 @@ int32_t EFFE_AllocateEffectRegistry(int32_t mode, int32_t fftIndex, EffeRegistry
 void EFFE_StartEffectRegistry(int32_t mode, int32_t index);
 void EFFE_TrialReservedRequest(uint32_t first, uint32_t second, float third, float fourth, uint32_t fifth);
 void EFFE_EnqueueUpdateTask();
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_ReleaseUpdateTask();
+int32_t EFFE_HasUpdateTask();
+#endif
 void EFFE_UpdateRegisteredEffects(TaskData *);
 void EFFE_DrawRegisteredEmitters(void *);
 void EFFE_SetScriptPaused(int32_t paused);

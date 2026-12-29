@@ -1,4 +1,6 @@
 src/common/math_dc.c
+src/common/distance_dc.src
+src/s1/osage_hair_math_dc.src
 src/common/matrix_stack_dc.c
 src/common/matrix_project_dc.c
 src/common/matrix_active_stack_dc.c
@@ -100,6 +102,7 @@ src/s1/fight_pose_draw_dc.c
 src/s1/fight_pose_initialize_dc.c
 src/s1/file_loader_dc.c
 src/s1/frame_pipeline_dc.c
+src/s1/task/scen/commands_time_dc.c
 src/s1/game_display_dc.c
 src/s1/game_utils_dc.c
 src/s1/gzip_dc.c
@@ -111,6 +114,7 @@ src/s1/hand_motion_dc.c
 src/s1/hand_state_dc.c
 src/s1/hand_transform_dc.c
 src/s1/hlib_dc.c
+src/s1/cloth_constraint_dc.src
 src/s1/dlst_dc.c
 src/s1/hlib_memory_dc.c
 src/s1/init_main_dc.c
@@ -121,9 +125,6 @@ src/s1/light_masks_dc.c
 src/s1/lighting_shadow_retail_dc.c
 src/s1/line_walk_circle_dc.c
 src/s1/line_walk_dc.c
-src/s1/line_walk_motion_dc.c
-src/s1/line_walk_obstacles_dc.c
-src/s1/line_walk_script_dc.c
 src/s1/map_collision_dc.c
 src/s1/map_frustum_dc.c
 src/s1/map_scene_parameters_dc.c
@@ -133,12 +134,14 @@ src/s1/model_character_draw_dc.c
 src/s1/model_cycle_override_retail_dc.c
 src/s1/model_draw_dc.c
 src/s1/model_lifetime_dc.c
+src/s1/model_commands_dc.c
 src/s1/model_loader_dc.c
 src/s1/model_character_type_dc.c
 src/s1/hand_motion_sample_dc.c
 src/s1/model_motion_draw_dc.c
 src/s1/model_node_dc.c
 src/s1/model_ordinary_draw_dc.c
+src/s1/model_ordinary_tree_dc.src
 src/s1/model_query_dc.c
 src/s1/modules/arcade_dc.c
 src/s1/modules/intro_dc.c
@@ -160,10 +163,13 @@ src/s1/motion_evaluate_dc.c
 src/s1/motion_events_dc.c
 src/s1/motion_fcv_dc.c
 src/s1/motion_file_dc.c
+src/s1/motion_node_lookup_dc.src
 src/s1/motion_head_dc.c
+src/s1/matrix_xmtrx_pairs_dc.src
 src/s1/motion_head_target_dc.c
 src/s1/motion_hierarchy_blend_dc.c
 src/s1/motion_hierarchy_dc.c
+src/s1/motion_basis_dc.src
 src/s1/motion_ik_math_dc.c
 src/s1/motion_information_dc.c
 src/s1/motion_initialize_dc.c
@@ -214,7 +220,6 @@ src/s1/notebook_script_dc.c
 src/s1/notebook_text_dc.c
 src/s1/object_reflection_dc.c
 src/s1/osage_body_dc.c
-src/s1/osage_bounce_dc.c
 src/s1/osage_collision_dc.c
 src/s1/osage_constraints_dc.c
 src/s1/osage_hair_dc.c
@@ -223,9 +228,7 @@ src/s1/osage_initialize_dc.c
 src/s1/osage_oscillation_dc.c
 src/s1/osage_pendant_dc.c
 src/s1/osage_pose_dc.c
-src/s1/osage_scaled_dc.c
 src/s1/osage_transform_dc.c
-src/s1/osage_tree_retail_dc.c
 src/s1/party_dc.c
 src/s1/party_motion_dc.c
 src/s1/party_script_dc.c
@@ -259,8 +262,10 @@ src/s1/sound_environment_dc.c
 src/s1/spline_dc.c
 src/s1/startup_dc.c
 src/s1/surface_dc.c
+src/s1/task/came_player_blend_dc.c
 src/s1/task/cach_retail_dc.c
 src/s1/task/came_shared_dc.c
+src/s1/task/came_developer_dc.c
 src/s1/task/came_target_angles_dc.c
 src/s1/task/came_collision_state_dc.c
 src/s1/task/scenario_movement_splines_dc.c

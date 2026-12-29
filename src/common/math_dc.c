@@ -19,6 +19,7 @@
 
 
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || !SHENMUE_IS_S1
 void CalculateFixedSinCos(uint32_t angle, Vector2 *output) {
     output->y = njCos((int32_t)(angle));
     output->x = njSin((int32_t)(angle));
@@ -33,12 +34,15 @@ float CalculateFixedTangent(uint32_t angle) {
     CalculateFixedSinCos(angle, &values);
     return values.y == 0.0f ? 0.0f : values.x / values.y;
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC)
 float CalculatePlanarDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 *second) {
     const float x = first->x - second->x;
     const float z = first->z - second->z;
     return x * x + z * z;
 }
+#endif
 
 uint16_t atan_fixed16(float value) {
     const float reduced = value > 1.0f || value < -1.0f ? 1.0f / value : value;
@@ -59,6 +63,7 @@ uint16_t atan_fixed16(float value) {
 }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 float CalculatePlanarMagnitude(float x, float z) {
     float magnitude = x * x + z * z;
     magnitude = SHEN_SQRT(magnitude);
@@ -68,6 +73,7 @@ float CalculatePlanarMagnitude(float x, float z) {
 float Vector3_CalcMagnitude(const Vector3 *value) {
     return njScalor(value);
 }
+#endif
 
 float ceil_float(float value) {
     const float negated = -value;
@@ -92,9 +98,11 @@ int32_t TruncateToInt32(float value) {
     return (int32_t)(value);
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || !SHENMUE_IS_S1
 float CalculateFixedCosine(uint32_t angle) {
     return njCos((int32_t)(angle));
 }
+#endif
 
 #if SHENMUE_IS_S1
 void InterpolateVector3InPlace(Vector3 *value, const Vector3 *target, float step) {
@@ -116,6 +124,7 @@ void InterpolateVector3InPlace(Vector3 *value, const Vector3 *target, float step
 #endif
 
 
+#if !defined(SHENMUE_S1_SHC)
 float CalculateDistanceBetweenPoints(const Vector3 *first, const Vector3 *second) {
     Vector3 delta;
     delta.x = first->x - second->x;
@@ -140,13 +149,15 @@ float CalculateDistanceSquaredBetweenPoints(const Vector3 *first, const Vector3 
     delta.z = first->z - second->z;
     return njInnerProduct(&delta, &delta);
 }
+#endif
 
 
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || !SHENMUE_IS_S1
 float CalculateFixedSine(uint32_t angle) {
     return njSin((int32_t)(angle));
 }
-
+#endif
 
 Matrix4x4 Matrix4x4_MultiplyValues(const Matrix4x4 *left, const Matrix4x4 *right) {
     Matrix4x4 output = {0};
@@ -212,13 +223,31 @@ float cot_fixed16(uint16_t angle) {
     return cosine / sine;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t acos_fixed16(float value) {
+    if (fabsf(value) > 1.0f)
+        return 0;
+    return (0x4000U - asin_fixed16(value)) & 0xffffU;
+}
+#endif
+
 int16_t asin_fixed16(float value) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    float norm;
+    if (fabsf(value) > 1.0f)
+        return 0;
+    norm = sqrtf(1.0f - value * value);
+    if (norm != 0.0f)
+        return (int16_t)ArcTanFixed(value / norm);
+    return value > 0.0f ? 0x4000 : (int16_t)0xc000;
+#else
     if (fabsf(value) <= 1.0f) {
         const float norm = sqrtf(1.0f - value * value);
         if (norm != 0.0f)
             return (int16_t)((int32_t)(atanf(value / norm) * 65536.0f / 6.2831855f + 0.5f));
     }
     return value > 0.0f ? 0x4000 : (int16_t)(0xc000);
+#endif
 }
 
 
@@ -230,6 +259,35 @@ float Vector3_NormalizeInPlace(Vector3 *value) {
     return magnitude;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float fast_logf_approx(float value) {
+    int32_t divisor = 1;
+    float result = 0.0f;
+    float squared;
+    float term;
+    float previous;
+    if (value < 1.1920929e-07f)
+        return 0.0f;
+    while (value >= 2.0f) {
+        value /= 2.0f;
+        result += 0.693147123f;
+    }
+    while (1.0f > value) {
+        value *= 2.0f;
+        result -= 0.693147123f;
+    }
+    value = (value - 1.0f) / (value + 1.0f);
+    term = value * 2.0f;
+    squared = value * value;
+    do {
+        previous = result;
+        result += term / (float)divisor;
+        term *= squared;
+        divisor += 2;
+    } while (result != previous);
+    return result;
+}
+#else
 static const float kLn2 = 0.693147123f;
 
 
@@ -261,7 +319,7 @@ float fast_logf_approx(float value) {
     return result;
 }
 }
-
+#endif
 
 float fast_ldexpf(float value, int32_t exponent) {
     if (value == 0.0f)
@@ -296,6 +354,33 @@ float fast_expf_approx(float value) {
 }
 
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float fast_powf_approx(float base, float exponent) {
+    int32_t whole = (int32_t)exponent;
+    if (base == 0.0f)
+        return exponent > 0.0f ? 0.0f : 1.0f;
+    if (exponent == (float)(whole)) {
+        float result;
+        if (whole < 0) {
+            whole = (int32_t)(0U - (uint32_t)(whole));
+            base = 1.0f / base;
+        }
+        result = 1.0f;
+        for (;;) {
+            if ((whole & 1) != 0)
+                result *= base;
+            whole /= 2;
+            if (!whole)
+                break;
+            base *= base;
+        }
+        return result;
+    }
+    if (0.0f > base)
+        return 0.0f;
+    return fast_expf_approx(exponent * fast_logf_approx(base));
+}
+#else
 float fast_powf_approx(float base, float exponent) {
     int32_t whole = TruncateToInt32(exponent);
     if (base == 0.0f)
@@ -319,6 +404,7 @@ float fast_powf_approx(float base, float exponent) {
         return 0.0f;
     return fast_expf_approx(fast_logf_approx(base) * exponent);
 }
+#endif
 
 uint32_t *RadixSortIndicesBy4ByteKey(const float *keys, uint32_t count, uint32_t **indices, uint32_t **scratch)  {
     if (!keys || !(*indices) || !(*scratch) || count == 0)

@@ -14,7 +14,7 @@
 void TransformAttachmentOffset(const Vector3 *offset, Vector3 *output, const Vector3 *position, const Vector3i *rotation) {
     PushUnitMatrix();
     Matrix4x4_preTranslate(position->x, position->y, position->z);
-    CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
+    Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
     Matrix4x4_TransformPoint(&(*offset), &(*output));
     Matrix4x4_Pop(1);
 }
@@ -249,6 +249,7 @@ void CollectTaggedPayloadDraws(Character *character, MobjCycle *cycle) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void TransformMatrixWithEulerAngles(MobjCycle *cycle, Matrix4x4 *matrix) {
     uint16_t heading;
     Vector3i rotation;
@@ -278,16 +279,17 @@ void TransformMatrixWithEulerAngles(MobjCycle *cycle, Matrix4x4 *matrix) {
     }
     MATRIX_CALL(Pop)(1);
 }
+#endif
 
 bool ProcessMatrixTransformState_TaggedPayload_uint32_t(TaggedPayload *payload, uint32_t mode) {
     Matrix4x4 frame;
-    const uint32_t *const command = payload->command;
     MobjCycle *const cycle = payload->owner;
-    const Matrix4x4 *attachment;
+    register const Matrix4x4 *attachment;
+    const uint32_t *const command = payload->command;
 
     if (mode == 10) {
         if (cycle->mot) {
-            attachment = &frame;
+            Matrix4x4 *const local = &frame;
             PushUnitMatrix();
             {
                 const Vector3 *const root = &cycle->mot->rootPreTranslate;
@@ -296,19 +298,21 @@ bool ProcessMatrixTransformState_TaggedPayload_uint32_t(TaggedPayload *payload, 
             MATRIX_CALL(RotateAroundY_Wrapper)(cycle->mot->entityEuler.y);
             MATRIX_CALL(RotateAroundX_Wrapper)(cycle->mot->entityEuler.x);
             MATRIX_CALL(RotateAroundZ_Wrapper)(cycle->mot->entityEuler.z);
-            GetMatrix(&frame);
+            GetMatrix(local);
             MATRIX_CALL(Pop)(1);
+            attachment = local;
         } else {
             attachment = nullptr;
         }
     } else if (mode == 11) {
         if (cycle->mot) {
-            attachment = &frame;
+            Matrix4x4 *const local = &frame;
             PushUnitMatrix();
             TranslateVector(&cycle->xmptResumePos);
             MATRIX_CALL(RotateAroundY_Wrapper)((int16_t)(cycle->desiredPathYaw));
-            GetMatrix(&frame);
+            GetMatrix(local);
             MATRIX_CALL(Pop)(1);
+            attachment = local;
         } else {
             attachment = nullptr;
         }
@@ -325,6 +329,16 @@ bool ProcessMatrixTransformState_TaggedPayload_uint32_t(TaggedPayload *payload, 
     }
     return attachment != nullptr;
 }
+
+#if defined(SHENMUE_S1_SHC)
+#define TAGGED_OPAQUE_THRESHOLD 0.99f
+#define DrawTaggedOpaque(model) MT5_DrawOrdinaryOpaque(model)
+#define DrawTaggedTransparent(model, alpha) MT5_DrawOrdinaryTransparent(model, alpha)
+#else
+#define TAGGED_OPAQUE_THRESHOLD kCycleTaggedPayloadOpaqueThreshold
+#define DrawTaggedOpaque(model) MT5_DrawOpaque(model, 1.0f)
+#define DrawTaggedTransparent(model, alpha) MT5_DrawTransparent(model, alpha)
+#endif
 
 void RenderTaggedPayloads() {
     int32_t index;
@@ -344,40 +358,74 @@ void RenderTaggedPayloads() {
     }
 
     for (payload = g_CM_obj_list; payload; payload = payload->drawNext) {
-        if (!payload->fadeState)
-            continue;
-        Matrix4x4_Push(nullptr);
-        if (ProcessMatrixTransformState_TaggedPayload_uint32_t(payload, payload->mode)) {
-            TranslateVector(&payload->position);
-            MATRIX_CALL(RotateAroundZ_Wrapper)(payload->rotation.z);
-            MATRIX_CALL(RotateAroundY_Wrapper)(payload->rotation.y);
-            MATRIX_CALL(RotateAroundX_Wrapper)(payload->rotation.x);
-            alpha = payload->owner->obj->renderOpacity;
-            if (payload->fadeState >= 2)
-                alpha *= ((float)(payload->fadeFrame)) / ((float)(kCycleTaggedPayloadFadeFrames));
-            if (alpha > kCycleTaggedPayloadOpaqueThreshold)
-                MT5_DrawOpaque(payload->model, 1.0f);
-            else
-                MT5_DrawTransparent(payload->model, alpha);
-        }
-        MATRIX_CALL(Pop)(1);
-        if (OBJE_ShouldReflectCharacter(payload->owner->obj)) {
+        if (payload->fadeState) {
             Matrix4x4_Push(nullptr);
-            MATRIX_CALL(Multiply)(OBJE_GetReflectionMatrix());
             if (ProcessMatrixTransformState_TaggedPayload_uint32_t(payload, payload->mode)) {
                 TranslateVector(&payload->position);
                 MATRIX_CALL(RotateAroundZ_Wrapper)(payload->rotation.z);
                 MATRIX_CALL(RotateAroundY_Wrapper)(payload->rotation.y);
                 MATRIX_CALL(RotateAroundX_Wrapper)(payload->rotation.x);
-                if (alpha > kCycleTaggedPayloadOpaqueThreshold)
-                    MT5_DrawOpaque(payload->model, 1.0f);
+                alpha = payload->owner->obj->renderOpacity;
+                if (payload->fadeState >= 2)
+                    alpha *= ((float)(payload->fadeFrame)) / ((float)(kCycleTaggedPayloadFadeFrames));
+                if (alpha > TAGGED_OPAQUE_THRESHOLD)
+                    DrawTaggedOpaque(payload->model);
                 else
-                    MT5_DrawTransparent(payload->model, alpha);
+                    DrawTaggedTransparent(payload->model, alpha);
             }
             MATRIX_CALL(Pop)(1);
+            if (OBJE_ShouldReflectCharacter(payload->owner->obj)) {
+                Matrix4x4_Push(nullptr);
+                MATRIX_CALL(Multiply)(OBJE_GetReflectionMatrix());
+                if (ProcessMatrixTransformState_TaggedPayload_uint32_t(payload, payload->mode)) {
+                    TranslateVector(&payload->position);
+                    MATRIX_CALL(RotateAroundZ_Wrapper)(payload->rotation.z);
+                    MATRIX_CALL(RotateAroundY_Wrapper)(payload->rotation.y);
+                    MATRIX_CALL(RotateAroundX_Wrapper)(payload->rotation.x);
+                    if (alpha > TAGGED_OPAQUE_THRESHOLD)
+                        DrawTaggedOpaque(payload->model);
+                    else
+                        DrawTaggedTransparent(payload->model, alpha);
+                }
+                MATRIX_CALL(Pop)(1);
+            }
         }
     }
 }
+
+#undef TAGGED_OPAQUE_THRESHOLD
+#undef DrawTaggedOpaque
+#undef DrawTaggedTransparent
+
+#if defined(SHENMUE_S1_SHC)
+void TransformMatrixWithEulerAngles(MobjCycle *cycle, Matrix4x4 *matrix) {
+    int16_t heading;
+    Vector3 axis;
+    Vector3i rotation;
+    const Vector3 *const projected = &axis;
+    axis.x = matrix->rows[1].x;
+    axis.y = 0.0f;
+    axis.z = matrix->rows[1].z;
+    if (SHEN_FABS(projected->x) < 0.001f && SHEN_FABS(projected->y) < 0.001f &&
+        SHEN_FABS(projected->z) < 0.001f)
+        return;
+    heading = (int16_t)ArcTan2Fixed(axis.x, axis.z);
+    Matrix4x4_Push(nullptr);
+    LoadMatrix(matrix);
+    {
+        Vector3i *const euler = &rotation;
+        Matrix4x4_ExtractEulerAngles(matrix, euler);
+        MATRIX_CALL(RotateAroundX_Wrapper)((int32_t)(0U - (uint32_t)euler->x));
+        MATRIX_CALL(RotateAroundY_Wrapper)((int32_t)(0U - (uint32_t)euler->y));
+        MATRIX_CALL(RotateAroundZ_Wrapper)((int32_t)(0U - (uint32_t)euler->z));
+        MATRIX_CALL(RotateAroundX_Wrapper)(0x4000);
+        MATRIX_CALL(RotateAroundY_Wrapper)(-0x4000);
+        MATRIX_CALL(RotateAroundX_Wrapper)(-heading);
+    }
+    Matrix4x4_GetRotationMatrix(matrix);
+    MATRIX_CALL(Pop)(1);
+}
+#endif
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)

@@ -14,9 +14,6 @@
 
 extern SHEN_ARRAY(int32_t, 3, g_skySpriteLoaded);
 extern SHEN_ARRAY(TaskData *, 3, g_skySpriteData);
-extern int32_t g_skyMode;
-extern int32_t g_spriteVerticalOffset;
-extern int32_t g_spriteHorizontalOffset;
 extern int32_t g_sentSkyNumber;
 
 int32_t SCRL_ReadEntryOverride(const void *chunk) {
@@ -50,19 +47,19 @@ int32_t SCRL_ReadEntryOverride(const void *chunk) {
 #pragma inline(SCRL_ResetPacket)
 
 void SCRL_SetVerticalOffset(int16_t offset) {
-    g_spriteVerticalOffset = offset;
+    g_skyScroll.verticalOffset = offset;
 }
 
 int32_t SCRL_GetVerticalOffset() {
-    return g_spriteVerticalOffset;
+    return g_skyScroll.verticalOffset;
 }
 
 void SCRL_SetHorizontalOffset(int16_t offset) {
-    g_spriteHorizontalOffset = offset;
+    g_skyScroll.horizontalOffset = offset;
 }
 
 int32_t SCRL_GetHorizontalOffset() {
-    return g_spriteHorizontalOffset;
+    return g_skyScroll.horizontalOffset;
 }
 
 void LoadSCR(void *data, const char *name, int32_t slot) {
@@ -83,7 +80,7 @@ void LoadSCR(void *data, const char *name, int32_t slot) {
 void LoadSCRL(void *data, const char *name) {
     char path[24];
     char file[24];
-    if (g_skyMode)
+    if (g_skyScroll.mode)
         RefreshAndFreeCurrentSkyScroll();
 
     strcpy(path, kSkySpriteDirectory);

@@ -71,6 +71,10 @@ uint32_t shenOpenFile(const char *directory, const char *filename);
 int32_t PrepareDirectoryPathForFile(FileState *file, const char *directory, const char *filename);
 int32_t shenLoadFile(const char *directory, const char *filename, void *destination, int32_t size);
 void *ReadFile(const char *directory, const char *filename, int32_t token);
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+void *UI_LoadFile(const char *directory, const char *filename, int32_t token, uint32_t textureBytes);
+int32_t UI_FileExceedsMemory(uint32_t textureBytes, uint32_t fileBytes);
+#endif
 #if SHENMUE_IS_DEMO || SHENMUE_IS_PASSPORT || (SHENMUE_IS_DC && SHENMUE_IS_S1)
 void *ReadLooseFile(const char *directory, const char *filename, int32_t token);
 #endif

@@ -51,7 +51,9 @@ SHEN_INLINE SHEN_CONSTEXPR const char *kFightBlurTokens[] = {"Blur", nullptr};
 SHEN_INLINE constexpr int32_t kFightBlurMotionNodes[55] = {0, 2, 37, 47, 13, 15, 16, -1, 18, 7, 9, 10, -1, 12, 20, 29, 31, 32, 34, -1, 22, 24, 25, 27, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 #else
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_FIGP_OWNER)
 SHEN_INLINE constexpr int32_t kFightBlurMotionNodes[15] = {2, 47, 15, 16, 18, 9, 10, 12, 20, 31, 32, 34, 24, 25, 27};
+#endif
 extern const int32_t kFightBlurModelNodes[15];
 extern int32_t g_fightMotionBlurEnabled;
 #endif

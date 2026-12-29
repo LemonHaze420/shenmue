@@ -3,11 +3,18 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/motion_registry_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "platform/dc/matrix_dc.h"
+#include "s1/builtin_models_dc.h"
+#include "s1/motion_manager_dc.h"
+#include "s1/motion_rigs_dc.h"
+#endif
 #include <mathf.h>
 
 int32_t g_motnHasYValue = 0;
 int32_t g_motnHoldShortIntervals = 0;
 
+#if !defined(SHENMUE_S1_SHC)
 float MOTN_InterpolateCurveInterval(const MotnCurveInterval *interval, float time) {
     MotnCurveKey first;
     MotnCurveKey second;
@@ -39,11 +46,7 @@ float MOTN_CalculateKeyframeForTime(MotnKeyframeChannel *channel, float time) {
     MotnCurveInterval interval;
     MotnCurveInterval finalInterval;
     const int32_t cached = channel->keyframeCount ? channel->keyframeCount - 1 : 0;
-#if MATCHING
-    const uint32_t cachedFrame = channel->block3Bytes ? channel->block3Bytes[index] : channel->block3Words[index];
-#else
-    const uint32_t cachedFrame = channel->block3Bytes ? channel->block3Bytes[cached] : channel->block3Words[cached];
-#endif
+    const int32_t cachedFrame = channel->block3Bytes ? channel->block3Bytes[cached] : channel->block3Words[cached];
     if (time < ((float)(cachedFrame)) * kMotionFrameDuration) {
         channel->block5Cursor = nullptr;
         channel->keyframeCount = 0;
@@ -117,99 +120,74 @@ float MOTN_InterpolateCurveSlope(const MotnCurveKey *first, const MotnCurveKey *
     const float sixSquare = tripledSquareDerivative + tripledSquareDerivative;
     return (secondTangent + firstTangent) + (sixCube - sixSquare) * difference;
 }
+#endif
 
-float MOTN_ReadCurveIntervalSlope(const MotnCurveInterval *interval, float time, int32_t mode) {
-    const MotnKeyReference *const end = &interval->second;
-    MotnCurveKey first;
-    MotnCurveKey second;
-    float slope;
-    switch (mode) {
-    case 0:
-        MOTN_ConstructCurveKey(end, &first);
-        slope = (F16ToF32(first.leftSlope) + F16ToF32(first.rightSlope)) / 2.0f;
-        break;
-    case 1:
-        MOTN_ConstructCurveKey(end, &first);
-        slope = F16ToF32(first.rightSlope);
-        break;
-    case 2:
-        MOTN_ConstructCurveKey(((const MotnKeyReference *)(interval)), &first);
-        MOTN_ConstructCurveKey(end, &second);
-        slope = MOTN_InterpolateCurveSlope(&first, &second, time);
-        break;
-    case 3:
-        MOTN_ConstructCurveKey(((const MotnKeyReference *)(interval)), &first);
-        slope = F16ToF32(first.leftSlope);
-        break;
-    default:
-        slope = time;
-        break;
-    }
-    return slope;
+#if defined(SHENMUE_S1_SHC)
+int32_t MOTN_GetSourceRigForAnimId(int32_t animationId) {
+    const MotnAnimationHeader *animation;
+    if ((animation = MOTN_GetDataForAnimId(animationId)))
+        return animation->sourceRig & 0x7fffU;
+    return -1;
+}
+#endif
+
+void MOTN_NoOp_0(void) {
 }
 
-float MOTN_EvaluateKeyframeSlope(MotnKeyframeChannel *channel, float time) {
-    const uint16_t *data;
-    uint16_t index;
-    float distance;
-    int8_t mode;
-    MotnKeyReference keys[2];
-    data = channel->block5Begin;
-    if (!channel->keyframeCount)
-        index = 0;
-    else
-        index = channel->keyframeCount - 1;
-    keys[0].time = ((float)(*(int32_t *)&channel->block3Bytes ? channel->block3Bytes[index] : channel->block3Words[index])) * 0.033333335f;
-    index = 0;
-    if (time < keys[0].time) {
-        channel->block5Cursor = nullptr;
-        channel->keyframeCount = 0;
-    }
-    if (channel->block5Cursor) {
-        index = channel->keyframeCount;
-        data = channel->block5Cursor;
-    }
-    if (index == channel->present - 1)
-        keys[1].time = ((float)(g_motnFrameCount - 1)) * 0.033333335f;
-    else if (!index)
-        keys[1].time = 0.0f;
-    else
-        keys[1].time = ((float)(*(int32_t *)&channel->block3Bytes ? channel->block3Bytes[index - 1] : channel->block3Words[index - 1])) * 0.033333335f;
-    keys[1].data = data;
-    keys[1].type = 3 & (channel->block4Data[index / 4] >> (6 - (index % 4) * 2));
-    index++;
-    data += (int8_t)keys[1].type;
-    while (index < (uint16_t)(channel->present - 1)) {
-        keys[0] = keys[1];
-        keys[1].type = 3 & (channel->block4Data[index / 4] >> (6 - (index % 4) * 2));
-        keys[1].data = data;
-        keys[1].time = ((float)(*(int32_t *)&channel->block3Bytes ? channel->block3Bytes[index - 1] : channel->block3Words[index - 1])) * 0.033333335f;
-        if (time < keys[1].time)
-            break;
-        channel->block5Cursor = data;
-        channel->keyframeCount = index++;
-        data += (int8_t)keys[1].type;
-    }
-    if (index == channel->present - 1) {
-        keys[0] = keys[1];
-        keys[1].time = ((float)(g_motnFrameCount - 1)) * 0.033333335f;
-        keys[1].data = data;
-        keys[1].type = 3 & (channel->block4Data[index / 4] >> (6 - (index % 4) * 2));
-    }
-    distance = keys[1].time - time < 0.0f ? -keys[1].time - time : keys[1].time - time;
-    if (distance < 1.1920929e-07f) {
-        mode = 0;
-    } else if (time < keys[1].time) {
-        mode = 2;
-    } else {
-        mode = 3;
-        keys[0] = keys[1];
-    }
-    return MOTN_ReadCurveIntervalSlope((MotnCurveInterval *)keys, time, mode);
+#if defined(SHENMUE_S1_SHC)
+void MOTN_DrawRootMarker(float scale) {
+    Matrix4x4 transform;
+    Matrix4x4_Push(nullptr);
+    Matrix4x4_Scale(scale, scale, scale);
+    GetMatrix(&transform);
+    LoadMatrix(&g_pMotion->rootTransformCache);
+    Matrix4x4_Multiply(&transform);
+    DrawBuiltInModel_int32_t_float(1, 0.5f);
+    Matrix4x4_Pop(1);
+}
+
+#include "s1/motion_unfo_memory_dc.inc"
+#elif defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN
+uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
+    return HLib_FreeTaskDataDefault(taskData);
+}
+#endif
+
+void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *position) {
+    g_motnHasYValue = 0;
+    MOTN_ReadRootPosition(animationId, rig, 0.0f, position);
+}
+
+void MOTN_ReadRootPositionAtStart3D(uint16_t animationId, int32_t rig, Vector3 *position) {
+    g_motnHasYValue = 1;
+    MOTN_ReadRootPosition(animationId, rig, 0.0f, position);
+}
+
+void MOTN_ReadRootPositionAtEnd(uint16_t animationId, int32_t rig, Vector3 *position) {
+    const float frame = (float)(MOTN_GetFrameCountFromAnimId(animationId) - motnGetRootMotionEndMarker(animationId)) - 1.0f;
+    g_motnHasYValue = 0;
+    MOTN_ReadRootPosition(animationId, rig, frame, position);
+}
+
+void MOTN_ReadRootPositionAtEnd3D(uint16_t animationId, int32_t rig, Vector3 *position) {
+    const float frame = (float)(MOTN_GetFrameCountFromAnimId(animationId) - motnGetRootMotionEndMarker(animationId)) - 1.0f;
+    g_motnHasYValue = 1;
+    MOTN_ReadRootPosition(animationId, rig, frame, position);
+}
+
+void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animationId, int32_t rig, float frame, Vector3 *position) {
+    g_motnHasYValue = 0;
+    MOTN_ReadRootPosition(animationId, rig, frame, position);
+}
+
+void MOTN_ReadRootPositionAtFrame3D(uint16_t animationId, int32_t rig, float frame, Vector3 *position) {
+    g_motnHasYValue = 1;
+    MOTN_ReadRootPosition(animationId, rig, frame, position);
 }
 
 void MOTN_ReadRootPosition(uint16_t animationId, int32_t rig, float frame, Vector3 *position) {
     float scale;
+    const uint16_t *instructions;
     uint16_t channels;
     MotnKeyframeChannel channel;
     const MotnAnimationHeader *animation;
@@ -220,20 +198,37 @@ void MOTN_ReadRootPosition(uint16_t animationId, int32_t rig, float frame, Vecto
     animation = MOTN_GetDataForAnimId(animationId);
     if (!animation)
         return;
+#if defined(SHENMUE_S1_SHC)
+    if (rig < 0 || rig >= 21) {
+        scale = 1.0f;
+    } else {
+        const MotionRigData *const rigs = kMotionRigData;
+        scale = rigs[rig].nodes[0].position.y / rigs[animation->sourceRig & 0x7fffU].nodes[0].position.y;
+    }
+#else
     if (rig >= 0 && rig < 21)
         scale = kMotionRigRootHeights[rig] / kMotionRigRootHeights[animation->sourceRig & 0x7fffU];
     else
         scale = 1.0f;
+#endif
     bytes = (const SHEN_BYTE *)animation;
     if (animation->sourceRig & 0x8000U) {
         const int32_t count = animation->attribute;
+        const SHEN_BYTE *raw = bytes + 14;
+        int16_t stride;
         int32_t index;
         const int16_t *record;
+#if defined(SHENMUE_S1_SHC)
+        stride = (int16_t)animation->block2Offset;
+#endif
         if (frame < 0.0f || count - 1 < ((int32_t)(frame)))
             index = count - 1;
         else
             index = ((int32_t)(frame));
-        record = (const int16_t *)(bytes + 14 + ((int16_t)(animation->block2Offset)) * index);
+#if !defined(SHENMUE_S1_SHC)
+        stride = (int16_t)animation->block2Offset;
+#endif
+        record = (const int16_t *)(raw + stride * index);
         position->x = F16ToF32(record[0]) * scale;
         if (g_motnHasYValue)
             position->y = F16ToF32(record[1]) * scale;
@@ -242,13 +237,14 @@ void MOTN_ReadRootPosition(uint16_t animationId, int32_t rig, float frame, Vecto
     }
     g_motnDecodeFrameCount = animation->attribute & 0x7fffU;
     g_motnFrameCount = g_motnDecodeFrameCount;
-    g_motnDecodeInstructions = ((const uint16_t *)(animation + 1));
-    channels = *g_motnDecodeInstructions;
+    instructions = (const uint16_t *)(animation + 1);
+    g_motnDecodeInstructions = instructions;
+    channels = *instructions;
     if (!(channels & 0x100U) || !(channels & 0x80U) || !(channels & 0x40U))
         return;
     g_motnDecodeBlock2Words = (const uint16_t *)(bytes + animation->block2Offset);
     g_motnDecodeBlock3Words = (const uint16_t *)(bytes + animation->block3Offset);
-    if (animation->attribute & 0x8000U) {
+    if (animation->attribute & ~0x7fff) {
         g_motnDecodeBlock2Bytes = nullptr;
     } else {
         g_motnDecodeBlock2Bytes = (const uint8_t *)g_motnDecodeBlock2Words;
@@ -272,59 +268,6 @@ void MOTN_ReadRootPosition(uint16_t animationId, int32_t rig, float frame, Vecto
         position->y = MOTN_CalculateKeyframeForTime(&channel, frame) * scale;
     MOTN_ReadKeyframeData(&channel);
     position->z = MOTN_CalculateKeyframeForTime(&channel, frame) * scale;
-}
-
-#if SHENMUE_IS_S1
-void MOTN_NoOp_0(void) {
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_US)
-uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
-    return HLib_FreeTaskDataDefault(taskData);
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_JP)
-uint32_t MOTN_FreeTaskDataDefault(TaskData *taskData) {
-    return HLib_FreeTaskDataDefault(taskData);
-}
-#endif
-
-void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *position) {
-    g_motnHasYValue = 0;
-    MOTN_ReadRootPosition(animationId, rig, 0.0f, position);
-}
-
-void MOTN_ReadRootPositionAtStart3D(uint16_t animationId, int32_t rig, Vector3 *position) {
-    g_motnHasYValue = 1;
-    MOTN_ReadRootPosition(animationId, rig, 0.0f, position);
-}
-
-void MOTN_ReadRootPositionAtEnd(uint16_t animationId, int32_t rig, Vector3 *position) {
-    const int32_t count = MOTN_GetFrameCountFromAnimId(((uint16_t)(animationId)));
-    const int32_t endMarker = motnGetRootMotionEndMarker(((uint16_t)(animationId)));
-    const float frame = ((float)(count - endMarker)) - 1.0f;
-    g_motnHasYValue = 0;
-    MOTN_ReadRootPosition(animationId, rig, frame, position);
-}
-
-void MOTN_ReadRootPositionAtEnd3D(uint16_t animationId, int32_t rig, Vector3 *position) {
-    const int32_t count = MOTN_GetFrameCountFromAnimId(((uint16_t)(animationId)));
-    const int32_t endMarker = motnGetRootMotionEndMarker(((uint16_t)(animationId)));
-    const float frame = ((float)(count - endMarker)) - 1.0f;
-    g_motnHasYValue = 1;
-    MOTN_ReadRootPosition(animationId, rig, frame, position);
-}
-
-void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animationId, uint32_t rig, float frame, Vector3 *position) {
-    g_motnHasYValue = 0;
-    MOTN_ReadRootPosition(animationId, ((int32_t)(rig)), frame, position);
-}
-
-void MOTN_ReadRootPositionAtFrame3D(uint16_t animationId, int32_t rig, float frame, Vector3 *position) {
-    g_motnHasYValue = 1;
-    MOTN_ReadRootPosition(animationId, rig, frame, position);
 }
 
 #endif

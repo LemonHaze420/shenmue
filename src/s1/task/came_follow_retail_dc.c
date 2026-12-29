@@ -3,6 +3,9 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/came_dc.h"
 #include "s1/task/ctrl_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/conv_dc.h"
+#endif
 #include "s1/player_control_dc.h"
 #include "s1/collision_dc.h"
 #include "s1/event_camera_dc.h"
@@ -12,6 +15,16 @@
 #include "s1/motion_manager_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
+
+#if defined(SHENMUE_S1_SHC)
+void Vector3_Sum(Vector3 *output, const Vector3 *first, const Vector3 *second);
+#else
+static inline void Vector3_Sum(Vector3 *output, const Vector3 *first, const Vector3 *second) {
+    output->x = first->x + second->x;
+    output->y = first->y + second->y;
+    output->z = first->z + second->z;
+}
+#endif
 
 void Vector3_AddInPlace(Vector3 *value, const Vector3 *addend);
 void Vector3_Difference(Vector3 *out, const Vector3 *first, const Vector3 *second);
@@ -26,65 +39,68 @@ float g_followCameraCollisionDistance = 1000.0f;
 float CameraHeightAbovePlayer_MAX = kPlayerFollowInitialHeight;
 float CameraYAngle = kPlayerFollowInitialAngle;
 int8_t g_playerFollowYawRecoveryFrames = 0;
-int8_t g_playerFollowSkipYawReset = 0;
-int8_t g_cameraHeightClampEnabled = 0;
-int8_t g_cam1_intersect_status = 0;
-int8_t g_cameraHeightClampFrames = 0;
-int32_t g_numFramesActive = 0;
-float g_cameraDeltaTimeRampStep = 0.0f;
-float g_CameraRetractionLimit = 0.0f;
-float g_cameraHeightClampBlend = 0.0f;
-float g_followCameraTargetBlendRate = 0.0f;
+int8_t g_playerFollowSkipYawReset;
+int8_t g_cameraHeightClampEnabled;
+int8_t g_cam1_intersect_status;
+int8_t g_cameraHeightClampFrames;
+int32_t g_numFramesActive;
+float g_cameraDeltaTimeRampStep;
+float g_CameraRetractionLimit;
+float g_cameraHeightClampBlend;
+float g_followCameraTargetBlendRate;
 float g_CameraBlendProgress = 0.0f;
-float g_CameraBlendSpeed = 0.0f;
-int32_t playerFacingAngle = 0;
-int16_t g_playerFollowVehicleYaw = 0;
-int32_t g_cam_frm_counter = 0;
+float g_CameraBlendSpeed;
+int32_t playerFacingAngle;
+int16_t g_playerFollowVehicleYaw;
+int32_t g_cam_frm_counter;
 uint8_t g_conversationCameraFollowOverride = 0;
 int8_t g_conversationCameraControlState = 0;
 int8_t g_followCameraInsideCam1 = 0;
-int8_t g_followCameraCam1ExitAllowed = 0;
-int8_t g_followCameraOwnsPlayerInput = 0;
-Vector3 g_followCameraDesiredEye = SHEN_ZERO;
-Vector3 g_CameraLookDirection = SHEN_ZERO;
-Vector3 g_tmp_velocity_vec_0 = SHEN_ZERO;
-Vector3 g_tmp_velocity_vec = SHEN_ZERO;
-Vector3 g_twoCharacterReplayEye = SHEN_ZERO;
+int8_t g_followCameraCam1ExitAllowed;
+int8_t g_followCameraOwnsPlayerInput;
+Vector3 g_followCameraDesiredEye;
+Vector3 g_CameraLookDirection;
+Vector3 g_tmp_velocity_vec_0;
+Vector3 g_tmp_velocity_vec;
+Vector3 g_twoCharacterReplayEye;
 Vector3 g_twoCharacterReplayTarget = SHEN_ZERO;
+
+#if defined(SHENMUE_S1_SHC)
+#define CAME_PlayerControlsCamera() ((uint8_t)ryoGetControlMode() == 2)
+#else
+#define CAME_PlayerControlsCamera() ((uint8_t)navGetCameraControlMode() == 2)
+#endif
 
 int32_t CAME_GetHeightClampEnabled() {
     return g_cameraHeightClampEnabled;
 }
 
 int32_t CAME_TraceFollowAuxiliary(CollisionQuery *query, int32_t *hitKind) {
-    float nearest = query->shape.extended9.u1.result.fraction;
     int32_t changed = 0;
-    const CollisionQuery *shape = COLS_BeginAuxiliaryCollisionShape();
-    while (shape) {
+    float nearest = query->shape.extended9.u1.result.fraction;
+    const CollisionQuery *shape;
+    for (shape = COLS_BeginAuxiliaryCollisionShape(); shape; shape = COLS_NextAuxiliaryCollisionShape()) {
         if (shape->mode == CQ_Parallelogram) {
-            uint32_t result;
             CollisionQuery local;
-            const CollisionQuery *selected = shape;
             if (CAME_GetHeightClampEnabled()) {
-                const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-                COLS_TransformCharacterParallelogram(control->ryo, shape, &local);
-                selected = &local;
+                COLS_TransformCharacterParallelogram(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo, shape, &local);
+                COLS_DispatchSweptQuery(&local, &query->shape.extended9);
+            } else {
+                COLS_DispatchSweptQuery(shape, &query->shape.extended9);
             }
-            COLS_DispatchSweptQuery(selected, &query->shape.extended9);
-            result = query->shape.extended9.u1.result.flags.result;
-            if (result == 1) {
-                if (nearest > query->shape.extended9.u1.result.fraction) {
-                    changed = 1;
-                    *hitKind = 1;
-                    nearest = query->shape.extended9.u1.result.fraction;
-                }
-            } else if (result == 2) {
+            switch (query->shape.extended9.u1.result.flags.result) {
+            case 2:
                 query->shape.extended9.u1.result.fraction = 0.0f;
                 *hitKind = 2;
                 return 1;
+            case 1:
+                if (nearest > query->shape.extended9.u1.result.fraction) {
+                    *hitKind = changed = 1;
+                    nearest = query->shape.extended9.u1.result.fraction;
+                }
+                break;
             }
         }
-        shape = COLS_NextAuxiliaryCollisionShape();
     }
     return changed;
 }
@@ -122,21 +138,8 @@ void CAME_CalculateFollowOffset(Vector3 *offset) {
     }
 }
 
-void CAME_InitializeTwoCharacterCamera() {
-    ApplyPendingGameState(0);
-    if (g_areaId == SHEN_NAME_VALUE(CAMERA_FIGHT_REPLAY_AREA)) {
-        CAME_GetEyePosition(&g_twoCharacterReplayEye);
-        CAME_GetTargetPosition(&g_twoCharacterReplayTarget);
-        CAME_SetConversationInactive(1);
-        CAME_SetOverrideActive(0);
-        CAME_SetFieldOfView(CAME_GetBaseFieldOfView());
-    } else {
-        shenTransitionToCam3();
-    }
-}
-
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void CAME_NoOp_7() {
+void CAME_NoOp_7(Character *first, Character *second) {
 }
 #endif
 
@@ -153,13 +156,11 @@ void CAME_SmoothFollowPoint(const Vector3 *desired, Vector3 *current, Vector3 *v
     float absoluteLength;
     float absoluteSpeed;
     Vector3 step;
+    const Vector3 *delta;
     step.x = (desired->x - current->x) * acceleration->x;
     step.y = (desired->y - current->y) * acceleration->y;
     step.z = (desired->z - current->z) * acceleration->z;
-    length = step.y * step.y;
-    length = __builtin_fmaf(step.x, step.x, length);
-    length = __builtin_fmaf(step.z, step.z, length);
-    length = __builtin_sqrtf(length);
+    length = __builtin_sqrtf(__builtin_fmaf(step.z, step.z, __builtin_fmaf(step.x, step.x, step.y * step.y)));
     if (__builtin_fabsf(length) < 1.1920929e-07f) {
         velocity->x = 0.0f;
         velocity->y = 0.0f;
@@ -181,36 +182,11 @@ void CAME_SmoothFollowPoint(const Vector3 *desired, Vector3 *current, Vector3 *v
         step.y *= scale;
         step.z *= scale;
     }
-    current->x += step.x;
-    current->y += step.y;
-    current->z += step.z;
-    *velocity = step;
-}
-
-void MaintainHorizontalDistance(Vector3 *point, const Vector3 *origin, float distance) {
-    Vector3 separation;
-    Vector3 center;
-    float length;
-    const float *source = &origin->x;
-    center.x = *source++;
-    center.y = point->y;
-    source++;
-    center.z = *source;
-    Vector3_Difference(&separation, point, &center);
-    length = Vector3_Magnitude(&separation);
-    if (distance > length) {
-        if (!(0.001f > length)) {
-            Vector3_NormalizeInPlace(&separation);
-        } else {
-            Vector3 *const zero = &separation;
-            float *component = &zero->z;
-            *component = 0.0f;
-            *--component = 0.0f;
-            *--component = 0.0f;
-        }
-        point->x = __builtin_fmaf(distance, separation.x, center.x);
-        point->z = __builtin_fmaf(distance, separation.z, center.z);
-    }
+    delta = &step;
+    current->x += delta->x;
+    current->y += delta->y;
+    current->z += delta->z;
+    *velocity = *delta;
 }
 
 void CAME_InitializePlayerFollow() {
@@ -258,16 +234,20 @@ void UpdateThirdPersonCamera() {
     if (!ryo)
         return;
     g_followCameraCollisionDistance = 1000.0f;
-    if (g_playerFollowSkipYawReset)
-        g_playerFollowSkipYawReset = 0;
-    else
+    if (!g_playerFollowSkipYawReset)
         CAME_UpdateFollowFacingYaw(ryo, 0);
+    else
+        g_playerFollowSkipYawReset = 0;
 
     CHAR_GetPosition(ryo, &position);
     CAME_UpdateCam1Region(&position);
     distanceFromRyoForCamera = 0.79999995f;
     CAME_SetRollAngle(0);
+#if defined(SHENMUE_S1_SHC)
+    convUpdateCharaSeqVisibility();
+#else
     CONV_RestoreCharacterSimulation();
+#endif
     if (!g_bIsConversationCamInactive) {
         if (g_conversationCameraControlState) {
             g_conversationCameraFollowOverride = 0;
@@ -315,8 +295,7 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
     float blend;
     float distance;
     int32_t axis;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    Character *const ryo = control->ryo;
+    Character *const ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
     if (!ryo)
         return;
 
@@ -332,13 +311,13 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
         ryo->renderOpacity = opacity;
     }
 
-    if ((ShouldRun() && ((uint8_t)(navGetCameraControlMode())) == 2) || g_cam_frm_counter > 0)
+    if ((ShouldRun() && CAME_PlayerControlsCamera()) || g_cam_frm_counter > 0)
         blend = CAME_UpdateFollowBlendRate();
     else
         blend = 0.07f;
     if (g_cam_frm_counter > 0)
         --g_cam_frm_counter;
-    if (ShouldRun() && ((uint8_t)(navGetCameraControlMode())) == 2)
+    if (ShouldRun() && CAME_PlayerControlsCamera())
         CAME_SetFieldOfView(((int16_t)(((int32_t)(((float)(CAME_GetFieldOfView())) + ((float)(((int16_t)(CAME_GetBaseFieldOfView() - CAME_GetFieldOfView())))) * 0.075f)))));
     CameraHeightAbovePlayer = CameraHeightAbovePlayer_MAX;
 
@@ -366,57 +345,47 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
         Vector3 candidateTarget;
         uint8_t temporary[32];
         uint8_t mask[32];
-        float radius;
         float scale;
         CopyAndClearCollisionMaskBit(temporary, MAPCTRL_GetCollisionMask(), 8);
         CopyAndClearCollisionMaskBit(mask, temporary, 9);
-        radius = 0.15f;
-        if (ctrlCheckColi(&desiredEye, &eye, radius, mask)) {
+        if (ctrlCheckColi(&desiredEye, &eye, 0.15f, mask)) {
             Vector3_Difference(&movement, &desiredEye, &eye);
-            scale = Vector3_NormalizeInPlace(&movement) * 0.5f;
-            movement.x *= scale;
+            scale = Vector3_NormalizeInPlace(&movement);
+            movement.x *= scale * 0.5f;
             movement.y = 0.0f;
-            movement.z *= scale;
+            movement.z *= scale * 0.5f;
             side.x = -movement.z;
-            side.y = 0.0f;
+            side.y = movement.y;
             side.z = movement.x;
             candidateTarget.y = desiredEye.y;
-            candidate.x = eye.x + side.x;
-            candidate.y = eye.y + side.y;
-            candidate.z = eye.z + side.z;
+            Vector3_Sum(&candidate, &eye, &side);
             Vector3_AddInPlace(&candidate, &movement);
-            if (!ctrlCheckColi(&desiredEye, &candidate, radius, mask) && !ctrlCheckColi(&candidate, &eye, radius, mask)) {
+            if (!ctrlCheckColi(&desiredEye, &candidate, 0.15f, mask) && !ctrlCheckColi(&candidate, &eye, 0.15f, mask)) {
                 candidateTarget.x = candidate.x;
                 candidateTarget.z = candidate.z;
                 InterpolateVector3InPlace(&desiredEye, &candidateTarget, 0.34999998f);
             } else {
                 Vector3_Difference(&candidate, &eye, &side);
                 Vector3_AddInPlace(&candidate, &movement);
-                if (!ctrlCheckColi(&desiredEye, &candidate, radius, mask) && !ctrlCheckColi(&candidate, &eye, radius, mask)) {
+                if (!ctrlCheckColi(&desiredEye, &candidate, 0.15f, mask) && !ctrlCheckColi(&candidate, &eye, 0.15f, mask)) {
                     candidateTarget.x = candidate.x;
                     candidateTarget.z = candidate.z;
                     InterpolateVector3InPlace(&desiredEye, &candidateTarget, 0.34999998f);
                 } else {
-                    candidate.x = eye.x + side.x;
-                    candidate.y = eye.y + side.y;
-                    candidate.z = eye.z + side.z;
-                    alternate.x = candidate.x + movement.x;
-                    alternate.y = candidate.y + movement.y;
-                    alternate.z = candidate.z + movement.z;
+                    Vector3_Sum(&candidate, &eye, &side);
+                    Vector3_Sum(&alternate, &candidate, &movement);
                     Vector3_AddInPlace(&alternate, &movement);
-                    if (!ctrlCheckColi(&desiredEye, &candidate, radius, mask) && !ctrlCheckColi(&candidate, &alternate, radius, mask) &&
-                        !ctrlCheckColi(&alternate, &eye, radius, mask)) {
+                    if (!ctrlCheckColi(&desiredEye, &candidate, 0.15f, mask) && !ctrlCheckColi(&candidate, &alternate, 0.15f, mask) &&
+                        !ctrlCheckColi(&alternate, &eye, 0.15f, mask)) {
                         candidateTarget.x = candidate.x;
                         candidateTarget.z = candidate.z;
                         InterpolateVector3InPlace(&desiredEye, &candidateTarget, 0.34999998f);
                     } else {
                         Vector3_Difference(&candidate, &eye, &side);
-                        alternate.x = candidate.x + movement.x;
-                        alternate.y = candidate.y + movement.y;
-                        alternate.z = candidate.z + movement.z;
+                        Vector3_Sum(&alternate, &candidate, &movement);
                         Vector3_AddInPlace(&alternate, &movement);
-                        if (!ctrlCheckColi(&desiredEye, &candidate, radius, mask) && !ctrlCheckColi(&candidate, &alternate, radius, mask) &&
-                            !ctrlCheckColi(&alternate, &eye, radius, mask)) {
+                        if (!ctrlCheckColi(&desiredEye, &candidate, 0.15f, mask) && !ctrlCheckColi(&candidate, &alternate, 0.15f, mask) &&
+                            !ctrlCheckColi(&alternate, &eye, 0.15f, mask)) {
                             candidateTarget.x = candidate.x;
                             candidateTarget.z = candidate.z;
                             InterpolateVector3InPlace(&desiredEye, &candidateTarget, 0.34999998f);
@@ -438,9 +407,9 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
     }
     blend *= 1.8f;
     if (g_cameraHeightClampEnabled) {
-        float planar;
+        register float planar;
         Vector3 acceleration;
-        const int16_t frame = flmwGetVehicleAlphaSteps();
+        const int32_t frame = flmwGetVehicleAlphaSteps();
         if (g_cameraHeightClampFrames)
             --g_cameraHeightClampFrames;
         planar = ((((float)(30 - g_cameraHeightClampFrames)) / 30.0f) * g_cameraHeightClampBlend) * 0.5f;
@@ -474,15 +443,15 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
         }
         offset.x = position.x - eye.x;
         offset.z = position.z - eye.z;
-        squaredDistance = offset.z * offset.z;
-        squaredDistance = __builtin_fmaf(offset.x, offset.x, squaredDistance);
+        squaredDistance = __builtin_fmaf(offset.x, offset.x, offset.z * offset.z);
         if (squaredDistance < 0.0324f) {
             if (squaredDistance < 0.016899998f) {
-                ryo->renderOpacity = 0.0f;
+                opacity = 0.0f;
             } else {
                 squaredDistance = __builtin_sqrtf(squaredDistance);
-                ryo->renderOpacity = (squaredDistance + -0.13f) * 20.0f;
+                opacity = (squaredDistance + -0.13f) * 20.0f;
             }
+            ryo->renderOpacity = opacity;
         }
     }
     g_followCameraDesiredEye = desiredEye;
@@ -494,7 +463,7 @@ void ryoApplyCameraSmoothingAndCollisionTrans() {
         g_CameraBlendProgress = 1.0f;
     else if (0.0f > g_CameraBlendProgress)
         g_CameraBlendProgress = 0.0f;
-    g_followCameraOwnsPlayerInput = ShouldRun() && ((uint8_t)(navGetCameraControlMode())) == 2;
+    g_followCameraOwnsPlayerInput = ShouldRun() && CAME_PlayerControlsCamera();
     g_CameraOverrideActiveFlag = 0;
 }
 
@@ -518,8 +487,7 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
         Vector3 localEye;
         Vector3 localTarget;
         Vector3 direction;
-        float squared;
-        float distance;
+        register float distance;
         COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
 
         CHAR_WorldToLocalPoint(character, eye, &localEye);
@@ -527,10 +495,8 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
         direction.x = localEye.x - localTarget.x;
         direction.y = 0.0f;
         direction.z = localEye.z - localTarget.z;
-        squared = direction.z * direction.z;
-        squared = __builtin_fmaf(direction.x, direction.x, squared);
 
-        if (squared != 0.0f) {
+        if (direction.x * direction.x + direction.z * direction.z != 0.0f) {
             Vector3_NormalizeInPlace(&direction);
 
             probe.start = &localTarget;
@@ -564,7 +530,7 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
     if (!GetVehicleCameraMode()) {
         CAME_CalculateFollowOffset(&offset);
 
-        RotateAroundYAndTransformWorldCoords(&offset, &desired, target, ((int16_t)(playerFacingAngle + 0x8000U)));
+        RotateAroundYAndTransformWorldCoords(&offset, &desired, target, ((int16_t)((int16_t)playerFacingAngle - 0x8000)));
         Vector3_Difference(&heading, &desired, target);
         heading.y = 0.0f;
         if (0.01f > heading.z * heading.z + heading.x * heading.x) {
@@ -586,8 +552,6 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
         float gap;
         float lift;
         float maximum;
-        float eyeLift;
-        float targetLift;
         float distance;
         CHAR_GetPosition(character, &position);
         distance = CalculatePlanarDistanceBetweenPoints(eye, &position);
@@ -607,10 +571,8 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
             lift = maximum;
         if (!(lift > 0.0f))
             lift = 0.0f;
-        eyeLift = g_followCameraTargetBlendRate * lift;
-        eye->y = __builtin_fmaf(1.01f, eyeLift, eye->y);
-        targetLift = g_followCameraTargetBlendRate * lift;
-        target->y = __builtin_fmaf(0.4f, targetLift, target->y);
+        eye->y = __builtin_fmaf(1.01f, g_followCameraTargetBlendRate * lift, eye->y);
+        target->y = __builtin_fmaf(0.4f, g_followCameraTargetBlendRate * lift, target->y);
         if (!(eye->y > position.y))
             eye->y = position.y;
         if (!(target->y > position.y))
@@ -626,7 +588,7 @@ void CAME_ComputeThirdPersonPose(Character *character, Vector3 *eye, Vector3 *ta
 void CAME_UpdateFollowFacingYaw(Character *character, int32_t smooth) {
     int16_t step;
     int32_t yaw;
-    if (g_followCameraOwnsPlayerInput && ShouldRun() && ((uint8_t)(navGetCameraControlMode())) == 2) {
+    if (g_followCameraOwnsPlayerInput && ShouldRun() && CAME_PlayerControlsCamera()) {
         yaw = navGetCameraFacingYaw();
     } else {
         switch (GetPlayerAnimationState()) {
@@ -685,12 +647,12 @@ float CAME_UpdateFollowBlendRate() {
     if (g_numFramesActive <= 0) {
         return 0.06999999284744263;
     }
-    g_numFramesActive = g_numFramesActive + -1;
+    --g_numFramesActive;
     return g_cameraDeltaTimeRampStep * (float)g_numFramesActive + 0.06999999284744263;
 }
 
 #if SHENMUE_IS_S1
-void CAME_NoOp_2() {
+void CAME_NoOp_2(float value) {
 }
 #endif
 
@@ -737,7 +699,7 @@ float CAME_TraceFollowCollision(const CameraCollisionProbe *probe) {
 }
 
 #if SHENMUE_IS_S1
-void CAME_NoOp_3() {
+void CAME_NoOp_3(int32_t enabled) {
 }
 #endif
 
@@ -784,9 +746,9 @@ void CAME_SetHeightClampBlend(float scale, uint8_t enabled) {
 int32_t CAME_IsPlayerViewBlocked() {
     Vector3 position;
     Vector3 eye;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+    Character *ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
 
-    CHAR_GetPosition(control->ryo, &position);
+    CHAR_GetPosition(ryo, &position);
     CAME_GetEyePosition(&eye);
     return CAME_TestCameraPath(0.0f, &eye, &position);
 }

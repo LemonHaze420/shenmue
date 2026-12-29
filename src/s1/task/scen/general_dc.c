@@ -92,9 +92,11 @@ int32_t SCNF_WaitFrames(ScenarioContext *context, void *params) {
     return previous ? 0 : 0x10000;
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 uint32_t GeneralNoOp(uint32_t unused, uint32_t unused2, uint32_t unused3, uint32_t unused4) {
     return kGeneralNoOpMemoryResult;
 }
+#endif
 
 #if !SHENMUE_IS_DEMO
 SHEN_ARRAY(LegacyScenarioFunction, kLegacyScenarioFunctionCount, LegacyFunctions) = {SHEN_ARRAY_BEGIN LegacyReturnZero SHEN_ARRAY_END};

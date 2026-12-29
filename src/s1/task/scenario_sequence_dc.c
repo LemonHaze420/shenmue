@@ -35,8 +35,32 @@ int32_t g_sequenceSoundAngleTimers[17] = SHEN_ZERO;
 int32_t g_sequenceCameraKeyCount = 0;
 const float *g_sequenceCameraKeyTimes = nullptr;
 
-int32_t SCNC_GetActiveFrameCount() {
-    return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameCount : -1;
+uint32_t SCNC_GetDialogueCharacterId() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_sequenceDialogueCharacterId : 0;
+}
+
+Character *SCNC_GetActiveFrameStatus() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_sequenceDialogueCharacter : nullptr;
+}
+
+void SCNC_StartTrack(void *track) {
+    ScenarioSequence *const sequence = g_pSCNC;
+    sequence->header.track = track;
+    sequence->header.sequence = SCNC_FindTrackChunk(track, SCNC_ASEQ);
+    sequence->header.camera = SCNC_FindTrackChunk(track, SCNC_ACAM);
+    sequence->header.movement = SCNC_FindTrackChunk(track, SCNC_AMOV);
+    sequence->header.stringData = SCNC_FindTrackChunk(track, SCNC_ASTR);
+    sequence->header.lipData = SCNC_FindTrackChunk(track, SCNC_ALIP);
+    sequence->sequenceCursor = ((const uint32_t *)(sequence->header.sequence)) + 4;
+    sequence->frameIndex = 0;
+    sequence->frameCount = ((const int32_t *)(sequence->header.sequence))[3];
+    sequence->updateMode = 0;
+    memset(sequence->functionSlots, 0, sizeof(*sequence) - offsetof(ScenarioSequence, functionSlots));
+    g_sequenceDialogueFrames = 0;
+    g_sequenceDialogueCharacterId = 0;
+    g_sequenceDialogueCharacter = nullptr;
+    g_sequenceCameraKeyCount = 0;
+    sequence->header.active = 1;
 }
 
 #endif
@@ -80,16 +104,14 @@ int32_t SCNC_ApplyFaceMorph(int32_t unused, const int32_t *parameters, ScenarioA
     return 0;
 }
 #else
-int32_t SCNC_ReservedNoOp(int32_t unused, const int32_t *unused2, ScenarioActorState *scenarioActorState) {
-    return 0;
-}
+int32_t SCNC_ReturnZero_0(int32_t unused, const int32_t *unused2, ScenarioActorState *scenarioActorState);
 #endif
 
 const ScenarioSequenceFunction kScenarioSequenceFunctions[7] = {SCNC_CameraSnapshot, SCNC_StartCameraTrack, SCNC_AnimatedMovement, SCNC_AnimateCharacter,
 #if SHENMUE_IS_S1
     SCNC_ApplyFaceMorph,
 #else
-    SCNC_ReservedNoOp,
+    SCNC_ReturnZero_0,
 #endif
     SCNC_PlayDialogue, SCNC_PlaySound};
 
@@ -145,24 +167,25 @@ int32_t SCNC_AnimatedMovement(int32_t command, const int32_t *parameters, Scenar
         break;
     }
     case 1:
-        if (!runtime->movementDelay) {
-            if (!AnimatedMoveObject_ReadFCVKey_Internal_AnimatedMovementCurveWork(work, &sample))
-                return 0;
-            runtime->savedPosition.x = sample.position.x;
-            runtime->savedPosition.y = sample.position.y;
-            runtime->savedPosition.z = sample.position.z;
-            runtime->savedRotation.x = sample.rotation.x;
-            runtime->savedRotation.y = sample.rotation.y;
-            runtime->savedRotation.z = sample.rotation.z;
-            runtime->savedRoot.x = sample.root.x;
-            runtime->savedRoot.y = sample.root.y;
-            runtime->savedRoot.z = sample.root.z;
-            CHAR_SetLocalPosition(character, &sample.position);
-            CHAR_SetLocalRotation(character, &sample.rotation);
-            if (work->channels[6].keyCount)
-                MOTM_SetLocalTarget(character, 6, &sample.root);
-        } else
+        if (runtime->movementDelay) {
             --runtime->movementDelay;
+            break;
+        }
+        if (!AnimatedMoveObject_ReadFCVKey_Internal_AnimatedMovementCurveWork(work, &sample))
+            return 0;
+        runtime->savedPosition.x = sample.position.x;
+        runtime->savedPosition.y = sample.position.y;
+        runtime->savedPosition.z = sample.position.z;
+        runtime->savedRotation.x = sample.rotation.x;
+        runtime->savedRotation.y = sample.rotation.y;
+        runtime->savedRotation.z = sample.rotation.z;
+        runtime->savedRoot.x = sample.root.x;
+        runtime->savedRoot.y = sample.root.y;
+        runtime->savedRoot.z = sample.root.z;
+        CHAR_SetLocalPosition(character, &sample.position);
+        CHAR_SetLocalRotation(character, &sample.rotation);
+        if (work->channels[6].keyCount)
+            MOTM_SetLocalTarget(character, 6, &sample.root);
         break;
     case 2:
         FreeMovementSplines(work);
@@ -316,26 +339,6 @@ int32_t SCNC_PlayDialogue(int32_t command, const int32_t *parameters, ScenarioAc
 
 #if SHENMUE_IS_DEMO
 
-void SCNC_StartTrack(void *track) {
-    ScenarioSequence *const sequence = g_pSCNC;
-    sequence->header.track = track;
-    sequence->header.sequence = SCNC_FindTrackChunk(track, SCNC_ASEQ);
-    sequence->header.camera = SCNC_FindTrackChunk(track, SCNC_ACAM);
-    sequence->header.movement = SCNC_FindTrackChunk(track, SCNC_AMOV);
-    sequence->header.stringData = SCNC_FindTrackChunk(track, SCNC_ASTR);
-    sequence->header.lipData = SCNC_FindTrackChunk(track, SCNC_ALIP);
-    sequence->sequenceCursor = ((const uint32_t *)(sequence->header.sequence)) + 4;
-    sequence->frameIndex = 0;
-    sequence->frameCount = ((const int32_t *)(sequence->header.sequence))[3];
-    sequence->updateMode = 0;
-    memset(sequence->functionSlots, 0, sizeof(*sequence) - offsetof(ScenarioSequence, functionSlots));
-    g_sequenceDialogueFrames = 0;
-    g_sequenceDialogueCharacterId = 0;
-    g_sequenceDialogueCharacter = nullptr;
-    g_sequenceCameraKeyCount = 0;
-    sequence->header.active = 1;
-}
-
 void SCNC_FadeTrackVoices(ScenarioSequence *sequence) {
     if (sequence && sequence->header.active == 1) {
         CVWK_FadeVoices(nullptr, 20);
@@ -350,9 +353,8 @@ const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForT
 #endif
 
 void SCNC_SaveMotionInterpolationFlags(ScenarioActorState *runtime, SequenceMotion *motion) {
-    volatile uint32_t *const flags = &runtime->savedMotionFlags;
-    *flags = 0x80;
-    *flags = *flags | ((motion->motionFlags & 0x40U) != 0);
+    runtime->savedMotionFlags = 0x80;
+    runtime->savedMotionFlags |= ((motion->motionFlags & 0x40U) ? 1U : 0U);
     motion->motionFlags &= ~0x40U;
 }
 
@@ -372,22 +374,6 @@ ScenarioSequence *ASEQ_SCNC_Init(Task *scenarioTask) {
     return sequence;
 }
 
-int32_t SCNC_GetCurrentActionType() {
-    return g_pSCNC ? ((int8_t)(g_pSCNC->header.active)) : 0;
-}
-
-int32_t SCNC_GetFrameIndex() {
-    return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameIndex : -1;
-}
-
-Character *SCNC_GetActiveFrameStatus() {
-    return g_pSCNC && g_pSCNC->header.active == 1 ? g_sequenceDialogueCharacter : nullptr;
-}
-
-void *SCNC_GetMovementPayload() {
-    return g_pSCNC->header.active == 1 ? g_SCNCTrackSlots[g_pSCNC->header.currentTrackIndex].movementPayload : nullptr;
-}
-
 void SCNC_Disable() {
     if (g_pSCNC)
         g_pSCNC->header.active = 0;
@@ -399,6 +385,22 @@ void SCNC_RequestAdvance() {
         g_pSCNC->header.needsNextFrame = 1;
         g_pSCNC->skipRequested = 0;
     }
+}
+
+int32_t SCNC_GetCurrentActionType() {
+    return g_pSCNC ? ((int8_t)(g_pSCNC->header.active)) : 0;
+}
+
+int32_t SCNC_GetFrameIndex() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameIndex : -1;
+}
+
+int32_t SCNC_GetActiveFrameCount() {
+    return g_pSCNC && g_pSCNC->header.active == 1 ? g_pSCNC->frameCount : -1;
+}
+
+void *SCNC_GetMovementPayload() {
+    return g_pSCNC->header.active == 1 ? g_SCNCTrackSlots[g_pSCNC->header.currentTrackIndex].movementPayload : nullptr;
 }
 
 void SCNC_ClearTrackSlot(int32_t index) {
@@ -488,19 +490,28 @@ int32_t SCNC_AnimateCharacter(int32_t command, const int32_t *parameters, Scenar
     Vector3 restored;
     switch (command) {
     case 0: {
-        uint32_t first;
         float start;
-        uint32_t last;
         float end;
+#if SHENMUE_IS_DEMO
+        uint32_t first;
+        uint32_t last;
+#endif
         int8_t version;
         if (runtime->flags & 1U) {
             MOTI_SetRootRotation(motion, &runtime->savedRotation);
         } else {
             const Vector3 position = SHEN_ZERO;
             const Vector3i rotation = SHEN_ZERO;
+#if SHENMUE_IS_S1
+            const Vector3i *zeroRotation = &rotation;
+            CHAR_SetLocalPosition(character, &position);
+            CHAR_SetLocalRotation(character, zeroRotation);
+            MOTI_SetRootRotation(motion, zeroRotation);
+#else
             CHAR_SetLocalPosition(character, &position);
             CHAR_SetLocalRotation(character, &rotation);
             MOTI_SetRootRotation(motion, &rotation);
+#endif
             runtime->savedPosition.z = 0.0f;
             runtime->savedPosition.y = 0.0f;
             runtime->savedPosition.x = 0.0f;
@@ -509,25 +520,21 @@ int32_t SCNC_AnimateCharacter(int32_t command, const int32_t *parameters, Scenar
         MOTI_SetPendingAnimation(motion, ((uint16_t)(parameters[1])));
 #if SHENMUE_IS_S1
         motion->scriptStartFrame = 0.0f;
+        start = (float)(int32_t)((uint32_t)parameters[2] - 1U);
+        motion->forcedFrameTime = start < 0.0f ? start + 4.2949673e+09f : start;
+        end = (float)(int32_t)((uint32_t)parameters[3] - 1U);
+        motion->scriptEndFrame = end < 0.0f ? end + 4.2949673e+09f : end;
 #else
         motion->frameAccumulator = 0.0f;
-#endif
         first = ((uint32_t)(parameters[2])) - 1U;
         start = ((float)(((int32_t)(first))));
         if (start < 0.0f)
             start += 4.2949673e+09f;
-#if SHENMUE_IS_S1
-        motion->forcedFrameTime = start;
-#else
         motion->startFrame = start;
-#endif
         last = ((uint32_t)(parameters[3])) - 1U;
         end = ((float)(((int32_t)(last))));
         if (end < 0.0f)
             end += 4.2949673e+09f;
-#if SHENMUE_IS_S1
-        motion->scriptEndFrame = end;
-#else
         motion->endFrame = end;
 #endif
         motion->playbackRate = 1.0f;
@@ -571,7 +578,7 @@ int32_t SCNC_AnimateCharacter(int32_t command, const int32_t *parameters, Scenar
 }
 
 #if SHENMUE_IS_DEMO
-int32_t SCNC_ReturnZero_0() {
+int32_t SCNC_ReturnZero_0(int32_t unused, const int32_t *unused2, ScenarioActorState *scenarioActorState) {
     return 0;
 }
 #endif

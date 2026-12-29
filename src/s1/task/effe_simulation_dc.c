@@ -22,11 +22,74 @@ void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnPrismRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnVolumeRain(WeatherSnowParticle *, WeatherNodeData *);
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/dlst_dc.h"
+#include "s1/task/effe_simulation_dc.h"
+
+float WeatherCameraExtent(float depth, int32_t fieldOfView);
+void SetCameraVolumeCenter(WeatherNodeData *node, const Vector3 *center, float extent);
+void SetSnowSphereCenter(WeatherSnowSphere *sphere, const Vector3 *center);
+void WIND_GetGustVector(WeatherWindData *wind, Vector3 *vector);
+void EFFE_ResetVolumeRain(WeatherSnowParticle *particle);
+void EFFE_ResetVolumeSnow(WeatherSnowParticle *particle);
+float GetSnowSphereDepth(const WeatherSnowSphere *sphere);
+float SnowSphereRadius(int32_t fieldOfView, float depth);
+
+static void UpdateSnowDrift(WeatherNodeData *node, const Vector3 *forces);
+static void ClampSnowBudget(WeatherNodeData *node, bool clipped, int32_t layer);
+void EFFE_UpdateVolumeWeather(WeatherNodeData *node, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *forces);
+void EFFE_UpdateCameraWeather(WeatherCaraData *camera, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *direction, const Vector3 *forces);
+void EFFE_UpdateClippedCameraWeather(WeatherCaraData *camera, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *direction, const Vector3 *forces);
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t EFFE_GetSnowCountMode(const WeatherNodeData *node);
+#else
+int32_t EFFE_GetRainCountMode(const WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->rain.flags & 1U;
+}
+
+int32_t EFFE_GetSnowCountMode(const WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->snow.flags & 1U;
+}
+#endif
+
+void CalculateCameraVolumeCenter(const WeatherNodeData *node, const Vector3 *eye, const Vector3 *direction, Vector3 *center) {
+    center->x = SHEN_FMA(direction->x, node->u.bounds.dimensionX, eye->x);
+    center->y = SHEN_FMA(direction->y, node->u.bounds.dimensionX, eye->y);
+    center->z = SHEN_FMA(direction->z, node->u.bounds.dimensionX, eye->z);
+}
+
+void CalculateSnowSphereCenter(const Vector3 *eye, const Vector3 *direction, float depth, Vector3 *center) {
+    center->x = SHEN_FMA(direction->x, depth, eye->x);
+    center->y = SHEN_FMA(direction->y, depth, eye->y);
+    center->z = SHEN_FMA(direction->z, depth, eye->z);
+}
+
+void UpdateSnowSphereReflection(WeatherNodeData *node, const Vector3 *center) {
+    node->u.snowCenters.reflection.x = center->x + node->u.snowCenters.previous.x;
+    node->u.snowCenters.reflection.y = center->y + node->u.snowCenters.previous.y;
+    node->u.snowCenters.reflection.z = center->z + node->u.snowCenters.previous.z;
+    node->u.snowCenters.previous = *center;
+}
+#endif
+
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC)
 static float ClampWeatherZero(float value) {
     return SHEN_FABS(value) < kWeatherInterpolationEpsilon ? 0.0f : value;
 }
+#endif
 
+#if defined(SHENMUE_S1_SHC)
+static void UpdateClippedSnowParameters(WeatherNodeData *node, float intensity);
+#else
 static void UpdateClippedSnowParameters(WeatherNodeData *node, float intensity) {
     Vector3 *minimum;
     const WeatherSnowPreset *first = &(kWeatherSnowPresets[0]);
@@ -75,7 +138,7 @@ static void UpdateClippedRainParameters(WeatherNodeData *node, float intensity, 
 }
 
 static void UpdateClippedRippleParameters(float intensity);
-
+#endif
 #endif
 
 static int32_t *ParticleBudgetCount(WeatherParticlePool *pool) {
@@ -94,6 +157,139 @@ static void ClampAvailableCount(WeatherParticlePool *pool, int32_t count) {
     pool->availableCount = count >= pool->capacity ? pool->capacity - 1 : count;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void ReduceCameraSnow(WeatherNodeData *node) {
+    WeatherSnowParticle *particle = (WeatherSnowParticle *)node->snow.pool.records;
+    while (node->snow.pool.availableCount < node->snow.pool.activeCount) {
+        if (particle->update == EFFE_UpdateSphereSnow) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnSphereSnow;
+            --node->snow.pool.activeCount;
+        }
+        ++particle;
+    }
+}
+
+void UpdateCameraSnow(WeatherNodeData *node, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *forces, int32_t layer) {
+    if (!node)
+        return;
+    UpdateSnowSphereReflection(node, &node->u.snowCenters.current);
+    if (!node->snow.pool.records)
+        return;
+    UpdateSnowDrift(node, forces);
+    Weather_AdvanceInterpolation(node->snow.pool.fade);
+    node->snow.pool.availableCount = (int32_t)(node->volume * Weather_GetInterpolationValue(node->snow.pool.fade));
+    if (node->snow.pool.availableCount >= node->snow.pool.capacity)
+        node->snow.pool.availableCount = node->snow.pool.capacity - 1;
+    ClampSnowBudget(node, false, layer);
+    ReduceCameraSnow(node);
+    if (!node->snow.pool.activeCount && !node->snow.pool.availableCount)
+        node->snow.pool.renderCount = 0;
+    else
+        node->snow.pool.renderCount = node->snow.pool.capacity;
+}
+
+void ReduceClippedCameraSnow(WeatherNodeData *node) {
+    WeatherSnowParticle *particle = (WeatherSnowParticle *)node->snow.pool.records;
+    while (node->snow.pool.availableCount < node->snow.pool.activeCount) {
+        if (particle->update == EFFE_UpdateClippedSphereSnow) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnClippedSphereSnow;
+            --node->snow.pool.activeCount;
+        }
+        ++particle;
+    }
+}
+
+void UpdateClippedCameraSnow(WeatherNodeData *node, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *forces, int32_t layer) {
+    if (!node)
+        return;
+    UpdateSnowSphereReflection(node, &node->u.snowCenters.current);
+    if (!node->snow.pool.records)
+        return;
+    {
+        float intensity;
+        Weather_AdvanceInterpolation(node->snow.pool.fade);
+        intensity = WEXE_GetSnowIntensity();
+        if (intensity > 1.0f)
+            intensity = 1.0f;
+        UpdateClippedSnowParameters(node, intensity);
+    }
+    UpdateSnowDrift(node, forces);
+    node->snow.pool.availableCount = (int32_t)(node->volume * Weather_GetInterpolationValue(node->snow.pool.fade));
+    if (node->snow.pool.availableCount >= node->snow.pool.capacity)
+        node->snow.pool.availableCount = node->snow.pool.capacity - 1;
+    ClampSnowBudget(node, true, layer);
+    ReduceClippedCameraSnow(node);
+    if (!node->snow.pool.activeCount && !node->snow.pool.availableCount)
+        node->snow.pool.renderCount = 0;
+    else
+        node->snow.pool.renderCount = node->snow.pool.capacity;
+}
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#define CLAMP_WEATHER_ZERO(value) \
+    do { \
+        if (SHEN_FABS(value) < 1.1920929e-07f) \
+            (value) = 0.0f; \
+    } while (0)
+
+static void UpdateSnowDrift(WeatherNodeData *node, const Vector3 *forces) {
+    register float x;
+    register float z;
+    if (!node)
+        return;
+    x = node->snow.cameraPush.x;
+    z = node->snow.cameraPush.z;
+    CLAMP_WEATHER_ZERO(x);
+    CLAMP_WEATHER_ZERO(z);
+    x -= x * node->snow.damping;
+    z -= z * node->snow.damping;
+    node->snow.cameraPush.x = SHEN_FMA(2.0f, forces->x, x);
+    node->snow.cameraPush.z = SHEN_FMA(2.0f, forces->z, z);
+}
+
+void UpdateRainDrift(WeatherNodeData *node, const Vector3 *forces) {
+    register float x;
+    register float z;
+    float damping;
+    float dragX;
+    float dragZ;
+    float pushX;
+    float pushZ;
+    if (!node)
+        return;
+    x = node->rain.frameVelocity.x;
+    z = node->rain.frameVelocity.z;
+    damping = node->rain.damping;
+    CLAMP_WEATHER_ZERO(x);
+    CLAMP_WEATHER_ZERO(z);
+    CLAMP_WEATHER_ZERO(damping);
+    dragX = x * damping;
+    CLAMP_WEATHER_ZERO(dragX);
+    x -= dragX;
+    CLAMP_WEATHER_ZERO(x);
+    dragZ = z * damping;
+    CLAMP_WEATHER_ZERO(dragZ);
+    z -= dragZ;
+    CLAMP_WEATHER_ZERO(z);
+    pushX = forces->x * 2.0f;
+    CLAMP_WEATHER_ZERO(pushX);
+    pushZ = forces->z * 2.0f;
+    CLAMP_WEATHER_ZERO(pushZ);
+    x += pushX;
+    z += pushZ;
+    CLAMP_WEATHER_ZERO(x);
+    CLAMP_WEATHER_ZERO(z);
+    node->rain.frameVelocity.x = x;
+    node->rain.frameVelocity.z = z;
+}
+
+#undef CLAMP_WEATHER_ZERO
+#else
 static void UpdateSnowDrift(WeatherNodeData *node, const Vector3 *forces) {
 #if SHENMUE_IS_S1
     node->snow.cameraPush.x = ClampWeatherZero(node->snow.cameraPush.x);
@@ -108,11 +304,7 @@ static void UpdateSnowDrift(WeatherNodeData *node, const Vector3 *forces) {
 static void UpdateRainDrift(WeatherNodeData *node, const Vector3 *forces) {
 #if SHENMUE_IS_S1
     float pushX;
-#endif
-#if SHENMUE_IS_S1
     float pushZ;
-#endif
-#if SHENMUE_IS_S1
     float x = ClampWeatherZero(node->rain.frameVelocity.x);
     float z = ClampWeatherZero(node->rain.frameVelocity.z);
     const float damping = ClampWeatherZero(node->rain.damping);
@@ -129,6 +321,7 @@ static void UpdateRainDrift(WeatherNodeData *node, const Vector3 *forces) {
     node->rain.frameVelocity.z = SHEN_FMA(2.0f, forces->z, node->rain.frameVelocity.z);
 #endif
 }
+#endif
 
 void EFFE_SetRippleColour(WeatherNodeData *node, uint32_t colour) {
     uint32_t *ramp;
@@ -164,6 +357,7 @@ void EFFE_SetRippleColour(WeatherNodeData *node, uint32_t colour) {
     }
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previousTarget, const Vector3 *target);
 
 static void UpdateRainBucket(WeatherNodeData *node, const Vector3 *forces, bool camera, bool clipped, bool prism, int32_t layer) {
@@ -274,6 +468,40 @@ static void UpdateCameraVolume(WeatherNodeData *node, const Vector3 *direction) 
     node->u.bounds.maximumZ = center.z + half;
     node->u.bounds.minimumZ = center.z - half;
 }
+#else
+void EFFE_UpdateWeatherOwner(WeatherFixc *weather) {
+    Vector3 forces;
+    Vector3 gust;
+    WeatherWindLink *link;
+    WeatherCameraState *camera;
+    forces.x = forces.y = forces.z = 0.0f;
+    for (link = weather->windLinks; link; link = DLST_GetNext(link)) {
+        WIND_GetGustVector(DLST_GetValue(link), &gust);
+        forces.x += gust.x;
+        forces.z += gust.z;
+    }
+    camera = g_weatherCameraState;
+    switch (weather->type) {
+    case 0:
+        EFFE_UpdateCameraWeather(weather->data, &camera->previousEye, &camera->previousTarget,
+            &camera->target, &camera->direction, &forces);
+        break;
+    case 1:
+        EFFE_UpdateClippedCameraWeather(weather->data, &camera->previousEye, &camera->previousTarget,
+            &camera->target, &camera->direction, &forces);
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    case 6:
+        EFFE_UpdateVolumeWeather(weather->data, &camera->previousEye, &camera->previousTarget,
+            &camera->target, &forces);
+        break;
+    }
+}
+#endif
 
 static void ClampSnowBudget(WeatherNodeData *node, bool clipped, int32_t layer) {
     WeatherParticlePool *pool;
@@ -320,7 +548,10 @@ static void ClampSnowBudget(WeatherNodeData *node, bool clipped, int32_t layer) 
 void Vector3_OuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *out);
 #endif
 
-static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previousTarget, const Vector3 *target) {
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
+static
+#endif
+void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previousTarget, const Vector3 *target) {
 #if SHENMUE_IS_S1
     Vector3 direction;
     Matrix4x4 view;
@@ -343,18 +574,24 @@ static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previous
     direction.y = (target->y - previousTarget->y) - node->rain.frameVelocity.y;
     direction.z = -node->rain.velocity.z - node->rain.frameVelocity.z;
 #if SHENMUE_IS_S1
-    if (SHEN_FABS(direction.x) < kWeatherInterpolationEpsilon)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#define RAIN_ORIENTATION_EPSILON 1.1920929e-07f
+#else
+#define RAIN_ORIENTATION_EPSILON kWeatherInterpolationEpsilon
+#endif
+    if (SHEN_FABS(direction.x) < RAIN_ORIENTATION_EPSILON)
         direction.x = 0.0f;
-    if (SHEN_FABS(direction.z) < kWeatherInterpolationEpsilon)
+    if (SHEN_FABS(direction.z) < RAIN_ORIENTATION_EPSILON)
         direction.z = 0.0f;
 #endif
     if (!(1.0f > SHEN_SQRT(SHEN_FMA(direction.x, direction.x, direction.z * direction.z))))
         return;
 #if SHENMUE_IS_S1
-    if (SHEN_FABS(node->rain.smoothedVelocity.x) < kWeatherInterpolationEpsilon)
+    if (SHEN_FABS(node->rain.smoothedVelocity.x) < RAIN_ORIENTATION_EPSILON)
         node->rain.smoothedVelocity.x = 0.0f;
-    if (SHEN_FABS(node->rain.smoothedVelocity.z) < kWeatherInterpolationEpsilon)
+    if (SHEN_FABS(node->rain.smoothedVelocity.z) < RAIN_ORIENTATION_EPSILON)
         node->rain.smoothedVelocity.z = 0.0f;
+#undef RAIN_ORIENTATION_EPSILON
 #endif
     node->rain.smoothedVelocity.x += (direction.x - node->rain.smoothedVelocity.x) / 4.0f;
     node->rain.smoothedVelocity.y = direction.y;
@@ -363,26 +600,26 @@ static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previous
     smoothed = node->rain.smoothedVelocity;
     CAME_CopyViewMatrix(&view);
     Matrix4x4_Push(&view);
-    njCalcVector(nullptr, &smoothed, &transformed);
+    TransformCurrentVector(&smoothed, &transformed);
     EFFE_SIM_MATRIX(Pop)(1);
     axis.x = 1.0f;
     axis.y = 0.0f;
     axis.z = 0.0f;
     Vector3_OuterProduct(&axis, &transformed, &axis);
-    njInvertMatrix(&view);
+    Matrix4x4_Invert(&view);
     Matrix4x4_Push(&view);
-    njCalcVector(nullptr, &axis, &axis);
+    TransformCurrentVector(&axis, &axis);
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.x = -((int32_t)(ArcTan2Fixed(axis.y, axis.z)));
     PushUnitMatrix();
-    njRotateX(nullptr, -node->rain.rotation.x);
-    njCalcVector(nullptr, &axis, &axis);
-    njCalcVector(nullptr, &smoothed, &smoothed);
+    RotateCurrentX(-node->rain.rotation.x);
+    TransformCurrentVector(&axis, &axis);
+    TransformCurrentVector(&smoothed, &smoothed);
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.y = ArcTan2Fixed(axis.x, axis.z);
     PushUnitMatrix();
-    njRotateY(nullptr, -node->rain.rotation.y);
-    njCalcVector(nullptr, &smoothed, &smoothed);
+    RotateCurrentY(-node->rain.rotation.y);
+    TransformCurrentVector(&smoothed, &smoothed);
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.z = ((int32_t)(ArcTan2Fixed(smoothed.y, smoothed.x))) - 0x4000;
 #else
@@ -391,7 +628,7 @@ static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previous
     CAME_CopyViewMatrix(&view);
     Matrix4x4_Push(&view);
 
-    njCalcVector(nullptr, &direction, &transformed);
+    TransformCurrentVector(&direction, &transformed);
     EFFE_SIM_MATRIX(Pop)(1);
     axis.x = 1.0f;
     axis.y = 0.0f;
@@ -399,25 +636,25 @@ static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previous
     cross.x = axis.y * transformed.z - axis.z * transformed.y;
     cross.y = axis.z * transformed.x - axis.x * transformed.z;
     cross.z = axis.x * transformed.y - axis.y * transformed.x;
-    njInvertMatrix(&view);
+    Matrix4x4_Invert(&view);
     Matrix4x4_Push(&view);
 
-    njCalcVector(nullptr, ((Vector3 *)(&cross)), &world);
+    TransformCurrentVector(((Vector3 *)(&cross)), &world);
 
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.x = -((int32_t)(ArcTan2Fixed(world.y, world.z)));
     PushUnitMatrix();
-    njRotateX(nullptr, -node->rain.rotation.x);
+    RotateCurrentX(-node->rain.rotation.x);
 
-    njCalcVector(nullptr, &world, &pitchedWorld);
+    TransformCurrentVector(&world, &pitchedWorld);
 
-    njCalcVector(nullptr, &direction, &pitchedDirection);
+    TransformCurrentVector(&direction, &pitchedDirection);
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.y = ArcTan2Fixed(pitchedWorld.x, pitchedWorld.z);
     PushUnitMatrix();
-    njRotateY(nullptr, -node->rain.rotation.y);
+    RotateCurrentY(-node->rain.rotation.y);
 
-    njCalcVector(nullptr, &pitchedDirection, &yawed);
+    TransformCurrentVector(&pitchedDirection, &yawed);
     EFFE_SIM_MATRIX(Pop)(1);
     node->rain.rotation.z = ((int32_t)(ArcTan2Fixed(yawed.y, yawed.x))) - 0x4000;
 #endif
@@ -425,7 +662,10 @@ static void UpdateRainOrientation(WeatherNodeData *node, const Vector3 *previous
 
 #if SHENMUE_IS_S1
 
-static void UpdateClippedRippleParameters(float intensity) {
+#if !defined(SHENMUE_S1_SHC)
+static
+#endif
+void UpdateClippedRippleParameters(float intensity) {
     if (intensity < 0.5f) {
         g_rainSpawnScale = 0.024999999f;
         g_rainVisualBlend = 0.5f;
@@ -450,7 +690,12 @@ static void UpdateCameraBudget(WeatherCaraData *camera, bool clipped) {
     if (!g_weatherBudgetEnabled)
         return;
     ticks = g_previousTimerCount - *((volatile const uint32_t *)(kTimerCounterRegister));
+#if defined(SHENMUE_S1_SHC)
+    budget = (float)ticks / 12.5f;
+    budget = 32583.328f - budget;
+#else
     budget = 32583.328f - ((float)(ticks)) / 12.5f;
+#endif
     if (budget < 0.0f) {
         if (camera->rainPrimary) {
             node = camera->rainPrimary;
@@ -630,6 +875,11 @@ static void UpdateSnowSphereSize(WeatherSnowSphere *sphere, int32_t layer) {
     float volume;
 #endif
     float increase;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    float radius = SnowSphereRadius(CAME_GetFieldOfView(), sphere->depth);
+    squared = radius * radius;
+    volume = layer == 0 ? (squared * radius) * 8.482299f : (squared * radius) * 3.4557514f;
+#else
     float radius = SinFixed(CAME_GetFieldOfView() / 2) * sphere->depth;
     radius *= 5.0f;
     radius /= 4.0f;
@@ -643,6 +893,7 @@ static void UpdateSnowSphereSize(WeatherSnowSphere *sphere, int32_t layer) {
 #else
     {
 const float volume = (squared * radius) * 3.1415925f;
+#endif
 #endif
     increase = volume - sphere->node.volume;
     if (!(sphere->node.volume > 0.0f))
@@ -664,6 +915,7 @@ const float volume = (squared * radius) * 3.1415925f;
 #endif
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void UpdateSnowSphere(WeatherNodeData *node, const Vector3 *forces, bool clipped, int32_t layer) {
     Vector3 *eye;
     Vector3 *direction;
@@ -792,6 +1044,7 @@ void EFFE_UpdateWeatherOwner(WeatherFixc *weather) {
         UpdateRippleBucket(node, false, false);
     }
 }
+#endif
 
 void EFFE_SetSnowSphereClip(WeatherNodeData *node, const Vector2 *c0, const Vector2 *c1, const Vector2 *c2, const Vector2 *c3, float minimumY, float maximumY) {
     if (!node)
@@ -854,6 +1107,262 @@ void EFFE_SetSnowSphereSecondaryClip(WeatherNodeData *node, const Vector2 *c0, c
 }
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static void UpdateClippedSnowParameters(WeatherNodeData *node, float intensity) {
+    const WeatherSnowPreset *first = &kWeatherSnowPresets[0];
+    const WeatherSnowPreset *second = &kWeatherSnowPresets[1];
+    float size;
+    float damping;
+    Vector3 velocity;
+    Vector3 velocityRange;
+    const float baseSize = first->size;
+    const float baseVelocityX = first->velocity.x;
+    if (intensity < 0.5f) {
+        size = baseSize;
+        velocity.x = baseVelocityX;
+        velocity.y = first->velocity.y;
+        velocity.z = first->velocity.z;
+        velocityRange.x = first->velocityRange.x;
+        velocityRange.y = first->velocityRange.y;
+        velocityRange.z = first->velocityRange.z;
+        damping = first->damping;
+    } else {
+        const float amount = (intensity - 0.5f) * 2.0f;
+        size = SHEN_FMA(amount, second->size - baseSize, baseSize);
+        velocity.x = SHEN_FMA(amount, second->velocity.x - baseVelocityX, baseVelocityX);
+        velocity.y = SHEN_FMA(amount, second->velocity.y - first->velocity.y, first->velocity.y);
+        velocity.z = SHEN_FMA(amount, second->velocity.z - first->velocity.z, first->velocity.z);
+        velocityRange.x = SHEN_FMA(amount, second->velocityRange.x - first->velocityRange.x, first->velocityRange.x);
+        velocityRange.y = SHEN_FMA(amount, second->velocityRange.y - first->velocityRange.y, first->velocityRange.y);
+        velocityRange.z = SHEN_FMA(amount, second->velocityRange.z - first->velocityRange.z, first->velocityRange.z);
+        damping = SHEN_FMA(amount, second->damping - first->damping, first->damping);
+    }
+    node->snow.size = size;
+    node->snow.velocity.x = velocity.x;
+    node->snow.velocity.y = velocity.y;
+    node->snow.velocity.z = velocity.z;
+    node->snow.velocityRange.x = velocityRange.x;
+    node->snow.velocityRange.y = velocityRange.y;
+    node->snow.velocityRange.z = velocityRange.z;
+    node->snow.damping = damping;
+    ((WeatherClippedSnowSphere *)node)->velocityMinimum.x = velocity.x - velocityRange.x * 0.5f;
+    ((WeatherClippedSnowSphere *)node)->velocityMinimum.y = velocity.y - velocityRange.y * 0.5f;
+    ((WeatherClippedSnowSphere *)node)->velocityMinimum.z = velocity.z - velocityRange.z * 0.5f;
+}
+
+void UpdateClippedRainParameters(WeatherNodeData *node, float intensity, int32_t layer) {
+    const WeatherRainPreset *first = &kWeatherRainPresets[1];
+    const WeatherRainPreset *second = &kWeatherRainPresets[0];
+    float width;
+    float height;
+    Vector3 velocity;
+    const float baseWidth = first->width;
+    const float baseHeight = first->height;
+    const float baseVelocityX = first->velocity.x;
+    if (intensity < 0.5f) {
+        width = baseWidth;
+        height = baseHeight;
+        velocity.x = baseVelocityX;
+        velocity.y = first->velocity.y;
+        velocity.z = first->velocity.z;
+    } else {
+        const float amount = (intensity - 0.5f) * 2.0f;
+        width = SHEN_FMA(amount, second->width - baseWidth, baseWidth);
+        height = SHEN_FMA(amount, second->height - baseHeight, baseHeight);
+        velocity.x = SHEN_FMA(amount, second->velocity.x - baseVelocityX, baseVelocityX);
+        velocity.y = SHEN_FMA(amount, second->velocity.y - first->velocity.y, first->velocity.y);
+        velocity.z = SHEN_FMA(amount, second->velocity.z - first->velocity.z, first->velocity.z);
+    }
+    node->rain.width = width;
+    node->rain.height = height;
+    if (layer == 1) {
+        node->rain.width *= 1.5f;
+        node->rain.height *= 2.0f;
+    }
+    node->rain.velocity.x = velocity.x;
+    node->rain.velocity.y = velocity.y;
+    node->rain.velocity.z = velocity.z;
+}
+
+void EFFE_UpdateCameraWeather(WeatherCaraData *camera, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *direction, const Vector3 *forces) {
+    Vector3 center;
+    WeatherNodeData *node;
+    float extent;
+    if (camera->rainPrimary) {
+        node = camera->rainPrimary;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateCameraRain(node, eye, previousTarget, target, forces);
+    }
+    if (camera->rainSecondary) {
+        node = camera->rainSecondary;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateCameraRain(node, eye, previousTarget, target, forces);
+    }
+    if (camera->windSystem) {
+        node = camera->windSystem;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateCameraRippleBudget(node, eye, previousTarget, target, forces);
+    }
+    UpdateCameraBudget(camera, false);
+    if (camera->snowPrimary) {
+        node = camera->snowPrimary;
+        CalculateSnowSphereCenter(eye, direction, GetSnowSphereDepth((WeatherSnowSphere *)node), &center);
+        SetSnowSphereCenter((WeatherSnowSphere *)node, &center);
+        UpdateSnowSphereSize((WeatherSnowSphere *)node, 0);
+        UpdateCameraSnow(node, eye, previousTarget, target, forces, 0);
+    }
+    if (camera->snowSecondary) {
+        node = camera->snowSecondary;
+        CalculateSnowSphereCenter(eye, direction, GetSnowSphereDepth((WeatherSnowSphere *)node), &center);
+        SetSnowSphereCenter((WeatherSnowSphere *)node, &center);
+        UpdateSnowSphereSize((WeatherSnowSphere *)node, 1);
+        UpdateCameraSnow(node, eye, previousTarget, target, forces, 1);
+    }
+}
+
+void EFFE_UpdateClippedCameraWeather(WeatherCaraData *camera, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *direction, const Vector3 *forces) {
+    Vector3 center;
+    WeatherNodeData *node;
+    float extent;
+    if (camera->rainPrimary) {
+        node = camera->rainPrimary;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateClippedCameraRain(node, eye, previousTarget, target, forces, 0);
+    }
+    if (camera->rainSecondary) {
+        node = camera->rainSecondary;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateClippedCameraRain(node, eye, previousTarget, target, forces, 1);
+    }
+    if (camera->windSystem) {
+        node = camera->windSystem;
+        extent = WeatherCameraExtent(node->u.bounds.dimensionX, CAME_GetFieldOfView());
+        node->u.bounds.dimensionY = extent;
+        CalculateCameraVolumeCenter(node, eye, direction, &center);
+        SetCameraVolumeCenter(node, &center, extent);
+        UpdateRippleBucket(node, eye, previousTarget, target, forces);
+    }
+    UpdateCameraBudget(camera, true);
+    if (camera->snowPrimary) {
+        node = camera->snowPrimary;
+        CalculateSnowSphereCenter(eye, direction, GetSnowSphereDepth((WeatherSnowSphere *)node), &center);
+        SetSnowSphereCenter((WeatherSnowSphere *)node, &center);
+        UpdateSnowSphereSize((WeatherSnowSphere *)node, 0);
+        UpdateClippedCameraSnow(node, eye, previousTarget, target, forces, 0);
+    }
+    if (camera->snowSecondary) {
+        node = camera->snowSecondary;
+        CalculateSnowSphereCenter(eye, direction, GetSnowSphereDepth((WeatherSnowSphere *)node), &center);
+        SetSnowSphereCenter((WeatherSnowSphere *)node, &center);
+        UpdateSnowSphereSize((WeatherSnowSphere *)node, 1);
+        UpdateClippedCameraSnow(node, eye, previousTarget, target, forces, 1);
+    }
+}
+
+void EFFE_UpdateVolumeWeather(WeatherNodeData *node, const Vector3 *eye, const Vector3 *previousTarget,
+    const Vector3 *target, const Vector3 *forces) {
+    int32_t status;
+    int32_t index;
+    WeatherSnowParticle *particle;
+    int32_t available;
+    if (node->rain.pool.records) {
+        UpdateRainDrift(node, forces);
+        UpdateRainOrientation(node, previousTarget, target);
+        status = Weather_AdvanceInterpolation(node->rain.pool.fade);
+        node->rain.pool.availableCount = (int32_t)Weather_GetInterpolationValue(node->rain.pool.fade);
+        if (node->rain.pool.availableCount >= node->rain.pool.capacity)
+            node->rain.pool.availableCount = node->rain.pool.capacity - 1;
+        if (!status && EFFE_GetRainCountMode(node)) {
+            particle = (WeatherSnowParticle *)node->rain.pool.records;
+            available = node->rain.pool.availableCount;
+            EFFE_SetRainCountMode(node, 0);
+            node->rain.pool.activeCount = 0;
+            index = 0;
+            while (node->rain.pool.availableCount > 0) {
+                EFFE_SpawnVolumeRain(particle, node);
+                ++particle;
+                ++index;
+            }
+            for (; index < node->rain.pool.capacity; ++index) {
+                EFFE_ResetVolumeRain(particle);
+                ++particle;
+            }
+            node->rain.pool.availableCount = (int32_t)(-((float)available * node->rain.velocity.y) /
+                (node->u.bounds.maximumY - node->u.bounds.minimumY));
+            if (node->rain.pool.availableCount >= node->rain.pool.capacity)
+                node->rain.pool.availableCount = node->rain.pool.capacity - 1;
+            node->rain.fallHeight = -node->rain.velocity.y;
+            Weather_ResetInterpolation(node->rain.pool.fade, (float)node->rain.pool.availableCount);
+        }
+        if (!node->rain.pool.activeCount && !node->rain.pool.availableCount)
+            node->rain.pool.renderCount = 0;
+        else
+            node->rain.pool.renderCount = node->rain.pool.capacity;
+    }
+    if (node->snow.pool.records) {
+        UpdateSnowDrift(node, forces);
+        status = Weather_AdvanceInterpolation(node->snow.pool.fade);
+        node->snow.pool.availableCount = (int32_t)Weather_GetInterpolationValue(node->snow.pool.fade);
+        if (node->snow.pool.availableCount >= node->snow.pool.capacity)
+            node->snow.pool.availableCount = node->snow.pool.capacity - 1;
+        if (!status && EFFE_GetSnowCountMode(node)) {
+            particle = (WeatherSnowParticle *)node->snow.pool.records;
+            available = node->snow.pool.availableCount;
+            EFFE_SetSnowCountMode(node, 0);
+            node->snow.pool.activeCount = 0;
+            index = 0;
+            while (node->snow.pool.availableCount > 0) {
+                EFFE_SpawnVolumeSnow(particle, node);
+                ++particle;
+                ++index;
+            }
+            for (; index < node->snow.pool.capacity; ++index) {
+                EFFE_ResetVolumeSnow(particle);
+                ++particle;
+            }
+            node->snow.pool.availableCount = (int32_t)(-((float)available * node->snow.velocity.y) /
+                (node->u.bounds.maximumY - node->u.bounds.minimumY));
+            if (node->snow.pool.availableCount >= node->snow.pool.capacity)
+                node->snow.pool.availableCount = node->snow.pool.capacity - 1;
+            node->snow.fallHeight = -node->snow.velocity.y;
+            Weather_ResetInterpolation(node->snow.pool.fade, (float)node->snow.pool.availableCount);
+        }
+        if (!node->snow.pool.activeCount && !node->snow.pool.availableCount)
+            node->snow.pool.renderCount = 0;
+        else
+            node->snow.pool.renderCount = node->snow.pool.capacity;
+    }
+    if (node->ripple.pool.records) {
+        SetRippleCameraHeight(node, eye->y);
+        Weather_AdvanceInterpolation(node->ripple.pool.fade);
+        node->ripple.pool.availableCount = (int32_t)Weather_GetInterpolationValue(node->ripple.pool.fade);
+        if (node->ripple.pool.availableCount >= node->ripple.pool.capacity)
+            node->ripple.pool.availableCount = node->ripple.pool.capacity - 1;
+        if (!node->ripple.pool.availableCount)
+            node->ripple.pool.renderCount = 0;
+        else
+            node->ripple.pool.renderCount = node->ripple.pool.capacity;
+    }
+}
+#endif
+
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
@@ -865,9 +1374,17 @@ const uint32_t kWeatherParticleRates[2][2] = {{0x3f133333U, 0x3e999999U}, {0x3ef
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)) && (SHENMUE_IS_S1)
+#if defined(SHENMUE_S1_SHC)
+const struct WeatherRipplePreset kWeatherRipplePreset = {0.15f, 0xa0ffffffU};
+#endif
 const WeatherSnowPreset kWeatherSnowPresets[2] = {
+#if defined(SHENMUE_S1_SHC)
+    {0.05f, {0.0f, -0.05f, 0.0f}, {0.032f, 0.02f, 0.032f}, 0xe8cdc8d1U, 0.037f},
+    {0.08f, {0.0f, -0.095f, 0.0f}, {0.013f, 0.02f, 0.013f}, 0xe8cdc8d1U, 0.037f}};
+#else
     {0.049999997f, {0.0f, -0.049999997f, 0.0f}, {0.031999998f, 0.02f, 0.031999998f}, 0xe8cdc8d1U, 0.036999997f},
     {0.08f, {0.0f, -0.095f, 0.0f}, {0.012999999f, 0.02f, 0.012999999f}, 0xe8cdc8d1U, 0.036999997f}};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)

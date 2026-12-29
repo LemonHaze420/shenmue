@@ -21,17 +21,17 @@
 #include "build_info.h"
 #endif
 
-uint32_t g_debugPrintFlags = 0;
-int32_t g_debugPrintX = 0;
-int32_t g_debugPrintY = 0;
-int32_t g_debugPrintWidth = 0;
-int32_t g_debugPrintHeight = 0;
-int32_t g_debugPrintLineOrigin = 0;
-DebugPrintHeader g_debugPrintHeader = SHEN_ZERO;
-KMSURFACEDESC g_debugPrintSurface = SHEN_ZERO;
-int32_t g_debugPrintTextureAllocated = 0;
-char g_debugPrintBuffer[256] = SHEN_ZERO;
-int32_t g_debugPrintTextureIndex = 0;
+uint32_t g_debugPrintFlags;
+int32_t g_debugPrintX;
+int32_t g_debugPrintY;
+int32_t g_debugPrintWidth;
+int32_t g_debugPrintHeight;
+int32_t g_debugPrintLineOrigin;
+DebugPrintHeader g_debugPrintHeader;
+KMSURFACEDESC g_debugPrintSurface;
+int32_t g_debugPrintTextureAllocated;
+char g_debugPrintBuffer[256];
+int32_t g_debugPrintTextureIndex;
 
 void DEBUG_InitializePrint(void *texture) {
     g_debugPrintX = 0;
@@ -90,8 +90,8 @@ volatile uint32_t *DEBUG_WriteGlyph(int32_t x, int32_t y, int8_t character, vola
     float right;
     float top;
     float bottom;
-    right = left = (float)x;
-    right += (float)g_debugPrintWidth;
+    left = (float)x;
+    right = left + (float)g_debugPrintWidth;
     top = bottom = (float)y;
     bottom += (float)g_debugPrintHeight;
     ((uint32_t *)output)[0] = 0xffffffffU;
@@ -112,7 +112,8 @@ volatile uint32_t *DEBUG_WriteGlyph(int32_t x, int32_t y, int8_t character, vola
     output[4] = (value << 24) | (value << 16) | (value << 8) | value;
     u[0] = (float)(value & 15);
     u[0] *= 0.0625f;
-    v[0] = (float)(16 - (value >> 4)) * 0.0625f;
+    v[0] = (float)(16 - (value >> 4));
+    v[0] *= 0.0625f;
     u[2] = u[0] + 0.0625f;
     v[2] = v[0] - 0.0625f;
     u[1] = u[2];
@@ -139,7 +140,7 @@ void DEBUG_SetCharacterSize(int32_t width, int32_t height) {
     g_debugPrintHeight = height;
 }
 
-void DEBUG_DrawString(const char *text) {
+void DEBUG_DrawString(register const char *text) {
     int32_t x;
     volatile uint32_t *output;
     int32_t y;
@@ -227,7 +228,11 @@ int32_t shenmue_dc_draw_text_debug_stack(const uintptr_t *stack) {
 #if !SHENMUE_IS_DEMO
 void InitializeDebugPrint(int32_t loadAsciiFont) {
     void *texture;
+#if defined(SHENMUE_S1_SHC)
+    SetVertexBufferSizes(0, kDebugOpaqueModifierBufferBytes, kDebugTransparentBufferBytes, 0);
+#else
     SetVertexBufferSizes(0, kDebugOpaqueModifierBufferBytes, kDebugTransparentBufferBytes, 0, g_punchThroughBufferBytes);
+#endif
     SetBorderColour(0);
     texture = loadAsciiFont ? ReadFile("font", "ASCII.PVR", SHEN_NAME_VALUE(TASK_ASCI)) : nullptr;
     DEBUG_InitializePrint(texture);

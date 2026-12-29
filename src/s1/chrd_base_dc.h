@@ -34,8 +34,10 @@ struct MapCollisionBinding {
 
 
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_CHRD_OWNER)
 SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterDocumentTokens[] = {"Character", "DefImage", "LocalPos", "PreLoad", nullptr};
 SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterAttributeTokens[] = {"Position", "Angle", "Layer", "Local", "HasColi", nullptr};
+#endif
 const uint32_t *CHRD_DecodeToken(SceneToken *token, const char *const *names, const uint32_t *cursor);
 void *CHRD_FindCollisionBinding(shen_name name);
 #if SHENMUE_IS_DEMO

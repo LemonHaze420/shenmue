@@ -310,6 +310,9 @@ static void MixTables(const WeatherTableDescriptor *tables, int32_t tableCount, 
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void SetColour(WeatherColourInterpolation *interpolation, const Vector4 *colour);
+#else
 static void SetColour(WeatherColourInterpolation *interpolation, const Vector4 *colour) {
     interpolation->target.x = colour->x;
     interpolation->current.x = colour->x;
@@ -326,6 +329,7 @@ static void SetColour(WeatherColourInterpolation *interpolation, const Vector4 *
     interpolation->maxStepCount = 0;
     interpolation->currentStep = 0;
 }
+#endif
 
 static void SunDirection(int32_t month, int32_t day, int32_t hour, int32_t minute, int32_t second, Vector3 *output, float tilt) {
     float time;
@@ -373,6 +377,7 @@ static Vector4 *ExpandColour(uint32_t colour, Vector4 *output) {
 
 void Weather_ApplyLightingAndFog(WeatherAirData *air) {
     WeatherSample sample;
+    const WeatherFogSample *baseFog = &sample.fog;
     Vector3 direction;
     Vector4 lighting;
     WeatherFogSample fog;
@@ -392,8 +397,8 @@ void Weather_ApplyLightingAndFog(WeatherAirData *air) {
         g_weatherDateSchedule->snow->intensity);
 #endif
 
+    InterpolateFog(baseFog, &sample.forecastFog, air->forecast, &fog);
     lightingSample = &sample.lighting;
-    InterpolateFog(&sample.fog, &sample.forecastFog, air->forecast, &(fog));
 #if SHENMUE_IS_S1
     flags = Weather_GetInstructionFlags();
 #else
@@ -445,14 +450,22 @@ const uint32_t flags = air->instructionFlags;
     if (flags & 2U)
         SetRGBStruct(air->lightIndex, &lightingSample->colour);
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    Weather_SetPublishedAmbient(lightingSample->ambient);
+#else
     g_weatherPublishedAmbient = lightingSample->ambient;
+#endif
 #endif
     if (flags & 4U) {
         lighting.x = lighting.y = lighting.z = lighting.w = lightingSample->ambient;
         lightSetGlobalSceneLighting(&lighting);
     }
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    Weather_SetPublishedIntensity(lightingSample->intensity);
+#else
     g_weatherPublishedIntensity = lightingSample->intensity;
+#endif
 #endif
     if (flags & 8U)
         SetLightIntensity(air->lightIndex, lightingSample->intensity);
@@ -478,8 +491,8 @@ const uint32_t flags = air->instructionFlags;
         SCRL_SetCloudCornerColour(fog.cloudColours.corners01, 1);
 #else
         const uint32_t colour = fog.cloudColours.corners01;
-        g_cloudXY[0] = colour;
-        g_cloudXY[1] = colour;
+        g_skyScroll.cloudColours[0] = colour;
+        g_skyScroll.cloudColours[1] = colour;
 #endif
     }
     if (flags & 0x1000U) {
@@ -488,8 +501,8 @@ const uint32_t flags = air->instructionFlags;
         SCRL_SetCloudCornerColour(fog.cloudColours.corners23, 3);
 #else
         const uint32_t colour = fog.cloudColours.corners23;
-        g_cloudXY[2] = colour;
-        g_cloudXY[3] = colour;
+        g_skyScroll.cloudColours[2] = colour;
+        g_skyScroll.cloudColours[3] = colour;
 #endif
     }
 

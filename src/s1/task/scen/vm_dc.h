@@ -129,7 +129,7 @@ enum { kScnfNoOpResult = 0x0c155634 };
 enum { kGeneralNoOpMemoryResult = 0x0c29edd4 };
 enum { kGeneralNoOpDirectResult = 0x0c1733e4 };
 enum { kScnfNoOpResult = 0x0c155a1c };
-#elif defined(SHENMUE_TARGET_S1_DC_US)
+#elif SHENMUE_S1_DC_WESTERN
 enum { kGeneralNoOpMemoryResult = 0x0c29a9cc };
 enum { kGeneralNoOpDirectResult = 0x0c17318c };
 enum { kScnfNoOpResult = 0x0c155708 };

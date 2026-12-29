@@ -9,16 +9,16 @@
 #endif
 #include <mathf.h>
 
-EffeInstance *g_effeParticleInstances[16] = SHEN_ZERO;
-EffeInstance *g_effeModelInstances[16] = SHEN_ZERO;
-EffeInstance *g_effeTerrainInstances[8] = SHEN_ZERO;
-EffeInstance *g_effeTextureInstances[16] = SHEN_ZERO;
-EffeSharedInstanceData *g_effeSharedInstanceData[2] = SHEN_ZERO;
+EffeInstance *g_effeParticleInstances[16];
+EffeInstance *g_effeModelInstances[16];
+EffeInstance *g_effeTerrainInstances[8];
+EffeInstance *g_effeTextureInstances[16];
+EffeSharedInstanceData *g_effeSharedInstanceData[2];
 uint32_t g_effeInstanceState = 0;
 
-EffeParticleParameters g_effeParticleKind0 = SHEN_ZERO;
-float g_effeParticleKind1Intensity = 0.0f;
-EffeParticleParameters g_effeParticleKind2 = SHEN_ZERO;
+EffeParticleParameters g_effeParticleKind0;
+float g_effeParticleKind1Intensity;
+EffeParticleParameters g_effeParticleKind2;
 EffeRadialParticleParameters g_effeRadialParticleKinds[2] = SHEN_ZERO;
 
 void EFFE_ResetInstanceTables() {
@@ -152,31 +152,26 @@ void EFFE_StartInstance(int32_t mode, int32_t index) {
 
 void EFFE_StopInstance(int32_t mode, int32_t index) {
     EffeInstance *instance = nullptr;
-    switch (mode) {
-    case 0:
+    if (mode == 0) {
         instance = g_effeParticleInstances[index];
         if (!instance)
             return;
         EFFE_StopEffectRegistry(0, instance->channel);
-        break;
-    case 1:
+    } else if (mode == 1) {
         instance = g_effeModelInstances[index];
         if (!instance)
             return;
         EFFE_StopEffectRegistry(0, instance->channel);
-        break;
-    case 2:
+    } else if (mode == 2) {
         instance = g_effeTerrainInstances[index];
         if (!instance)
             return;
         EFFE_StopEffectRegistry(0, instance->channel);
-        break;
-    case 3:
+    } else if (mode == 3) {
         instance = g_effeTextureInstances[index];
         if (!instance)
             return;
         EFFE_StopEffectRegistry(0, instance->channel);
-        break;
     }
     if (!instance)
         return;
@@ -310,7 +305,7 @@ void EFFE_SetInstanceSize(int32_t mode, int32_t index, float size) {
     if (instance) {
         instance->width = size;
         instance->height = size;
-        SetParticleChannelSize(instance->channel, instance->width, size);
+        SetParticleChannelSize(instance->channel, instance->width, instance->height);
     }
 }
 
@@ -338,6 +333,9 @@ void EFFE_SetInstanceDimensions(int32_t mode, int32_t index, float width, float 
 }
 
 void EFFE_SetInstanceColour(int32_t mode, int32_t index, uint32_t alpha, uint32_t red, uint32_t green, uint32_t blue) {
+#if SHENMUE_IS_S1
+    ParticleChannel *const channels = g_particleChannels;
+#endif
     const uint32_t colour = ((alpha << 24) & 0xff000000U) | ((red << 16) & 0xff0000U) | ((green << 8) & 0xff00U) | (blue & 255U);
     EffeInstance *instance;
     int32_t particle;
@@ -346,13 +344,14 @@ void EFFE_SetInstanceColour(int32_t mode, int32_t index, uint32_t alpha, uint32_
         instance = g_effeParticleInstances[index];
         if (instance) {
 #if SHENMUE_IS_S1
-            ((ParticleChannel *)(((SHEN_BYTE *)(g_particleChannels)) + ((int16_t)(((uint32_t)(instance->channel)) * sizeof(ParticleChannel)))))->colour = colour;
+            ((ParticleChannel *)((SHEN_BYTE *)channels + (int16_t)((uint32_t)instance->channel * sizeof(ParticleChannel))))->colour = colour;
 #else
             g_particleChannels[instance->channel].colour = colour;
 #endif
             for (particle = 0; particle < instance->count; ++particle)
 #if SHENMUE_IS_S1
-                ((Particle *)(instance->data))[particle].colour = ((ParticleChannel *)(((SHEN_BYTE *)(g_particleChannels)) + ((int16_t)(((uint32_t)(instance->channel)) * sizeof(ParticleChannel)))))->colour;
+                ((Particle *)(instance->data))[particle].colour =
+                    ((ParticleChannel *)((SHEN_BYTE *)channels + (int16_t)((uint32_t)instance->channel * sizeof(ParticleChannel))))->colour;
 #else
                 ((Particle *)(instance->data))[particle].colour = g_particleChannels[instance->channel].colour;
 #endif
@@ -362,13 +361,14 @@ void EFFE_SetInstanceColour(int32_t mode, int32_t index, uint32_t alpha, uint32_
         instance = g_effeModelInstances[index];
         if (instance) {
 #if SHENMUE_IS_S1
-            ((ParticleChannel *)(((SHEN_BYTE *)(g_particleChannels)) + ((int16_t)(((uint32_t)(instance->channel)) * sizeof(ParticleChannel)))))->colour = colour;
+            ((ParticleChannel *)((SHEN_BYTE *)channels + (int16_t)((uint32_t)instance->channel * sizeof(ParticleChannel))))->colour = colour;
 #else
             g_particleChannels[instance->channel].colour = colour;
 #endif
             for (particle = 0; particle < instance->count; ++particle)
 #if SHENMUE_IS_S1
-                ((Particle *)(instance->data))[particle].colour = ((ParticleChannel *)(((SHEN_BYTE *)(g_particleChannels)) + ((int16_t)(((uint32_t)(instance->channel)) * sizeof(ParticleChannel)))))->colour;
+                ((Particle *)(instance->data))[particle].colour =
+                    ((ParticleChannel *)((SHEN_BYTE *)channels + (int16_t)((uint32_t)instance->channel * sizeof(ParticleChannel))))->colour;
 #else
                 ((Particle *)(instance->data))[particle].colour = g_particleChannels[instance->channel].colour;
 #endif
@@ -579,110 +579,10 @@ void EFFE_SetInstanceFftFalloff(int32_t index, float exponent, float scale) {
         ScaleFftFalloff(scale, BuildFftFalloff(exponent, table)));
 }
 
-void EFFE_ReleaseEffectRegistry(int32_t mode, int32_t index) {
-    EffeRegistryEntry *entry;
-#if MATCHING
-    volatile uint32_t emitterToken;
-    volatile uint32_t fftToken;
-    volatile uint32_t terrainToken;
-    volatile uint32_t textureToken;
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
+#define EFFE_REGISTRY_RELEASE_ONLY
+#include "s1/task/effe_registry_lifecycle_dc.inc"
+#undef EFFE_REGISTRY_RELEASE_ONLY
 #endif
-    switch (mode) {
-    case 0:
-        entry = &g_effeEmitterRegistry[index];
-#if MATCHING
-        emitterToken = (uint32_t)entry->token;
-#endif
-        SetParticleChannelActive(index, 0);
-        entry->state = 0;
-        entry->retained04 = -1;
-        entry->fftIndex = -1;
-        entry->callback = nullptr;
-        entry->argument = nullptr;
-        entry->token = kEffeEmptyRegistryToken;
-        entry->retained1c = 0;
-        break;
-    case 1:
-        entry = &g_effeFftRegistry[index];
-#if MATCHING
-        fftToken = (uint32_t)entry->token;
-#endif
-        SetFftEffectActive(
-#if SHENMUE_IS_S1
-            g_effeFftData[index],
-#else
-            index,
-#endif
-            0);
-        entry->state = 0;
-        entry->retained04 = -1;
-        entry->fftIndex = -1;
-        entry->callback = nullptr;
-        entry->argument = nullptr;
-        entry->token = kEffeEmptyRegistryToken;
-        entry->retained1c = 0;
-#if SHENMUE_IS_S1
-        HLib_FreeTaskDataDefault(((TaskData *)(g_effeFftData[index])));
-#endif
-        break;
-    case 3:
-        entry = &g_effeTerrainTextureRegistry.terrain[index];
-#if MATCHING
-        terrainToken = (uint32_t)entry->token;
-#endif
-        entry->state = 0;
-        entry->retained04 = -1;
-        entry->fftIndex = -1;
-        entry->callback = nullptr;
-        entry->argument = nullptr;
-        entry->token = kEffeEmptyRegistryToken;
-        entry->retained1c = 0;
-        break;
-    case 4:
-        entry = &g_effeTerrainTextureRegistry.texture[index];
-#if MATCHING
-        textureToken = (uint32_t)entry->token;
-#endif
-        entry->state = 0;
-        entry->retained04 = -1;
-        entry->fftIndex = -1;
-        entry->callback = nullptr;
-        entry->argument = nullptr;
-        entry->token = kEffeEmptyRegistryToken;
-        entry->retained1c = 0;
-        break;
-    }
-}
-
-void EFFE_StopEffectRegistry(int32_t mode, int32_t index) {
-    switch (mode) {
-    case 0:
-        if (g_effeEmitterRegistry[index].state == 2) {
-            g_effeEmitterRegistry[index].state = 1;
-            SetParticleChannelActive(index, 0);
-        }
-        break;
-    case 1:
-        if (g_effeFftRegistry[index].state == 2) {
-            g_effeFftRegistry[index].state = 1;
-            SetFftEffectActive(
-#if SHENMUE_IS_S1
-                g_effeFftData[index],
-#else
-                index,
-#endif
-                0);
-        }
-        break;
-    case 3:
-        if (g_effeTerrainTextureRegistry.terrain[index].state == 2)
-            g_effeTerrainTextureRegistry.terrain[index].state = 1;
-        break;
-    case 4:
-        if (g_effeTerrainTextureRegistry.texture[index].state == 2)
-            g_effeTerrainTextureRegistry.texture[index].state = 1;
-        break;
-    }
-}
 
 #endif

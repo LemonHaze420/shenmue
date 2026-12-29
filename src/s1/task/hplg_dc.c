@@ -40,7 +40,9 @@ SHEN_ARRAY(uint32_t, 5, g_vertexBufferUsage) = SHEN_ZERO;
 uint32_t g_previousTimerCount = 0;
 uint32_t g_previousVblank = 0;
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
 int32_t g_framePresentationPermission = -1;
+#endif
 int32_t g_palPresentationOverride = 0;
 int32_t g_softResetProcessing = 0;
 int32_t g_discTrayProcessing = 0;
@@ -74,7 +76,7 @@ void HLib_NoOp_2() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU)
 void SetVideoMode(char value) {
     g_videoMode = value;
 }
@@ -107,13 +109,20 @@ void InitializeFrameTiming() {
     Shenmue_nPauseState = 0;
     g_bDebugLog = 0;
     g_softResetEnabled = 0;
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    g_palPresentationOverride = 0;
+#endif
 #if SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_JP)
     g_framePresentationPermission = -1;
 #endif
     g_frameStatus = 0;
 #if SHENMUE_IS_S1
     SetSoftResetProcessing(1);
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    SetDiscTrayProcessing(0);
+#else
     SetDiscTrayProcessing(1);
+#endif
 #endif
 }
 
@@ -165,6 +174,12 @@ void CheckDiscTray() {
 #endif
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t IsDiscTrayExitPending() {
+    return g_discTrayExitFrames > 0;
+}
+#endif
+
 void FrameInterruptCallback() {
     ++g_vblankCounter;
 #if SHENMUE_IS_S1
@@ -204,6 +219,19 @@ void HLib_mainModule(TaskData *unused0) {
      float milliseconds;
 
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_videoMode != 'P' || g_palPresentationOverride > 0) {
+        g_framePresentationPermission = -1;
+    } else if (g_palPresentationOverride < 0) {
+        g_framePresentationPermission = 0;
+        g_palPresentationOverride = 0;
+    } else if (g_framePresentationPermission >= 0) {
+        g_framePresentationPermission = (g_framePresentationPermission + 1) % 6;
+    } else {
+        g_framePresentationPermission = -1;
+    }
+#else
     if (g_videoMode == 'P') {
         const int32_t remainder = ((int32_t)(g_frameCounter % 6U));
         if (g_palPresentationOverride) {
@@ -221,6 +249,8 @@ void HLib_mainModule(TaskData *unused0) {
     } else {
         g_framePresentationPermission = -1;
     }
+#endif
+#endif
     if (g_framePresentationPermission) {
 #else
     g_frameActive = 1;

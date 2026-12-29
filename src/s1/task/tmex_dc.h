@@ -122,16 +122,38 @@ struct TMEXRuntimeState {
     PackModel *watchModelOwner SHEN_DEFAULT(nullptr);
 };
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+typedef struct TMEXControl {
+    int8_t flag;
+    int8_t mode;
+    int8_t controlBlocked;
+    uint32_t requestFrames;
+    uint32_t transitionFrames;
+    uint32_t currentMode;
+    uint32_t authorFrames;
+} TMEXControl;
+extern TMEXControl g_tmexControl;
+#define TMEX_CONTROL g_tmexControl
+#define g_TMEX_Flag TMEX_CONTROL.flag
+#define g_tmex_val TMEX_CONTROL.mode
+#define g_tmexValHigh TMEX_CONTROL.controlBlocked
+#define g_tmexRequestFrames TMEX_CONTROL.requestFrames
+#define g_tmexTransitionFrames TMEX_CONTROL.transitionFrames
+#define g_TMEX_CurrentMode TMEX_CONTROL.currentMode
+#define g_tmexAuthorFrames TMEX_CONTROL.authorFrames
+#define g_playerCameraControlMode TMEX_CONTROL.mode
+#else
 extern uint8_t g_TMEX_Flag;
 extern uint8_t g_tmex_val;
 extern uint32_t g_TMEX_CurrentMode;
+extern uint32_t g_tmexRequestFrames;
+extern uint32_t g_tmexTransitionFrames;
+extern uint32_t g_tmexAuthorFrames;
+#endif
 extern TMEXLifecycleState g_TMEX_lifecycleState;
 
 extern uint8_t g_TMEX_State;
 extern uint8_t g_TMEX_displayFlag;
-extern uint32_t g_tmexRequestFrames;
-extern uint32_t g_tmexTransitionFrames;
-extern uint32_t g_tmexAuthorFrames;
 extern uint8_t g_tmex_suppressKeepOrRevertPrompt;
 extern uint8_t g_TMEX_forceShowWatchNode162;
 extern Vector3 g_tmpCameraLookAtV3_2;

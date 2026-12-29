@@ -175,6 +175,7 @@ float GetFightMotionMetric(uint32_t id) {
 void SetFightBasePose(uint32_t id, int32_t pose) {
     Character *const character = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, id);
     MotionInformationWork *const motion = MOTN_getMOTM(character);
+    const uint16_t headLookCommand = 0x8066;
     motion->motionFlags |= 0x4000;
     switch (pose) {
     case -1:
@@ -194,7 +195,7 @@ void SetFightBasePose(uint32_t id, int32_t pose) {
     default:
         goto clear;
     }
-    motion->headLookAngleCommand = 0x8066;
+    motion->headLookAngleCommand = headLookCommand;
     return;
 clear:
     motion->motionFlags &= ~0x4000;
@@ -249,11 +250,13 @@ int32_t FightYawDifference(int32_t first, int32_t second) {
 
 uint32_t FightYawToward(const Vector3 *from, const Vector3 *to) {
     Vector3 delta;
+    uint32_t yaw;
     const Vector3 *volatile target = to;
     const Vector3 *volatile source = from;
     delta.x = target->x - source->x;
     delta.z = target->z - source->z;
-    return 0xffff & (ArcTan2Fixed(delta.x, delta.z) + 0x8000);
+    yaw = 0xffff & (ArcTan2Fixed(delta.x, delta.z) + 0x8000);
+    return yaw;
 }
 
 int32_t TurnFightCharacterToward(uint32_t id, const Vector3 *target, int32_t limit) {
@@ -261,23 +264,27 @@ int32_t TurnFightCharacterToward(uint32_t id, const Vector3 *target, int32_t lim
     Vector3i rotation;
     int32_t delta;
     int32_t magnitude;
-    Vector3i *const angles = &rotation;
-    Character *const character = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, id);
+    int32_t turned;
+    int32_t *yaw;
+    Vector3i *angles;
+    register Character *const character = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, id);
     CHAR_GetLocalPosition(character, &position);
+    angles = &rotation;
     CHAR_GetLocalRotation(character, angles);
-    delta = FightYawDifference((ArcTan2Fixed(target->x - position.x, target->z - position.z) + 0x8000) & 0xffff, angles->y);
+    yaw = &angles->y;
+    delta = FightYawDifference((ArcTan2Fixed(target->x - position.x, target->z - position.z) + 0x8000) & 0xffff, *yaw);
     magnitude = delta < 0 ? -delta : delta;
     if (magnitude > limit) {
         if (delta < 0)
-            angles->y += limit;
+            *yaw += limit;
         else
-            angles->y -= limit;
-        limit = 1;
+            *yaw -= limit;
+        turned = 1;
     } else {
-        limit = 0;
+        turned = 0;
     }
     CHAR_SetLocalRotation(character, angles);
-    return limit;
+    return turned;
 }
 
 void SetFightCharacterFlag3(uint32_t id, int32_t enabled) {
@@ -431,14 +438,18 @@ int8_t CanResolveFightAnimation(uint32_t id) {
     int8_t result = 0;
     const int8_t four = g_fightingStyleWork.animationDecisions.four;
     if (id == g_fightingStyleWork.ryoCharacterId) {
-        const int8_t two = g_fightingStyleWork.animationDecisions.two;
-        const int8_t stage = g_fightingStyleWork.stageId;
+        register const int8_t two = g_fightingStyleWork.animationDecisions.two;
+        register const int32_t stage = g_fightingStyleWork.stageId;
         if (two == 1 && (stage == 3 || stage == 4 || stage == 5 || stage == 6) && four)
             return 1;
-        if (g_fightingStyleWork.animationDecisions.extra ||
-            (((int8_t)(g_fightingStyleWork.battleId)) >= 2 && (stage == 3 || stage == 4 || stage == 5 || stage == 6) &&
-                (two != 1 || g_fightingStyleWork.reactionFrameCounter > g_fightingStyleWork.reactionWindowOpen)))
+        if (g_fightingStyleWork.animationDecisions.extra)
             return 0;
+        if ((int8_t)g_fightingStyleWork.battleId >= 2 && (stage == 3 || stage == 4 || stage == 5 || stage == 6)) {
+            const int16_t counter = g_fightingStyleWork.reactionFrameCounter;
+            const int16_t open = g_fightingStyleWork.reactionWindowOpen;
+            if (two != 1 || counter > open)
+                return 0;
+        }
         result = 1;
     } else {
         if (four)
@@ -490,7 +501,7 @@ int32_t PushFightCharacterAway(uint32_t first, uint32_t second) {
     Vector3 push;
     Vector3 position;
     float distances[4];
-    int32_t index;
+    int16_t index;
     int32_t closest;
     uint32_t yaw;
     for (index = 0; index < 4; ++index)

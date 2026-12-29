@@ -8,36 +8,36 @@
 #include "s1/collision_dc.h"
 #include "s1/task/came_dc.h"
 
-DynamicMapEntry g_dynamicMapSlots[32] = SHEN_ZERO;
-DynamicMapStaticTransform g_dynamicMapStaticTransforms[32] = SHEN_ZERO;
-DynamicMapLodSnapshot g_dynamicMapLodSnapshot = SHEN_ZERO;
-DynamicMapAuxiliary g_dynamicMapAuxiliary[32] = SHEN_ZERO;
-float g_mapBlockScale = 0.0f;
-float g_configuredMapBlockScale = 0.0f;
-int32_t g_mapViewYaw = 0;
-int32_t g_alternateMapIds[32] = SHEN_ZERO;
-uint32_t g_mapAreaOverrideId = 0;
-float g_mapPrimaryClipDistance = 0.0f;
-DynamicMapClipRecord *g_clipRecords = nullptr;
-int32_t g_clipRecordCount = 0;
-int32_t g_dynamicClipRecordCount = 0;
-int32_t g_staticClipCellCount = 0;
-int32_t g_dynamicClipCellCount = 0;
+DynamicMapEntry g_dynamicMapSlots[32];
+DynamicMapStaticTransform g_dynamicMapStaticTransforms[32];
+DynamicMapLodSnapshot g_dynamicMapLodSnapshot;
+DynamicMapAuxiliary g_dynamicMapAuxiliary[32];
+float g_mapBlockScale;
+float g_configuredMapBlockScale;
+int32_t g_mapViewYaw;
+int32_t g_alternateMapIds[32];
+uint32_t g_mapAreaOverrideId;
+float g_mapPrimaryClipDistance;
+DynamicMapClipRecord *g_clipRecords;
+int32_t g_clipRecordCount;
+int32_t g_dynamicClipRecordCount;
+int32_t g_staticClipCellCount;
+int32_t g_dynamicClipCellCount;
 int32_t g_category4Count = 0;
 int32_t g_category8Count = 0;
-int32_t g_category12Count = 0;
+int32_t g_category12Count;
 int32_t g_category16Count = 0;
 int16_t (*g_staticClipCells)[2] = nullptr;
 int16_t (*g_dynamicClipCells)[2] = nullptr;
-float g_activeBlockScale = 0.0f;
-MapMeshPrefix *g_activeMapMesh = nullptr;
+float g_activeBlockScale;
+MapMeshPrefix *g_activeMapMesh;
 DynamicMapClipRecord *g_activeClipRecord = nullptr;
-Matrix4x4 g_dynamicClipTransform = SHEN_ZERO;
-float g_mapClipCellX = 0.0f;
-float g_mapClipCellZ = 0.0f;
-float g_mapClipMaxScale = 0.0f;
-int16_t g_mapClipCellCoordinateX = 0;
-int16_t g_mapClipCellCoordinateZ = 0;
+Matrix4x4 g_dynamicClipTransform;
+float g_mapClipCellX;
+float g_mapClipCellZ;
+float g_mapClipMaxScale;
+int16_t g_mapClipCellCoordinateX;
+int16_t g_mapClipCellCoordinateZ;
 
 void DYNM_CountClipRecords(Mt5Object *node) {
     if (node->mesh)
@@ -85,10 +85,10 @@ void DYNM_PrioritizeAlwaysVisibleCell(int32_t count, int16_t (*cells)[2]) {
     found = 0;
     for (index = 1; index < count; ++index) {
         ++cells;
-        if ((*cells)[0] == kMapClipAlwaysVisible) {
-            found = 1;
-            break;
-        }
+        if ((*cells)[0] != kMapClipAlwaysVisible)
+            continue;
+        found = 1;
+        break;
     }
     if (found) {
         (*cells)[0] = first.x;
@@ -173,14 +173,14 @@ void DYNM_FinalizeClipCells(int32_t index, int32_t recordCount, int32_t dynamicR
         int32_t entry;
         const DynamicMapClipRecord *record = DYNM_GetClipRecords(((int16_t)(index)));
         for (entry = 0; entry < recordCount; ++entry, ++record) {
-            if (record->category == 255 && record->cellX == run->cellX && record->cellZ == run->cellZ) {
-                ++run->count;
-                output->position.x = record->position.x;
-                output->position.y = record->position.y;
-                output->position.z = record->position.z;
-                output->radius = record->radius * 0.69f;
-                ++output;
-            }
+            if (record->category != 255 || record->cellX != run->cellX || record->cellZ != run->cellZ)
+                continue;
+            ++run->count;
+            output->position.x = record->position.x;
+            output->position.y = record->position.y;
+            output->position.z = record->position.z;
+            output->radius = record->radius * 0.69f;
+            ++output;
         }
     }
     runs->firstIndex = 0;
@@ -201,9 +201,9 @@ void DYNM_BuildClipRecords(Mt5Object *node) {
         g_activeClipRecord->position.z = g_activeMapMesh->centre.z;
         g_activeClipRecord->radius = g_activeMapMesh->radius;
         g_mapClipMaxScale = node->scale.x;
-        if (node->scale.y > g_mapClipMaxScale)
+        if (g_mapClipMaxScale < node->scale.y)
             g_mapClipMaxScale = node->scale.y;
-        if (node->scale.z > g_mapClipMaxScale)
+        if (g_mapClipMaxScale < node->scale.z)
             g_mapClipMaxScale = node->scale.z;
         g_activeClipRecord->radius *= g_mapClipMaxScale;
         g_activeClipRecord->maxScale = g_mapClipMaxScale;
@@ -282,8 +282,7 @@ void BuildMapPackClipRuntimeTables(Mt5Object *model, int32_t index) {
     g_category16Count = 0;
     g_category12Count = 0;
     g_category4Count = 0;
-    mapIndex = ((int16_t)(index));
-    g_clipRecords = DYNM_GetClipRecords(mapIndex);
+    g_clipRecords = DYNM_GetClipRecords(index);
     g_staticClipCells = ((int16_t (*)[2])(HLib_AllocMemBlock(0x800, SHEN_NAME_VALUE(MAP_STATIC_CELL_TEMP))));
     g_dynamicClipCells = ((int16_t (*)[2])(HLib_AllocMemBlock(0x800, SHEN_NAME_VALUE(MAP_DYNAMIC_CELL_TEMP))));
     g_staticClipCells[0][0] = kMapClipCellEnd;
@@ -296,18 +295,19 @@ void BuildMapPackClipRuntimeTables(Mt5Object *model, int32_t index) {
     PushUnitMatrix();
     DYNM_BuildClipRecords(model);
     Matrix4x4_Pop(1);
-    DYNM_SetClipCells(nullptr, mapIndex);
-    DYNM_SetClipCellsReady(0, mapIndex);
+    DYNM_SetClipCells(nullptr, index);
+    DYNM_SetClipCellsReady(0, index);
     if (g_dynamicClipRecordCount) {
         DynamicMapClipCell *const cells =
             ((DynamicMapClipCell *)(HLib_AllocHeapMemBlock(((uint32_t)(g_dynamicClipRecordCount)) * 16, SHEN_NAME_VALUE(MAP_DYNAMIC_CELLS))));
-        DYNM_SetClipCells(cells, mapIndex);
-        DYNM_SetClipCellCount(g_dynamicClipRecordCount, mapIndex);
-        DYNM_SetClipCellsReady(1, mapIndex);
+        DYNM_SetClipCells(cells, index);
+        DYNM_SetClipCellCount(g_dynamicClipRecordCount, index);
+        DYNM_SetClipCellsReady(1, index);
     }
     DYNM_FinalizeClipCells(index, g_clipRecordCount, g_dynamicClipRecordCount);
     HLib_FreeTaskDataDefault(((TaskData *)(g_staticClipCells)));
     HLib_FreeTaskDataDefault(((TaskData *)(g_dynamicClipCells)));
+    mapIndex = (int16_t)index;
     DYNM_SetStaticRecordCount(g_clipRecordCount - g_dynamicClipRecordCount, mapIndex);
     DYNM_SetCategory16Count(g_category16Count, mapIndex);
     DYNM_SetCategory8Count(g_category8Count, mapIndex);

@@ -20,6 +20,37 @@
 #define VFSTATE_MACHINE_RESULT_C_YieldToCaller VFStateMachineResult_YieldToCaller
 #define VFREACT_BYTE(value) ((uint8_t)(value))
 
+#define VFREACT_WORD(op, offset) \
+    ((int16_t)((uint8_t)((const int8_t *)(op))[(offset) + 1] | ((uint32_t)((const int8_t *)(op))[offset] << 8)))
+#define VFREACT_OPERAND(actor) VFREACT_WORD((actor)->reactionVmProgramCounter, 2)
+#define VFREACT_PARAMETER(op) ((uint16_t)VFREACT_WORD(op, 6) | ((uint32_t)VFREACT_WORD(op, 4) << 16))
+#define VFREACT_HAS_FLAGS(actor, flags) ((VFREACT_PARAMETER((actor)->reactionVmProgramCounter) & (flags)) != 0)
+#define VFREACT_INDEX(actor) ((int8_t)(actor)->reactionVmProgramCounter->index)
+#define VFREACT_AFTER_WORD(actor) ((VFActionDescriptor *)((SHEN_BYTE *)(actor)->reactionVmProgramCounter + sizeof(VFActionStorage)))
+
+#define VFREACT_BRANCH(actor, offset) ((VFActionDescriptor *)((SHEN_BYTE *)(actor)->reactionScriptBase + (offset)))
+#define VFREACT_APPLY_ALIAS(actor, operand, mask) \
+    do { \
+        if ((operand) & 0x400U) \
+            (mask) |= (actor)->inputAliasMaskA; \
+        if ((operand) & 0x800U) \
+            (mask) |= (actor)->inputAliasMaskB; \
+    } while (0)
+
+#if defined(SHENMUE_S1_SHC)
+#define VFREACT_SCALED_FRAMES(actor, frames) ((uint8_t)(int32_t)(1.0f / (actor)->timeScale * (frames) + 0.5f))
+#else
+#define VFREACT_SCALED_FRAMES(actor, frames) vfReactScaleFrames(actor, frames)
+#endif
+
+bool vfIsYawWithin(int32_t yaw, int32_t center, int16_t range);
+int32_t vfGetMaskCameraYaw(uint16_t mask);
+int32_t vfGetMaskCameraYawOffset(VFActor *actor, uint16_t mask);
+void vfSyncReactionSlotsToTail(VFActor *actor);
+#if defined(SHENMUE_S1_SHC)
+bool vfHasSkillFlags(uint32_t flags);
+#pragma inline(vfReactOperand, vfReactS16, vfReactU32, vfReactBranch)
+#endif
 uint16_t vfReactOperand(const VFActionDescriptor *instruction) {
     return ((uint16_t)(instruction->state | (instruction->resolve << 8)));
 }
@@ -29,12 +60,13 @@ int16_t vfReactS16(const SHEN_BYTE *bytes) {
 }
 
 uint32_t vfReactU32(const SHEN_BYTE *bytes) {
-    return (((uint32_t)(VFREACT_BYTE(bytes[0]))) << 24U) | (((uint32_t)(VFREACT_BYTE(bytes[1]))) << 16U) |
-        (((uint32_t)(VFREACT_BYTE(bytes[2]))) << 8U) | VFREACT_BYTE(bytes[3]);
+    const uint16_t low = (bytes[2] << 8) | bytes[3];
+    const uint16_t high = (bytes[0] << 8) | bytes[1];
+    return low | ((uint32_t)high << 16);
 }
 
 VFActionDescriptor *vfReactBranch(const VFActor *actor, int32_t offset) {
-    return ((VFActionDescriptor *)(((SHEN_BYTE *)(((const SHEN_BYTE *)(actor->reactionScriptBase)))) + offset));
+    return VFREACT_BRANCH(actor, offset);
 }
 
 void vfReactStoreAction(VFActionStorage *destination, uint32_t word) {
@@ -47,22 +79,6 @@ uint8_t vfReactScaleFrames(const VFActor *actor, int32_t frames) {
     return value > -9.2233720368547758e18 && value < 9.2233720368547758e18 ? ((uint8_t)(((int32_t)(value)))) : 0;
 }
 
-uint16_t vfReactAliasMask(const VFActor *actor, uint16_t operand, uint16_t mask) {
-    if ((operand & 0x400U) != 0)
-        mask = ((uint16_t)(mask | actor->inputAliasMaskA));
-    if ((operand & 0x800U) != 0)
-        mask = ((uint16_t)(mask | actor->inputAliasMaskB));
-    return mask;
-}
-
-uint32_t vfReactSelectAliasMask(const VFActor *actor, uint16_t operand) {
-    if ((operand & 0x400U) != 0)
-        return actor->inputAliasMaskA;
-    if ((operand & 0x800U) != 0)
-        return ((uint32_t)(actor->inputAliasMaskB));
-    return operand;
-}
-
 int16_t vfReactContactYaw(const VFActor *actor, uint16_t sectorMask) {
     const int8_t target = actor->targetSlotIndex;
     const bool useContact =
@@ -71,16 +87,8 @@ int16_t vfReactContactYaw(const VFActor *actor, uint16_t sectorMask) {
     return ((int16_t)(g_vfCameraYawAngles[(sectorMask >> 4U) & 0x0fU] - facing));
 }
 
-int16_t vfCalcFacingYawDelta(const VFActor *actor, uint16_t sectorMask) {
-    return ((int16_t)(vfReactContactYaw(actor, sectorMask) + 0x8000 - ((int16_t)(VFReactionCameraYaw()))));
-}
-
 float vfReactAbsYaw(int32_t yaw) {
     return SHEN_FABS(((float)(((int16_t)(yaw)))));
-}
-
-VFReactResponse vfReactContinueOrScan(const VFActor *actor, uint16_t inputMask) {
-    return inputMask != actor->lastInputMaskSnapshot ? VFREACT_RESPONSE_VALUE(CheckPriorityWindow) : VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
 }
 
 bool PopReactionState(VFActor *actor) {
@@ -102,65 +110,203 @@ bool PopReactionState(VFActor *actor) {
 }
 
 VFReactResponse vfReactAdvanceIfPrioFlagsAndMaskMatch(VFActor *actor) {
-    VFActionDescriptor *instruction;
     uint16_t mask;
-    const uint16_t flags = actor->inputPressed;
-    if (!flags)
+    uint16_t operand;
+    if (!actor->inputPressed)
         return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-    instruction = actor->reactionVmProgramCounter;
-    mask = ((uint8_t)(vfReactAliasMask(actor, vfReactOperand(instruction), instruction->state)));
-    if (mask != flags || mask != ((uint16_t)(actor->inputMask)))
+    mask = (int8_t)actor->reactionVmProgramCounter->state;
+    operand = (uint16_t)VFREACT_OPERAND(actor);
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    if ((uint8_t)mask != actor->inputPressed || (uint8_t)mask != (uint16_t)actor->inputMask)
         return VFREACT_RESPONSE_VALUE(PopState);
-    actor->lastInputMaskSnapshot = mask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
+    actor->lastInputMaskSnapshot = (uint8_t)mask;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskMatches(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t operand = vfReactOperand(instruction);
-    const uint16_t mask = vfReactAliasMask(actor, operand, operand & 0xffU);
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    if (mask != inputMask)
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = mask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    uint16_t mask = actor->reactionVmProgramCounter->state;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    if (mask == (uint16_t)actor->inputMask) {
+        actor->lastInputMaskSnapshot = mask;
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if ((uint16_t)actor->inputMask == actor->lastInputMaskSnapshot)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskIntersects(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    if ((vfReactSelectAliasMask(actor, vfReactOperand(instruction)) & inputMask) == 0)
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = inputMask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    uint16_t mask;
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    if (operand & 0x400U)
+        mask = actor->inputAliasMaskA;
+    else if (operand & 0x800U)
+        mask = actor->inputAliasMaskB;
+    else
+        mask = operand;
+    if ((mask & (uint16_t)actor->inputMask) != 0) {
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if ((uint16_t)actor->inputMask == actor->lastInputMaskSnapshot)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
 VFReactResponse vfReactOpenPriorityWindow(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint8_t mask = ((uint8_t)(vfReactAliasMask(actor, vfReactOperand(instruction), instruction->state)));
-    const uint8_t frames = vfReactScaleFrames(actor, ((int8_t)(instruction->index)));
-    uint16_t inputMask;
-    actor->inputWindowAllowedMask = mask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    inputMask = ((uint16_t)(actor->inputMask));
-    actor->inputWindowFramesRemaining = frames;
-    if (actor->lastInputMaskSnapshot != inputMask && (~((uint32_t)(mask)) & inputMask) != 0)
+    uint16_t mask = (int8_t)actor->reactionVmProgramCounter->state;
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    actor->inputWindowFramesRemaining = VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    actor->inputWindowAllowedMask = (uint8_t)mask;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    if (actor->lastInputMaskSnapshot != (uint16_t)actor->inputMask && (~(uint8_t)mask & (uint16_t)actor->inputMask) != 0)
         return VFREACT_RESPONSE_VALUE(PopState);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
-VFReactResponse vfReactSetPriorityScanDuration(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint8_t frames = vfReactScaleFrames(actor, ((int8_t)(instruction->index)));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    actor->inputScanCounter = frames;
+VFReactResponse vfUpdateReactionStateDelay(VFActor *actor) {
+    if (!actor->delayedReactionStateActive) {
+        const uint16_t midFrame = actor->reactionMidFrame;
+        const uint16_t current = actor->currentAnimationEndFrame;
+        const uint8_t delay = VFREACT_SCALED_FRAMES(actor, VFREACT_OPERAND(actor));
+        if (current > (uint16_t)(midFrame + delay)) {
+            actor->delayedReactionStateActive = 0;
+            actor->delayedReactionFramesRemaining = 0;
+            ++actor->reactionVmProgramCounter;
+            return VFREACT_RESPONSE_VALUE(Continue);
+        }
+        actor->delayedReactionFramesRemaining = midFrame + delay - current;
+        actor->delayedReactionStateActive = -1;
+    }
+    if (actor->delayedReactionFramesRemaining) {
+        --actor->delayedReactionFramesRemaining;
+        actor->reactionResumeProgramCounter = actor->reactionVmProgramCounter;
+        return VFREACT_RESPONSE_VALUE(YieldToCaller);
+    }
+    actor->delayedReactionStateActive = 0;
+    actor->delayedReactionFramesRemaining = 0;
+    ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
-VFReactResponse vfOnNewReactionAction(VFActor *actor);
+VFReactResponse vfReactBeginIndefiniteDelay(VFActor *actor) {
+    actor->reactionResumeProgramCounter = actor->reactionVmProgramCounter;
+    actor->delayedReactionTimer = 0x7fff;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(Continue);
+}
+
+VFReactResponse vfReactClearDelayAndAdvance(VFActor *actor) {
+    actor->reactionResumeProgramCounter = nullptr;
+    actor->delayedReactionTimer = 0;
+    actor->delayedReactionStateActive = 0;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(Continue);
+}
+
+VFReactResponse vfReactBranchByScannedDirection(VFActor *actor) {
+    const uint32_t mask2 = actor->inputHistory[actor->inputHistoryIndex].sectorMask;
+    if ((mask2 & actor->inputAliasMaskA) != 0)
+        actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
+    else if ((mask2 & ((uint32_t)(actor->inputAliasMaskB))) != 0)
+        actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_WORD(actor->reactionVmProgramCounter, 4));
+    else
+        actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_WORD(actor->reactionVmProgramCounter, 6));
+    return VFREACT_RESPONSE_VALUE(Continue);
+}
+
+VFReactResponse vfReactSetPriorityScanDuration(VFActor *actor) {
+    actor->inputScanCounter = VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(Continue);
+}
+
+VFReactResponse vfOnNewReactionAction(VFActor *actor) {
+    uint8_t ryoStyle;
+    VFMAData *game = actor->game;
+    uint8_t fighterId;
+#if defined(SHENMUE_S1_SHC)
+    *(VFActionBitsType *)&actor->nextAction = VFREACT_PARAMETER(actor->reactionVmProgramCounter);
+#else
+    vfReactStoreAction(&actor->nextAction, VFREACT_PARAMETER(actor->reactionVmProgramCounter));
+#endif
+    fighterId = actor->fighterRankId;
+    ryoStyle = false;
+    if (actor->fightStyleIndex == 0) {
+        ryoStyle = true;
+        if (game->battleType != 5)
+            vfRegisterAnimSetMoveUsage(fighterId);
+        vfmaUpdateCollisionCounter(game, VFCOLLISION_COUNTER_EVENT_VALUE(ContactRegistered), fighterId);
+        if (game->battleType == 4)
+            vfUnlockFreeBattleMove(game, fighterId);
+        if (fighterId != 87)
+            actor->fighterIdAlt = fighterId;
+        if (fighterId < 80)
+            actor->fighterIdAlt2 = fighterId;
+    }
+    if (actor->nextAction.state == 16) {
+        uint8_t index;
+        if (ryoStyle == true)
+            vfmaUpdateCollisionCounter(game, VFCOLLISION_COUNTER_EVENT_VALUE(HitConfirmed), fighterId);
+        if ((actor->triggerMask & 0x400U) != 0) {
+            if (fighterId == actor->fighterRankMin)
+                actor->triggerState |= 0x400U;
+            else if (fighterId == actor->fighterRankMax)
+                actor->triggerState |= 0x800U;
+        }
+        if (actor->fightStyleIndex == 0x1c) {
+            uint8_t advancePhase = false;
+            if ((int8_t)fighterId >= 22 && (int8_t)fighterId <= 25) {
+                uint32_t phaseFlag = 2 << ((fighterId - 22) * 2);
+                if (actor->FMW_U1 targetActor->moveFlags & 0x400U)
+                    phaseFlag *= 2;
+                game->extraValue |= phaseFlag;
+                advancePhase = true;
+            }
+            if (advancePhase == true) {
+                VFSlotRuntimeState *slot = actor->slot;
+                VFActor *target = actor->FMW_U1 targetActor;
+                switch ((int8_t)slot->VFSRS_U4_U currentHpRegenerationPhase) {
+                case 0:
+                    ++slot->VFSRS_U4_U currentHpRegenerationPhase;
+                    actor->stateFlags &= ~4U;
+                    target->stateFlags &= ~4U;
+                    actor->stateFlags |= 8U;
+                    target->stateFlags |= 8U;
+                    if (fighterId == 22)
+                        (void)vfAssignVoiceFor(game, 0);
+                    else if (fighterId == 24)
+                        (void)vfAssignVoiceFor(game, 13);
+                    slot->VFSRS_U4_U hpPhaseIncrement = (uint16_t)(actor->currentHp + 450);
+                    break;
+                case 2:
+                    ++slot->VFSRS_U4_U currentHpRegenerationPhase;
+                    if (fighterId == 23)
+                        (void)vfAssignVoiceFor(game, 7);
+                    else if (fighterId == 25)
+                        (void)vfAssignVoiceFor(game, 17);
+                    slot->VFSRS_U4_U hpPhaseIncrement = (uint16_t)(actor->currentHp + 450);
+                    break;
+                }
+            }
+        }
+        for (index = 0; index < kBattleSlots; ++index) {
+            if (game->characters[index])
+                game->actors[index]->contactDecisionMask &= 0x300U;
+        }
+    } else if (game->reactionTypeIndex == 0 && (fighterId == 14 || fighterId == 43)) {
+        vfSelectHitReactionSequence(actor, 2);
+    }
+    actor->delayedReactionTimer = 0;
+    actor->delayedReactionStateActive = 0;
+    vfSyncReactionSlotsToTail(actor);
+    return VFREACT_RESPONSE_VALUE(YieldToCaller);
+}
 
 VFReactResponse vfReactQueueActionAndYield(VFActor *actor) {
     if ((actor->motionFlags & 0x40000U) == 0) {
@@ -172,74 +318,47 @@ VFReactResponse vfReactQueueActionAndYield(VFActor *actor) {
     return VFREACT_RESPONSE_VALUE(YieldToCaller);
 }
 
-VFReactResponse vfReactRequireFlags(VFActor *actor, uint32_t value, bool require) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((vfReactU32(instruction->parameters) & value) != 0) != require)
-        return VFREACT_RESPONSE_VALUE(PopState);
-
-    actor->reactionVmProgramCounter = instruction + 1;
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(vfReactAdvancePastOperand)
+#endif
+static VFReactResponse vfReactAdvancePastOperand(VFActor *actor) {
+    ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
-VFReactResponse vfReactRequireGroundContactFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, ((uint32_t)(actor->groundContactFlags)), true);
-}
-
-VFReactResponse vfReactRequireMoveFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->moveFlags, true);
-}
-
-VFReactResponse vfReactRequireHitStateFlags2(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->hitStateFlags2, true);
-}
-
-VFReactResponse vfReactRejectGroundContactFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, ((uint32_t)(actor->groundContactFlags)), false);
-}
-
-VFReactResponse vfReactRejectMoveFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->moveFlags, false);
-}
-
-VFReactResponse vfReactRejectHitStateFlags2(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->hitStateFlags2, false);
-}
-
 VFReactResponse vfReactSetStatePtrAndAdvanceInline(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    VFActionDescriptor *const resume = vfReactBranch(actor, ((int16_t)(vfReactOperand(instruction))));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    actor->reactionResumeProgramCounter = resume;
+    actor->reactionResumeProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactBranchIfConditionFlagsMatch(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const int32_t condition = ((int16_t)(vfReactOperand(instruction)));
-    if (((uint32_t)(condition)) == actor->reactionConditionFlags)
-        actor->reactionVmProgramCounter = vfReactBranch(actor, vfReactS16(instruction->parameters));
+    const int32_t condition = VFREACT_OPERAND(actor);
+    if ((uint32_t)condition == actor->reactionConditionFlags)
+        actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_WORD(actor->reactionVmProgramCounter, 4));
     else
-        actor->reactionVmProgramCounter = instruction + 1;
+        ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
-void vfReactSaveStackEntry(VFActor *actor, VFReactionStateStackEntry *entry) {
-    entry->savedInputPressed = actor->inputPressed;
-    entry->savedInputMask = ((uint16_t)(actor->inputMask));
-    entry->savedLastInputMask = actor->lastInputMaskSnapshot;
-    entry->savedInputHistoryIndex = actor->inputHistoryIndex;
-    entry->savedWindowAllowedMask = actor->inputWindowAllowedMask;
-    entry->savedWindowFramesRemaining = vfReactScaleFrames(actor, actor->inputWindowFramesRemaining);
-}
+#define VFREACT_SAVE_WINDOW(actor, depth) \
+    { \
+        (actor)->reactionStateStack[(depth)].savedInputPressed = (actor)->inputPressed; \
+        (actor)->reactionStateStack[(depth)].savedInputMask = (uint16_t)(actor)->inputMask; \
+        (actor)->reactionStateStack[(depth)].savedLastInputMask = (actor)->lastInputMaskSnapshot; \
+        (actor)->reactionStateStack[(depth)].savedInputHistoryIndex = (actor)->inputHistoryIndex; \
+        (actor)->reactionStateStack[(depth)].savedWindowAllowedMask = (actor)->inputWindowAllowedMask; \
+        (actor)->reactionStateStack[(depth)].savedWindowFramesRemaining = VFREACT_SCALED_FRAMES(actor, (actor)->inputWindowFramesRemaining); \
+    }
 
 VFReactResponse vfReactPushState(VFActor *actor) {
-    VFReactionStateStackEntry *entry = &(actor->reactionStateStack[((uint8_t)(actor->reactionStateStackDepth))]);
-    vfReactSaveStackEntry(&((*actor)), &((*entry)));
-    entry->savedProgramCounter = vfReactBranch(actor, ((int16_t)(vfReactOperand(actor->reactionVmProgramCounter))));
-    entry->savedInputScanCounter = ((int32_t)(actor->inputScanCounter));
-    entry->skipPriorityRestore = 0;
+    const uint8_t depth = (uint8_t)actor->reactionStateStackDepth;
+    VFREACT_SAVE_WINDOW(actor, depth);
+    actor->reactionStateStack[depth].savedProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
+    actor->reactionStateStack[depth].savedInputScanCounter = (int32_t)actor->inputScanCounter;
+    actor->reactionStateStack[depth].skipPriorityRestore = 0;
     ++actor->reactionStateStackDepth;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
@@ -248,116 +367,92 @@ VFReactResponse vfReactEndAndResetChain(VFActor *actor) {
 }
 
 VFReactResponse vfReactJump(VFActor *actor) {
-    actor->reactionVmProgramCounter = vfReactBranch(actor, ((int16_t)(vfReactOperand(actor->reactionVmProgramCounter))));
+    actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactYieldUntilReactionFrame(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    uint16_t reference = actor->reactionEndFrame;
-    VFActionDescriptor *next;
     uint16_t timer;
-    if (instruction->state == 0)
-        reference = actor->reactionMidFrame;
-    else if (instruction->state == 2)
-        reference = actor->reactionState02EndFrame;
-    next = ((VFActionDescriptor *)(instruction->parameters));
-    actor->reactionVmProgramCounter = next;
-    timer = ((uint16_t)(vfReactScaleFrames(actor, ((int8_t)(instruction->index))) + reference));
-    if (((uint16_t)(actor->currentAnimationEndFrame + 1)) >= timer)
+    switch ((uint8_t)VFREACT_OPERAND(actor)) {
+    case 0:
+        timer = actor->reactionMidFrame;
+        break;
+    case 1:
+        timer = actor->reactionEndFrame;
+        break;
+    case 2:
+        timer = actor->reactionState02EndFrame;
+        break;
+    default:
+        timer = actor->reactionEndFrame;
+        break;
+    }
+    timer += VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    if ((uint16_t)(actor->currentAnimationEndFrame + 1) >= timer)
         return VFREACT_RESPONSE_VALUE(Continue);
-    actor->u9.slots.primary = ((uint8_t)(actor->reactionRingTail));
-    actor->u9.slots.secondary = actor->reactionRingTail;
-    actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
     actor->delayedReactionTimer = timer;
-    actor->reactionResumeProgramCounter = next;
+    actor->reactionResumeProgramCounter = actor->reactionVmProgramCounter;
+    vfSyncReactionSlotsToTail(actor);
     return VFREACT_RESPONSE_VALUE(YieldToCaller);
 }
 
 VFReactResponse vfReactRandomThreshold(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const float roll = ((float)(((double)(NextVFFrameEventRandomWord())) * 0.000030517578125));
-    const float threshold = ((float)(((int32_t)(vfReactU32(instruction->parameters))))) * 1.5258789e-05f;
-    if (threshold < roll)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (RandomFloat() <= (float)(int32_t)VFREACT_PARAMETER(actor->reactionVmProgramCounter) / 65536.0f)
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireHpPhaseSettled(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const VFSlotRuntimeState *slot = &(*actor->slot);
-    if (slot->VFSRS_U4_U currentHpRegenerationPhase != instruction->index || slot->VFSRS_U4_U hpPhaseIncrement != 0)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    const VFSlotRuntimeState *slot = actor->slot;
+    if (slot->VFSRS_U4_U currentHpRegenerationPhase == actor->reactionVmProgramCounter->index && slot->VFSRS_U4_U hpPhaseIncrement == 0) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactScheduleRootReaction(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const int16_t yaw = ((int16_t)(vfReactOperand(instruction)));
-    const uint8_t delay = vfReactScaleFrames(actor, ((int8_t)(instruction->index)));
-    VFActionDescriptor *const program = vfReactBranch(actor, vfReactS16(instruction->parameters));
+    const int16_t yaw = VFREACT_OPERAND(actor);
+    const uint8_t delay = VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    register VFActionDescriptor *const program = VFREACT_BRANCH(actor, VFREACT_WORD(actor->reactionVmProgramCounter, 4));
     if (yaw) {
         actor->scheduledReactionYaw = yaw;
-        actor->reactionVmProgramCounter = instruction + 1;
         actor->alternateRootReactionDelayFrames = delay;
         actor->pendingAlternateRootReactionProgram = program;
     } else {
         actor->rootReactionDelayFrames = delay;
-        actor->reactionVmProgramCounter = instruction + 1;
         actor->rootReactionVmProgramCounter = program;
     }
+    ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactRequireConditionFlags(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const int32_t condition = ((int16_t)(vfReactOperand(instruction)));
-    if (actor->reactionConditionFlags != ((uint32_t)(condition)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
-}
-
-VFReactResponse vfReactBeginIndefiniteDelay(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    actor->reactionResumeProgramCounter = instruction;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    actor->delayedReactionTimer = 0x7fff;
-    return VFREACT_RESPONSE_VALUE(Continue);
-}
-
-VFReactResponse vfReactClearDelayAndAdvance(VFActor *actor) {
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    actor->reactionResumeProgramCounter = nullptr;
-    actor->delayedReactionTimer = 0;
-    actor->delayedReactionStateActive = 0;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    const int32_t condition = VFREACT_OPERAND(actor);
+    if (actor->reactionConditionFlags == (uint32_t)condition) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactClearRootReactPcAndAdvance(VFActor *actor) {
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
     actor->rootReactionVmProgramCounter = nullptr;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactRequireTargetDistanceAtLeast(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const float threshold = ((float)(((int32_t)(vfReactU32(instruction->parameters))))) * 1.5258789e-05f;
-    if (!(actor->FMW_U6 contactPoints[actor->targetSlotIndex] >= threshold))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] >= (float)(int32_t)VFREACT_PARAMETER(actor->reactionVmProgramCounter) / 65536.0f)
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetDistanceBelow(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const float threshold = ((float)(((int32_t)(vfReactU32(instruction->parameters))))) * 1.5258789e-05f;
-    if (!(threshold > actor->FMW_U6 contactPoints[actor->targetSlotIndex]))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] < (float)(int32_t)VFREACT_PARAMETER(actor->reactionVmProgramCounter) / 65536.0f)
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireQueuedActionFlags(VFActor *actor) {
@@ -371,25 +466,40 @@ VFReactResponse vfReactRequireQueuedActionFlags(VFActor *actor) {
 }
 
 VFReactResponse vfReactRequireBeforeReactionMidFrame(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t limit = ((uint16_t)(vfReactScaleFrames(actor, ((int8_t)(instruction->index))) + actor->reactionMidFrame));
-    if (((uint16_t)(actor->currentAnimationEndFrame + 1)) > limit)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    uint16_t limit = actor->reactionMidFrame;
+    limit += VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    if ((uint16_t)(actor->currentAnimationEndFrame + 1) <= limit) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactAdvanceIfPrioFlagsIntersect(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if ((vfReactOperand(instruction) & actor->inputPressed) == 0)
-        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    actor->lastInputMaskSnapshot = ((uint16_t)(actor->inputMask));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->inputPressed & VFREACT_OPERAND(actor)) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
 }
 
+#define VFREACT_SYNC_SLOTS(actor, head) \
+    do { \
+        (actor)->reactionRingTail = (int8_t)(head); \
+        (actor)->u9.slots.primary = (head); \
+        (actor)->u9.slots.secondary = (int8_t)(head); \
+        (actor)->reactionSlotCurrent = (head); \
+    } while (0)
+
+#if defined(SHENMUE_S1_SHC)
+void vfSyncReactionSlotsToHead(VFActor *actor) {
+    VFREACT_SYNC_SLOTS(actor, actor->reactionRingHead);
+}
+#endif
+
 VFReactResponse vfReactAdvance(VFActor *actor) {
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
@@ -406,129 +516,132 @@ VFReactResponse vfReactPopState(VFActor *actor) {
     return VFREACT_RESPONSE_VALUE(PopState);
 }
 
+VFReactResponse vfReactPopState60(VFActor *actor) {
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
 VFReactResponse vfReactSetReactionStateFlags(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    actor->reactionStateFlags |= ((int32_t)(vfReactU32(instruction->parameters)));
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    actor->reactionStateFlags |= (int32_t)VFREACT_PARAMETER(actor->reactionVmProgramCounter);
+    return vfReactAdvancePastOperand(actor);
 }
 
 VFReactResponse vfReactRequireReactionStateFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, ((uint32_t)(actor->reactionStateFlags)), true);
+    if (VFREACT_HAS_FLAGS(actor, actor->reactionStateFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetReactionState(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((int32_t)(actor->FMW_U1 targetActor->reactionStateId)) != vfReactS16(instruction->parameters))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U1 targetActor->reactionStateId == VFREACT_WORD(actor->reactionVmProgramCounter, 4)) {
+        ++actor->reactionVmProgramCounter;
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireGuardStatAtLeast(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((uint8_t)(actor->guardStat)) < instruction->index)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if ((uint8_t)actor->guardStat >= actor->reactionVmProgramCounter->index) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactSavePriorityWindowContext(VFActor *actor) {
-    VFReactionStateStackEntry *entry = &(actor->reactionStateStack[((uint8_t)(actor->reactionStateStackDepth))]);
-    vfReactSaveStackEntry(&((*actor)), &((*entry)));
-    entry->savedProgramCounter = nullptr;
-    entry->skipPriorityRestore = 1;
-    entry->savedInputScanCounter = ((int32_t)(actor->inputScanCounter));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
+    const uint8_t depth = (uint8_t)actor->reactionStateStackDepth;
+    VFREACT_SAVE_WINDOW(actor, depth);
+    actor->reactionStateStack[depth].savedProgramCounter = nullptr;
+    actor->reactionStateStack[depth].savedInputScanCounter = (int32_t)actor->inputScanCounter;
+    actor->reactionStateStack[depth].skipPriorityRestore = 1;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactPushStateWithoutPriorityRestore(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    actor->reactionStateStack[actor->reactionStateStackDepth].savedProgramCounter = vfReactBranch(actor, ((int16_t)(vfReactOperand(instruction))));
+    actor->reactionStateStack[actor->reactionStateStackDepth].savedProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
     actor->reactionStateStack[actor->reactionStateStackDepth].skipPriorityRestore = 1;
     ++actor->reactionStateStackDepth;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
-}
-
-VFReactResponse vfReactBranchByScannedDirection(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint32_t mask2 = actor->inputHistory[actor->inputHistoryIndex].sectorMask;
-    if ((mask2 & actor->inputAliasMaskA) != 0)
-        actor->reactionVmProgramCounter = vfReactBranch(actor, ((int16_t)(vfReactOperand(instruction))));
-    else if ((mask2 & ((uint32_t)(actor->inputAliasMaskB))) != 0)
-        actor->reactionVmProgramCounter = vfReactBranch(actor, vfReactS16(instruction->parameters));
-    else
-        actor->reactionVmProgramCounter = vfReactBranch(actor, vfReactS16(instruction->parameters + 2));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactRejectTargetHitStateFlags2(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->FMW_U1 targetActor->hitStateFlags2, false);
+    if (!VFREACT_HAS_FLAGS(actor, actor->FMW_U1 targetActor->hitStateFlags2))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetHitStateFlags2(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->FMW_U1 targetActor->hitStateFlags2, true);
+    if (VFREACT_HAS_FLAGS(actor, actor->FMW_U1 targetActor->hitStateFlags2))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskExcludes(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    if ((vfReactSelectAliasMask(actor, vfReactOperand(instruction)) & inputMask) != 0)
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = inputMask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    uint16_t mask;
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    if (operand & 0x400U)
+        mask = actor->inputAliasMaskA;
+    else if (operand & 0x800U)
+        mask = actor->inputAliasMaskB;
+    else
+        mask = operand;
+    if ((mask & (uint16_t)actor->inputMask) == 0) {
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if ((uint16_t)actor->inputMask == actor->lastInputMaskSnapshot)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
+#define VFREACT_COUNTER(actor, index) (((int8_t *)(actor) + offsetof(VFActor, reactionCounters))[(int8_t)(index)])
+
 int8_t *vfReactCounter(VFActor *actor, uint8_t index) {
-    return ((int8_t *)(actor)) + offsetof(VFActor, reactionCounters) + ((int8_t)(index));
+    return &VFREACT_COUNTER(actor, index);
 }
 
 VFReactResponse vfReactCounterSet(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    *vfReactCounter(actor, instruction->resolve) = ((int8_t)(instruction->index));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
+    VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->resolve) = (int8_t)actor->reactionVmProgramCounter->index;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactCounterIncrement(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    ++*vfReactCounter(actor, instruction->index);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
+    ++VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->index);
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactCounterDecrement(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    --*vfReactCounter(actor, instruction->index);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
+    --VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->index);
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactBranchIfCounterGreater(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (*vfReactCounter(actor, instruction->resolve) <= ((int8_t)(instruction->index)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->resolve) > (int8_t)actor->reactionVmProgramCounter->index) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactBranchIfCounterEqual(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (*vfReactCounter(actor, instruction->resolve) != ((int8_t)(instruction->index)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->resolve) == (int8_t)actor->reactionVmProgramCounter->index) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactBranchIfCounterLess(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (*vfReactCounter(actor, instruction->resolve) >= ((int8_t)(instruction->index)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (VFREACT_COUNTER(actor, actor->reactionVmProgramCounter->resolve) < (int8_t)actor->reactionVmProgramCounter->index) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 bool vfReactFollowupWindowOpen(const VFActor *actor, uint16_t animationId) {
@@ -545,16 +658,14 @@ bool vfReactFollowupWindowOpen(const VFActor *actor, uint16_t animationId) {
 }
 
 VFReactResponse vfReactQueueFollowupIfWindowOpen(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (!vfReactFollowupWindowOpen(actor, vfReactOperand(instruction)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    vfReactStoreAction(&(actor->nextAction), vfReactU32(instruction->parameters));
-    actor->delayedReactionTimer = 0;
-    actor->delayedReactionStateActive = 0;
-    actor->u9.slots.primary = ((uint8_t)(actor->reactionRingTail));
-    actor->u9.slots.secondary = actor->reactionRingTail;
-    actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
-    return VFREACT_RESPONSE_VALUE(YieldToCaller);
+    if ((uint8_t)vfReactFollowupWindowOpen(actor, (uint16_t)VFREACT_OPERAND(actor)) == 1) {
+        vfReactStoreAction(&actor->nextAction, VFREACT_PARAMETER(actor->reactionVmProgramCounter));
+        actor->delayedReactionTimer = 0;
+        actor->delayedReactionStateActive = 0;
+        vfSyncReactionSlotsToTail(actor);
+        return VFREACT_RESPONSE_VALUE(YieldToCaller);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactSetFallbackFighterId(VFActor *actor) {
@@ -564,110 +675,103 @@ VFReactResponse vfReactSetFallbackFighterId(VFActor *actor) {
 }
 
 VFReactResponse vfReactResetQueueCursorAndAdvance(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    vfSyncReactionSlotsToHead(actor);
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+#else
     const uint8_t head = actor->reactionRingHead;
     actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    actor->reactionRingTail = ((int8_t)(head));
-    actor->u9.slots.primary = head;
-    actor->u9.slots.secondary = ((int8_t)(head));
-    actor->reactionSlotCurrent = head;
+    VFREACT_SYNC_SLOTS(actor, head);
+#endif
     return VFREACT_RESPONSE_VALUE(Continue);
 }
+#undef VFREACT_SYNC_SLOTS
 
 VFReactResponse vfReactRequireBattleTypeMatch(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const bool matches = ((int32_t)(actor->game->battleType)) == ((int8_t)(instruction->resolve));
-    if (((uint8_t)(instruction->index ^ (matches ? 1U : 0U))) != 1)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    const bool matches = actor->game->battleType == (int8_t)actor->reactionVmProgramCounter->resolve;
+    if ((uint8_t)(actor->reactionVmProgramCounter->index ^ (matches ? 1U : 0U)) == 1) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse VF_FlagCheck(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint32_t flags = vfReactU32(instruction->parameters);
-    if ((((uint32_t)(g_playerStats.currentVfSkill[flags >> 30U])) & flags & 0x3fffffffU) == 0)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Continue);
+#if defined(SHENMUE_S1_SHC)
+    if ((uint8_t)vfHasSkillFlags(VFREACT_PARAMETER(actor->reactionVmProgramCounter)))
+#else
+    const uint32_t flags = VFREACT_PARAMETER(actor->reactionVmProgramCounter);
+    if (((uint32_t)g_playerStats.currentVfSkill[flags >> 30U] & flags & 0x3fffffffU) != 0)
+#endif
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactSetStatePtrAndEnd(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
     actor->reactionChainFrames = -1;
-    actor->reactionResumeProgramCounter = vfReactBranch(actor, ((int16_t)(vfReactOperand(instruction))));
+    actor->reactionResumeProgramCounter = VFREACT_BRANCH(actor, VFREACT_OPERAND(actor));
     return VFREACT_RESPONSE_VALUE(End);
 }
 
 VFReactResponse vfReactAdvanceIfCurrentReactAnimMatches(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((int16_t)(vfReactOperand(instruction))) != ((int32_t)(actor->currentReactionAnimation)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
-}
-
-VFReactResponse vfUpdateReactionStateDelay(VFActor *actor) {
-    if (!actor->delayedReactionStateActive) {
-        VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-        const uint16_t midFrame = actor->reactionMidFrame;
-        const uint16_t frame = actor->currentAnimationEndFrame;
-        const uint8_t delay = vfReactScaleFrames(actor, ((int16_t)(vfReactOperand(instruction))));
-        if (frame > ((uint16_t)(midFrame + delay))) {
-            actor->delayedReactionFramesRemaining = 0;
-            actor->reactionVmProgramCounter = instruction + 1;
-            actor->delayedReactionStateActive = 0;
-            return VFREACT_RESPONSE_VALUE(Continue);
-        }
-        actor->delayedReactionStateActive = -1;
-        actor->delayedReactionFramesRemaining = ((uint16_t)(delay - frame + midFrame));
+    if (VFREACT_OPERAND(actor) == actor->currentReactionAnimation) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
     }
-    if (actor->delayedReactionFramesRemaining) {
-        --actor->delayedReactionFramesRemaining;
-        actor->reactionResumeProgramCounter = actor->reactionVmProgramCounter;
-        return VFREACT_RESPONSE_VALUE(YieldToCaller);
-    }
-    ++actor->reactionVmProgramCounter;
-    actor->delayedReactionFramesRemaining = 0;
-    actor->delayedReactionStateActive = 0;
-    return VFREACT_RESPONSE_VALUE(Continue);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireContactDecisionFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->contactDecisionMask, true);
+    if (VFREACT_HAS_FLAGS(actor, actor->contactDecisionMask))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRejectContactDecisionFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->contactDecisionMask, false);
+    if (!VFREACT_HAS_FLAGS(actor, actor->contactDecisionMask))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetBeforeFrame(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint8_t frame = vfReactScaleFrames(actor, ((int16_t)(vfReactOperand(instruction))));
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return frame < actor->FMW_U1 targetActor->currentAnimationEndFrame ? VFREACT_RESPONSE_VALUE(PopState) : VFREACT_RESPONSE_VALUE(Continue);
+    const uint8_t frame = VFREACT_SCALED_FRAMES(actor, VFREACT_OPERAND(actor));
+    if (frame >= actor->FMW_U1 targetActor->currentAnimationEndFrame) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireContactActionFlags(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint32_t flags = vfReactU32(instruction->parameters);
-    actor->reactionVmProgramCounter = instruction + 1;
-    return (actor->contactActionMask & flags) != 0 ? VFREACT_RESPONSE_VALUE(Continue) : VFREACT_RESPONSE_VALUE(PopState);
+    if (VFREACT_HAS_FLAGS(actor, actor->contactActionMask))
+        return vfReactAdvancePastOperand(actor);
+    ++actor->reactionVmProgramCounter;
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
-VFReactResponse vfReactRequirePairContactPriority(VFActor *actor) {
-    return vfReactRequireFlags(actor, ((uint32_t)(actor->latchedPairContactPriority)), true);
+VFReactResponse vfReactAdvance63(VFActor *actor) {
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactRequirePairContactUnlatched(VFActor *actor) {
-    if ((actor->latchedPairContactPriority & 1) != 0)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if ((actor->latchedPairContactPriority & 1) == 0) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRequirePairContactPriority(VFActor *actor) {
+    if (VFREACT_HAS_FLAGS(actor, actor->latchedPairContactPriority))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactLatchPairContact(VFActor *actor) {
     actor->latchedPairContactPriority |= 1;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
@@ -687,20 +791,55 @@ VFReactResponse vfOnCounterHitFollowup(VFActor *actor) {
 }
 
 VFReactResponse vfReactRequireTargetGuardCoversHp(VFActor *actor) {
-    if (((int16_t)(actor->FMW_U1 targetActor->hitDamage)) < actor->currentHp)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if ((int16_t)actor->FMW_U1 targetActor->hitDamage >= actor->currentHp) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRequireGroundContactFlags(VFActor *actor) {
+    if (VFREACT_HAS_FLAGS(actor, actor->groundContactFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRejectGroundContactFlags(VFActor *actor) {
+    if (!VFREACT_HAS_FLAGS(actor, actor->groundContactFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRequireMoveFlags(VFActor *actor) {
+    if (VFREACT_HAS_FLAGS(actor, actor->moveFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRejectMoveFlags(VFActor *actor) {
+    if (!VFREACT_HAS_FLAGS(actor, actor->moveFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRequireHitStateFlags2(VFActor *actor) {
+    if (VFREACT_HAS_FLAGS(actor, actor->hitStateFlags2))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRejectHitStateFlags2(VFActor *actor) {
+    if (!VFREACT_HAS_FLAGS(actor, actor->hitStateFlags2))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfStoreQueuedReactionActionWord(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint32_t word = vfReactU32(instruction->parameters);
-    if (instruction->index)
-        actor->FMW_U5 endFrameQueuedReactionActionWord = word;
+    if (!actor->reactionVmProgramCounter->index)
+        actor->FMW_U4 midFrameQueuedReactionActionWord = (int32_t)VFREACT_PARAMETER(actor->reactionVmProgramCounter);
     else
-        actor->FMW_U4 midFrameQueuedReactionActionWord = ((int32_t)(word));
-    actor->reactionVmProgramCounter = instruction + 1;
+        actor->FMW_U5 endFrameQueuedReactionActionWord = VFREACT_PARAMETER(actor->reactionVmProgramCounter);
+    ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
@@ -720,95 +859,107 @@ VFReactResponse vfReactSetFighterRankId(VFActor *actor) {
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskCameraYawWithinParam(VFActor *actor) {
+    int16_t cameraYaw;
     int32_t yaw;
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t operand = vfReactOperand(instruction);
-    const uint16_t mask = vfReactAliasMask(actor, operand, operand & 0xffU);
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    if (!inputMask) {
-        if (mask)
-            return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-        actor->lastInputMaskSnapshot = 0;
-        actor->reactionVmProgramCounter = instruction + 1;
-        return VFREACT_RESPONSE_VALUE(Custom2);
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    uint16_t mask = actor->reactionVmProgramCounter->state;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    if (!actor->inputMask) {
+        if (!mask) {
+            actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+            ++actor->reactionVmProgramCounter;
+            return VFREACT_RESPONSE_VALUE(Custom2);
+        }
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
     }
     if (!mask)
         return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-    if ((inputMask & 0xfc0fU) != 0)
+    if ((uint16_t)actor->inputMask & 0xfc0fU)
         return VFREACT_RESPONSE_VALUE(PopState);
-    yaw = vfReactContactYaw(actor, inputMask) - ((int16_t)(VFReactionCameraYaw())) - g_vfCameraYawAngles[(mask >> 4U) & 0x0fU];
-    if (!(((float)(vfReactS16(instruction->parameters))) >= vfReactAbsYaw(yaw)))
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = inputMask;
-    actor->reactionVmProgramCounter = instruction + 1;
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    cameraYaw = (int16_t)vfGetMaskCameraYaw(mask);
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputMask);
+    if (vfIsYawWithin(yaw, cameraYaw, VFREACT_WORD(actor->reactionVmProgramCounter, 4))) {
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        ++actor->reactionVmProgramCounter;
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if (actor->lastInputMaskSnapshot == (uint16_t)actor->inputMask)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskCameraAndFacingYawWithinParam(VFActor *actor) {
-    uint16_t inputMask;
-    float limit;
+    int32_t cameraYaw;
     int32_t yaw;
-    uint16_t cameraYaw;
-    uint16_t mask;
+    int16_t limit;
     uint16_t operand;
-    VFActionDescriptor *instruction;
-    const uint16_t flags = actor->inputPressed;
-    if (!flags)
+    uint16_t mask;
+    if (!actor->inputPressed)
         return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-    if ((flags & 0xfe0fU) != 0)
+    if (actor->inputPressed & 0xfe0fU)
         return VFREACT_RESPONSE_VALUE(PopState);
-    instruction = actor->reactionVmProgramCounter;
-    operand = vfReactOperand(instruction);
-    mask = vfReactAliasMask(actor, operand, operand & 0xffU);
-    cameraYaw = ((uint16_t)(g_vfCameraYawAngles[(mask >> 4U) & 0x0fU] + 0x8000U));
-    yaw = vfReactContactYaw(actor, flags) - ((int16_t)(VFReactionCameraYaw())) - cameraYaw;
-    limit = ((float)(vfReactS16(instruction->parameters)));
-    if (!(limit >= vfReactAbsYaw(yaw - 0x8000)))
+    operand = (uint16_t)VFREACT_OPERAND(actor);
+    mask = actor->reactionVmProgramCounter->state;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    cameraYaw = vfGetMaskCameraYaw(mask);
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputPressed);
+    limit = VFREACT_WORD(actor->reactionVmProgramCounter, 4);
+    if (!vfIsYawWithin(yaw, cameraYaw, limit))
         return VFREACT_RESPONSE_VALUE(PopState);
-    inputMask = ((uint16_t)(actor->inputMask));
-    if (!(limit >= vfReactAbsYaw(vfCalcFacingYawDelta(actor, inputMask) - cameraYaw)))
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputMask);
+    if (!vfIsYawWithin(yaw, cameraYaw, limit))
         return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = instruction + 1;
-    actor->lastInputMaskSnapshot = inputMask;
+    actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+    ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactBranchIfPrioMaskCameraYawWithin90Deg(VFActor *actor) {
+    int16_t cameraYaw;
     int32_t yaw;
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t operand = vfReactOperand(instruction);
-    const uint16_t mask = vfReactAliasMask(actor, operand, operand & 0xffU);
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    if (!inputMask) {
-        if (mask)
-            return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-        actor->lastInputMaskSnapshot = 0;
-        actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-        return VFREACT_RESPONSE_VALUE(Custom2);
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    uint16_t mask = actor->reactionVmProgramCounter->state;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    if (!actor->inputMask) {
+        if (!mask) {
+            actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+            actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+            return VFREACT_RESPONSE_VALUE(Custom2);
+        }
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
     }
     if (!mask)
         return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
-    if ((inputMask & 0xfc0fU) != 0)
+    if ((uint16_t)actor->inputMask & 0xfc0fU)
         return VFREACT_RESPONSE_VALUE(PopState);
-    yaw = vfReactContactYaw(actor, inputMask) - ((int16_t)(VFReactionCameraYaw())) - g_vfCameraYawAngles[(mask >> 4U) & 0x0fU];
-    if (!(16384.0f >= vfReactAbsYaw(yaw)))
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = inputMask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    cameraYaw = (int16_t)vfGetMaskCameraYaw(mask);
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputMask);
+    if (vfIsYawWithin(yaw, cameraYaw, 0x4000)) {
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if (actor->lastInputMaskSnapshot == (uint16_t)actor->inputMask)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
 VFReactResponse vfReactAdvanceIfPrioMaskCameraYawOutside90Deg(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t operand = vfReactOperand(instruction);
-    const uint16_t mask = vfReactAliasMask(actor, operand, operand & 0xffU);
-    const uint16_t inputMask = ((uint16_t)(actor->inputMask));
-    const int32_t yaw = vfReactContactYaw(actor, inputMask) - ((int16_t)(VFReactionCameraYaw())) - g_vfCameraYawAngles[(mask >> 4U) & 0x0fU];
-    if (16384.0f >= vfReactAbsYaw(yaw))
-        return vfReactContinueOrScan(actor, inputMask);
-    actor->lastInputMaskSnapshot = inputMask;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Custom2);
+    int16_t cameraYaw;
+    int32_t yaw;
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    uint16_t mask = actor->reactionVmProgramCounter->state;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    cameraYaw = (int16_t)vfGetMaskCameraYaw(mask);
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputMask);
+    if (!vfIsYawWithin(yaw, cameraYaw, 0x4000)) {
+        actor->lastInputMaskSnapshot = (uint16_t)actor->inputMask;
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Custom2);
+    }
+    if (actor->lastInputMaskSnapshot == (uint16_t)actor->inputMask)
+        return VFREACT_RESPONSE_VALUE(ContinuePriorityScan);
+    return VFREACT_RESPONSE_VALUE(CheckPriorityWindow);
 }
 
 VFReactResponse vfReactBranchByScannedCameraYaw(VFActor *actor) {
@@ -826,24 +977,30 @@ VFReactResponse vfReactBranchByScannedCameraYaw(VFActor *actor) {
 }
 
 VFReactResponse vfReactOpenCameraYawPriorityWindow(VFActor *actor) {
-    float limit;
     int32_t yaw;
     uint16_t inputMask;
-    VFActionDescriptor *next;
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint16_t operand = vfReactOperand(instruction);
-    actor->inputWindowAllowedMask = vfReactAliasMask(actor, operand, operand & 0xf0U);
-    next = instruction + 1;
-    actor->reactionVmProgramCounter = next;
-    actor->inputWindowFramesRemaining = vfReactScaleFrames(actor, ((int8_t)(instruction->index)));
-    inputMask = ((uint16_t)(actor->inputMask));
-    yaw = vfReactContactYaw(actor, inputMask) - ((int16_t)(VFReactionCameraYaw()));
+    int16_t limit;
+    const uint16_t operand = (uint16_t)VFREACT_OPERAND(actor);
+    uint16_t mask = operand & 0xf0U;
+    VFREACT_APPLY_ALIAS(actor, operand, mask);
+    actor->inputWindowFramesRemaining = VFREACT_SCALED_FRAMES(actor, VFREACT_INDEX(actor));
+    actor->inputWindowAllowedMask = mask;
+    ++actor->reactionVmProgramCounter;
+    yaw = vfGetMaskCameraYawOffset(actor, actor->inputMask);
+    limit = VFREACT_WORD(actor->reactionVmProgramCounter, 4);
+    inputMask = (uint16_t)actor->inputMask;
     if (inputMask == actor->lastInputMaskSnapshot)
         return VFREACT_RESPONSE_VALUE(Continue);
     if ((inputMask & 0xf0U) == 0)
         return VFREACT_RESPONSE_VALUE(PopState);
-    limit = ((float)(((int16_t)(0x8000 - vfReactS16(next->parameters)))));
-    return limit < vfReactAbsYaw(yaw) ? VFREACT_RESPONSE_VALUE(Continue) : VFREACT_RESPONSE_VALUE(PopState);
+    if (vfIsYawWithin(yaw, -0x8000, (int16_t)(0x8000 - limit)))
+        return VFREACT_RESPONSE_VALUE(PopState);
+    return VFREACT_RESPONSE_VALUE(Continue);
+}
+
+VFReactResponse vfReactAdvance78(VFActor *actor) {
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+    return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactSelectStageHitObjectSide(VFActor *actor) {
@@ -901,31 +1058,43 @@ VFReactResponse vfReactSelectStageHitObjectSide(VFActor *actor) {
 }
 
 VFReactResponse vfReactRequireMotionFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->motionFlags, true);
+    if (VFREACT_HAS_FLAGS(actor, actor->motionFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
+}
+
+VFReactResponse vfReactRequireMotionFlags81(VFActor *actor) {
+    if (VFREACT_HAS_FLAGS(actor, actor->motionFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireHitFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->hitFlags, true);
+    if (VFREACT_HAS_FLAGS(actor, actor->hitFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRejectHitFlags(VFActor *actor) {
-    return vfReactRequireFlags(actor, actor->hitFlags, false);
+    if (!VFREACT_HAS_FLAGS(actor, actor->hitFlags))
+        return vfReactAdvancePastOperand(actor);
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetHpAtMost(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (actor->FMW_U1 targetActor->currentHp > ((int16_t)(vfReactOperand(instruction))))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U1 targetActor->currentHp <= VFREACT_OPERAND(actor)) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetFightStyle(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((int32_t)(actor->FMW_U1 targetActor->fightStyleIndex)) != ((int8_t)(instruction->index)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U1 targetActor->fightStyleIndex == VFREACT_INDEX(actor)) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 uint8_t vfReadMoveAnimType(uint8_t moveId) {
@@ -952,29 +1121,27 @@ VFReactResponse vfReactRequireMoveAnimTypeAtLeast(VFActor *actor) {
 }
 
 VFReactResponse vfReactRequireHpRegenerationPhase(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (actor->slot->VFSRS_U4_U currentHpRegenerationPhase != instruction->index)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->slot->VFSRS_U4_U currentHpRegenerationPhase == actor->reactionVmProgramCounter->index) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactRequireTargetGuardState(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    if (((int32_t)(actor->FMW_U1 targetActor->guardState)) != ((int8_t)(instruction->index)))
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(instruction->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->FMW_U1 targetActor->guardState == VFREACT_INDEX(actor)) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 VFReactResponse vfReactBranchByConditionClass(VFActor *actor) {
-    VFActionDescriptor *const instruction = actor->reactionVmProgramCounter;
-    const uint32_t condition = actor->reactionConditionFlags;
-    const int32_t conditionClass = ((int16_t)(vfReactOperand(instruction)));
-    if (((uint32_t)(conditionClass)) == (condition & 0xff00U) && (condition & 0x1fU) != 0)
-        actor->reactionVmProgramCounter = vfReactBranch(actor, vfReactS16(instruction->parameters));
+    const uint16_t condition = (uint16_t)actor->reactionConditionFlags;
+    if ((uint32_t)VFREACT_OPERAND(actor) == (condition & 0xff00U) && (condition & 0x1fU) != 0)
+        actor->reactionVmProgramCounter = VFREACT_BRANCH(actor, VFREACT_WORD(actor->reactionVmProgramCounter, 4));
     else
-        actor->reactionVmProgramCounter = instruction + 1;
+        ++actor->reactionVmProgramCounter;
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
@@ -988,17 +1155,17 @@ VFReactResponse vfReactRequireTargetStateFlagBit(VFActor *actor) {
 }
 
 VFReactResponse vfReactStoreNestedActorChara(VFActor *actor) {
-    Character *const character = actor->FMW_U1 targetActor->character;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    actor->savedNestedActorCharacter = character;
+    actor->savedNestedActorCharacter = actor->FMW_U1 targetActor->character;
+    actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
     return VFREACT_RESPONSE_VALUE(Continue);
 }
 
 VFReactResponse vfReactAdvanceIfNestedActorCharaMatches(VFActor *actor) {
-    if (actor->savedNestedActorCharacter != actor->FMW_U1 targetActor->character)
-        return VFREACT_RESPONSE_VALUE(PopState);
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(actor->reactionVmProgramCounter->parameters));
-    return VFREACT_RESPONSE_VALUE(Continue);
+    if (actor->savedNestedActorCharacter == actor->FMW_U1 targetActor->character) {
+        actor->reactionVmProgramCounter = VFREACT_AFTER_WORD(actor);
+        return VFREACT_RESPONSE_VALUE(Continue);
+    }
+    return VFREACT_RESPONSE_VALUE(PopState);
 }
 
 SHEN_INLINE constexpr VFReactResponse (*g_vfReactCallbacks[93])(VFActor *) = {vfReactAdvanceIfPrioFlagsAndMaskMatch, vfReactAdvanceIfPrioMaskMatches,
@@ -1014,86 +1181,14 @@ SHEN_INLINE constexpr VFReactResponse (*g_vfReactCallbacks[93])(VFActor *) = {vf
     vfReactCounterIncrement, vfReactCounterDecrement, vfReactBranchIfCounterGreater, vfReactBranchIfCounterEqual, vfReactBranchIfCounterLess,
     vfReactQueueFollowupIfWindowOpen, vfReactSetFallbackFighterId, vfReactResetQueueCursorAndAdvance, vfReactRequireBattleTypeMatch, VF_FlagCheck,
     vfReactSetStatePtrAndEnd, vfReactAdvanceIfCurrentReactAnimMatches, vfUpdateReactionStateDelay, vfReactRequireContactDecisionFlags,
-    vfReactRejectContactDecisionFlags, vfReactPopState, vfReactRequireTargetBeforeFrame, vfReactRequireContactActionFlags, vfReactAdvance,
+    vfReactRejectContactDecisionFlags, vfReactPopState60, vfReactRequireTargetBeforeFrame, vfReactRequireContactActionFlags, vfReactAdvance63,
     vfReactRequirePairContactPriority, vfReactRequirePairContactUnlatched, vfReactLatchPairContact, vfOnCounterHitFollowup, vfReactRequireTargetGuardCoversHp,
     vfStoreQueuedReactionActionWord, vfReactBranchByAnimSelectFlags, vfReactSetFighterRankId, vfReactAdvanceIfPrioMaskCameraYawWithinParam,
     vfReactAdvanceIfPrioMaskCameraAndFacingYawWithinParam, vfReactBranchIfPrioMaskCameraYawWithin90Deg, vfReactAdvanceIfPrioMaskCameraYawOutside90Deg,
-    vfReactBranchByScannedCameraYaw, vfReactOpenCameraYawPriorityWindow, vfReactAdvance, vfReactSelectStageHitObjectSide, vfReactRequireMotionFlags,
-    vfReactRequireMotionFlags, vfReactRequireHitFlags, vfReactRejectHitFlags, vfReactRequireTargetHpAtMost, vfReactRequireTargetFightStyle,
+    vfReactBranchByScannedCameraYaw, vfReactOpenCameraYawPriorityWindow, vfReactAdvance78, vfReactSelectStageHitObjectSide, vfReactRequireMotionFlags,
+    vfReactRequireMotionFlags81, vfReactRequireHitFlags, vfReactRejectHitFlags, vfReactRequireTargetHpAtMost, vfReactRequireTargetFightStyle,
     vfReactRequireMoveAnimTypeAtLeast, vfReactRequireHpRegenerationPhase, vfReactRequireTargetGuardState, vfReactBranchByConditionClass,
     vfReactRequireTargetStateFlagBit, vfReactStoreNestedActorChara, vfReactAdvanceIfNestedActorCharaMatches};
-
-VFReactResponse vfOnNewReactionAction(VFActor *actor) {
-    bool ryoStyle = false;
-    VFMAData *game = &(*actor->game);
-    const uint8_t fighterId = actor->fighterRankId;
-    vfReactStoreAction(&(actor->nextAction), vfReactU32(actor->reactionVmProgramCounter->parameters));
-    if (actor->fightStyleIndex == 0) {
-        ryoStyle = true;
-        if (game->battleType != 5)
-            vfRegisterAnimSetMoveUsage(fighterId);
-        vfmaUpdateCollisionCounter(&((*game)), VFCOLLISION_COUNTER_EVENT_VALUE(ContactRegistered), fighterId);
-        if (game->battleType == 4)
-            vfUnlockFreeBattleMove(&((*game)), fighterId);
-        if (fighterId != 87)
-            actor->fighterIdAlt = fighterId;
-        if (fighterId < 80)
-            actor->fighterIdAlt2 = fighterId;
-    }
-    if (actor->nextAction.state == 16) {
-        uint8_t index;
-        if (ryoStyle)
-            vfmaUpdateCollisionCounter(&((*game)), VFCOLLISION_COUNTER_EVENT_VALUE(HitConfirmed), fighterId);
-        if ((actor->triggerMask & 0x400U) != 0) {
-            if (fighterId == actor->fighterRankMin)
-                actor->triggerState |= 0x400U;
-            else if (fighterId == actor->fighterRankMax)
-                actor->triggerState |= 0x800U;
-        }
-        if (actor->fightStyleIndex == 0x1c && ((uint8_t)(fighterId - 22)) <= 3) {
-            VFSlotRuntimeState *slot;
-            VFActor *target;
-            uint8_t phase;
-            uint32_t phaseFlag = 2U << ((2 * fighterId - 44) & 31);
-            if ((actor->FMW_U1 targetActor->moveFlags & 0x400U) != 0)
-                phaseFlag *= 2;
-            game->extraValue |= phaseFlag;
-            slot = &(*actor->slot);
-            target = &(*actor->FMW_U1 targetActor);
-            phase = slot->VFSRS_U4_U currentHpRegenerationPhase;
-            if (phase == 0 || phase == 2) {
-                slot->VFSRS_U4_U currentHpRegenerationPhase = ((uint8_t)(phase + 1));
-                if (phase == 0) {
-                    actor->stateFlags &= ~4U;
-                    target->stateFlags &= ~4U;
-                    actor->stateFlags |= 8U;
-                    target->stateFlags |= 8U;
-                    if (fighterId == 22)
-                        (void)vfAssignVoiceFor(&((*game)), 0);
-                    else if (fighterId == 24)
-                        (void)vfAssignVoiceFor(&((*game)), 13);
-                } else if (fighterId == 23) {
-                    (void)vfAssignVoiceFor(&((*game)), 7);
-                } else if (fighterId == 25) {
-                    (void)vfAssignVoiceFor(&((*game)), 17);
-                }
-                slot->VFSRS_U4_U hpPhaseIncrement = ((uint16_t)(actor->currentHp + 450));
-            }
-        }
-        for (index = 0; index < kBattleSlots; ++index) {
-            if (game->characters[index])
-                game->actors[index]->contactDecisionMask &= 0x300U;
-        }
-    } else if (game->reactionTypeIndex == 0 && (fighterId == 14 || fighterId == 43)) {
-        vfSelectHitReactionSequence(&((*actor)), 2);
-    }
-    actor->delayedReactionTimer = 0;
-    actor->delayedReactionStateActive = 0;
-    actor->u9.slots.primary = ((uint8_t)(actor->reactionRingTail));
-    actor->u9.slots.secondary = actor->reactionRingTail;
-    actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
-    return VFREACT_RESPONSE_VALUE(YieldToCaller);
-}
 
 VFStateMachineResult RunReactionStateMachine(VFActor *actor) {
     int16_t savedInputMask;
@@ -1204,6 +1299,19 @@ VFStateMachineResult RunReactionStateMachine(VFActor *actor) {
 
 int32_t VFReactionCameraYaw() {
     return ReturnCurrentFixed16Angle();
+}
+
+bool vfIsYawWithin(int32_t yaw, int32_t center, int16_t range) {
+    if (!(SHEN_FABS((float)((int16_t)(yaw - center))) > (float)range))
+        return true;
+    return false;
+}
+
+void vfResetReactionProgram(VFActor *actor) {
+    actor->reactionResumeProgramCounter = nullptr;
+    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(((SHEN_BYTE *)(((const SHEN_BYTE *)(actor->reactionScriptBase))))));
+    actor->delayedReactionTimer = 0;
+    actor->delayedReactionStateActive = 0;
 }
 
 #endif

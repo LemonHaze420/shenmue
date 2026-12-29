@@ -13,20 +13,22 @@ void UnitCurrentMatrix();
 void InitializeTransformConstants();
 #endif
 
-void vfAdvanceStageObject(VFStageObject *object) {
-    int32_t i;
-    const VFStageAnimationWork *definition;
-    int8_t offset;
+void vfAdvanceStageObject(register VFStageObject *object) {
     Vector3 axis;
     Vector3 direction;
     Vector3 input;
     Vector3 point;
+    int32_t offset;
+    register const VFStageAnimationWork *definition;
+    int32_t i;
     if ((!object->VFSO_U1 mode && ((*object->VFSO_U2 definition).VFSAW_U1 flags & 2U)) ||
         (object->VFSO_U1 mode && ((*object->VFSO_U2 definition).VFSAW_U1 flags & 4U))) {
         definition = &(*object->VFSO_U2 definition);
-        for (i = 0; i < definition->VFSAW_U2 shapeCount; ++i) {
-            offset = ((int8_t)(((int8_t)(i)) * sizeof(VFStageObjectShape)));
-            switch (((const VFStageObjectShape *)(((const SHEN_BYTE *)(definition->VFSAW_U3 shapes)) + offset))->type) {
+        i = 0;
+        if (definition->VFSAW_U2 shapeCount <= 0)
+            return;
+        do {
+            switch (((const VFStageObjectShape *)(((const SHEN_BYTE *)(definition->VFSAW_U3 shapes)) + (int8_t)((int8_t)i * sizeof(VFStageObjectShape))))->type) {
             case 1: {
 #if SHENMUE_IS_DEMO
                 InitializeTransformConstants();
@@ -34,11 +36,15 @@ void vfAdvanceStageObject(VFStageObject *object) {
                 UnitCurrentMatrix();
 #endif
                 Matrix4x4_preTranslate(object->position.x, object->position.y, object->position.z);
+                {
 #if SHENMUE_IS_DEMO
-                Matrix4x4_SetViewMatrixFromEuler(object->u.orientation[0], object->u.orientation[1], object->u.orientation[2]);
+                    register const int32_t *rotation = object->u.orientation;
+                    Matrix4x4_SetViewMatrixFromEuler(rotation[0], rotation[1], rotation[2]);
 #else
-                Matrix4x4_SetViewMatrixFromEuler(object->rotation.x, object->rotation.y, object->rotation.z);
+                    register const Vector3i *rotation = &object->rotation;
+                    Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
 #endif
+                }
                 offset = ((int8_t)(((int8_t)(i)) * sizeof(VFStageObjectShape)));
                 input.x = ((const VFStageObjectShape *)(((const SHEN_BYTE *)(definition->VFSAW_U3 shapes)) + offset))->values[0];
                 input.y = ((const VFStageObjectShape *)(((const SHEN_BYTE *)(definition->VFSAW_U3 shapes)) + offset))->values[1];
@@ -83,7 +89,7 @@ void vfAdvanceStageObject(VFStageObject *object) {
                 break;
             }
             }
-        }
+        } while (++i < definition->VFSAW_U2 shapeCount);
     }
 }
 

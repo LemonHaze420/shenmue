@@ -12,6 +12,14 @@
 #include <strings.h>
 #include <string.h>
 
+SHEN_INLINE SHEN_CONSTEXPR const char *kImageAnimationTokens[] = {"Num", "Loop", "Wait", "Kind", nullptr};
+SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterBoneTypes[] = {
+    "AKI", "BIG", "CHA", "DEB", "KKO", "GEN", "IWA", "JIJ", "KOD", "KOK", "OHS", "REN", "SYP", "YKI", "YUA", "SIN", "CAT", "YAG", "DOG", "PNW",
+#if SHENMUE_IS_S1
+    "KCT"
+#endif
+};
+
 Task *MDLM_Init(int16_t queue) {
     volatile int16_t queued = queue;
     Task *const task = HLib_EnqueueTaskWithParameter(MDLM_Callback, queued, 2, sizeof(MdlmTaskData));
@@ -173,16 +181,25 @@ void MDLM_QualifyPackName(char *output, const char *name, PackSlot *pack) {
 
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include <ctype.h>
+#include "s1/scene_memory_dc.h"
+#include "s1/file_loader_dc.h"
+#include "s1/character_models_retail_dc.h"
+#include "s1/task/mdlm_load_dc.inc"
+#endif
+
 #if SHENMUE_IS_S1
 #pragma inline(RemoveStoredName)
 #endif
 static void RemoveStoredName(MdlmTaskData *work, char *name) {
     const uint32_t length = strlen(name) + 1;
-    const uint32_t remaining = work->stringBytes - ((uint32_t)(name - work->strings)) - length;
-    MdlmRecord **bucket = work->buckets;
+    const int32_t remaining = work->stringBytes - ((uint32_t)(name - work->strings)) - length;
+    MdlmRecord **bucket;
     int32_t rangeIndex;
     memmove(name, name + length, remaining);
     name += length;
+    bucket = work->buckets;
     for (rangeIndex = 0; rangeIndex < 19; ++rangeIndex) {
         MdlmRecord *record;
         for (record = *bucket++; record; record = record->next) {
@@ -251,11 +268,12 @@ void MDLM_UpdateSelectionMetric(Task *task, MdlmImageSlot *slot, Vector3 *positi
     if (position) {
         int32_t metric;
         float squaredDistance;
-        Vector3 camera;
-        CAME_GetEyePosition(&camera);
-        position->x -= camera.x;
-        position->y -= camera.y;
-        position->z -= camera.z;
+        Vector3 cameraPosition;
+        Vector3 *const camera = &cameraPosition;
+        CAME_GetEyePosition(camera);
+        position->x -= camera->x;
+        position->y -= camera->y;
+        position->z -= camera->z;
         position->x *= position->x;
         position->y *= position->y;
         position->z *= position->z;

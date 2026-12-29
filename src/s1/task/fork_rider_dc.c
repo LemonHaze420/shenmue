@@ -22,6 +22,7 @@
 #include "s1/task/char_hand_dc.h"
 #include "s1/motion_manager_dc.h"
 #include "s1/task/sond_dc.h"
+#include "s1/task/scen/arguments_dc.h"
 #endif
 #if SHENMUE_IS_S1
 #include "s1/task/fbgg_dc.h"
@@ -33,12 +34,9 @@
 #define VEHI_NORMALIZE(value) Vector3_NormalizeInPlace(&(value))
 
 #if SHENMUE_IS_S1
-int32_t g_fbggRideHeading = 0;
-int32_t g_motnCameraFollowAngle = 0;
+int32_t g_fbggRideHeading;
+int32_t g_motnCameraFollowAngle;
 #endif
-
-void VEHI_DestroyNoOp(Character *character, void *payload) {
-}
 
 #if SHENMUE_IS_DEMO
 
@@ -88,11 +86,10 @@ void ryoUpdateFollower(Character *character, InputSlot *input) {
 int32_t VEHI_IsRyoWalking();
 
 #if SHENMUE_IS_DEMO
+#include "s1/task/vehicle_pedal_get_dc.inc"
+#endif
 
-int32_t VEHI_GetPedalPhase(Mt5Object *model) {
-    Mt5Object *const node = shenGetNodeByChildIdx(model, 1);
-    return node && node->child ? node->child->rotation.x : 0;
-}
+#if SHENMUE_IS_DEMO
 
 void VEHI_UpdateWheelPhase(Mt5Object *model, float diameter, float step) {
     const float circumference = diameter * 3.1400001f;
@@ -114,19 +111,29 @@ Mt5Object *const front = shenGetNodeByChildIdx(model, 18);
 
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 Vector3 *VEHI_GetAnkleTarget(int32_t side) {
 #if SHENMUE_IS_S1
     return side == 0 ? &g_vehicleRightAnkleTarget : side == 1 ? &g_vehicleLeftAnkleTarget : nullptr;
+#elif defined(SHENMUE_S1_SHC)
+    if (side > 1 || side < 0)
+        return nullptr;
+    return &g_vehicleRiderGlobals.ankleTargets[side];
 #else
     return side >= 0 && side < 2 ? g_vehicleRiderGlobals.ankleTargets + side : nullptr;
 #endif
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 
+#if defined(SHENMUE_S1_SHC)
+#define VEHI_BuildRig BuildMOTNNodeWorldTransforms
+#else
 int32_t VEHI_BuildRig(Mt5Object *root, const Vector3 *translation, const Vector3i *rotation, Vector3 offset, float pitch) {
     return BuildMOTNNodeWorldTransforms(root, *translation, *rotation, offset, pitch);
 }
+#endif
 
 void VEHI_ApplyRigTargets(int32_t rotationX, int32_t rotationY, int32_t rotationZ, int32_t pedalPhase, int32_t handlebarYaw, float offset) {
     Vector3 translation;
@@ -219,19 +226,6 @@ int32_t VEHI_ProbeMovementAhead(const Vector3 *position, int32_t yaw, float *fra
         break;
     }
     return 0;
-}
-
-int32_t VEHI_TestMapStep(const Vector3 *position, const Vector3 *step) {
-    Vector2 start = {0};
-    start.x = position->x;
-    start.y = position->z;
-    {
-Vector2 end = {0};
-    end.x = position->x + step->x;
-    end.y = position->z + step->z;
-    return COLS_TestMapSegment(&start, &end, MAPCTRL_GetCollisionMask()) != 0;
-
-}
 }
 
 int32_t VEHI_ProbeCollision(float *fraction, float fromX, float fromZ, float toX, float toZ) {
@@ -550,79 +544,14 @@ void VEHI_ApplyModelPitch(Character *character, BicycleWork *work, float pitch) 
 
 #endif
 
-#if SHENMUE_IS_S1
-int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *position) {
-    float side = (second->x - first->x) * (position->z - first->z) - (second->z - first->z) * (position->x - first->x);
-    if (side > 0.0f) {
-        side = (third->x - second->x) * (position->z - second->z) - (third->z - second->z) * (position->x - second->x);
-        if (0.0f > side)
-            return 0;
-        side = (first->x - third->x) * (position->z - third->z) - (first->z - third->z) * (position->x - third->x);
-        if (0.0f > side)
-            return 0;
-        return 1;
-    }
-    if (0.0f > side) {
-        side = (third->x - second->x) * (position->z - second->z) - (third->z - second->z) * (position->x - second->x);
-        if (side > 0.0f)
-            return 0;
-        side = (first->x - third->x) * (position->z - third->z) - (first->z - third->z) * (position->x - third->x);
-        if (side > 0.0f)
-            return 0;
-        return 1;
-    }
-    side = (third->x - second->x) * (position->z - second->z) - (third->z - second->z) * (position->x - second->x);
-    if (side > 0.0f) {
-        side = (first->x - third->x) * (position->z - third->z) - (first->z - third->z) * (position->x - third->x);
-        if (0.0f > side)
-            return 0;
-        return 1;
-    }
-    side = (first->x - third->x) * (position->z - third->z) - (first->z - third->z) * (position->x - third->x);
-    if (side > 0.0f)
-        return 0;
-    return 1;
-}
+void VEHI_Callback(Character *character, void *payload);
+void VEHI_DestroyNoOp(Character *character, void *payload);
 
-int32_t VEHI_TestMapStep(const Vector3 *position, const Vector3 *step) {
-    Vector2 start;
-    Vector2 end;
-    start.x = position->x;
-    start.y = position->z;
-    end.x = position->x + step->x;
-    end.y = position->z + step->z;
-    return COLS_TestMapSegment(&start, &end, MAPCTRL_GetCollisionMask()) != 0;
-}
-
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void VEHI_SetPedalPhase(Mt5Object *model, int32_t phase);
+#else
+#include "s1/task/vehicle_pedal_set_dc.inc"
 #endif
-
-int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, float step);
-
-void VEHI_Callback(Character *character, void *payload) {
-    if (((VehicleWork *)(payload))->state) {
-        switch (((VehicleWork *)(payload))->taskState) {
-        case 0:
-        case 1:
-        case 2:
-            VEHI_Control(character, ((VehicleWork *)(payload)));
-            break;
-        }
-    }
-}
-
-void VEHI_SetPedalPhase(Mt5Object *model, int32_t phase) {
-    Mt5Object *node = shenGetNodeByChildIdx(model, 1);
-    if (node) {
-        node->rotation.x = ((int32_t)(0U - ((uint32_t)(phase))));
-        node = node->child;
-        if (node) {
-            node->rotation.x = phase;
-            node = node->sibling;
-            if (node)
-                node->rotation.x = phase;
-        }
-    }
-}
 
 #if SHENMUE_IS_S1
 
@@ -630,9 +559,11 @@ int32_t GetVehicleCameraYaw() {
     return g_fbggRideHeading;
 }
 
+#if !defined(SHENMUE_S1_SHC)
 float vehiGetGauge() {
     return g_fbggGauge * 108.0f;
 }
+#endif
 
 #endif
 
@@ -701,27 +632,64 @@ void VEHI_SetVehicleStayMountedOnStop(int32_t value) {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t FBGG_GetCameraFollowAngle() {
     return g_motnCameraFollowAngle;
 }
+#endif
 
+#endif
+
+#if SHENMUE_IS_S1
+#define VEHI_SMALL_STEP(value) \
+    (0.000999999932f > SHEN_FABS((value)->x) && 0.000999999932f > SHEN_FABS((value)->y) && 0.000999999932f > SHEN_FABS((value)->z))
+#define VEHI_ZERO_STEP(value, distance) \
+    do { \
+        (distance) = 0.0f; \
+        (value)->x = 0.0f; \
+        (value)->y = 0.0f; \
+        (value)->z = 0.0f; \
+    } while (0)
+#if defined(SHENMUE_S1_SHC)
+#define VEHI_NORMALIZE_INTO(value, outLength) (*(outLength) = Vector3_NormalizeInPlace(value))
+#define VEHI_NORMALIZE_STEP(value, distance) \
+    do { \
+        if (!VEHI_SMALL_STEP(value)) \
+            VEHI_NORMALIZE_INTO(value, &(distance)); \
+        else \
+            VEHI_ZERO_STEP(value, distance); \
+    } while (0)
+#else
+#define VEHI_NORMALIZE_STEP(value, distance) \
+    do { \
+        if (VEHI_SMALL_STEP(value)) \
+            VEHI_ZERO_STEP(value, distance); \
+        else \
+            (distance) = Vector3_NormalizeInPlace(value); \
+    } while (0)
+#endif
+#else
+#define VEHI_NORMALIZE_STEP(value, distance) ((distance) = Vector3_NormalizeInPlace(value))
 #endif
 
 #if SHENMUE_IS_S1
 void VEHI_Control(Character *character, VehicleWork *work) {
     float rate;
+#if defined(SHENMUE_S1_SHC)
+    int32_t current;
+#else
     uint16_t current;
+#endif
     Vector3 position;
+#if defined(SHENMUE_S1_SHC)
+    Vector3 direction;
+#endif
     int32_t oldYaw;
     float step;
     int32_t reached;
     float bank;
     int32_t angle;
     Vector3i rotation;
-    Vector3 offset;
-    Matrix4x4 matrix;
-    Vector3i euler;
-    Vector3 riderPosition;
     Mt5Object *root;
     int32_t smoothing;
     MotionInformationWork *const motion = MOTN_getMOTM(character);
@@ -733,12 +701,20 @@ void VEHI_Control(Character *character, VehicleWork *work) {
     if (rate > 1.111111f) {
         if (current == work->rideMotionIds[0]) {
             const float frame = MOTI_GetCameraPresetMetric(motion);
+#if defined(SHENMUE_S1_SHC)
+            MOTI_SetPendingAnimation(motion, work->rideMotionIds[1]);
+#else
             MOTI_SetPendingAnimation(motion, ((uint16_t)(work->rideMotionIds[1])));
+#endif
             motion->forcedFrameTime = frame;
         }
     } else if (current != work->rideMotionIds[0]) {
         const float frame = MOTI_GetCameraPresetMetric(motion);
+#if defined(SHENMUE_S1_SHC)
+        MOTI_SetPendingAnimation(motion, work->rideMotionIds[0]);
+#else
         MOTI_SetPendingAnimation(motion, ((uint16_t)(work->rideMotionIds[0])));
+#endif
         motion->forcedFrameTime = frame;
     }
     MOTI_SetPlaybackRate(motion, rate);
@@ -775,7 +751,9 @@ void VEHI_Control(Character *character, VehicleWork *work) {
     reached = 0;
     if (!(SHEN_FABS(step) < 1.1920929e-07f)) {
         const Vector2 *const center = work->pathPoints + work->pathIndex;
+#if !defined(SHENMUE_S1_SHC)
         Vector3 direction;
+#endif
         float remaining;
         int32_t desired;
         int32_t delta;
@@ -783,16 +761,26 @@ void VEHI_Control(Character *character, VehicleWork *work) {
         direction.x = center->x - position.x;
         direction.z = center->y - position.z;
         direction.y = 0.0f;
+#if defined(SHENMUE_S1_SHC)
+        if (!VEHI_SMALL_STEP(&direction)) {
+            VEHI_NORMALIZE_INTO(&direction, &remaining);
+            remaining -= step;
+            desired = ArcTan2Fixed(-direction.x, -direction.z);
+        } else {
+#else
         if (SHEN_FABS(direction.x) < 0.0009999999f && SHEN_FABS(direction.y) < 0.0009999999f && SHEN_FABS(direction.z) < 0.0009999999f) {
+#endif
             remaining = -step;
             direction.x = 0.0f;
             direction.y = 0.0f;
             direction.z = 0.0f;
             desired = 0;
+#if !defined(SHENMUE_S1_SHC)
         } else {
             remaining = Vector3_NormalizeInPlace(&direction);
             remaining -= step;
             desired = Shenmue_Atan2Fixed(-direction.x, -direction.z);
+#endif
         }
         delta = ((int16_t)(((uint32_t)(desired)) - ((uint32_t)(oldYaw))));
         if (delta > 364 || delta < -364) {
@@ -844,27 +832,37 @@ void VEHI_Control(Character *character, VehicleWork *work) {
     VEHI_SetHandlebarYaw(root, ((int32_t)(bank * CosFixed(angle))));
     VEHI_UpdateRollPhase(root, &work->rollPhase, 0.7f, step);
     if (work->riderPoseMode) {
+        Vector3 offset;
         offset.x = 0.0f;
         offset.y = 0.0f;
         offset.z = 0.0f;
+#if defined(SHENMUE_S1_SHC)
+        if (BuildMOTNNodeWorldTransforms(root, &position, &rotation, offset, 0.0f)) {
+#else
         if (BuildMOTNNodeWorldTransforms(root, position, rotation, offset, 0.0f)) {
+#endif
             if (work->riderPoseMode != 2)
                 MOTM_SetParentTarget(character, 17, VEHI_GetAnkleTarget(0));
             if (work->riderPoseMode != 3)
                 MOTM_SetParentTarget(character, 11, VEHI_GetAnkleTarget(1));
         }
     }
-    Matrix4x4_Push(nullptr);
-    UnitCurrentMatrix();
-    Matrix4x4_RotateAroundY_Wrapper(work->yaw);
-    Matrix4x4_RotateAroundZ_Wrapper(rotation.z);
-    GetMatrix(&matrix);
-    Matrix4x4_Pop(1);
-    Matrix4x4_ExtractEulerAngles(&matrix, &euler);
-    CHAR_SetLocalRotation(character, &euler);
-    CHAR_SetLocalRotation(work->attachedCharacter, &euler);
-    CHAR_GetLocalPosition(character, &riderPosition);
-    CHAR_SetLocalPosition(work->attachedCharacter, &riderPosition);
+    {
+        Matrix4x4 matrix;
+        Vector3i euler;
+        Vector3 riderPosition;
+        Matrix4x4_Push(nullptr);
+        UnitCurrentMatrix();
+        Matrix4x4_RotateAroundY_Wrapper(work->yaw);
+        Matrix4x4_RotateAroundZ_Wrapper(rotation.z);
+        GetMatrix(&matrix);
+        Matrix4x4_Pop(1);
+        Matrix4x4_ExtractEulerAngles(&matrix, &euler);
+        CHAR_SetLocalRotation(character, &euler);
+        CHAR_SetLocalRotation(work->attachedCharacter, &euler);
+        CHAR_GetLocalPosition(character, &riderPosition);
+        CHAR_SetLocalPosition(work->attachedCharacter, &riderPosition);
+    }
 }
 #else
 void VEHI_Control(Character *character, VehicleWork *work) {
@@ -980,7 +978,7 @@ const float remaining = VEHI_NORMALIZE(direction) - step;
                 work->pathIndex = 0;
             }
         }
-    
+
 }
 }
     smoothing = ((int32_t)(((uint32_t)(work->targetYawDelta)) - ((uint32_t)(work->smoothedYawDelta)))) >> 3;
@@ -1002,7 +1000,11 @@ const float leanPhase = ((step * 16384.0f) / 0.50925916f) / 1.9f;
     offset.x = 0.0f;
     offset.y = 0.0f;
     offset.z = 0.0f;
+#if defined(SHENMUE_S1_SHC)
+    if (work->riderPoseMode && BuildMOTNNodeWorldTransforms(root, &position, &rotation, offset, 0.0f)) {
+#else
     if (work->riderPoseMode && BuildMOTNNodeWorldTransforms(root, position, rotation, offset, 0.0f)) {
+#endif
         if (work->riderPoseMode != 2)
             MOTM_SetParentTarget(character, 17, VEHI_GetAnkleTarget(0));
         if (work->riderPoseMode != 3)
@@ -1025,6 +1027,21 @@ const float leanPhase = ((step * 16384.0f) / 0.50925916f) / 1.9f;
 }
 }
 #endif
+
+void VEHI_Callback(Character *character, void *payload) {
+    if (((VehicleWork *)(payload))->state) {
+        switch (((VehicleWork *)(payload))->taskState) {
+        case 0:
+        case 1:
+        case 2:
+            VEHI_Control(character, ((VehicleWork *)(payload)));
+            break;
+        }
+    }
+}
+
+void VEHI_DestroyNoOp(Character *character, void *payload) {
+}
 
 int32_t vehiAttachRiderToVehicle(Character *character, Character *rider, int32_t mode) {
     VehicleWork *work;
@@ -1100,7 +1117,11 @@ int32_t vehiStartFollowPathFromScript(Character *character, const Vector2 *path,
     CHAR_SetLocalPosition(work->attachedCharacter, &position);
     if (work->pathCount > 1) {
         const Vector2 *const next = path + work->pathIndex;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        work->yaw = VEHI_GetPathHeading(position.x - next->x, position.z - next->y);
+#else
         work->yaw = ArcTan2Fixed(position.x - next->x, position.z - next->y);
+#endif
     }
     work->state = 4;
     return 0;
@@ -1133,10 +1154,10 @@ int32_t vehiSetDriveState(Character *character, int32_t state, float scale) {
     work->speedScale = 1.0f;
     switch (state) {
     case 1:
-        if (scale <= 1.0f)
-            work->speedScale = 1.05f;
-        else
+        if (!(scale <= 1.0f))
             work->speedScale = scale;
+        else
+            work->speedScale = 1.05f;
         break;
     case 3:
         if (1.0f > scale)
@@ -1158,6 +1179,14 @@ int32_t vehiGetDriveState(Character *character) {
     work = ((const VehicleWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_VEHI))));
     return work->state;
 }
+
+#if SHENMUE_IS_DEMO && defined(SHENMUE_S1_SHC)
+#include "s1/task/vehicle_script_dc.inc"
+#endif
+
+#if SHENMUE_IS_DEMO || !defined(SHENMUE_S1_SHC)
+#include "s1/task/vehicle_map_step_dc.inc"
+#endif
 
 int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, float step) {
     Vector3 ryoPositionStore;
@@ -1199,7 +1228,8 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
     Matrix4x4_TransformPoint(local, local);
     Matrix4x4_Pop(1);
     if (CAME_IsPointInTerrainTriangle(toRyo, right, local, ryoPosition)) {
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
+
         leftHalf = CAME_IsPointInTerrainTriangle(toRyo, right, center, ryoPosition) ? 0 : 1;
 #else
         if (CAME_IsPointInTerrainTriangle(toRyo, right, center, ryoPosition))
@@ -1210,23 +1240,13 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
         toRyo->x = ryoPosition->x - output->x;
         toRyo->y = ryoPosition->y - output->y;
         toRyo->z = ryoPosition->z - output->z;
-#if SHENMUE_IS_S1
-        if (0.0009999999f > SHEN_FABS(toRyo->x) && 0.0009999999f > SHEN_FABS(toRyo->y) && 0.0009999999f > SHEN_FABS(toRyo->z)) {
-            length = 0.0f;
-            toRyo->x = 0.0f;
-            toRyo->y = 0.0f;
-            toRyo->z = 0.0f;
-        } else
-#endif
-            length = Vector3_NormalizeInPlace(toRyo);
+        VEHI_NORMALIZE_STEP(toRyo, length);
         if (5.0f > length) {
             int32_t rightBlocked;
             int32_t leftBlocked;
             float scale;
-#if !(SHENMUE_IS_S1)
             float positive;
             float negative;
-#endif
             PushUnitMatrix();
             Matrix4x4_RotateAroundY_Wrapper(yaw);
             right->x = 3.0f;
@@ -1239,19 +1259,11 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
             COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(ryo));
             rightBlocked = VEHI_TestMapStep(ryoPosition, center);
             leftBlocked = VEHI_TestMapStep(ryoPosition, right);
-#if SHENMUE_IS_S1
-            if (!rightBlocked && leftBlocked == 1)
-                scale = 0.29999998f;
-            else if (rightBlocked == 1 && !leftBlocked)
-                scale = -0.29999998f;
-            else
-                scale = leftHalf ? 0.29999998f : -0.29999998f;
-#else
-            positive = 0.29999998f;
+            positive = 0.299999983f;
             if (!rightBlocked && leftBlocked == 1) {
                 scale = positive;
             } else {
-                negative = -0.29999998f;
+                negative = -0.299999983f;
                 if (rightBlocked == 1 && !leftBlocked)
                     scale = negative;
                 else if (leftHalf)
@@ -1259,7 +1271,6 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
                 else
                     scale = negative;
             }
-#endif
             center->x = step * scale;
             center->y = 0.0f;
             center->z = 0.0f;
@@ -1267,23 +1278,21 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
             Matrix4x4_RotateAroundY_Wrapper(yaw);
             Matrix4x4_TransformPoint(center, center);
             Matrix4x4_Pop(1);
+#if defined(SHENMUE_S1_SHC)
+            output->x += center->x;
+            output->y += center->y;
+            output->z += center->z;
+#else
             output->x = output->x + center->x;
             output->y = output->y + center->y;
             output->z = output->z + center->z;
+#endif
         }
     }
     toRyo->x = ryoPosition->x - output->x;
     toRyo->y = ryoPosition->y - output->y;
     toRyo->z = ryoPosition->z - output->z;
-#if SHENMUE_IS_S1
-    if (0.0009999999f > SHEN_FABS(toRyo->x) && 0.0009999999f > SHEN_FABS(toRyo->y) && 0.0009999999f > SHEN_FABS(toRyo->z)) {
-        length = 0.0f;
-        toRyo->x = 0.0f;
-        toRyo->y = 0.0f;
-        toRyo->z = 0.0f;
-    } else
-#endif
-        length = Vector3_NormalizeInPlace(toRyo);
+    VEHI_NORMALIZE_STEP(toRyo, length);
     if (1.0f > length) {
         const float x = ryoPosition->x - target->x;
         const float z = ryoPosition->z - target->y;
@@ -1295,6 +1304,13 @@ int32_t VEHI_ConstrainStep(Vector3 *output, int32_t yaw, const Vector2 *target, 
     }
     return result;
 }
+
+#undef VEHI_NORMALIZE_STEP
+#if SHENMUE_IS_S1
+#undef VEHI_NORMALIZE_INTO
+#undef VEHI_SMALL_STEP
+#undef VEHI_ZERO_STEP
+#endif
 
 void Recursive_TranslateScaleRotate(const Mt5Object *node) {
     if (node->parent)
@@ -1459,7 +1475,7 @@ Mt5Object *const node = shenGetNodeByChildIdx(model, 10);
             node->rotation.x = 0x3fff;
         else
             node->rotation.x = (int32_t)((90.0f - (frame - 65.0f) * 90.0f / 6.0f) * 182.04443f);
-    
+
 }
 } else {
         if (!(69.000015f > frame) && 70.000015f > frame)
@@ -1492,7 +1508,7 @@ Mt5Object *const node = shenGetNodeByChildIdx(model, 10);
             node->rotation.x = 0;
         else
             node->rotation.x = (int32_t)((frame + -72.000015f) * 90.0f / 6.0f * 182.04443f);
-    
+
 }
 
 }
@@ -2009,7 +2025,7 @@ void VEHI_DriveBicycle(Character *character, MotionInformationPrefix *motion, Bi
         {
         if (6.497724e-05f > g_vehicleRiderGlobals.playbackRateStep && g_vehicleRiderGlobals.playbackRateStep > -6.497724e-05f)
             g_vehicleRiderGlobals.playbackRateStep = 0.0f;
-    
+
 }
 }
     motion->blendFrameCount = 8;
@@ -2219,7 +2235,7 @@ const float degrees = ((float)(((int32_t)(ArcTan2Fixed(-relative.z, relative.x))
                     const float turn = ((float)(((uint32_t)(TruncateToInt32(numerator))) & 0xffffU)) / (weight * distance);
                     yaw = ((int32_t)(((uint32_t)(yaw)) + ((uint32_t)(TruncateToInt32(turn)))));
                 }
-            
+
 }
 }
             object = ((const Vector3 *)(GetNextCollisionTransform()));
@@ -2276,10 +2292,10 @@ const float forwardScale = degrees < 20 ? 2.6f : degrees < 40 ? 1.6999999f : deg
                     g_vehicleRiderGlobals.playbackRateStep = -0.003703703f;
                 }
             }
-        
+
 }
 }
-    
+
 }
 
 }
@@ -2339,7 +2355,7 @@ Vector3 next = {0};
                 CHAR_SetLocalPosition(character, &next);
             }
         }
-    
+
 }
 } else {
         if (g_vehicleRiderGlobals.playbackRate == 0.0f) {

@@ -8,6 +8,9 @@
 #include "s1/task/char_dc.h"
 #include "s1/hlib_dc.h"
 #include "common/matrix_stack_dc.h"
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "common/math_dc.h"
+#endif
 #define NAV_MATRIX(name) Matrix4x4_##name
 #define NAV_OUT(value) &(value)
 #define NAV_IN(value) (value)
@@ -20,6 +23,38 @@ bool IsPointInsideTriXZ_YBand(const Vector3 *point, const NavTriangle *triangle)
     const Vector2 *head;
     float first;
     int32_t index;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    const float centerY = triangle->centerY;
+    const float y = point->y;
+    float px;
+    float pz;
+    if (centerY + -2.0f > y || y > centerY + 2.0f)
+        return false;
+    px = point->x;
+    pz = point->z;
+    g_currentNavTriangle = &triangle->quad;
+    last = &(triangle->quad.vertices[3]);
+    head = &(triangle->quad.vertices[0]);
+    first = (head->x - last->x) * (px - last->y) - (head->y - last->y) * (pz - last->x);
+    if (first > 0.0f) {
+        for (index = 2; index >= 0; --index) {
+            const Vector2 *start = &(triangle->quad.vertices[index]);
+            const Vector2 *end = &(triangle->quad.vertices[index + 1]);
+            const float side = (end->x - start->x) * (px - start->y) - (end->y - start->y) * (pz - start->x);
+            if (0.0f > side)
+                return false;
+        }
+    } else if (0.0f > first) {
+        for (index = 2; index >= 0; --index) {
+            const Vector2 *start = &(triangle->quad.vertices[index]);
+            const Vector2 *end = &(triangle->quad.vertices[index + 1]);
+            const float side = (end->x - start->x) * (px - start->y) - (end->y - start->y) * (pz - start->x);
+            if (side > 0.0f)
+                return false;
+        }
+    }
+    return true;
+#else
     if (triangle->centerY + -2.0f > point->y || point->y > triangle->centerY + 2.0f)
         return false;
     g_currentNavTriangle = &triangle->quad;
@@ -36,9 +71,19 @@ bool IsPointInsideTriXZ_YBand(const Vector3 *point, const NavTriangle *triangle)
             return false;
     }
     return true;
+#endif
 }
 
 bool IsPointInsideNavCircle(const Vector3 *point, const NavCircle *circle) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    const float y = point->y;
+    const float centerY = circle->center.y;
+    if (centerY + -2.0f > y || y > centerY + 2.0f)
+        return false;
+    if (!(CalculatePlanarDistanceSquaredBetweenPoints(point, &circle->center) > circle->radius * circle->radius))
+        return true;
+    return false;
+#else
     float x;
     float z;
     if (circle->center.y + -2.0f > point->y || point->y > circle->center.y + 2.0f)
@@ -46,82 +91,24 @@ bool IsPointInsideNavCircle(const Vector3 *point, const NavCircle *circle) {
     x = point->x - circle->center.x;
     z = point->z - circle->center.z;
     return !(x * x + z * z > circle->radius * circle->radius);
+#endif
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 bool IsPointInsideTransformedNavCircle(const Vector3 *origin, int32_t yaw, const NavCircle *circle, const Vector3 *point) {
     Vector3 local;
     njUnitMatrix(nullptr);
     NAV_MATRIX(RotateAroundY_Wrapper)(((uint16_t)(-((int16_t)(yaw)))));
-    njTranslate(nullptr, -origin->x, -origin->y, -origin->z);
+    TranslateCurrent(-origin->x, -origin->y, -origin->z);
 
     NAV_MATRIX(TransformPoint)(NAV_IN(point), NAV_OUT(local));
     return IsPointInsideNavCircle(&local, circle);
 }
-
-void navUpsertRegionTransform(uint32_t previousRegionId, uint32_t regionId, const Vector3 *origin, int32_t yaw, uint32_t flags) {
-    NavRegion *region;
-    NavRegion *reusable = nullptr;
-    for (region = g_navRegionListHead; region; region = region->next) {
-        if (region->id == regionId && region->origin.x == origin->x && region->origin.y == origin->y && region->origin.z == origin->z && region->yaw == yaw)
-            return;
-        if (!(flags & 1U)) {
-            if (region->id != previousRegionId && region->active)
-                reusable = region;
-        } else if (region->id == previousRegionId) {
-            reusable = region;
-            break;
-        }
-    }
-    if (reusable) {
-        reusable->origin = *origin;
-        reusable->yaw = yaw;
-        navBindRegionSectionsById(reusable, regionId);
-    } else {
-        navCreateRegion(regionId, origin, yaw, 1);
-    }
-}
-
-void navUpdateRegionsFromControlPoints() {
-    const Vector3 origin = {0.0f, 0.0f, 0.0f};
-    NavCircle circle;
-    Vector3 player;
-    NavRegion *region;
-#if SHENMUE_IS_S1
-    PushUnitMatrix();
-#else
-    Matrix4x4_Push(nullptr);
-    njUnitMatrix(nullptr);
 #endif
-    CHAR_GetLocalPosition(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, &player);
-    for (region = g_navRegionListHead; region; region = region->next) {
-        uint32_t id;
-        uint32_t index;
-        const NavRegionControlPoint *point = ((const NavRegionControlPoint *)(region->controlPoints.data));
-        id = region->id;
-        for (index = 0; index < ((uint32_t)(region->controlPoints.count)); ++index, ++point) {
-            circle.center = point->position;
-            circle.radius = point->radius;
-            if (IsPointInsideTransformedNavCircle(&origin, 0, &circle, &player))
-                navUpsertRegionTransform(id, point->regionId, &point->origin, point->yaw, point->flags);
-        }
-    }
-    NAV_MATRIX(Pop)(1);
-}
 
-NavRegion *navBeginRegion() {
-    if (g_skipNavRegionFiltering)
-        return nullptr;
-    g_currentNavRegion = g_navRegionListHead;
-    return g_navRegionListHead;
-}
-
-NavRegion *navNextRegion() {
-    if (g_skipNavRegionFiltering)
-        return nullptr;
-    if (g_currentNavRegion)
-        g_currentNavRegion = g_currentNavRegion->next;
-    return g_currentNavRegion;
-}
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/navigation_region_flow_dc.inc"
+#endif
 
 bool navIsPointInsideRegion(const NavRegion *region, const Vector3 *point) {
     Vector3 local;
@@ -175,6 +162,38 @@ bool navIsPointInsideRegion(const NavRegion *region, const Vector3 *point) {
     return !inside;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+bool IsPointInsideTransformedNavTriangle(const Vector3 *origin, int32_t yaw, const NavTriangle *triangle, const Vector3 *point) {
+    Vector3 local;
+    UnitCurrentMatrix();
+    NAV_MATRIX(RotateAroundY_Wrapper)((int16_t)(-(uint32_t)yaw));
+    NAV_MATRIX(preTranslate)(-origin->x, -origin->y, -origin->z);
+
+    NAV_MATRIX(TransformPoint)(NAV_IN(point), NAV_OUT(local));
+    if (IsPointInsideTriXZ_YBand(&local, triangle))
+        return true;
+    return false;
+}
+
+bool IsPointInsideTransformedNavCircle(const Vector3 *origin, int32_t yaw, const NavCircle *circle, const Vector3 *point) {
+    Vector3 local;
+    UnitCurrentMatrix();
+    NAV_MATRIX(RotateAroundY_Wrapper)((int16_t)(-(uint32_t)yaw));
+    NAV_MATRIX(preTranslate)(-origin->x, -origin->y, -origin->z);
+
+    NAV_MATRIX(TransformPoint)(NAV_IN(point), NAV_OUT(local));
+    if (IsPointInsideNavCircle(&local, circle))
+        return true;
+    return false;
+}
+
+bool navIsWithinHeightBand(float y, float center) {
+    if (center + -2.0f > y || y > center + 2.0f)
+        return false;
+    return true;
+}
+#endif
+
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
@@ -183,6 +202,9 @@ bool navIsPointInsideRegion(const NavRegion *region, const Vector3 *point) {
 #include "s1/hlib_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include "common/matrix_stack_dc.h"
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "common/math_dc.h"
+#endif
 
 NavSteeringProbe g_navigationSteeringProbes[3] = {0};
 NavAnchorPoint g_navigationSteeringAnchors[3] = {0};

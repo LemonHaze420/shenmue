@@ -4,6 +4,11 @@
 #include "s1/task/vfma_base_dc.h"
 #include "s1/motion_ids_dc.h"
 
+extern const SHEN_ARRAY(uint8_t, 36, kVFStrongHitReactionVariantIndices);
+extern const SHEN_ARRAY(uint8_t, 36, kVFDownedReactionVariantIndices);
+enum VFReactionMotionFlag SHEN_ENUM_BASE(uint16_t) { VFReactionMotionMirror = 0x8000 };
+
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 static const uint16_t kVFOrdinaryReactionAnimations[36][3][8] = {
     {{0x0138U, 0x0137U, 0x0000U, 0x0000U, 0x0137U, 0x0137U, 0x0138U, 0x0138U}, {0x03b3U, 0x03b9U, 0x0000U, 0x0000U, 0x03b9U, 0x03b9U, 0x03b3U, 0x03b3U}, {0x05b6U, 0x05b6U, 0x05acU, 0x05acU, 0x05b5U, 0x05b5U, 0x05b2U, 0x05b2U}},
     {{0x0135U, 0x0136U, 0x0000U, 0x0000U, 0x0136U, 0x0136U, 0x0135U, 0x0135U}, {0x03b3U, 0x03b9U, 0x0000U, 0x0000U, 0x03b9U, 0x03b9U, 0x03b3U, 0x03b3U}, {0x05b6U, 0x05b6U, 0x05acU, 0x05acU, 0x05b5U, 0x05b5U, 0x05b2U, 0x05b2U}},
@@ -42,7 +47,6 @@ static const uint16_t kVFOrdinaryReactionAnimations[36][3][8] = {
     {{0x048bU, 0x048bU, 0x0000U, 0x0000U, 0x048bU, 0x048bU, 0x048bU, 0x048bU}, {0x048bU, 0x048bU, 0x0000U, 0x0000U, 0x048bU, 0x048bU, 0x048bU, 0x048bU}, {0x05afU, 0x05afU, 0x05abU, 0x05abU, 0x05b4U, 0x05b4U, 0x05b1U, 0x05b1U}},
     {{0x0135U, 0x0136U, 0x0000U, 0x0000U, 0x0135U, 0x0136U, 0x0135U, 0x0136U}, {0x03b3U, 0x03b9U, 0x0000U, 0x0000U, 0x03b3U, 0x03b9U, 0x03b3U, 0x03b9U}, {0x05aeU, 0x05aeU, 0x05aeU, 0x05aeU, 0x05aeU, 0x05aeU, 0x05aeU, 0x05aeU}}};
 
-enum VFReactionMotionFlag SHEN_ENUM_BASE(uint16_t) { VFReactionMotionMirror = 0x8000 };
 
 typedef SHEN_ARRAY(uint16_t, 8, VFDirectionalMotions);
 static constexpr VFDirectionalMotions kVFS2_0466 = {MN_DMY_AKI_AKI_NGS_TOP_L, MN_DMY_AKI_AKI_NGS_TOP_R, 0, 0, MN_DMY_AKI_AKI_NGS_TOP_L,
@@ -239,7 +243,6 @@ SHEN_INLINE constexpr SHEN_ARRAY(VFDirectionalMotions, 6, kVFStrongHitReactionAn
         MN_YKI_AKI_DAMEGE_SIDE_L_T, MN_YKI_AKI_DAMEGE_SIDE_R_T, MN_YKI_AKI_DAMEGE_SIDE_L_T},
     {MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP,
         MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP, MN_YKI_AKI_DAMAGE_HAN_TOP} SHEN_ARRAY_END};
-extern const SHEN_ARRAY(uint8_t, 36, kVFStrongHitReactionVariantIndices);
 SHEN_INLINE constexpr SHEN_ARRAY(VFDirectionalMotions, 18, kVFDownedReactionAnimations) = {
     SHEN_ARRAY_BEGIN{MN_TA_DOWN_B, MN_TA_DOWN_B, MN_TA_DOWN_B_R, MN_TA_DOWN_B_R, MN_TA_DOWN_B, MN_TA_DOWN_B, MN_TA_DOWN_B, MN_TA_DOWN_B},
     {MN_YKI_AKI_DOWN_TOP3, MN_YKI_AKI_DOWN_TOP3, MN_TA_DOWN_B_R, MN_TA_DOWN_B_R, MN_YKI_AKI_DOWN_TOP3, MN_YKI_AKI_DOWN_TOP3, MN_YKI_AKI_DOWN_TOP3,
@@ -269,7 +272,9 @@ SHEN_INLINE constexpr SHEN_ARRAY(VFDirectionalMotions, 18, kVFDownedReactionAnim
         (MN_TA_DOWN_01 | 0x2000U), (MN_TA_DOWN_01 | 0x2000U)},
     {MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP,
         MN_YKI_AKI_DOWN_HAN_TOP, MN_YKI_AKI_DOWN_HAN_TOP} SHEN_ARRAY_END};
-extern const SHEN_ARRAY(uint8_t, 36, kVFDownedReactionVariantIndices);
+#endif
+
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_VF_REACTION_PAIRS_OWNER)
 SHEN_INLINE constexpr SHEN_ARRAY(uint16_t, 32, kVFArmedReactionPairs) = {MN_DMY_AKI_AKI_NGS_TOP_R, MN_YKI_AKI_NGR_PNC_T_R, MN_DMY_AKI_AKI_NGS_TOP_L,
     MN_YKI_AKI_NGR_PNC_T_L, MN_DMY_AKI_AKI_NGS_MID_L, MN_YKI_AKI_NGR_PNC_M_L, MN_DMY_AKI_AKI_NGS_MID_R, MN_YKI_AKI_NGR_PNC_M_R, MN_AKI_AKI_NGS_TOP_R,
     MN_YKI_AKI_NGR_KIC_T_R, MN_AKI_AKI_NGS_TOP_L, MN_YKI_AKI_NGR_KIC_T_L, MN_AKI_AKI_NGS_MID_L, MN_YKI_AKI_NGR_KIC_M_L, MN_AKI_AKI_NGS_MID_R,
@@ -287,4 +292,5 @@ SHEN_INLINE constexpr SHEN_ARRAY(uint16_t, 32, kVFActiveReactionPairs) = {MN_AKI
     (MN_AKI_AKI_SAKE_TOP_KICK_L_T | VFReactionMotionMirror), (MN_YKI_AKI_HAJIKARE_TOP_KICK_R_T | VFReactionMotionMirror),
     (MN_AKI_AKI_SAKE_TOP_KICK_R_T | VFReactionMotionMirror), MN_YKI_AKI_HAJIKARE_TOP_KICK_R_T};
 
+#endif
 #endif

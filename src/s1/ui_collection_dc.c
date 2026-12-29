@@ -13,6 +13,10 @@
 #include "s1/initialization_dc.h"
 #include "s1/player_stats_dc.h"
 #include "s1/item_catalog_dc.h"
+#include "s1/file_loader_dc.h"
+#include "s1/task/cycle_man_dc.h"
+#include "s1/player_control_dc.h"
+#include "platform/dc/ninja_dc.h"
 #include "s1/ui_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include "s1/ui_sprite_data_retail_dc.h"
@@ -42,22 +46,22 @@ void CollectionGrid_ReleaseFrameLabel();
 bool CollectionGrid_Open(int8_t cassette);
 int32_t CountCollectionItems();
 
-CollectionGridPhase g_collectionGridPhase = SHEN_ZERO;
-CollectionGridFrame g_collectionGridFrame = SHEN_ZERO;
-IconMenuPosition g_collectionGridPanel = SHEN_ZERO;
-CollectionOwnedState g_collectionOwned = SHEN_ZERO;
-float g_collectionGridTargetX = SHEN_ZERO;
-int16_t g_collectionPageEntryCount = SHEN_ZERO;
-int16_t g_collectionOwnedEntryCount = SHEN_ZERO;
-int8_t g_collectionOwnedPage = SHEN_ZERO;
-int8_t g_collectionOwnedPageCount = SHEN_ZERO;
-uint32_t g_collectionGridDirty = SHEN_ZERO;
-uint32_t g_collectionCursorPulse = SHEN_ZERO;
-uint8_t g_collectionCursorPulseRising = SHEN_ZERO;
+CollectionGridPhase g_collectionGridPhase;
+CollectionGridFrame g_collectionGridFrame;
+IconMenuPosition g_collectionGridPanel;
+CollectionOwnedState g_collectionOwned;
+float g_collectionGridTargetX;
+int16_t g_collectionPageEntryCount;
+int16_t g_collectionOwnedEntryCount;
+int8_t g_collectionOwnedPage;
+int8_t g_collectionOwnedPageCount;
+uint32_t g_collectionGridDirty;
+uint32_t g_collectionCursorPulse;
+uint8_t g_collectionCursorPulseRising;
 ScreenSpaceParams g_collectionCursorSprite = SHEN_ZERO;
-ScreenSpaceParams g_collectionLabelSprite = SHEN_ZERO;
+ScreenSpaceParams g_collectionLabelSprite;
 ScreenSpaceParams g_collectionInfoSprite = SHEN_ZERO;
-ScreenSpaceParams g_collectionCassetteSprite = SHEN_ZERO;
+ScreenSpaceParams g_collectionCassetteSprite;
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 extern ScreenSpaceParams g_itemPopupIcon;
 #else
@@ -65,8 +69,8 @@ float g_itemInfoPopupDepth = SHEN_ZERO;
 uint16_t g_itemInfoPopupParameter = SHEN_ZERO;
 #endif
 SHEN_ARRAY(ScreenSpaceParams, 4, g_collectionBorderSprites) = SHEN_ZERO;
-OriginalStrip g_collectionTileStrip = SHEN_ZERO;
-OriginalStrip g_collectionEdgeStrip = SHEN_ZERO;
+OriginalStrip g_collectionTileStrip;
+OriginalStrip g_collectionEdgeStrip;
 
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
@@ -292,20 +296,22 @@ bool CollectionGrid_Tick() {
 }
 
 void CollectionGrid_HandleInput() {
+    CollectionOwnedState *owned = &g_collectionOwned;
     const uint16_t input = ((uint16_t)(UI_GetCachedInput(1)));
     if (input & 0x200U) {
         g_collectionGridPhase = COLLECTION_PHASE_RENAMED(Closing);
         shenExecuteAICACommand(0x100ab, 0, 0);
     } else if (input & 0x402U) {
-        const int16_t item = g_collectionOwned.operations->getPreviewId();
+        const int16_t item = owned->operations->getPreviewId();
         if (item != -1) {
             g_collectionGridDirty = 0;
             g_collectionGridPhase = ENUM_VALUE(CollectionGridPhase, WaitingPreviewClose);
-            Load3DCassetteModelForInventory(item, g_collectionOwned.mode);
+            Load3DCassetteModelForInventory(item, owned->mode);
             shenExecuteAICACommand(0x500ab, 0, 0);
         }
-    } else if ((!g_collectionOwned.operations->handleInput || !g_collectionOwned.operations->handleInput(input)) && CollectionGrid_MoveCursor(&g_collectionGridFrame, input, g_collectionPageEntryCount)) {
-        g_collectionOwned.operations->refreshSelectionLabel();
+    } else if ((!owned->operations->handleInput || !owned->operations->handleInput(input)) &&
+               CollectionGrid_MoveCursor(&g_collectionGridFrame, input, g_collectionPageEntryCount)) {
+        owned->operations->refreshSelectionLabel();
         shenExecuteAICACommand(0x500ab, 0, 0);
     }
 }
@@ -354,31 +360,33 @@ void CollectionGrid_Close() {
 }
 
 bool CollectionGrid_MoveCursor(CollectionGridFrame *frame, uint16_t input, int16_t count) {
-    int8_t previousRow;
     int8_t previousColumn;
+    int8_t previousRow;
+    uint16_t directions;
     if (!frame)
         return false;
+    directions = input;
     previousRow = frame->selectedRow;
     previousColumn = frame->selectedColumn;
     if (count <= 1)
-        input = 0;
+        directions = 0;
     if (count <= frame->columns)
-        input &= 0xcfff;
+        directions &= 0xcfff;
     if (frame->selectedRow * frame->columns + frame->selectedColumn == count - 1 && frame->selectedColumn == 0)
-        input &= 0x3fff;
-    if (input & 0xf000) {
-        if (input & 0x4000) {
+        directions &= 0x3fff;
+    if (directions & 0xf000) {
+        if (directions & 0x4000) {
             frame->selectedColumn--;
             if (frame->selectedColumn < 0)
                 frame->selectedColumn = ((int8_t)(frame->columns - 1));
-        } else if (input & 0x8000) {
+        } else if (directions & 0x8000) {
             frame->selectedColumn++;
             if (frame->selectedRow * frame->columns + frame->selectedColumn >= count)
                 frame->selectedColumn = 0;
             if (frame->selectedColumn >= frame->columns)
                 frame->selectedColumn = 0;
         }
-        if (input & 0x1000) {
+        if (directions & 0x1000) {
             frame->selectedRow--;
             if (frame->selectedRow < 0) {
                 frame->selectedRow = 0;
@@ -389,15 +397,15 @@ bool CollectionGrid_MoveCursor(CollectionGridFrame *frame, uint16_t input, int16
                 }
                 frame->selectedRow--;
             }
-        } else if (input & 0x2000) {
-            if (count - frame->selectedRow * frame->columns - frame->selectedColumn > frame->columns) {
+        } else if (directions & 0x2000) {
+            if (count - frame->selectedRow * frame->columns - frame->selectedColumn <= frame->columns) {
+                frame->selectedRow = 0;
+            } else {
                 frame->selectedRow++;
                 if (frame->selectedRow >= frame->rows)
                     frame->selectedRow = 0;
                 if (frame->selectedRow * frame->columns + frame->selectedColumn >= count)
                     frame->selectedRow = 0;
-            } else {
-                frame->selectedRow = 0;
             }
         }
         if (frame->selectedRow * frame->columns + frame->selectedColumn >= count) {
@@ -412,7 +420,9 @@ bool CollectionGrid_MoveCursor(CollectionGridFrame *frame, uint16_t input, int16
             frame->selectedColumn = ((int8_t)(count - frame->selectedRow * frame->columns - 1));
         }
     }
-    return previousColumn != frame->selectedColumn || previousRow != frame->selectedRow;
+    if (previousColumn != frame->selectedColumn || previousRow != frame->selectedRow)
+        return true;
+    return false;
 }
 
 void CollectionGrid_RefreshOwnedLabel() {
@@ -423,7 +433,11 @@ void CollectionGrid_RefreshCassetteLabel() {
     const int16_t id = CollectionGrid_GetCassettePreviewId();
     if (id != -1) {
         const CassetteCatalogEntry *volatile entry = &g_cassetteCatalog[id];
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+        CollectionGrid_RefreshLabelSurface(&(g_collectionGridFrame.labelSurface), entry->entry.cassetteNameId, 0);
+#else
         CollectionGrid_RefreshLabelSurface(&(g_collectionGridFrame.labelSurface), entry->entry.cassetteNameId);
+#endif
     }
 }
 
@@ -484,10 +498,10 @@ void CollectionGrid_DrawOwnedPage() {
 
 void CollectionGrid_DrawCassettePage() {
     int32_t remaining;
-    int16_t id;
+    register int16_t id;
     const CassetteCatalogEntry *catalog = g_cassetteCatalog;
     CollectionGridFrame *frame = &g_collectionGridFrame;
-    ScreenSpaceParams *sprite = &g_collectionCassetteSprite;
+    register ScreenSpaceParams *sprite = &g_collectionCassetteSprite;
     const CassetteTapeState *tape = &g_playerStats.cassetteTapes[0];
     int32_t column = 0;
     int32_t row = 0;
@@ -510,7 +524,7 @@ void CollectionGrid_DrawCassettePage() {
         const CassetteTapeState *found = nullptr;
         if (id < 32)
             {
-                uint32_t entryIndex;
+                register uint32_t entryIndex;
                 for (entryIndex = 0; entryIndex < sizeof(g_playerStats.cassetteTapes) / sizeof((g_playerStats.cassetteTapes)[0]); ++entryIndex) {
                     const CassetteTapeState *entry = &(g_playerStats.cassetteTapes)[entryIndex];
                     if (((int8_t)(entry->id)) == id) {
@@ -529,7 +543,7 @@ int16_t CollectionGrid_GetOwnedPreviewId() {
     CollectionGridFrame *frame = &g_collectionGridFrame;
     const int32_t base = state->baseCatalogId;
     const uint8_t *counts = state->counts;
-    int32_t offset = ordinal;
+    int32_t offset = 0;
     const int32_t selected = frame->selectedRow * frame->columns + g_collectionGridFrame.selectedColumn;
     for (; offset < 168; ++offset, ++counts) {
         if (offset + base >= 235)
@@ -632,11 +646,17 @@ const SHEN_ARRAY(int8_t, 2, kCollectionHelpTokens) = {61, 62};
 
 const SHEN_ARRAY(float, 4, kCollectionPanelMotion) = {-672.0f, 214.0f, 1.0f, 0.0f};
 
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+void CollectionGrid_RefreshLabelSurface(int16_t *surface, const char *text, int32_t flags) {
+    char buffer[64];
+    CollectionGrid_ReleaseLabelSurface(surface);
+#else
 void CollectionGrid_RefreshLabelSurface(int16_t *surface, const char *text) {
     char buffer[64];
     int32_t flags;
     CollectionGrid_ReleaseLabelSurface(surface);
     *(&flags) = 0;
+#endif
     sprintf(buffer, "%s", text);
     (*surface) = ((int16_t)(WIND_CreateCenteredTextSurface(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, buffer, 512,
         0xcccc, ((int16_t)(0xf000U)), flags)));
@@ -647,7 +667,11 @@ void CollectionGrid_SetItemLabel(int16_t *surface, int16_t item) {
     if (item < 235) {
         if (item != -1)
             text = g_ownedItemCatalog[item].itemNameId ? g_ownedItemCatalog[item].itemNameId : "ERROR";
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+        CollectionGrid_RefreshLabelSurface(surface, text, 0);
+#else
         CollectionGrid_RefreshLabelSurface(surface, text);
+#endif
     }
 }
 
@@ -666,3 +690,59 @@ void CollectionGrid_DrawLabelSurface(const int16_t *surface, uint32_t color, flo
         AdjustScreenSpaceWithParams_0(&g_collectionLabelSprite, ((int32_t)(color)));
     }
 }
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+void *UI_LoadFile(const char *directory, const char *filename, int32_t token, uint32_t textureBytes) {
+#if SHENMUE_DC_HOST
+    return ReadFile(directory, filename, token);
+#else
+    int32_t enabled;
+    uint32_t size;
+    void *data;
+    enabled = GetLoadingEnabled();
+    SetLoadingEnabled(0);
+    ReclaimLoadedModels();
+    ReclaimActiveModels();
+    if (enabled)
+        navSkipNextCollisionCacheUpdate();
+    size = shenOpenFile(directory, filename);
+    if (size && !UI_FileExceedsMemory(textureBytes, size)) {
+        data = HLib_AllocHeapMemBlock(size, token);
+        if (data) {
+            if (shenLoadFile(directory, filename, data, size)) {
+                SetLoadingEnabled(enabled);
+                if (enabled)
+                    navSetLoadHold(1);
+                return data;
+            }
+            HLib_FreeTaskDataDefault((TaskData *)data);
+        }
+    }
+    SetLoadingEnabled(enabled);
+    if (enabled)
+        navSetLoadHold(1);
+    return nullptr;
+#endif
+}
+
+int32_t UI_FileExceedsMemory(uint32_t textureBytes, uint32_t fileBytes) {
+    uint32_t total;
+    uint32_t largest;
+    uint32_t fragmented;
+    KMUINT32 textureTotal;
+    KMUINT32 textureLargest;
+    int32_t heapTooSmall;
+    int32_t textureTooSmall;
+    HLib_GetHeapStats(&total, &largest, &fragmented);
+    if (fileBytes + 32U > largest)
+        heapTooSmall = 1;
+    else
+        heapTooSmall = 0;
+    kmGetFreeTextureMem(&textureTotal, &textureLargest);
+    if (textureBytes && textureBytes > textureLargest)
+        textureTooSmall = 1;
+    else
+        textureTooSmall = 0;
+    return heapTooSmall | textureTooSmall;
+}
+#endif

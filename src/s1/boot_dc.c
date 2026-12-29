@@ -98,20 +98,21 @@ bool InitializeModule(SystemModule module, uint32_t parameter) {
 
 int32_t HLib_UpdateTaskQueue(SystemModule module, uint32_t parameter) {
     ModuleTaskData *data;
-    if (((uint32_t)(module)) >= kSystemModuleCount)
-        return 0;
-    HLib_UnpauseTaskEnqueue();
-    HLib_SetTaskMainCallback(g_pModuleTask, InitMemory_callback);
-    HLib_DelayTask(g_pModuleTask, 1);
-    g_frameVblankInterval = g_defaultVblankInterval;
-    data = ((ModuleTaskData *)(HLib_GetTaskDataForTask(g_pModuleTask)));
-    data->previousModule = data->currentModule;
-    data->previousNextModule = ((uint32_t)(data->nextModule));
-    data->currentModule = module;
-    data->nextModule = ((SystemModule)(parameter));
-    HLib_DestroyTasksFromQueue(1);
-    Shenmue_nPauseState = 0;
-    return 1;
+    if (((uint32_t)(module)) < kSystemModuleCount) {
+        HLib_UnpauseTaskEnqueue();
+        HLib_SetTaskMainCallback(g_pModuleTask, InitMemory_callback);
+        HLib_DelayTask(g_pModuleTask, 1);
+        g_frameVblankInterval = g_defaultVblankInterval;
+        data = ((ModuleTaskData *)(HLib_GetTaskDataForTask(g_pModuleTask)));
+        data->previousModule = data->currentModule;
+        data->previousNextModule = ((uint32_t)(data->nextModule));
+        data->currentModule = module;
+        data->nextModule = ((SystemModule)(parameter));
+        HLib_DestroyTasksFromQueue(1);
+        Shenmue_nPauseState = 0;
+        return 1;
+    }
+    return 0;
 }
 
 void ROOT_Callback(TaskData *taskData) {

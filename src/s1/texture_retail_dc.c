@@ -14,8 +14,25 @@
 #include "s1/texture_loader_dc.h"
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC)
+int32_t AdmitDirectTexture(const uint32_t *texture);
+int32_t AdmitCachedTexture(const uint32_t *texture);
+int32_t AdmitPersistentTexture(const uint32_t *texture);
+
+#if SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP)
+void PurgeTexturePayload(uint32_t *payload) {
+#else
+static void PurgeTexturePayload(uint32_t *payload) {
+#endif
+    if (*payload == SHEN_NAME_VALUE(TEXTURE_GBIX))
+        payload += 3;
+    PurgeDataCache((void *)((uintptr_t)(payload + 4) & ~(uintptr_t)31),
+                   ((int16_t)((const PvrHeader *)payload)->height * (int16_t)((const PvrHeader *)payload)->width * 2) / 32 + 1);
+}
+#else
     int
     njCheckTextureFormatLow(KMSURFACEDESC *surface, int width, int height, unsigned type);
+#endif
 
 static const uint32_t *FindTexturePayload(const uint32_t *texture) {
     while (*texture != SHEN_NAME_VALUE(TEXTURE_PVR) && *texture != SHEN_NAME_VALUE(TEXTURE_GBIX))
@@ -52,6 +69,53 @@ static void ConvertTextureLuminance(uint32_t *texture) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+int32_t LoadTEXN(void *data) {
+    int32_t handle;
+    uint32_t *const texture = (uint32_t *)data;
+    PurgeTexturePayload(texture + 4);
+    if (g_skyLuminanceEnabled)
+        ConvertTextureLuminance(texture);
+    if (g_spriteTextureBank == 0)
+        handle = AdmitDirectTexture(texture);
+    else if (g_spriteTextureBank == 1)
+        handle = AdmitCachedTexture(texture);
+    else
+        handle = AdmitPersistentTexture(texture);
+    if (handle >= 0) {
+        uint8_t *count = &g_textureReferences[handle];
+        if (*count < 0xff)
+            ++*count;
+    }
+    return handle;
+}
+
+int32_t LoadSpriteTextureList(void *data, int32_t *surfaces) {
+    uint32_t *cursor = (uint32_t *)data;
+    int32_t count = 0;
+    for (;;) {
+        if (*cursor != SHEN_NAME_VALUE(TEXTURE_TEXN))
+            break;
+        surfaces[count] = LoadTEXN(cursor);
+        cursor = (uint32_t *)((SHEN_BYTE *)cursor + cursor[1]);
+        ++count;
+    }
+    return count;
+}
+
+int32_t LoadSpriteTextureListSized(void *data, uint32_t size, int32_t *surfaces) {
+    int32_t count;
+    uint32_t *cursor = (uint32_t *)data;
+    const SHEN_BYTE *const end = (const SHEN_BYTE *)data + size;
+    count = 0;
+    while ((const SHEN_BYTE *)cursor < end && *cursor) {
+        surfaces[count] = LoadTEXN(cursor);
+        cursor = (uint32_t *)((SHEN_BYTE *)cursor + cursor[1]);
+        ++count;
+    }
+    return count;
+}
+#else
 static int32_t ReadTextureSurface(const uint32_t *payload, TextureCell *cell, bool cached) {
     PvrHeader header;
     uint32_t format;
@@ -147,5 +211,6 @@ int32_t LoadSpriteTextureList(void *data, int32_t *surfaces) {
     }
     return count;
 }
+#endif
 
 #endif

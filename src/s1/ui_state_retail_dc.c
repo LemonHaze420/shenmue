@@ -31,61 +31,104 @@
 #endif
 #include <string.h>
 
-InventoryGridState g_inventoryGridState = SHEN_ZERO;
-uint8_t g_inventoryControlValue9 = 0;
-uint8_t g_defaultHelpTokenId = 0;
+const char *kHelpSelectorTexts[70][2] = {{nullptr, "Dummy"}, {nullptr, "Don't Try"}, {nullptr, "Help"}, {nullptr, "Don't Help"},
+    {nullptr, "Buy More"}, {nullptr, "Mother's Earth"}, {nullptr, "Nine Dragons"}, {nullptr, "Father's Heaven"}, {nullptr, "Comrades"},
+    {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf\xa5\xce\xa5\xaa\xa5\xc8\xa5\xb3"}, {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf"},
+    {nullptr, "\xa5\xb5\xa5\xae\xa5\xe7\xa5\xa6\xa5\xa4\xa5\xf3"}, {nullptr, "\xa5\xcb\xa5\xe2\xa5\xc4"},
+    {nullptr, "\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8"}, {nullptr, "\xa5\xb8\xa5\xcf\xa5\xf3\xa5\xad"},
+    {nullptr, "\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xb9"}, {nullptr, "\xa5\xb3\xa1\xbc\xa5\xd2\xa1\xbc"}, {nullptr, "Don't Speak"}, {nullptr, "Hello"},
+    {nullptr, "Tel.Number"}, {nullptr, "About Letter"}, {nullptr, "Dried Fish"}, {nullptr, "Fried Tofu"}, {nullptr, "Mimi"}, {nullptr, "Tora"},
+    {nullptr, "Chibi"}, {nullptr, "Tama"}, {nullptr, "Warehouse#8"}, {nullptr, "Area"}, {nullptr, "Address"}, {nullptr, "Chen"}, {nullptr, "Pet"},
+    {nullptr, "Look"}, {nullptr, "Call"}, {nullptr, "Quit"}, {nullptr, "Sasuke"}, {nullptr, "Play"}, {nullptr, "Continue"}, {nullptr, "Yes"}, {nullptr, "No"},
+    {nullptr, "Buy"}, {nullptr, "Don't Buy"}, {nullptr, "Space"}, {nullptr, "HangOn"}, {nullptr, "\xa5\xb1\xa5\xa4\xa5\xb3\xa5\xb9\xa5\xeb"},
+    {nullptr, "\xa5\xaf\xa5\xdf\xa5\xc6\xa5\xb9\xa5\xeb"}, {nullptr, "Play"}, {nullptr, "Don't Play"}, {nullptr, "\xa5\xa2\xa5\xba\xa5\xb1\xa5\xeb"},
+    {nullptr, "Try"}, {nullptr, "\xa5\xca\xa5\xe4\xa5\xdf\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"},
+    {nullptr, "\xa5\xdf\xa5\xe9\xa5\xa4\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"}, {nullptr, "Gamble"}, {nullptr, "Dobuita"}, {nullptr, "Sakuragaoka"},
+    {nullptr, "Yamanose"}, {nullptr, "Yard"}, {nullptr, "\xa5\xdf\xa5\xca\xa5\xc8"}, {nullptr, "Practice"}, {nullptr, "Join"}, {nullptr, "Decline"},
+    {nullptr, "\xa5\xb3\xa5\xc8\xa5\xef\xa5\xeb"}, {nullptr, "Accept"}, {nullptr, "Give Demo"}, {nullptr, "Clue"}, {nullptr, "Future"},
+    {nullptr, "\xa5\xce\xa5\xeb"}, {nullptr, "\xa5\xce\xa5\xe9\xa5\xca\xa5\xa4"}, {nullptr, "Right"}, {nullptr, "Left"}};
+
+InventoryGridState g_inventoryGridState;
+uint8_t g_inventoryControlValue9;
+uint8_t g_defaultHelpTokenId;
 uint8_t g_currentHelpTokenId = 0;
-uint8_t g_helpButtonId = 0;
+uint8_t g_helpButtonId;
 uint16_t g_currentHelpIconState = 0;
-uint16_t g_iconInputCache[3] = SHEN_ZERO;
-PadCaptureEntry *g_iconInput = nullptr;
-PadCaptureEntry *g_iconPreviousInput = nullptr;
-uint8_t g_isPlayerGameStateActive = 0;
-uint8_t g_iconRootPhase = 0;
-uint16_t g_iconOverlayMode = 0;
-uint32_t g_iconConversationLock = 0;
-uint32_t g_iconMenuEnabled = 0;
+uint16_t g_iconInputCache[3];
+PadCaptureEntry *g_iconInput;
+PadCaptureEntry *g_iconPreviousInput;
+uint8_t g_isPlayerGameStateActive;
+uint8_t g_iconRootPhase;
+uint16_t g_iconOverlayMode;
+uint32_t g_iconConversationLock;
+uint32_t g_iconMenuEnabled;
 int8_t g_actionMenuState = 0;
-Task *g_sicnTask = nullptr;
-ScreenSpaceParams g_sicnPrimaryOverlay = SHEN_ZERO;
-uint16_t g_uiState = 0;
-uint8_t g_sicnPausePolicy = 0;
-uint8_t g_sicnActive = 0;
-uint8_t g_sicnCloseRequested = 0;
+Task *g_sicnTask;
+ScreenSpaceParams g_sicnPrimaryOverlay;
+uint16_t g_uiState;
+uint8_t g_sicnPausePolicy;
+uint8_t g_sicnActive;
+uint8_t g_sicnCloseRequested;
 uint8_t g_sicnClockSlot = 0;
-int32_t g_sicnSavedPauseState = 0;
-int16_t g_sicnTransientStateTimeoutFrames = 0;
-CassettePlayerState g_cassettePlayerState = SHEN_ZERO;
-uint8_t g_cassettePlayFlag = 0;
-uint8_t g_cassetteVisibleCount = 0;
-IconMenuPosition g_cassettePanelPosition = SHEN_ZERO;
+int32_t g_sicnSavedPauseState;
+int16_t g_sicnTransientStateTimeoutFrames;
+CassettePlayerState g_cassettePlayerState;
+uint8_t g_cassettePlayFlag;
+uint8_t g_cassetteVisibleCount;
+IconMenuPosition g_cassettePanelPosition;
 uint8_t g_iconMenuCloseRequested = 0;
-PadCaptureEntry *g_icmcInput = nullptr;
-PadCaptureEntry *g_cassetteUiCachedInput = nullptr;
+PadCaptureEntry *g_icmcInput;
+PadCaptureEntry *g_cassetteUiCachedInput;
 int16_t g_cassetteSurfaces[9] = SHEN_ZERO;
 CassetteSoundState g_cassetteSound = SHEN_ZERO;
-uint8_t g_cashOverlayState = 0;
-uint8_t g_cashDisplayCurrency = 0;
-int16_t g_cashOverlayMode = 0;
+uint8_t g_cashOverlayState;
+uint8_t g_cashDisplayCurrency;
+int16_t g_cashOverlayMode;
 int32_t g_cashBalanceTarget = 0;
-uint8_t g_cashBalanceAnimating = 0;
-int32_t g_cashSelectorResult = 0;
+uint8_t g_cashBalanceAnimating;
+int32_t g_cashSelectorResult;
 int32_t g_cashSelectorMaximum = 0;
-uint8_t g_cashSelectorActive = 0;
-int16_t g_cashSelectorTimeout = 0;
-SharedItemLookState g_sharedItemLookState = SHEN_ZERO;
-uint16_t g_iconDeferredAction = 0;
-uint8_t g_iconSystemMenuState = 0;
+uint8_t g_cashSelectorActive;
+int16_t g_cashSelectorTimeout;
+SharedItemLookState g_sharedItemLookState;
+uint16_t g_iconDeferredAction;
+uint8_t g_iconSystemMenuState;
 uint8_t g_iconItemMenuPhase = 0;
-int8_t g_iconSavedHelpToken = 0;
-uint8_t g_iconSavedHelpButton = 0;
-HelpSelectorWork g_helpSelectorWork = SHEN_ZERO;
+int8_t g_iconSavedHelpToken;
+uint8_t g_iconSavedHelpButton;
+#if defined(SHENMUE_S1_SHC)
+uint8_t g_helpSelectorState;
+uint8_t g_helpSelectorRequested;
+int16_t g_helpSelectorChoices[4];
+uint16_t g_helpSelectorSelected;
+uint16_t g_helpSelectorFrames;
+uint16_t g_helpSelectorElapsed;
+#if ICSP_FIXED_WIDTH
+uint8_t g_helpSelectorPage;
+uint8_t g_helpSelectorLabelTransition;
+#else
+float g_helpSelectorRightTarget;
+float g_helpSelectorLeftTarget;
+int16_t g_helpSelectorWidths[4];
+float g_helpSelectorSpacing;
+#endif
+int8_t g_helpSelectorSavedHelpToken;
+uint8_t g_helpSelectorSavedHelpButton;
+#if ICSP_FIXED_WIDTH
+uint8_t g_helpSelectorLanguage;
+#endif
+uint16_t g_helpSelectorInitialSelection;
+int16_t g_helpSelectorMode;
+int32_t g_helpSelectorSavedPauseState;
+#else
+HelpSelectorWork g_helpSelectorWork;
+#endif
 ScreenSpaceParams g_quickChoiceLabels[4] = SHEN_ZERO;
 IconMenuPosition g_quickChoicePosition = SHEN_ZERO;
 ScreenSpaceParams g_quickChoiceBackgrounds[4] = SHEN_ZERO;
 uint8_t g_itemInfoPopupPhase = 0;
-int16_t g_itemInfoPopupSurface = 0;
-uint8_t g_itemInfoPopupVisible = 0;
+int16_t g_itemInfoPopupSurface;
+uint8_t g_itemInfoPopupVisible;
 
 int32_t UI_IsActionMenuInactive() {
     return g_actionMenuState == 0 ? 1 : 0;
@@ -229,6 +272,11 @@ int32_t UI_ICMoIsIdle() {
     return 0;
 }
 
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_US_SHENMUE) || defined(SHENMUE_TARGET_S1_DC))
+void UI_NoOp_1() {
+}
+#endif
+
 void UI_ICMoBeginSelector(int16_t maximumValue, int16_t frames) {
     g_cashOverlayState = 2;
     g_cashSelectorMaximum = maximumValue;
@@ -276,7 +324,13 @@ void UI_ICLISetSharedItemPreview(int16_t item) {
     }
 }
 
+#if !ICSP_FIXED_WIDTH
+#if defined(SHENMUE_S1_SHC)
+float UI_ICSpChoiceWidth(const int16_t *value) {
+    uint16_t choice = (uint16_t)*value;
+#else
 float UI_ICSpChoiceWidth(int16_t choice) {
+#endif
     float width = 128.0f;
     if (((uint16_t)(choice)) != 0xffffU) {
         const int32_t length = ((int32_t)(strlen(kHelpSelectorTexts[((uint16_t)(choice))][1])));
@@ -285,14 +339,17 @@ float UI_ICSpChoiceWidth(int16_t choice) {
     }
     return width;
 }
+#endif
 
 int32_t UI_ICSpRequest(int16_t *choices, int16_t frames, int16_t selected, int16_t mode) {
     int32_t i;
-    HelpSelectorWork *work = &(g_helpSelectorWork);
-    work->selected = -1;
-    work->requested = 1;
-    work->frames = ((uint16_t)(frames == 0x7fff ? 600 : frames));
-    work->elapsed = 0;
+#if !defined(SHENMUE_S1_SHC)
+    HelpSelectorWork *work = &g_helpSelectorWork;
+#endif
+    g_helpSelectorSelected = -1;
+    g_helpSelectorRequested = 1;
+    g_helpSelectorFrames = ((uint16_t)(frames == 0x7fff ? 600 : frames));
+    g_helpSelectorElapsed = 0;
     for (i = 0; i < 4; ++i) {
         if (choices[i] >= 70)
             choices[i] = -1;
@@ -303,6 +360,16 @@ int32_t UI_ICSpRequest(int16_t *choices, int16_t frames, int16_t selected, int16
         choices[1] = 0;
         choices[0] = 0;
     }
+#if defined(SHENMUE_S1_SHC)
+    g_helpSelectorChoices[0] = choices[0];
+    g_helpSelectorChoices[1] = choices[1];
+    g_helpSelectorChoices[3] = choices[2];
+    g_helpSelectorChoices[2] = choices[3];
+#if !ICSP_FIXED_WIDTH
+    for (i = 0; i < 4; ++i)
+        g_helpSelectorWidths[i] = (int16_t)UI_ICSpChoiceWidth(&g_helpSelectorChoices[i]);
+#endif
+#else
     work->first = choices[0];
     work->second = choices[1];
     work->third = choices[2];
@@ -311,37 +378,54 @@ int32_t UI_ICSpRequest(int16_t *choices, int16_t frames, int16_t selected, int16
     work->widths[1] = ((int16_t)(UI_ICSpChoiceWidth(work->second)));
     work->widths[2] = ((int16_t)(UI_ICSpChoiceWidth(work->fourth)));
     work->widths[3] = ((int16_t)(UI_ICSpChoiceWidth(work->third)));
-    if (work->widths[1] != work->widths[3]) {
-        if (work->widths[3] < work->widths[1])
-            work->widths[3] = work->widths[1];
+#endif
+#if !ICSP_FIXED_WIDTH
+    if (g_helpSelectorWidths[1] != g_helpSelectorWidths[3]) {
+        if (g_helpSelectorWidths[3] < g_helpSelectorWidths[1])
+            g_helpSelectorWidths[3] = g_helpSelectorWidths[1];
         else
-            work->widths[1] = work->widths[3];
+            g_helpSelectorWidths[1] = g_helpSelectorWidths[3];
     }
-    work->spacing = (((float)(work->widths[1])) - 128.0f) * 0.5f;
-    work->rightTarget = ((float)(work->widths[1])) + 16.0f;
-    work->leftTarget = -48.0f - ((float)(work->widths[1]));
-    work->mode = mode;
-    work->initialSelection = mode ? selected : -1;
+    g_helpSelectorSpacing = (((float)(g_helpSelectorWidths[1])) - 128.0f) * 0.5f;
+    g_helpSelectorRightTarget = ((float)(g_helpSelectorWidths[1])) + 16.0f;
+    g_helpSelectorLeftTarget = -48.0f - ((float)(g_helpSelectorWidths[1]));
+#endif
+#if ICSP_FIXED_WIDTH
+    g_helpSelectorLabelTransition = 0;
+    g_helpSelectorPage = 0;
+    g_helpSelectorLanguage = GetLanguage();
+    if (g_helpSelectorLanguage == 1) {
+        g_helpSelectorLabelTransition = 1;
+        g_helpSelectorPage = (g_helpSelectorPage + 1) & 1;
+    }
+#endif
+    g_helpSelectorMode = mode;
+    g_helpSelectorInitialSelection = mode ? selected : -1;
     return 1;
 }
 
 int32_t UI_ICSpIsIdle() {
-    if (g_helpSelectorWork.state == 0)
+    if (g_helpSelectorState == 0)
         return 1;
     return 0;
 }
 
 int16_t UI_ICSpGetSelectedHelpToken() {
-    return g_helpSelectorWork.selected;
+    return (int16_t)g_helpSelectorSelected;
 }
 
 void UI_ICQuFreeLabels() {
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    int8_t index;
+#elif defined(SHENMUE_S1_SHC)
+    int32_t index;
+#else
     uint32_t index;
+#endif
     for (index = 0; index < 4; ++index) {
-        ScreenSpaceParams *label = &g_quickChoiceLabels[index];
-        if (label->pvrSurfaceIndex != -1)
-            ReleaseSpriteTexture(label->pvrSurfaceIndex);
-        label->pvrSurfaceIndex = -1;
+        if (g_quickChoiceLabels[index].pvrSurfaceIndex != -1)
+            ReleaseSpriteTexture(g_quickChoiceLabels[index].pvrSurfaceIndex);
+        g_quickChoiceLabels[index].pvrSurfaceIndex = -1;
     }
 }
 
@@ -387,14 +471,47 @@ void UI_ResetConversationDetailsState() {
     UI_ICONRestoreInput();
 }
 
-uint16_t UI_SICNQuery(int8_t mode) {
-    if (((uint8_t)(mode)) == 0)
-        return ((int16_t)(g_uiState));
-    if (((uint8_t)(mode)) == 1)
-        return g_sicnPausePolicy;
-    if (((uint8_t)(mode)) == 2)
-        return g_sicnActive;
-    return 0;
+void UI_SICNShowNotebookNotification() {
+    EnqueueSICN((uint16_t)(UI_SICNQuery(0) | 0x200U), 1);
+}
+
+void EnqueueSICN(uint16_t state, uint8_t policy) {
+    if (!(g_pauseActiveState & 2) && !g_sicnTask) {
+        g_sicnTask = HLib_EnqueueTaskWithoutParameter(UI_SICNCallback, 15, 0);
+        if (!g_sicnTask)
+            return;
+        SICN_SetUiStateBits(state, policy);
+        g_sicnPrimaryOverlay.halfScreenY = 424.0f;
+        g_sicnPrimaryOverlay.depthOrScale = 8.0f;
+        g_sicnPrimaryOverlay.flags14 = 0;
+        g_sicnPrimaryOverlay.alignmentType = 5;
+        g_sicnTransientStateTimeoutFrames = 300;
+        g_sicnCloseRequested = 0;
+        g_sicnActive = 1;
+        g_sicnSavedPauseState = g_pauseActiveState;
+        if (GetQteSessionActive()) {
+            if (g_pauseActiveState & 0x20)
+                PAUS_ClearFreeState();
+        }
+        if (state & 0x400U)
+            shenExecuteAICACommand(0xaab, 0, 0);
+    } else if (g_sicnTask) {
+        SICN_SetUiStateBits(((uint16_t)(UI_SICNQuery(0) | state)), ((uint8_t)(policy | UI_SICNQuery(1))));
+        if (GetQteSessionActive() && !(g_sicnSavedPauseState & 0x20) && (g_pauseActiveState & 0x20)) {
+            g_sicnSavedPauseState = g_pauseActiveState;
+            PAUS_ClearFreeState();
+        } else {
+            g_sicnSavedPauseState = g_pauseActiveState;
+        }
+        g_sicnTransientStateTimeoutFrames = 300;
+    }
+}
+
+void UI_SICNClearAll() {
+    uint16_t state = 0x0fffU;
+    if (UI_SICNQuery(0) & 0x200U)
+        state = 0x0dffU;
+    SICN_ClearUiStateBits(state);
 }
 
 void SICN_ClearUiStateBits(uint16_t state) {
@@ -420,11 +537,14 @@ void SICN_ClearUiStateBits(uint16_t state) {
     }
 }
 
-void UI_SICNClearAll() {
-    uint16_t state = 0x0fffU;
-    if (UI_SICNQuery(0) & 0x200U)
-        state = 0x0dffU;
-    SICN_ClearUiStateBits(state);
+uint16_t UI_SICNQuery(int8_t mode) {
+    if (((uint8_t)(mode)) == 0)
+        return ((int16_t)(g_uiState));
+    if (((uint8_t)(mode)) == 1)
+        return g_sicnPausePolicy;
+    if (((uint8_t)(mode)) == 2)
+        return g_sicnActive;
+    return 0;
 }
 
 void SICN_SetUiStateBits(uint16_t state, uint8_t policy) {
@@ -436,36 +556,6 @@ void SICN_SetUiStateBits(uint16_t state, uint8_t policy) {
     g_uiState = state;
     if (!state)
         UI_SICNClearAll();
-}
-
-void EnqueueSICN(uint16_t state, uint8_t policy) {
-    if (!(g_pauseActiveState & 2) && !g_sicnTask) {
-        g_sicnTask = HLib_EnqueueTaskWithoutParameter(UI_SICNCallback, 15, 0);
-        if (!g_sicnTask)
-            return;
-        SICN_SetUiStateBits(state, policy);
-        g_sicnPrimaryOverlay.halfScreenY = 424.0f;
-        g_sicnPrimaryOverlay.depthOrScale = 8.0f;
-        g_sicnPrimaryOverlay.flags14 = 0;
-        g_sicnPrimaryOverlay.alignmentType = 5;
-        g_sicnTransientStateTimeoutFrames = 300;
-        g_sicnCloseRequested = 0;
-        g_sicnActive = 1;
-        g_sicnSavedPauseState = g_pauseActiveState;
-        if (GetQteSessionActive() && (g_pauseActiveState & 0x20))
-            PAUS_ClearFreeState();
-        if (state & 0x400U)
-            shenExecuteAICACommand(0xaab, 0, 0);
-    } else if (g_sicnTask) {
-        SICN_SetUiStateBits(((uint16_t)(UI_SICNQuery(0) | state)), ((uint8_t)(policy | UI_SICNQuery(1))));
-        if (GetQteSessionActive() && !(g_sicnSavedPauseState & 0x20) && (g_pauseActiveState & 0x20)) {
-            g_sicnSavedPauseState = g_pauseActiveState;
-            PAUS_ClearFreeState();
-        } else {
-            g_sicnSavedPauseState = g_pauseActiveState;
-        }
-        g_sicnTransientStateTimeoutFrames = 300;
-    }
 }
 
 void UI_SICNCallback(TaskData *task) {
@@ -515,8 +605,10 @@ bool UI_ICNQHasNotificationSlot() {
     if (g_sfxNotificationKind != 2) {
         uint32_t index;
         for (index = 1; index < 5; ++index) {
-            if ((g_uiState & (1U << index)) && kNotificationSymbolSprites[g_sfxNotificationSelection] == kSicnPromptSprites[index])
-                return false;
+            if (g_uiState & (1U << index)) {
+                if (kNotificationSymbolSprites[g_sfxNotificationSelection] == kSicnPromptSprites[index])
+                    return false;
+            }
         }
     }
     return true;
@@ -610,13 +702,10 @@ void SICN_PopulateHudPromptIcons(void *context) {
 }
 
 void UI_ICMCFreeLabelSurfaces() {
-    uint32_t index;
-    for (index = 0; index < 9; ++index) {
-        int16_t *surface = &g_cassetteSurfaces[index];
-        if ((*surface) != -1)
-            ReleaseSpriteTexture((*surface));
-        (*surface) = -1;
-    }
+    int16_t *surface = g_cassetteSurfaces;
+    int32_t count;
+    for (count = 9; count; --count)
+        CollectionGrid_ReleaseLabelSurface(surface++);
 }
 
 bool shenPrepareCassetteUI() {

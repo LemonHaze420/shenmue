@@ -28,7 +28,7 @@ void Script_fightingStyle(ScenarioContext * unused, void * unused1) {
 }
 
 void FightingStyle_DrawFill(SHEN_CONST ScreenSpaceFillParams *parameters) {
-    AdjustScreenSpaceWithRenderFlags(parameters, 0);
+    DrawScreenSpaceFill(parameters);
 }
 
 float FightingStyle_NegativeSine(uint32_t angle) {
@@ -1372,7 +1372,8 @@ bool ShouldMirrorFightingStyleInput() {
     Vector3 direction;
     float product;
     Character *character;
-    character = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_fightingStyleWork.ryoCharacterId);
+    Task *scenarioTask = ((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask;
+    character = CHID_Find(scenarioTask, g_fightingStyleWork.ryoCharacterId);
     CHAR_GetPosition(character, &position);
     angle.x = FightingStyle_NegativeSine(g_fightingStyleWork.setupYaw);
     angle.y = 0.0f;
@@ -1399,9 +1400,9 @@ void InitializeFightingStyleMatcher() {
             g_fightingStyleInputHistory[index].retained04 = 0;
         }
     }
-    work = &(g_fightingStyleWork);
     g_fightingStyleHistoryCursor = 0;
-    work->animationDecisions.mirror = work->battleId ? 1 : 0;
+    work = &g_fightingStyleWork;
+    work->animationDecisions.mirror = work->battleId == 0 ? 0 : 1;
     work->matcherPhase = 0;
     work->animationDecisions.one = 0;
     work->animationDecisions.two = 0;
@@ -1416,8 +1417,8 @@ void InitializeFightingStyleMatcher() {
     work->ryoDamageCountdown = 0;
     work->nextAnimationCountdown = 0;
     work->scriptTicks = 0;
-    work->ryoRotationPending = 0;
-    work->opponentRotationPending = 0;
+    g_fightingStyleWork.ryoRotationPending = 0;
+    g_fightingStyleWork.opponentRotationPending = 0;
     work->pendingBlendSpeedA = -1.0f;
     work->pendingBlendSpeedB = -1.0f;
     work->forceEnd = 0;
@@ -1452,14 +1453,15 @@ int32_t LoadFightMoveFromTable(FightCommandMatcher *matcher) {
     matcher->retryCountdown = 30;
     matcher->matchedInputCount = 0;
     matcher->inputWindowEnd = 120;
-    if (matcher->commandId == -1) {
+    if (matcher->commandId == -1)
         matcher->matchedOrDisabled = 1;
+    else
+        matcher->matchedOrDisabled = 0;
+    if (matcher->matchedOrDisabled)
         return 1;
-    }
-    matcher->matchedOrDisabled = 0;
-    commands = kFightingStylePrograms[matcher->commandId].commands;
     count = 0;
     found = 0;
+    commands = kFightingStylePrograms[matcher->commandId].commands;
     do {
         if (*commands == ((uint32_t)(InputMask))) {
             ++count;
@@ -1490,16 +1492,22 @@ void LookupFightComboWindow() {
 }
 
 void SelectFallbackFightAnimation(int16_t held, int16_t triggered, const FightCommandMatcher *matcher) {
-    uint32_t current;
     int32_t direction;
     FightingStyleWork *work = &(g_fightingStyleWork);
     work->animationDecisions.one = 2;
     work->animationDecisions.two = 2;
     if (matcher->matchedInputCount)
         return;
-    current = GetFightAnimation(work->ryoCharacterId);
-    if (current != 208 && current != 215 && current != 841 && current != 850 && current != 861)
+    switch (GetFightAnimation(work->ryoCharacterId)) {
+    case 208:
+    case 215:
+    case 841:
+    case 850:
+    case 861:
+        break;
+    default:
         return;
+    }
     if (triggered & 4U) {
         direction = 0;
         if (!ShouldMirrorFightingStyleInput()) {
@@ -1519,20 +1527,24 @@ void SelectFallbackFightAnimation(int16_t held, int16_t triggered, const FightCo
             direction = 1;
         switch (direction) {
         case 0:
-            if ((triggered & 4U) && !(held & 0xf0U))
-                work->pendingRyoAnimation = ShouldMirrorFightingStyleInput() ? 1271 : 1272;
-            break;
-        case 1:
-            work->pendingRyoAnimation = 1059;
+            if ((triggered & 4U) && !(held & 0xf0U)) {
+                if (!ShouldMirrorFightingStyleInput())
+                    work->pendingRyoAnimation = 1272;
+                else
+                    work->pendingRyoAnimation = 1271;
+            }
             break;
         case 3:
             work->pendingRyoAnimation = 1271;
             break;
+        case 7:
+            work->pendingRyoAnimation = 1272;
+            break;
         case 5:
             work->pendingRyoAnimation = 1246;
             break;
-        case 7:
-            work->pendingRyoAnimation = 1272;
+        case 1:
+            work->pendingRyoAnimation = 1059;
             break;
         }
     } else {
@@ -1578,11 +1590,18 @@ int32_t TrySelectFallbackFightAnimation(int16_t held, int16_t triggered, const F
     int32_t direction;
     int32_t selected = 0;
     uint16_t animation = 0;
-    if (ryo->matchedInputCount || opponent->matchedInputCount || ((int8_t)(ryo->matcherPhase)) == 3 || ((int8_t)(ryo->matcherPhase)) == 1 ||
+    if (ryo->matchedInputCount || opponent->matchedInputCount)
+        return 0;
+    if (((int8_t)(ryo->matcherPhase)) == 3 || ((int8_t)(ryo->matcherPhase)) == 1 ||
         ((int8_t)(opponent->matcherPhase)) == 3 || ((int8_t)(opponent->matcherPhase)) == 1)
         return 0;
     current = GetFightAnimation(g_fightingStyleWork.ryoCharacterId);
-    if (current == 208 || current == 215 || current == 841 || current == 850 || current == 861) {
+    switch (current) {
+    case 208:
+    case 215:
+    case 841:
+    case 850:
+    case 861:
         direction = 0;
         if (!ShouldMirrorFightingStyleInput()) {
             if (held & 0x10U)
@@ -1602,8 +1621,12 @@ int32_t TrySelectFallbackFightAnimation(int16_t held, int16_t triggered, const F
         if (triggered & 4U) {
             switch (direction) {
             case 0:
-                if ((triggered & 4U) && !(held & 0xf0U))
-                    animation = ShouldMirrorFightingStyleInput() ? 1271 : 1272;
+                if ((triggered & 4U) && !(held & 0xf0U)) {
+                    if (!ShouldMirrorFightingStyleInput())
+                        animation = 1272;
+                    else
+                        animation = 1271;
+                }
                 break;
             case 3:
                 animation = 1271;
@@ -1642,16 +1665,20 @@ int32_t TrySelectFallbackFightAnimation(int16_t held, int16_t triggered, const F
             animation = 792;
         if (triggered & 2U)
             animation = 870;
-        if (!animation) {
-            selected = 0;
-        } else if (GetFightAnimationTargetDistance(animation) < 1.0f) {
-            g_fightingStyleWork.pendingRyoAnimation = animation;
-            selected = 1;
+        if (animation) {
+            const float distance = GetFightAnimationTargetDistance(animation);
+            if (distance < 1.0f) {
+                g_fightingStyleWork.pendingRyoAnimation = animation;
+                selected = 1;
+            } else {
+                selected = 0;
+            }
         } else {
             selected = 0;
         }
         if (selected)
             g_fightingStyleWork.pendingRyoDirty = 1;
+        break;
     }
     return selected;
 }
@@ -1660,7 +1687,7 @@ void SelectFightAnimation(int32_t unused, uint32_t animation) {
     const int16_t *cue;
     FightingStyleWork *work = &(g_fightingStyleWork);
     work->pendingRyoAnimation = animation;
-    work->currentRyoAnimation = animation;
+    work->currentRyoAnimation = work->pendingRyoAnimation;
     cue = ((const int16_t *)(MOTN_FindAnimationExtraRecord(work->currentRyoAnimation, 2)));
     if (((int8_t)(work->battleId)) >= 2 && (work->stageId == 3 || work->stageId == 4 || work->stageId == 5 || work->stageId == 6)) {
         work->comboWindowOpen = 0;
@@ -1805,11 +1832,11 @@ uint32_t NextFightInputMask(const FightCommandMatcher *matcher, int8_t pc) {
     return mask;
 }
 
-int32_t AdvanceFightCommandMatcher(FightCommandMatcher *matcher, int32_t unused) {
+int32_t AdvanceFightCommandMatcher(register FightCommandMatcher *matcher, int32_t unused) {
     FightingStyleWork *work;
-    const int32_t initialHistory = ((int8_t)(matcher->historyCursor));
-    int32_t cursor = initialHistory;
-    int8_t pc = ((int8_t)(matcher->pc));
+    register int8_t pc = ((int8_t)(matcher->pc));
+    int32_t cursor = (int8_t)matcher->historyCursor;
+    const int32_t initialHistory = cursor;
     bool stop = false;
     if (!initialHistory) {
         matcher->savedInput = 0;
@@ -1904,16 +1931,16 @@ int32_t AdvanceFightCommandMatcher(FightCommandMatcher *matcher, int32_t unused)
             break;
         case SelectAltA:
         case SelectAltB:
-            if ((((int8_t)(matcher->matcherPhase)) == 3 || ((int8_t)(matcher->matcherPhase)) == 1) && !(matcher->pendingInput | matcher->previousInput)) {
-                matcher->selectedAnimation = row[1];
-                matcher->pc = ((uint8_t)(++pc));
-                matcher->historyCursor = ((uint8_t)(cursor));
-            } else {
+            if (((int8_t)matcher->matcherPhase != 3 && (int8_t)matcher->matcherPhase != 1) || (matcher->pendingInput | matcher->previousInput)) {
                 matcher->matcherPhase = 2;
                 if (!matcher->classifyCode)
                     matcher->classifyCode = 13;
                 matcher->matchedOrDisabled = 1;
                 stop = true;
+            } else {
+                matcher->selectedAnimation = row[1];
+                matcher->pc = ((uint8_t)(++pc));
+                matcher->historyCursor = ((uint8_t)(cursor));
             }
             break;
         case InputMask: {
@@ -2000,7 +2027,7 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
     uint32_t pending = 0;
     uint32_t diagnostic = 0;
     int16_t lastDirection = 0;
-    uint8_t matchPhase = 0;
+    int8_t matchPhase = 0;
     uint8_t length = 0;
     uint8_t count = 0;
     uint32_t mask = 0;
@@ -2010,6 +2037,7 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
     int32_t cursor = 0;
     uint8_t hasDirection = 0;
     bool done = false;
+    int32_t resultCode;
     do {
         const uint32_t *const row = kFightingStylePrograms[matcher->commandId].commands + pc * 2;
         switch (*row) {
@@ -2028,7 +2056,10 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
             ++pc;
             break;
         case Window:
-            windowEnd = windowEnd == 120 ? ((int8_t)(row[1])) : ((int8_t)(row[1] + cursor - 1));
+            if (windowEnd == 120)
+                windowEnd = (int8_t)row[1];
+            else
+                windowEnd = (int8_t)(row[1] + cursor - 1);
             ++pc;
             break;
         case SelectContinue:
@@ -2038,22 +2069,22 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
         case SelectAltA:
         case SelectAltB: {
             uint32_t residual;
-            if (!(pending | previous) || (code && code != 13)) {
+            if ((pending | previous) && (!code || code == 13)) {
+                residual = pending ? pending : previous;
+                if (residual & 1U)
+                    code = 8;
+                else if (residual & 2U)
+                    code = 9;
+                else if (residual & 8U)
+                    code = 10;
+                else if (residual & 4U)
+                    code = 11;
+                else if (residual & 0xf0U)
+                    code = (lastMatchedMask & 0xf0U) ? 1 : 12;
+                done = true;
+            } else {
                 ++pc;
-                break;
             }
-            residual = pending ? pending : previous;
-            if (residual & 1U)
-                code = 8;
-            else if (residual & 2U)
-                code = 9;
-            else if (residual & 8U)
-                code = 10;
-            else if (residual & 4U)
-                code = 11;
-            else if (residual & 0xf0U)
-                code = (lastMatchedMask & 0xf0U) ? 1 : 12;
-            done = true;
             break;
         }
         case InputMask: {
@@ -2079,9 +2110,8 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
                     combined = (row[1] & 0xf0U) | (combined & 0x0fU);
                 if (combined == row[1]) {
                     if (combined == row[1]) {
-                        previous = 0;
+                        previous = pending = 0;
                         matchPhase = 3;
-                        pending = 0;
                     } else {
                         pending = combined ^ row[1];
                     }
@@ -2096,14 +2126,7 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
                     lastMatchedHistory = cursor;
                     lastMatchedMask = ((int16_t)(row[1]));
                     ++pc;
-                } else if (!previous) {
-                    if ((row[1] & combined) == row[1]) {
-                        pending = combined ^ row[1];
-                        ++pc;
-                    } else {
-                        pending = combined;
-                    }
-                } else {
+                } else if (previous) {
                     uint32_t buttons;
                     uint32_t direction;
                     matchPhase = 2;
@@ -2141,7 +2164,7 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
                     if (!code) {
                         int32_t ahead;
                         uint32_t future = 0;
-                        for (ahead = 1; ahead < 7; ++ahead) {
+                        for (ahead = 1; ahead <= 6; ++ahead) {
                             future |= ((int16_t)(g_fightingStyleInputHistory[cursor + ahead].triggered));
                             if ((row[1] & (combined | future)) == row[1]) {
                                 mask = future;
@@ -2162,7 +2185,7 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
                             code = 5;
                         else if (combined & 4U)
                             code = 6;
-                        else if (combined & 0xf0U)
+                        else if ((combined & 0xf0U) && !code)
                             code = 7;
                     }
                     if (!code && (row[1] & 0xf0U)) {
@@ -2173,10 +2196,17 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
                     }
                     if (!code)
                         code = 13;
+                } else {
+                    if ((row[1] & combined) == row[1]) {
+                        pending = combined ^ row[1];
+                        ++pc;
+                    } else {
+                        pending = combined;
+                    }
                 }
                 ++cursor;
             } else {
-                if (!matchPhase) {
+                if (matchPhase == 0) {
                     code = 20;
                 } else if (matchPhase == 3) {
                     if (row[1] & 0xf0U)
@@ -2199,7 +2229,8 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
             break;
         }
     } while (!done);
-    switch (code) {
+    resultCode = code;
+    switch (resultCode) {
     case 1:
     case 3:
     case 4:
@@ -2214,16 +2245,17 @@ uint8_t ClassifyRecentFightInput(FightCommandMatcher *matcher, FightingStyleResu
         mask = diagnostic;
         break;
     }
-    result->resultCode = code;
+    result->resultCode = resultCode;
     result->classificationMask = mask;
     result->classificationLength = length;
     result->classificationReferenceCount = count;
-    return code;
+    return resultCode;
 }
 
 int8_t UpdateFightCommandMatchers(FightCommandMatcher *ryo, FightCommandMatcher *opponent) {
     FightingStyleWork *work = &(g_fightingStyleWork);
     int32_t result = -1;
+    int32_t opponentCount;
     switch ((int8_t)(work->matcherPhase)) {
     case 0:
         work->matcherPhase = 1;
@@ -2255,8 +2287,8 @@ int8_t UpdateFightCommandMatchers(FightCommandMatcher *ryo, FightCommandMatcher 
         }
         if (!((int8_t)(--ryo->inputWindowLength))) {
             if (!opponent->ended && !ryo->ended) {
-                if (((int8_t)(work->animationDecisions.one)) != 2 && opponent->matchedInputCount && ryo->matchedInputCount < opponent->matchedInputCount &&
-                    !FightSpecialCondition(opponent)) {
+                opponentCount = opponent->matchedInputCount;
+                if ((int8_t)work->animationDecisions.one != 2 && opponentCount && opponentCount > ryo->matchedInputCount && !FightSpecialCondition(opponent)) {
                     work->animationDecisions.three = 1;
                     opponent->classifyCode = 23;
                     opponent->resultKind = 1;
@@ -2311,17 +2343,14 @@ int8_t UpdateFightCommandMatchers(FightCommandMatcher *ryo, FightCommandMatcher 
                 ryo->resultCode = 17;
                 work->matcherPhase = 3;
                 ryo->resultKind = 2;
-            } else if (work->animationDecisions.one == 2) {
-                ryo->resultKind = 2;
-                ryo->resultCode = 19;
-                work->matcherPhase = 3;
-            } else {
+            } else if ((int8_t)work->animationDecisions.one != 2) {
                 switch (FightSpecialCondition(ryo)) {
                 case 0:
                     work->animationDecisions.three = 1;
                     if (!work->animationDecisions.one)
                         work->animationDecisions.one = 1;
-                    if (opponent->matchedInputCount && opponent->matchedInputCount > ryo->matchedInputCount) {
+                    opponentCount = opponent->matchedInputCount;
+                    if (opponentCount && opponentCount > ryo->matchedInputCount) {
                         opponent->classifyCode = 23;
                         opponent->resultKind = 1;
                     } else {
@@ -2359,8 +2388,12 @@ int8_t UpdateFightCommandMatchers(FightCommandMatcher *ryo, FightCommandMatcher 
                     work->matcherPhase = 3;
                     break;
                 }
+            } else {
+                ryo->resultKind = 2;
+                ryo->resultCode = 19;
+                work->matcherPhase = 3;
             }
-        } else if (ryo->matcherPhase == 2) {
+        } else if ((int8_t)ryo->matcherPhase == 2) {
             if (!opponent->matchedInputCount && !ryo->matchedInputCount) {
                 if (ryo->savedInput)
                     SelectFallbackFightAnimation(ryo->savedInput, ryo->savedInput, ryo);
@@ -2400,6 +2433,7 @@ int32_t ResolveFightCommandAnimations(FightCommandMatcher *ryo, FightCommandMatc
     uint8_t requested[2];
     int32_t complete;
     uint32_t animation;
+    uint32_t id;
     int8_t separate;
     Vector3i rotation;
     Vector3 position;
@@ -2491,7 +2525,8 @@ int32_t ResolveFightCommandAnimations(FightCommandMatcher *ryo, FightCommandMatc
         }
     }
     if (g_fightingStyleWork.pendingRyoAnimation && (g_fightingStyleWork.pendingRyoAnimation != g_fightingStyleWork.resolvedRyoAnimation || g_fightingStyleWork.pendingRyoDirty)) {
-        switch (GetFightAnimation(g_fightingStyleWork.ryoCharacterId)) {
+        animation = GetFightAnimation(g_fightingStyleWork.ryoCharacterId);
+        switch (animation) {
         case 1178:
             if (g_fightingStyleWork.pendingRyoAnimation == 1177 && GetFightAnimationMetric(g_fightingStyleWork.opponentCharacterId) < 12.0f)
                 goto opponent;
@@ -2525,25 +2560,31 @@ int32_t ResolveFightCommandAnimations(FightCommandMatcher *ryo, FightCommandMatc
             SetFightScriptEndFrame(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.pendingBlendSpeedB);
         g_fightingStyleWork.pendingBlendSpeedA = -1.0f;
         g_fightingStyleWork.pendingBlendSpeedB = -1.0f;
+        animation = g_fightingStyleWork.pendingRyoAnimation;
         if (!g_fightingStyleWork.battleId) {
-            switch (g_fightingStyleWork.pendingRyoAnimation) {
+            switch (animation) {
             case 1167:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates, 0x8000);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates, 0x8000);
                 break;
             case 1178:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates + 6, 0);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 6, 0);
                 g_fightingStyleWork.ryoRotationPending = 1;
                 break;
             case 1177:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates + 15, 0);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 15, 0);
                 g_fightingStyleWork.ryoRotationPending = 1;
                 break;
             case 1213:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates + 24, 0);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 24, 0);
                 g_fightingStyleWork.ryoRotationPending = 1;
                 break;
             case 1214:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates + 27, 0);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 27, 0);
                 g_fightingStyleWork.ryoRotationPending = 1;
                 break;
             case 1539:
@@ -2554,9 +2595,10 @@ int32_t ResolveFightCommandAnimations(FightCommandMatcher *ryo, FightCommandMatc
                 break;
             }
         } else {
-            switch (g_fightingStyleWork.pendingRyoAnimation) {
+            switch (animation) {
             case 1167:
-                ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.ryoCharacterId, kFightingStyleSetupCoordinates + 3, 0x8000);
+                id = g_fightingStyleWork.ryoCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 3, 0x8000);
                 break;
             case 1178:
                 ApplyRelativeFightTransform(g_fightingStyleWork.ryoCharacterId, g_fightingStyleWork.opponentCharacterId, kFightingStyleSetupCoordinates + 9, 0x8000);
@@ -2573,21 +2615,22 @@ int32_t ResolveFightCommandAnimations(FightCommandMatcher *ryo, FightCommandMatc
         g_fightingStyleWork.resolvedRyoAnimation = g_fightingStyleWork.pendingRyoAnimation;
     }
 opponent:
-    animation = g_fightingStyleWork.pendingOpponentAnimation;
-    if (animation && (animation != g_fightingStyleWork.resolvedOpponentAnimation || g_fightingStyleWork.pendingOpponentDirty)) {
+    if (g_fightingStyleWork.pendingOpponentAnimation && (g_fightingStyleWork.pendingOpponentAnimation != g_fightingStyleWork.resolvedOpponentAnimation || g_fightingStyleWork.pendingOpponentDirty)) {
         if (g_fightingStyleWork.battleId) {
-            if (animation == 850)
+            if (g_fightingStyleWork.pendingOpponentAnimation == 850)
                 RestoreFightAnimationRotation(g_fightingStyleWork.opponentCharacterId);
             RequestFightAnimation(g_fightingStyleWork.opponentCharacterId, g_fightingStyleWork.pendingOpponentAnimation);
             g_fightingStyleWork.pendingOpponentDirty = 0;
             requested[1] = 1;
             switch (g_fightingStyleWork.pendingOpponentAnimation) {
             case 1180:
-                ApplyRelativeFightTransform(g_fightingStyleWork.opponentCharacterId, g_fightingStyleWork.opponentCharacterId, kFightingStyleSetupCoordinates + 12, 0x8000);
+                id = g_fightingStyleWork.opponentCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 12, 0x8000);
                 g_fightingStyleWork.opponentRotationPending = 1;
                 break;
             case 1179:
-                ApplyRelativeFightTransform(g_fightingStyleWork.opponentCharacterId, g_fightingStyleWork.opponentCharacterId, kFightingStyleSetupCoordinates + 21, 0);
+                id = g_fightingStyleWork.opponentCharacterId;
+                ApplyRelativeFightTransform(id, id, kFightingStyleSetupCoordinates + 21, 0);
                 g_fightingStyleWork.opponentRotationPending = 1;
                 break;
             case 311:
@@ -2614,7 +2657,7 @@ opponent:
     animation = g_fightingStyleWork.pendingRyoAnimation;
     if (g_fightingStyleWork.animationDecisions.mirror && animation && (animation == 226 || animation == 255 || animation == 259 || animation == 184)) {
         GetFightRotation(g_fightingStyleWork.ryoCharacterId, &rotation);
-        rotation.y += 0x8000;
+        (&rotation)->y += 0x8000;
         SetFightRotation(g_fightingStyleWork.ryoCharacterId, &rotation);
     }
     if (FightAnimationEnded(g_fightingStyleWork.ryoCharacterId) && g_fightingStyleWork.resolvedRyoAnimation == 188)
@@ -2623,7 +2666,7 @@ opponent:
         g_fightingStyleWork.currentRyoAnimation != 1178;
     if (separate && ((int8_t)(g_fightingStyleWork.animationDecisions.one)) == 2 && ((int8_t)(g_fightingStyleWork.animationDecisions.two)) == 2) {
         if (GetFightAnimation(g_fightingStyleWork.opponentCharacterId) == 795 && GetFightAnimationMetric(g_fightingStyleWork.opponentCharacterId) == 12.0f) {
-            placement.x = 65.953003f;
+            placement.x = 65.953f;
             placement.y = 0.0f;
             placement.z = 31.417999f;
             SetFightPosition(g_fightingStyleWork.opponentCharacterId, &placement);

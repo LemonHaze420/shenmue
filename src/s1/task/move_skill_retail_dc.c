@@ -11,6 +11,7 @@
 void PAUS_SetFreeState();
 #endif
 
+#if !defined(SHENMUE_S1_SHC)
 void ApplyMoveUsageSkillProgression(uint8_t flags) {
     int32_t index;
     for (index = 0; index < 20; ++index) {
@@ -41,44 +42,11 @@ void ApplyMoveUsageSkillProgression(uint8_t flags) {
     }
 }
 
-void SYGH_ApplyMajorStepMoveSkillProgression() {
-    int32_t index;
-    MoveSetRuntimeState *moves;
-    const uint8_t animationSet = g_wzogTraining.trainingFocusMoveSet;
-    if (animationSet == 0) {
-        int32_t index;
-        for (index = 0; index < 20; ++index) {
-            int32_t bank;
-            for (bank = 0; bank < 3; ++bank) {
-                const uint16_t increment = ((int16_t)(g_playerStats.moveSets[bank].learnValue[index])) < 12 ? 1 : 30;
-                g_wzogUsageCounts[bank][index] = ((uint16_t)(g_wzogUsageCounts[bank][index] + increment));
-            }
-        }
-        ApplyMoveUsageSkillProgression(CommitProgress | EaseProgress);
-        return;
-    }
-
-    if (animationSet == 1)
-        moves = &g_playerStats.moveSets[0];
-    else if (animationSet == 2)
-        moves = &g_playerStats.moveSets[1];
-    else if (animationSet == 3)
-        moves = &g_playerStats.moveSets[2];
-    for (index = 0; index < ((int8_t)(moves->count)); ++index) {
-        int16_t previous;
-        int32_t increment = 45;
-        if (g_wzogTraining.trainingFocusSelectionMode == 1 && index == g_wzogTraining.trainingFocusMoveIndex)
-            increment = 80;
-        previous = ((int16_t)(moves->learnValue[index]));
-        if (previous < 12)
-            increment = index == g_wzogTraining.trainingFocusMoveIndex ? 2 : 1;
-        moves->learnValue[index] = ((uint16_t)(CalculateMoveSkillProgression(CommitProgress | EaseProgress, increment, previous)));
-        if (previous < 12 && ((int16_t)(moves->learnValue[index])) >= 12)
-            UpdateMoveSkill(0, animationSet, ((int16_t)(moves->moveValue[index])), ((int16_t)(moves->learnValue[index])));
-    }
-}
+#endif
 
 MoveSetRuntimeState *const kMoveSetStates[4] = {nullptr, &g_playerStats.moveSets[0], &g_playerStats.moveSets[1], &g_playerStats.moveSets[2]};
+
+int16_t AccessMoveUsage(uint8_t animationSet, int16_t move, int16_t amount);
 
 int8_t FindMoveSetEntry(uint8_t animationSet, int8_t move) {
     int8_t index;
@@ -124,6 +92,31 @@ int32_t GetMoveShortcutIndex(uint8_t animationSet, uint32_t move) {
     bases = kMoveSkillTables.shortcutBases;
     return ((int32_t)(bases[animationSet] + move));
 }
+
+#if defined(SHENMUE_S1_SHC)
+uint16_t GetMovePreviewAnimation(uint8_t animationSet, uint8_t move) {
+    const MoveSkillMaskRecord *bank = kMoveSkillTables.banks[animationSet];
+    const uint16_t *record;
+    bank += move;
+    record = (const uint16_t *)bank;
+    if (AccessMoveUsage(animationSet, move, 0) >= 56) {
+        uint16_t animation = record[3];
+        if (animation)
+            return animation;
+    }
+    return record[2];
+}
+
+uint8_t vfMoveAICommand(uint8_t move) {
+    int8_t decoded[2];
+    const MoveSkillMaskRecord *bank;
+    DecodeMoveShortcut(move, decoded);
+    if (decoded[1] == -1)
+        return 0;
+    bank = kMoveSkillTables.banks[decoded[0]];
+    return ((const uint8_t *)&bank[decoded[1]])[8];
+}
+#endif
 
 int32_t SetMoveShortcut(animationSet, move)
     int16_t animationSet;
@@ -183,6 +176,16 @@ void ApplyMoveSkillBits(uint8_t operation, uint8_t animationSet, uint32_t move) 
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+bool vfHasSkillFlags(uint32_t flags) {
+    const uint8_t bank = flags >> 30;
+    flags &= 0x3fffffffU;
+    if (flags & (uint32_t)g_playerStats.currentVfSkill[bank])
+        return true;
+    return false;
+}
+#endif
+
 int32_t GetMoveAnimTypeForProgress(const VFMAData *game, int16_t progress) {
     int32_t type;
     if (progress < 12 && game->battleType != 4)
@@ -196,8 +199,6 @@ int32_t GetMoveAnimTypeForProgress(const VFMAData *game, int16_t progress) {
     return type;
 }
 
-int16_t AccessMoveUsage(uint8_t animationSet, int16_t move, int16_t amount);
-
 void SetMoveAnimTypeFromProgress(game, animationSet, move)
     const VFMAData *game;
     int8_t animationSet;
@@ -210,15 +211,33 @@ void SetMoveAnimTypeFromProgress(game, animationSet, move)
     *entry = GetMoveAnimTypeForProgress(game, progress);
 }
 
+#if defined(SHENMUE_S1_SHC)
+void vfInitAnimTypeLUTForGame(VFMAData *game) {
+    int8_t bank;
+    int8_t index;
+    int32_t animationSet;
+    int32_t move;
+    for (bank = 0; bank < 3; ++bank) {
+        animationSet = bank + 1;
+        for (index = 0; index < 20; ++index)
+            g_vfMoveAnimTypeLut[bank][index] = 0;
+        for (index = 0; index < 20; ++index) {
+            if ((int8_t)(move = GetMoveSetEntryMove(animationSet, index)) != -1)
+                SetMoveAnimTypeFromProgress(game, animationSet, move);
+        }
+    }
+}
+#endif
+
 void figpResolveAnimID(const VFMAData *game) {
     int8_t bank;
     int8_t index;
-    uint8_t animationSet;
+    int32_t animationSet;
     int32_t move;
-    for (bank = 0, animationSet = 1; bank < 3; ++bank, ++animationSet) {
+    for (bank = 0; bank < 3; ++bank) {
+        animationSet = bank + 1;
         for (index = 0; index < 20; ++index) {
-            move = GetMoveSetEntryMove(animationSet, index);
-            if (((int8_t)(move)) != -1)
+            if ((int8_t)(move = GetMoveSetEntryMove(animationSet, index)) != -1)
                 SetMoveAnimTypeFromProgress(game, animationSet, move);
         }
     }
@@ -248,6 +267,19 @@ int32_t AccessMoveAnimType(operation, shortcut, value)
     }
     return -1;
 }
+
+#if defined(SHENMUE_S1_SHC)
+void vfRegisterAnimSetMoveUsage(uint8_t fighterId) {
+    int8_t decoded[2];
+    int8_t move;
+    int8_t set;
+    DecodeMoveShortcut(fighterId, decoded);
+    if ((move = decoded[1]) == -1)
+        return;
+    set = decoded[0];
+    AccessMoveUsage(set, move, 1);
+}
+#endif
 
 void vfUnlockFreeBattleMove(game, fighterId)
     VFMAData *game;
@@ -282,39 +314,16 @@ void vfUnlockFreeBattleMove(game, fighterId)
     CAME_SetLookAroundEnabled(0);
 }
 
-int32_t CalculateMoveSkillProgression(uint8_t flags, int32_t increment, int32_t current) {
-    const int32_t currentValue = ((int16_t)(current));
-    if (flags & EaseProgress) {
-        int32_t eased;
-        int32_t originalIncrement;
-        increment = ((int16_t)(increment));
-        eased = increment;
-        originalIncrement = increment;
-        if (currentValue >= 56) {
-            eased /= 20;
-        } else if (currentValue >= 12) {
-            if (currentValue + eased / 10 >= 56) {
-                const int32_t remaining = 56 - currentValue;
-                eased = remaining + (eased - remaining) / 20;
-            } else {
-                eased /= 10;
-            }
-        }
-        if (originalIncrement != 0 && eased == 0 && currentValue < 100)
-            increment = -1;
-        else
-            increment = eased;
-    }
-    if (flags & CommitProgress) {
-        if (((int16_t)(increment)) > 0)
-            current = ((int32_t)(((uint32_t)(current)) + ((uint32_t)(increment))));
-        increment = current;
-        if (((int16_t)(increment)) >= 100)
-            increment = 100;
-    } else if (currentValue + ((int16_t)(increment)) >= 100) {
-        increment = ((int32_t)(100U - ((uint32_t)(current))));
-    }
-    return increment;
+#if defined(SHENMUE_S1_SHC)
+float VF_GetAnimSetImpactScale(uint8_t animSetIndex) {
+    int8_t decoded[2];
+    uint8_t progress;
+    DecodeMoveShortcut(animSetIndex, decoded);
+    if (!decoded[0])
+        return 1.0f;
+    progress = kMoveSetStates[decoded[0]]->learnValue[decoded[1]];
+    return progress * 0.002f + 1.0f;
 }
+#endif
 
 #endif

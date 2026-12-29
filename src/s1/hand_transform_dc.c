@@ -6,6 +6,10 @@
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 
+#if SHENMUE_IS_S1
+SHEN_INLINE constexpr float kHandEulerSingularityLimit = 0.999999f;
+#endif
+
 HandFingerProbe g_handFingerProbes[5];
 int16_t g_handGripProbeIndex;
 

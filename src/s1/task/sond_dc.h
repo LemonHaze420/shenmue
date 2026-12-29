@@ -52,10 +52,7 @@ enum SoundMapOperand SHEN_ENUM_BASE(int32_t) {
 #endif
 #define TASK_AMB1 ((shen_name)(SHEN_NAME4('A', 'M', 'B', '1')))
 #define TASK_SNDT ((shen_name)(SHEN_NAME4('S', 'N', 'D', 'T')))
-#if SHENMUE_IS_S1
-SHEN_INLINE constexpr uint32_t kFootstepSoundCommands[18] = {0x804003abU, 0x0003abU, 0x0403abU, 0x0803abU, 0x0c03abU, 0x1003abU, 0x1403abU, 0x1803abU,
-    0x801c03abU, 0x802003abU, 0x802403abU, 0x802803abU, 0x802c03abU, 0x803003abU, 0x803403abU, 0x3803abU, 0x3c03abU, 0x804003abU};
-#else
+#if !SHENMUE_IS_S1
 SHEN_INLINE constexpr uint32_t kFootstepSoundCommands[18] = {0x4003abU, 0x0003abU, 0x0403abU, 0x0803abU, 0x0c03abU, 0x1003abU, 0x1403abU, 0x1803abU, 0x1c03abU,
     0x2003abU, 0x2403abU, 0x2803abU, 0x2c03abU, 0x3003abU, 0x3403abU, 0x3803abU, 0x3c03abU, 0x4003abU};
 #endif
@@ -168,7 +165,11 @@ void SOND_InitializeStreaming();
 void SOND_FinishStreaming();
 #if SHENMUE_IS_S1
 void shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#define SOND_ExecuteAICACommand shenExecuteAICACommand
+#else
 void SOND_ExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value);
+#endif
 #else
 int32_t shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
 #endif

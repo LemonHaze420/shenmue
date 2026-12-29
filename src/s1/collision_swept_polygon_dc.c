@@ -7,20 +7,13 @@
 #include <string.h>
 #include "common/float_bits_dc.h"
 
-#if !SHENMUE_IS_S1
-struct CollisionPolygon {
-    uint32_t count;
-    Vector2 vertices[4];
-};
-#endif
-
 void COLS_TestSweptCirclePolygon(void *rawQuery, const void *rawPolygon) {
     int32_t *signs;
     int32_t *candidates;
     Vector3 *equations;
     float *separations;
-    const CollisionPolygon *const polygon = ((const CollisionPolygon *)(rawPolygon));
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
+    const CollisionPolygon *const polygon = ((const CollisionPolygon *)(rawPolygon));
     CollisionBounds sweepBounds;
     CollisionBounds bounds;
     float dx;
@@ -82,19 +75,12 @@ void COLS_TestSweptCirclePolygon(void *rawQuery, const void *rawPolygon) {
         trajectory.z = -(trajectory.x * query->position.x) - trajectory.y * query->position.y;
         radius = query->width;
         for (index = 0; index < polygon->count; ++index) {
-            float length;
-            float side = trajectory.y * polygon->vertices[index].y;
-            side = SHEN_DC_FMAF(polygon->vertices[index].x, trajectory.x, side);
-            side += trajectory.z;
+            float side = SHEN_DC_FMAF(trajectory.x, polygon->vertices[index].x, trajectory.y * polygon->vertices[index].y) + trajectory.z;
             signs[index] = side < 0.0f ? -1 : side > 0.0f ? 1 : 0;
-            length = trajectory.y * trajectory.y;
-            length = SHEN_DC_FMAF(trajectory.x, trajectory.x, length);
-            separations[index] = (side * side) / length - radius * radius;
+            separations[index] = side * side / SHEN_DC_FMAF(trajectory.x, trajectory.x, trajectory.y * trajectory.y) - radius * radius;
         }
         for (index = 0; index < polygon->count; ++index) {
-            uint32_t next = index + 1;
-            if (next == polygon->count)
-                next = 0;
+            uint32_t next = (index + 1 == polygon->count) ? 0 : index + 1;
             equations[index].x = polygon->vertices[index].y - polygon->vertices[next].y;
             equations[index].y = -polygon->vertices[index].x + polygon->vertices[next].x;
             equations[index].z = -(equations[index].x * polygon->vertices[index].x) - equations[index].y * polygon->vertices[index].y;
@@ -125,9 +111,7 @@ void COLS_TestSweptCirclePolygon(void *rawQuery, const void *rawPolygon) {
                 uint32_t next;
                 Vector2 edge[2];
                 edge[0] = polygon->vertices[index];
-                next = index + 1;
-                if (next == polygon->count)
-                    next = 0;
+                next = (index + 1 == polygon->count) ? 0 : index + 1;
                 edge[1] = polygon->vertices[next];
                 COLS_TestSweptCircleLine(query, edge);
             }

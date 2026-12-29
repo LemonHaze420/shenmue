@@ -17,15 +17,6 @@
 #include "s1/task/atck_retail_dc.h"
 #endif
 
-#if SHENMUE_IS_S1
-typedef void (*TmltPlaceQuad)(OriginalStrip *, int32_t, int32_t, int32_t, int32_t, int32_t);
-#if MATCHING
-#define TMLT_PLACE_QUAD(s, a, x, y, w, h) ((TmltPlaceQuad)(AdjustAspectRatioMatrix))(s, a, x, y, w, h)
-#else
-#define TMLT_PLACE_QUAD(s, a, x, y, w, h) AdjustAspectRatioMatrix(s, a, x, y, w, h, 0)
-#endif
-#endif
-
 Task *g_TMLT_Task = nullptr;
 SHEN_ARRAY(int32_t, 10, g_tmltDigitPVRs) = SHEN_ZERO;
 int32_t g_tmltDotPVR0 = 0;
@@ -41,6 +32,31 @@ int16_t g_tmp_tmlt_textures_initialised = 0;
 int16_t g_curr_time_left = 0;
 #endif
 
+#if SHENMUE_IS_S1
+#include "s1/task/frontend_state_retail_dc.h"
+#endif
+#if SHENMUE_IS_S1
+
+void ResetFrontendPublishedState() {
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    g_cdttTask = nullptr;
+#else
+    int32_t index;
+#endif
+    g_MITK_Task = nullptr;
+    g_pEDTK_Task = nullptr;
+    g_TMLT_Task = nullptr;
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    g_cdttTask = nullptr;
+    for (index = 0; index < 30; ++index)
+        g_cdttLoadNumSurfaces[index] = -1;
+    g_cdttHeaderSurface = -1;
+    g_cdttSpecialDateSurface = -1;
+#endif
+}
+
+#endif
+#if !(defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1)
 void TMLT_Disable() {
     g_tmlt_Active = 0;
 }
@@ -60,28 +76,7 @@ int16_t TMLT_GetTimeLeft() {
 }
 
 #if SHENMUE_IS_S1
-void Script_CtrlTimeLimit(ScenarioContext *context, void *rawParams) {
-    switch (((const TMLTControlRequest *)(rawParams))->mode) {
-    case TMLT_CONTROL_MODE(Init):
-        InitTMLT(0);
-        break;
-    case TMLT_CONTROL_MODE(Update):
-        TMLT_SetTimeLeft(((const TMLTControlRequest *)(rawParams))->seconds);
-        break;
-    case TMLT_CONTROL_MODE(Disable):
-        TMLT_Disable();
-        break;
-    case TMLT_CONTROL_MODE(Destroy):
-        FreeTMLT();
-        break;
-    case TMLT_CONTROL_MODE(GetTimeLeft):
-        SCEN_WriteAccumulatorWord(context, TMLT_GetTimeLeft());
-        break;
-    case TMLT_CONTROL_MODE(InitAndReset):
-        InitTMLT(1);
-        break;
-    }
-}
+#include "s1/task/tmlt_script_dc.inc"
 #else
 void Script_CtrlTimeLimit(ScenarioContext *context, void *rawParams) {
     const TMLTControlRequest *request = ((const TMLTControlRequest *)(rawParams));
@@ -106,6 +101,7 @@ void Script_CtrlTimeLimit(ScenarioContext *context, void *rawParams) {
     }
 }
 #endif
+#endif
 
 #if SHENMUE_IS_S1
 void InitTMLT(int16_t texturesInitialised) {
@@ -126,10 +122,26 @@ void InitTMLT() {
         g_TMLT_Task = HLib_EnqueueTaskWithoutParameter(TMLT_Callback, 6, 0);
 #endif
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+        {
+            MapControlData *control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+            g_tmltDotPVR0 = WIND_CreateCenteredTextSurface(
+                control->windTask, kTimeLimitRemainingCaption, 64, 0xffffU, ((int16_t)(0xf000U)),
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+                1);
+#else
+                0);
+#endif
+            control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+            g_tmltDotPVR1 = WIND_CreateCenteredTextSurface(
+                control->windTask, kTimeLimitSeparatorCaption, 64, 0xffffU, ((int16_t)(0xf000U)), 1);
+        }
+#else
         g_tmltDotPVR0 = WIND_CreateCenteredTextSurface(
             ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, kTimeLimitRemainingCaption, 64, 0xffffU, ((int16_t)(0xf000U)), 0);
         g_tmltDotPVR1 = WIND_CreateCenteredTextSurface(
             ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, kTimeLimitSeparatorCaption, 64, 0xffffU, ((int16_t)(0xf000U)), 1);
+#endif
 #else
         control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     g_tmltDotPVR0 = WIND_CreateCenteredTextSurface(control->windTask, kTimeLimitRemainingCaption, 64, 0xffffU, ((int16_t)(0xf000U)), 1);
@@ -140,11 +152,29 @@ void InitTMLT() {
     }
     g_TMLT_Task = HLib_EnqueueTaskWithoutParameter(TMLT_Callback, 6, 0);
 #endif
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    g_FrameCounter30 = g_tmlt_Active = 0;
+    g_BeepFrameCounter = g_BeepIntervalFrames = 30;
+#else
     g_tmlt_Active = 0;
     g_FrameCounter30 = 0;
     g_BeepIntervalFrames = 30;
     g_BeepFrameCounter = 30;
+#endif
 }
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/tmlt_set_time_left_dc.inc"
+
+void TMLT_Disable() {
+    g_tmlt_Active = 0;
+}
+
+void TMLT_Toggle() {
+    g_tmlt_Active = ((uint8_t)((g_tmlt_Active + 1) & 1));
+}
+
+#endif
 
 void FreeTMLT() {
     int32_t index;
@@ -167,30 +197,23 @@ void FreeTMLT() {
     }
 }
 
-#if SHENMUE_IS_S1
-void TMLT_SetTimeLeft(int32_t seconds) {
-#else
-void TMLT_SetTimeLeft(int16_t seconds) {
-#endif
-    g_tmlt_Active = 1;
-    g_BeepIntervalFrames = 30;
-    g_BeepFrameCounter = 30;
-    if (seconds) {
-#if SHENMUE_IS_S1
-        if (seconds >= 86400)
-            seconds = 86400;
-#endif
-        g_curr_time_left = seconds;
-        g_FrameCounter30 = 0;
-    }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t TMLT_GetTimeLeft() {
+    return g_curr_time_left;
 }
+#else
+#include "s1/task/tmlt_set_time_left_dc.inc"
+#endif
 
 void TMLT_Callback(TaskData *task) {
     if (!g_tmlt_Active)
         return;
-    g_FrameCounter30 = ((int16_t)(g_FrameCounter30 + 1));
-    if (g_FrameCounter30 >= 30) {
+    if ((g_FrameCounter30 = ((int16_t)(g_FrameCounter30 + 1))) >= 30) {
         g_FrameCounter30 = 0;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        if (--g_curr_time_left <= 0)
+            g_curr_time_left = 0;
+#else
 #if SHENMUE_IS_S1
         --g_curr_time_left;
 #else
@@ -198,12 +221,17 @@ void TMLT_Callback(TaskData *task) {
 #endif
         if (g_curr_time_left <= 0)
             g_curr_time_left = 0;
+#endif
         g_BeepIntervalFrames = (&kTimeLimitBeepIntervals[0])[g_curr_time_left];
     }
     SubmitRenderCallback(TMLT_Draw, nullptr);
     if (g_curr_time_left <= 10) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        if (++g_BeepFrameCounter >= g_BeepIntervalFrames) {
+#else
         g_BeepFrameCounter = ((int16_t)(g_BeepFrameCounter + 1));
         if (g_BeepFrameCounter >= g_BeepIntervalFrames) {
+#endif
             g_BeepFrameCounter = 0;
             if (g_curr_time_left > 0)
                 shenExecuteAICACommand(0xd00abU, 0, 0);
@@ -219,7 +247,7 @@ void TMLT_Draw(void *context) {
 #if SHENMUE_IS_S1
     int16_t hourTens;
 #endif
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
     int16_t hourOnes;
 #endif
 #if SHENMUE_IS_S1
@@ -228,15 +256,19 @@ void TMLT_Draw(void *context) {
 #if SHENMUE_IS_S1
     int16_t minuteTens;
 #endif
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
     int16_t minuteOnes;
 #endif
     int16_t remainder;
     int16_t tens;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
     int16_t ones;
+#endif
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
+#endif
     if (g_tmp_tmlt_textures_initialised) {
         ATCK_DrawTimeLimit(g_curr_time_left, 72.0f, 56.0f);
         return;
@@ -255,53 +287,84 @@ void TMLT_Draw(void *context) {
 #if SHENMUE_IS_S1
     hours = ((int16_t)(g_curr_time_left / 3600));
     hourTens = ((int16_t)(hours / 10));
+#if defined(SHENMUE_S1_SHC)
+    hours %= 10;
+    remainder = ((int16_t)(g_curr_time_left % 3600));
+    minutes = remainder;
+    minutes /= 60;
+    minuteTens = ((int16_t)(minutes / 10));
+    minutes %= 10;
+    remainder = ((int16_t)(remainder % 60));
+#else
     hourOnes = ((int16_t)(hours % 10));
     remainder = ((int16_t)(g_curr_time_left % 3600));
     minutes = ((int16_t)(remainder / 60));
     minuteTens = ((int16_t)(minutes / 10));
     minuteOnes = ((int16_t)(minutes % 10));
     remainder = ((int16_t)(remainder % 60));
+#endif
 #else
     {
 const int16_t minutes = ((int16_t)(g_curr_time_left / 60));
     remainder = ((int16_t)(g_curr_time_left % 60));
 #endif
     tens = ((int16_t)(remainder / 10));
-    ones = ((int16_t)(remainder % 10));
-#if SHENMUE_IS_S1
-    UILayout_BuildQuad(&strip, 5, 192, 64, 64, 32, 1.1999999f, 1.1999999f, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR0, 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 248, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourTens], 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 280, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourOnes], 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 304, 64, 64, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 328, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteTens], 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 360, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteOnes], 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 384, 64, 64, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 408, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[tens], 5.0f);
-    TMLT_PLACE_QUAD(&strip, 5, 440, 64, 32, 32);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[ones], 5.0f);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    remainder %= 10;
 #else
-    AdjustAspectRatioMatrix(&strip, 5, 248, 64, 64, 32, 0);
+    ones = ((int16_t)(remainder % 10));
+#endif
+#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    PlaceScreenQuad(&strip, 5, 208, 64, 64, 32);
+#elif defined(SHENMUE_S1_SHC)
+    UILayout_BuildQuad(&strip, 5, 192, 64, 64, 32, 1.2f, 1.2f, 0);
+#else
+    UILayout_BuildQuad(&strip, 5, 192, 64, 64, 32, 1.1999999f, 1.1999999f, 0);
+#endif
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR0, 5.0f);
-    AdjustAspectRatioMatrix(&strip, 5, 304, 64, 32, 32, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minutes], 5.0f);
-    AdjustAspectRatioMatrix(&strip, 5, 336, 64, 64, 32, 0);
+    PlaceScreenQuad(&strip, 5, 248, 64, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourTens], 5.0f);
+    PlaceScreenQuad(&strip, 5, 280, 64, 32, 32);
+#if defined(SHENMUE_S1_SHC)
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hours], 5.0f);
+#else
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[hourOnes], 5.0f);
+#endif
+    PlaceScreenQuad(&strip, 5, 304, 64, 64, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
-    AdjustAspectRatioMatrix(&strip, 5, 368, 64, 32, 32, 0);
+    PlaceScreenQuad(&strip, 5, 328, 64, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteTens], 5.0f);
+    PlaceScreenQuad(&strip, 5, 360, 64, 32, 32);
+#if defined(SHENMUE_S1_SHC)
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minutes], 5.0f);
+#else
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minuteOnes], 5.0f);
+#endif
+    PlaceScreenQuad(&strip, 5, 384, 64, 64, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
+    PlaceScreenQuad(&strip, 5, 408, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[tens], 5.0f);
-    AdjustAspectRatioMatrix(&strip, 5, 400, 64, 32, 32, 0);
+    PlaceScreenQuad(&strip, 5, 440, 64, 32, 32);
+#if defined(SHENMUE_S1_SHC)
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[remainder], 5.0f);
+#else
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[ones], 5.0f);
+#endif
+#else
+    PlaceScreenQuad(&strip, 5, 248, 64, 64, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR0, 5.0f);
+    PlaceScreenQuad(&strip, 5, 304, 64, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[minutes], 5.0f);
+    PlaceScreenQuad(&strip, 5, 336, 64, 64, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDotPVR1, 5.0f);
+    PlaceScreenQuad(&strip, 5, 368, 64, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[tens], 5.0f);
+    PlaceScreenQuad(&strip, 5, 400, 64, 32, 32);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_tmltDigitPVRs[ones], 5.0f);
 #endif
 
-#if SHENMUE_IS_S1
-#else
+#if SHENMUE_IS_DEMO
 }
 #endif
 }

@@ -71,17 +71,17 @@ const Vector3i *rotation;
             if (node->transformLink)
                 TransformCharacterHierarchyZYX(node->transformLink);
 #endif
-            njTranslate(nullptr, position->x, position->y, position->z);
+            TranslateCurrent(position->x, position->y, position->z);
             if (rotation->z)
-                njRotateZ(nullptr, rotation->z);
+                RotateCurrentZ(rotation->z);
             if (rotation->y)
-                njRotateY(nullptr, rotation->y);
+                RotateCurrentY(rotation->y);
             if (rotation->x)
-                njRotateX(nullptr, rotation->x);
+                RotateCurrentX(rotation->x);
             GetMatrix(&draw->transform);
             if (work->light != 33) {
                 Vector3 position;
-                njTranslate(nullptr, 0.0f, 0.5f, 1.2f);
+                TranslateCurrent(0.0f, 0.5f, 1.2f);
 
                 GetTranslation(&position);
                 SetLightDirectionVectorByIndex(work->light, &position);

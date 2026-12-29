@@ -20,13 +20,25 @@ static void MOTN_ResolveRawSecondaryFrame(MotionInformationPrefix *motion, Motio
     context->entityYaw = 0;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#include "s1/motion_raw_secondary_node_dc.inc"
+#endif
+
 void MOTN_EvaluateRawSecondaryPose(MotionInformationPrefix *motion, MotionNodeRuntime *nodes) {
     MotionRawFrameContext context;
     uint8_t child;
-    g_motnMirror = (g_pMotion->motionFlags & 0x100000U) != 0;
+    g_motnMirror = g_pMotion->motionFlags & 0x100000U ? 1 : 0;
 
     MOTN_ResolveRawSecondaryFrame(motion, &context);
     MOTN_ReadRawRootPosition(motion, &context);
+#if defined(SHENMUE_S1_SHC)
+    nodes->effectorPosition.x = context.rootPosition.x;
+    nodes->effectorPosition.y = context.rootPosition.y;
+    nodes->effectorPosition.z = context.rootPosition.z;
+    nodes->bindEuler.x = context.currentWords[0][0];
+    nodes->bindEuler.y = context.currentWords[0][1];
+    nodes->bindEuler.z = context.currentWords[0][2];
+#else
     nodes->effectorPosition = context.rootPosition;
     {
     struct Vector3s initialValue0 = {0};
@@ -35,8 +47,13 @@ void MOTN_EvaluateRawSecondaryPose(MotionInformationPrefix *motion, MotionNodeRu
     initialValue0.z = context.currentWords[0][2];
     nodes->bindEuler = initialValue0;
 }
+#endif
     MOTN_ApplyRawRootTransform(motion, &context, nodes);
+#if defined(SHENMUE_S1_SHC)
+    Matrix4x4_StoreCurrentPairs(nodes->transform);
+#else
     GetMatrix(nodes->transform);
+#endif
     nodes->bindFlags |= 2U;
     for (child = 0; ((int8_t)(nodes->childCount)) > ((int32_t)(child)); ++child)
         MOTN_EvaluateRawSecondaryNode(nodes->children[child], &context, context.currentWords[0], context.nextWords[0]);

@@ -33,57 +33,7 @@ float Vector3_Distance(const Vector3 *first, const Vector3 *second);
 float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
 float Vector3_Magnitude(const Vector3 *value);
 
-void SCNT_RequestDialogueSurface(Task *scenario) {
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    ScntDialogueWork *const dialogue = &work->dialogue;
-    dialogue->surfaceAllocationDelay = 1;
-}
-
-void ResetScenParticipantHandFaceState(uint32_t name, int32_t mode) {
-    HandModelWork *hand;
-    int8_t handMode;
-    FaceWork *volatile face;
-    Character *const character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
-    if (!character)
-        return;
-    handMode = mode == 1 ? -1 : 0;
-    if ((hand = HND_GetRightWork(character)) != nullptr) {
-        HND_ResetMotion(hand, handMode, 0, 1);
-        HND_SetRootRotation(hand, 0, 0, 0);
-    }
-    if ((hand = HND_GetLeftWork(character)) != nullptr) {
-        HND_ResetMotion(hand, handMode, 0, 1);
-        HND_SetRootRotation(hand, 0, 0, 0);
-    }
-    if (MOTM_HasComponent(character)) {
-        if ((face = FACE_GetWork(character)) != nullptr)
-            FACE_SetExpressionState(face, mode, 0, 2);
-    }
-}
-
-static void FreeTalkRelativePoint(uint32_t name, uint32_t other, uint32_t yaw, Vector3 *point) {
-    Matrix4x4 frame;
-    Vector3 position;
-    Vector3 origin;
-    Character *character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
-    if (!character)
-        return;
-    CHAR_GetPosition(character, &origin);
-    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, other);
-    if (!character)
-        return;
-    CHAR_GetPosition(character, &position);
-    PushUnitMatrix();
-    TranslateVector(&origin);
-    Matrix4x4_RotateAroundY_Wrapper(yaw);
-    GetMatrix(&frame);
-    InvertMatrix(&frame);
-    Matrix4x4_Pop(1);
-    PushUnitMatrix();
-    LoadMatrix(&frame);
-    Matrix4x4_TransformPoint(&position, point);
-    Matrix4x4_Pop(1);
-}
+static void FreeTalkRelativePoint(uint32_t name, uint32_t other, uint32_t yaw, Vector3 *point);
 
 static uint32_t TalkNameAt(int32_t index) {
     if (index < 8)
@@ -97,19 +47,7 @@ static int32_t FreeTalkAcos(float value) {
     return (int32_t)((0x4000U - asin_fixed16(value)) & 0xffffU);
 }
 
-static void ClearFreeTalkLook(uint32_t name) {
-    Character *character;
-    Vector3 zero;
-    zero.x = zero.y = zero.z = 0.0f;
-    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
-    if (character) {
-        MotionInformationWork *const motion = MOTN_getMOTM(character);
-        if (motion)
-            motion->motionControlLock = 0;
-        SetCharaLookAtPosition(character, -13, nullptr, 0);
-        FACE_SetLookTarget(character, &zero, 8, 0);
-    }
-}
+static void ClearFreeTalkLook(uint32_t name);
 
 static void BeginFreeTalkMotionReset(uint32_t name);
 static void SetupFreeTalkPairCommand(int32_t command);
@@ -122,35 +60,7 @@ static void UpdatePairLookAtTargets(uint32_t name, uint32_t other);
 
 static void CaptureFreeTalkParticipants(uint32_t name);
 
-static void CaptureFreeTalkBaselines() {
-    int8_t index;
-    Vector3 node;
-    Character *character;
-    for (index = 0; index < 8; ++index) {
-        character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_talk_name_tbl[index]);
-        if (character) {
-            MotionInformationWork *const motion = MOTN_getMOTM(character);
-            if (motion) {
-                g_freeTalkMotionIdBySlot[index] = MOTI_GetCurrentAnimationId(motion);
-                g_freeTalkFacingBySlot[index] = charaGetWorldYaw(character);
-                g_freeTalkRelativePosModeBySlot[index] = *((const int32_t *)(&motion->extractedYaw));
-            }
-        }
-    }
-    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, freeTalkMessageCharacter);
-    if (character)
-        MOTM_GetWorldNodePosition(character, 4, &g_freeTalkLookTargetPos);
-    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
-    if (character)
-        MOTM_GetWorldNodePosition(character, 4, &g_freeTalkFaceBlendPoint);
-    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, freeTalkMessageCharacter);
-    if (character) {
-        MOTM_GetWorldNodePosition(character, 20, &node);
-        g_freeTalkFaceBaselineUpperY = node.y;
-        MOTM_GetWorldNodePosition(character, 35, &node);
-        g_freeTalkFaceBaselineHandY = node.y;
-    }
-}
+static void CaptureFreeTalkBaselines();
 
 static void ComputePairFacing(uint32_t name, uint32_t other, int8_t pair);
 
@@ -158,142 +68,9 @@ static void SetupFreeTalkFacePair(int32_t pair);
 
 static void UpdateFaceBlendSlot(int8_t pair);
 
-static void ReorientRyoTowardTarget(const Vector3 *target, int32_t crossed) {
-    Vector3 position;
-    Matrix4x4 frame;
-    Vector3 backwards;
-    Vector3 local;
-    uint32_t yaw;
-    float cosine;
-    MotionInformationWork *motion;
-    Character *const ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
-    if (!ryo)
-        return;
-    motion = MOTN_getMOTM(ryo);
-    if (motion)
-        motion->motionControlLock = 0;
-    CHAR_GetPosition(ryo, &position);
-    yaw = ((uint32_t)(charaGetWorldYaw(ryo)));
-    g_freeTalkRyoFacingYaw = ((int32_t)(yaw));
-    PushUnitMatrix();
-    TranslateVector(&position);
-    Matrix4x4_RotateAroundY_Wrapper(yaw);
-    GetMatrix(&frame);
-    InvertMatrix(&frame);
-    Matrix4x4_Pop(1);
-    PushUnitMatrix();
-    LoadMatrix(&frame);
-    Matrix4x4_TransformPoint(target, &local);
-    Matrix4x4_Pop(1);
-    backwards.x = backwards.y = 0.0f;
-    backwards.z = -1.0f;
-    cosine = Vector3_InnerProduct(&local, &backwards) / (Vector3_Magnitude(&local) * Vector3_Magnitude(&backwards));
-    if (local.x > 0.0f) {
-        if (crossed) {
-            g_has_free_talk_time_limit = 0;
-            yaw -= FreeTalkAcos(cosine) / 2;
-        } else {
-            yaw -= FreeTalkAcos(cosine);
-        }
-    } else {
-        if (crossed) {
-            g_has_free_talk_time_limit = 0;
-            yaw += FreeTalkAcos(cosine) / 2;
-        } else {
-            yaw += FreeTalkAcos(cosine);
-        }
-    }
-    SetLookPointDetails(ryo, 13, target, 2);
-    FACE_SetLookTarget(ryo, target, 8, 2);
-    position.x += 0.0009999999f;
-    if (motion)
-        freeTalkConv_SetMoveAndFacingConstraint(ryo, &position, ((int32_t)(yaw)), ((int32_t)(((uint16_t)(MOTI_GetCurrentAnimationId(motion))) | 0x140000U)), 0.0f, 1.0f, 0.0f, 0);
-}
+static void ReorientRyoTowardTarget(const Vector3 *target, int32_t crossed);
 
-static void UpdateFaceTargetBlend() {
-    Vector3 head;
-    Vector3 blended;
-    Vector3 current;
-    Vector3 previous;
-    Character *ryo;
-    Character *target;
-    if (g_freeTalkBlendFrames == -1) {
-        if (g_freeTalkFaceBlendMotionGate) {
-            ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
-            if (ryo) {
-                MotionInformationWork *const motion = MOTN_getMOTM(ryo);
-                if (!motion)
-                    return;
-                if (motion->rootAngleFlags & 0x40U)
-                    g_freeTalkFaceBlendMotionGate = 0;
-            }
-        }
-        {
-            const MobjCycle *const cycle = FindConfiguredCycle(SecondChara);
-            if (!cycle) {
-                g_freeTalkBlendFrames = 60;
-            } else {
-                const float threshold = cycle->moveConfig->anchorGroupCode == 4 || cycle->moveConfig->anchorGroupCode == 8 ? .5f : .7f;
-                if (g_freeTalkFaceBaselineUpperY - g_freeTalkFaceBaselineHandY < threshold) {
-                    g_freeTalkBlendFrames = 60;
-                    g_freeTalkFaceBlendSuppressLook = 1;
-                } else {
-                    g_freeTalkBlendFrames = 20;
-                }
-            }
-        }
-    }
-    if (SecondChara != g_prevFreeTalkPartner[0] && g_prevFreeTalkPartner[0]) {
-        ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
-        if (ryo) {
-            FreeTalkRelativePoint(SHEN_NAME4('A', 'K', 'I', 'R'), SecondChara, ((uint32_t)(charaGetWorldYaw(ryo))), &current);
-            FreeTalkRelativePoint(SHEN_NAME4('A', 'K', 'I', 'R'), g_prevFreeTalkPartner[0], ((uint32_t)(charaGetWorldYaw(ryo))), &previous);
-            if (current.z * previous.z < 0.0f) {
-                g_freeTalkPartnerCrossedHemisphere = 1;
-            } else {
-                g_freeTalkPartnerCrossedHemisphere = 0;
-                g_prevFreeTalkPartner[0] = 0;
-            }
-        }
-    }
-    if (((int8_t)(g_freeTalkCurrentProgress)) == g_freeTalkBlendFrames) {
-        g_faceFlag = 0;
-        g_freeTalkCurrentProgress = 0;
-        g_freeTalkBlendFrames = -1;
-        g_prevFreeTalkPartner[0] = SecondChara;
-        return;
-    }
-    if (g_freeTalkPartnerCrossedHemisphere) {
-        target = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SecondChara);
-        if (target) {
-            MOTM_GetWorldNodePosition(target, 4, &current);
-            ReorientRyoTowardTarget(&current, 1);
-            g_faceFlag = 0;
-            g_freeTalkCurrentProgress = 0;
-            g_freeTalkPartnerCrossedHemisphere = 0;
-            return;
-        }
-    }
-    ++g_freeTalkCurrentProgress;
-    target = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SecondChara);
-    if (!target)
-        return;
-    MOTM_GetWorldNodePosition(target, 4, &head);
-    blended.x = g_freeTalkLookTargetPos.x - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.x - head.x);
-    blended.y = g_freeTalkLookTargetPos.y - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.y - head.y);
-    blended.z = g_freeTalkLookTargetPos.z - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.z - head.z);
-    g_freeTalkLookTargetPos = blended;
-    ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
-    if (!ryo)
-        return;
-    {
-        MotionInformationWork *const motion = MOTN_getMOTM(ryo);
-        if (motion)
-            motion->motionControlLock = 0;
-    }
-    SetLookPointDetails(ryo, 13, &blended, 1);
-    FACE_SetLookTarget(ryo, &blended, 1, 2);
-}
+static void UpdateFaceTargetBlend();
 
 static void StartFreeTalkLookMotion(uint32_t name);
 
@@ -418,12 +195,14 @@ void Freetalk_Motion_Main(TaskData *unused) {
         if ((int8_t)g_freeTalkConstraintCompletionPending[index]) {
             Character *character =
                 CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_freeTalkConstraintCharaByTalkSlot[index]);
-            if (character && !charaHasBlockingTPMRequest(character)) {
-                if (g_freeTalkParticipantMobjRestorePending) {
-                    SetTaggedPayloadsSuspended(g_freeTalkConstraintCharaByTalkSlot[index], 0);
-                    g_freeTalkParticipantMobjRestorePending = 0;
+            if (character) {
+                if (!charaHasBlockingTPMRequest(character)) {
+                    if (g_freeTalkParticipantMobjRestorePending) {
+                        SetTaggedPayloadsSuspended(g_freeTalkConstraintCharaByTalkSlot[index], 0);
+                        g_freeTalkParticipantMobjRestorePending = 0;
+                    }
+                    g_freeTalkConstraintCompletionPending[index] = 0;
                 }
-                g_freeTalkConstraintCompletionPending[index] = 0;
             }
         }
     }
@@ -462,9 +241,9 @@ void Freetalk_Motion_Main(TaskData *unused) {
                 if (CHAR_HasMotionFlags(letter, 3)) {
                     Vector3 offset;
                     Vector3i rotation;
-                    offset.x = 0.14999999f;
+                    offset.x = 0.149999992f;
                     offset.y = 0.0f;
-                    offset.z = -0.14999999f;
+                    offset.z = -0.149999992f;
                     rotation.x = 0xe38f;
                     rotation.y = 0x9c72;
                     rotation.z = 0xee39;
@@ -588,9 +367,8 @@ void Freetalk_Motion_Main(TaskData *unused) {
 }
 
 static void SetupFreeTalkPairCommand(int32_t command) {
-    const int32_t pair = command - 40;
-    int32_t actor = pair / 3 + 1;
-    int32_t source = pair % 3;
+    int32_t actor = (command - 40) / 3 + 1;
+    int32_t source = (command - 40) % 3;
     if (actor == source)
         ++source;
     if (command == 42) {
@@ -599,9 +377,9 @@ static void SetupFreeTalkPairCommand(int32_t command) {
     }
     g_freeTalkPairLookActor = g_talk_name_tbl[actor];
     g_freeTalkPairHeadSource = g_talk_name_tbl[source];
-    g_freeTalkPairSetupPending[pair] = 1;
-    g_freeTalkPairLookActors[pair] = g_talk_name_tbl[actor];
-    g_freeTalkPairHeadSources[pair] = g_talk_name_tbl[source];
+    g_freeTalkPairSetupPending[command - 40] = 1;
+    g_freeTalkPairLookActors[command - 40] = g_talk_name_tbl[actor];
+    g_freeTalkPairHeadSources[command - 40] = g_talk_name_tbl[source];
 }
 
 static void SetupFreeTalkFacePair(int32_t pair) {
@@ -640,7 +418,7 @@ static void SetupFreeTalkFacePair(int32_t pair) {
         if (animation != -1 && ((uint32_t)(animation)) != expected) {
             if (!GetCharacterResumePosition(character, &position))
                 CHAR_GetPosition(character, &position);
-            position.x += 0.0009999999f;
+            position.x += 0.00099999994f;
             animation |= 0x140000;
             if (type == 1) {
                 freeTalkConv_SetMoveAndFacingConstraint(character, &position, g_freeTalkPairFacing[pair], animation, 0.0f, 1.0f, 0.0f, 0);
@@ -770,7 +548,7 @@ void Freetalk_Motion_UpdateConstraints(uint32_t name) {
     position.x -= 0.0009999999f;
     for (index = 0; index < 8; ++index) {
         if (g_talk_name_tbl[index] == name) {
-            if (!g_freeTalkParticipantRestorePending[index])
+            if (!(int8_t)g_freeTalkParticipantRestorePending[index])
                 return;
             g_freeTalkConstraintCharaByTalkSlot[index] = name;
             g_freeTalkConstraintCompletionPending[index] = 1;
@@ -848,6 +626,58 @@ static void EvaluateTimeLimitAndFaceTarget(int32_t command, uint32_t name) {
     g_freeTalkMotionResetPending = 1;
     if (command < 120)
         StartFreeTalkLookMotion(name);
+}
+
+static void ReorientRyoTowardTarget(register const Vector3 *target, register int32_t crossed) {
+    Vector3 position;
+    Matrix4x4 frame;
+    Vector3 backwards;
+    Vector3 local;
+    uint32_t yaw;
+    float cosine;
+    MotionInformationWork *motion;
+    Character *const ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+    if (!ryo)
+        return;
+    motion = MOTN_getMOTM(ryo);
+    if (motion)
+        motion->motionControlLock = 0;
+    CHAR_GetPosition(ryo, &position);
+    yaw = ((uint32_t)(charaGetWorldYaw(ryo)));
+    g_freeTalkRyoFacingYaw = ((int32_t)(yaw));
+    PushUnitMatrix();
+    TranslateVector(&position);
+    Matrix4x4_RotateAroundY_Wrapper(yaw);
+    GetMatrix(&frame);
+    InvertMatrix(&frame);
+    Matrix4x4_Pop(1);
+    PushUnitMatrix();
+    LoadMatrix(&frame);
+    Matrix4x4_TransformPoint(target, &local);
+    Matrix4x4_Pop(1);
+    backwards.x = backwards.y = 0.0f;
+    backwards.z = -1.0f;
+    cosine = Vector3_InnerProduct(&local, &backwards) / (Vector3_Magnitude(&local) * Vector3_Magnitude(&backwards));
+    if (local.x > 0.0f) {
+        if (crossed) {
+            g_has_free_talk_time_limit = 0;
+            yaw -= FreeTalkAcos(cosine) / 2;
+        } else {
+            yaw -= FreeTalkAcos(cosine);
+        }
+    } else {
+        if (crossed) {
+            g_has_free_talk_time_limit = 0;
+            yaw += FreeTalkAcos(cosine) / 2;
+        } else {
+            yaw += FreeTalkAcos(cosine);
+        }
+    }
+    SetLookPointDetails(ryo, 13, target, 2);
+    FACE_SetLookTarget(ryo, target, 8, 2);
+    position.x += 0.0009999999f;
+    if (motion)
+        freeTalkConv_SetMoveAndFacingConstraint(ryo, &position, ((int32_t)(yaw)), ((int32_t)(((uint16_t)(MOTI_GetCurrentAnimationId(motion))) | 0x140000U)), 0.0f, 1.0f, 0.0f, 0);
 }
 
 static void StartFreeTalkLookMotion(uint32_t name) {
@@ -1017,10 +847,95 @@ static void CaptureFreeTalkParticipants(uint32_t name) {
     }
 }
 
-static void UpdateFaceBlendSlot(int8_t pair) {
+static void UpdateFaceTargetBlend() {
     Vector3 head;
     Vector3 blended;
+    Vector3 current;
+    Vector3 previous;
+    Character *ryo;
+    Character *target;
+    if (g_freeTalkBlendFrames == -1) {
+        if (g_freeTalkFaceBlendMotionGate) {
+            ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+            if (ryo) {
+                MotionInformationWork *const motion = MOTN_getMOTM(ryo);
+                if (!motion)
+                    return;
+                if (motion->rootAngleFlags & 0x40U)
+                    g_freeTalkFaceBlendMotionGate = 0;
+            }
+        }
+        {
+            const MobjCycle *const cycle = FindConfiguredCycle(SecondChara);
+            if (cycle) {
+                const float threshold = cycle->moveConfig->anchorGroupCode == 4 || cycle->moveConfig->anchorGroupCode == 8 ? .5f : .7f;
+                if (g_freeTalkFaceBaselineUpperY - g_freeTalkFaceBaselineHandY < threshold) {
+                    g_freeTalkBlendFrames = 60;
+                    g_freeTalkFaceBlendSuppressLook = 1;
+                } else {
+                    g_freeTalkBlendFrames = 20;
+                }
+            } else {
+                g_freeTalkBlendFrames = 60;
+            }
+        }
+    }
+    if (SecondChara != g_prevFreeTalkPartner[0] && g_prevFreeTalkPartner[0]) {
+        ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+        if (ryo) {
+            FreeTalkRelativePoint(SHEN_NAME4('A', 'K', 'I', 'R'), SecondChara, ((uint32_t)(charaGetWorldYaw(ryo))), &current);
+            FreeTalkRelativePoint(SHEN_NAME4('A', 'K', 'I', 'R'), g_prevFreeTalkPartner[0], ((uint32_t)(charaGetWorldYaw(ryo))), &previous);
+            if (current.z * previous.z < 0.0f) {
+                g_freeTalkPartnerCrossedHemisphere = 1;
+            } else {
+                g_freeTalkPartnerCrossedHemisphere = 0;
+                g_prevFreeTalkPartner[0] = 0;
+            }
+        }
+    }
+    if (((int8_t)(g_freeTalkCurrentProgress)) == g_freeTalkBlendFrames) {
+        g_faceFlag = 0;
+        g_freeTalkCurrentProgress = 0;
+        g_freeTalkBlendFrames = -1;
+        g_prevFreeTalkPartner[0] = SecondChara;
+    } else {
+        if (g_freeTalkPartnerCrossedHemisphere) {
+            target = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SecondChara);
+            if (target) {
+                MOTM_GetWorldNodePosition(target, 4, &current);
+                ReorientRyoTowardTarget(&current, 1);
+                g_faceFlag = 0;
+                g_freeTalkCurrentProgress = 0;
+                g_freeTalkPartnerCrossedHemisphere = 0;
+                return;
+            }
+        }
+        ++g_freeTalkCurrentProgress;
+        target = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SecondChara);
+        if (!target)
+            return;
+        MOTM_GetWorldNodePosition(target, 4, &head);
+        blended.x = g_freeTalkLookTargetPos.x - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.x - head.x);
+        blended.y = g_freeTalkLookTargetPos.y - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.y - head.y);
+        blended.z = g_freeTalkLookTargetPos.z - ((float)(((int8_t)(g_freeTalkCurrentProgress)))) / ((float)(g_freeTalkBlendFrames)) * (g_freeTalkLookTargetPos.z - head.z);
+        g_freeTalkLookTargetPos = blended;
+        ryo = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+        if (!ryo)
+            return;
+        {
+            MotionInformationWork *const motion = MOTN_getMOTM(ryo);
+            if (motion)
+                motion->motionControlLock = 0;
+        }
+        SetLookPointDetails(ryo, 13, &blended, 1);
+        FACE_SetLookTarget(ryo, &blended, 1, 2);
+    }
+}
+
+static void UpdateFaceBlendSlot(int8_t pair) {
     Character *character;
+    Vector3 blended;
+    Vector3 head;
     if (g_freeTalkFaceBlendFrame[pair] == 20) {
         g_freeTalkFaceBlendUpdatePending[pair] = 0;
         g_freeTalkFaceBlendFrame[pair] = 0;
@@ -1055,6 +970,96 @@ static void UpdateFaceBlendSlot(int8_t pair) {
     }
     if (!g_freeTalkFaceBlendSuppressLook)
         SetLookPointDetails(character, 13, &blended, 1);
+}
+
+static void CaptureFreeTalkBaselines() {
+    int8_t index;
+    Vector3 node;
+    Character *character;
+    for (index = 0; index < 8; ++index) {
+        character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_talk_name_tbl[index]);
+        if (character) {
+            MotionInformationWork *const motion = MOTN_getMOTM(character);
+            if (motion) {
+                g_freeTalkMotionIdBySlot[index] = (uint16_t)MOTN_GetSignedCurrentAnimationId(motion);
+                g_freeTalkFacingBySlot[index] = charaGetWorldYaw(character);
+                g_freeTalkRelativePosModeBySlot[index] = *((const int32_t *)(&motion->extractedYaw));
+            }
+        }
+    }
+    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, freeTalkMessageCharacter);
+    if (character)
+        MOTM_GetWorldNodePosition(character, 4, &g_freeTalkLookTargetPos);
+    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('A', 'K', 'I', 'R'));
+    if (character)
+        MOTM_GetWorldNodePosition(character, 4, &g_freeTalkFaceBlendPoint);
+    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, freeTalkMessageCharacter);
+    if (character) {
+        MOTM_GetWorldNodePosition(character, 20, &node);
+        g_freeTalkFaceBaselineUpperY = node.y;
+        MOTM_GetWorldNodePosition(character, 35, &node);
+        g_freeTalkFaceBaselineHandY = node.y;
+    }
+}
+
+static void ClearFreeTalkLook(uint32_t name) {
+    Character *character;
+    Vector3 zero;
+    zero.x = zero.y = zero.z = 0.0f;
+    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
+    if (character) {
+        MotionInformationWork *const motion = MOTN_getMOTM(character);
+        if (motion)
+            motion->motionControlLock = 0;
+        SetCharaLookAtPosition(character, -13, nullptr, 0);
+        FACE_SetLookTarget(character, &zero, 8, 0);
+    }
+}
+
+void ResetScenParticipantHandFaceState(uint32_t name, int32_t mode) {
+    HandModelWork *hand;
+    int8_t handMode;
+    FaceWork *volatile face;
+    Character *const character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
+    if (!character)
+        return;
+    handMode = mode == 1 ? -1 : 0;
+    if ((hand = HND_GetRightWork(character)) != nullptr) {
+        HND_ResetMotion(hand, handMode, 0, 1);
+        HND_SetRootRotation(hand, 0, 0, 0);
+    }
+    if ((hand = HND_GetLeftWork(character)) != nullptr) {
+        HND_ResetMotion(hand, handMode, 0, 1);
+        HND_SetRootRotation(hand, 0, 0, 0);
+    }
+    if (MOTM_HasComponent(character)) {
+        if ((face = FACE_GetWork(character)) != nullptr)
+            FACE_SetExpressionState(face, mode, 0, 2);
+    }
+}
+
+static void FreeTalkRelativePoint(uint32_t name, uint32_t other, uint32_t yaw, Vector3 *point) {
+    Matrix4x4 frame;
+    Vector3 position;
+    Vector3 origin;
+    Character *character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
+    if (!character)
+        return;
+    CHAR_GetPosition(character, &origin);
+    character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, other);
+    if (!character)
+        return;
+    CHAR_GetPosition(character, &position);
+    PushUnitMatrix();
+    TranslateVector(&origin);
+    Matrix4x4_RotateAroundY_Wrapper(yaw);
+    GetMatrix(&frame);
+    InvertMatrix(&frame);
+    Matrix4x4_Pop(1);
+    PushUnitMatrix();
+    LoadMatrix(&frame);
+    Matrix4x4_TransformPoint(&position, point);
+    Matrix4x4_Pop(1);
 }
 
 void Script_freeTalkGetAndResetState(ScenarioContext *context, void *unused) {

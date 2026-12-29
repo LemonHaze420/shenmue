@@ -33,20 +33,9 @@ struct QteOverlayWork {
 
 
 #if SHENMUE_IS_S1
-
-
-
-
-
-
-SHEN_INLINE constexpr uint16_t kQteSymbolSprites[5] = {263, 270, 273, 274, 0};
 extern int32_t g_qteTimeoutBoostCount;
 extern int32_t g_qteFlashOnFrames;
 extern int32_t g_qteFlashOffFrames;
-#else
-
-
-SHEN_INLINE constexpr uint16_t kQteSymbolSprites[5] = {17, 25, 28, 29, 0};
 #endif
 extern int8_t g_qteRequested;
 extern int8_t g_qteAnimation;

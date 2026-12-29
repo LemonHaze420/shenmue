@@ -50,15 +50,15 @@ void Weather_ProcessFogMode(const SHEN_BYTE *entry) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     for (corner = 0; corner < 4; ++corner)
         SCRL_SetCloudCornerColour(background->cloudColours[corner], corner);
-    g_shouldOverrideClearColour = 1;
-    g_overrideClearColour = background->overrideClearColour;
+    g_skyScroll.shouldOverrideClearColour = 1;
+    g_skyScroll.overrideClearColour = background->overrideClearColour;
 #else
-    memcpy(g_cloudXY, background->cloudColours, sizeof(g_cloudXY));
-    g_shouldOverrideClearColour = 1;
-    g_overrideClearColour = background->overrideClearColour;
-    g_bShowSkyTexture = ((int32_t)(background->showSkyTexture));
+    memcpy(g_skyScroll.cloudColours, background->cloudColours, sizeof(g_skyScroll.cloudColours));
+    g_skyScroll.shouldOverrideClearColour = 1;
+    g_skyScroll.overrideClearColour = background->overrideClearColour;
+    g_skyScroll.showSkyTexture = ((int32_t)(background->showSkyTexture));
 #endif
-    g_shouldOverrideClearColour = background->shouldOverrideClearColour;
+    g_skyScroll.shouldOverrideClearColour = background->shouldOverrideClearColour;
     g_skyTextures[0].fogTableReference = background->scrollTextureReference;
 }
 

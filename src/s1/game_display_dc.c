@@ -38,31 +38,31 @@ void GAME_Draw(void *parameter) {
 #endif
     Matrix4x4_Push(nullptr);
     TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
-    njTranslate(nullptr, root->position.x, root->position.y, root->position.z);
+    TranslateCurrent(root->position.x, root->position.y, root->position.z);
     if (root->rotation.z)
-        njRotateZ(nullptr, root->rotation.z);
+        RotateCurrentZ(root->rotation.z);
     if (root->rotation.y)
-        njRotateY(nullptr, root->rotation.y);
+        RotateCurrentY(root->rotation.y);
     if (root->rotation.x)
-        njRotateX(nullptr, root->rotation.x);
+        RotateCurrentX(root->rotation.x);
     if (root->scale.x != 1.0f || root->scale.y != 1.0f || root->scale.z != 1.0f)
-        njScale(nullptr, root->scale.x, root->scale.y, root->scale.z);
+        ScaleCurrent(root->scale.x, root->scale.y, root->scale.z);
     Matrix4x4_Push(nullptr);
     for (index = 0; index < work->count; ++index) {
         const GameDisplayEntry *entry = &(work->entries[index]);
         Mt5Object *const node = entry->node;
         LoadMatrix(g_matrixStack.top.stack - 1);
-        njTranslate(nullptr, entry->position.x, entry->position.y, entry->position.z);
-        njScale(nullptr, entry->scale.x, entry->scale.y, entry->scale.z);
-        njTranslate(nullptr, node->position.x, node->position.y, node->position.z);
+        TranslateCurrent(entry->position.x, entry->position.y, entry->position.z);
+        ScaleCurrent(entry->scale.x, entry->scale.y, entry->scale.z);
+        TranslateCurrent(node->position.x, node->position.y, node->position.z);
         if (node->rotation.z)
-            njRotateZ(nullptr, node->rotation.z);
+            RotateCurrentZ(node->rotation.z);
         if (node->rotation.y)
-            njRotateY(nullptr, node->rotation.y);
+            RotateCurrentY(node->rotation.y);
         if (node->rotation.x)
-            njRotateX(nullptr, node->rotation.x);
+            RotateCurrentX(node->rotation.x);
         if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
-            njScale(nullptr, node->scale.x, node->scale.y, node->scale.z);
+            ScaleCurrent(node->scale.x, node->scale.y, node->scale.z);
         if (entry->opacity == 1.0f)
             DrawBuiltInModel(node->mesh);
         else if (entry->opacity != 0.0f)

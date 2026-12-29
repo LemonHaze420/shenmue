@@ -1,0 +1,3433 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _COLS_TestStripPoint
+    .EXPORT _COLS_TestStripLine
+    .EXPORT _COLS_TestStripPolyline
+    .EXPORT _COLS_TestStripCircle
+    .EXPORT _COLS_TestLinePoint
+    .EXPORT _COLS_TestCirclePoint
+    .EXPORT _COLS_TestTrianglePoint
+    .EXPORT _COLS_TestParallelogramPoint
+    .EXPORT _COLS_TestPolygonPoint
+    .EXPORT _COLS_TestPointPoint
+    .EXPORT _COLS_TestLineLine
+    .EXPORT _COLS_TestPolylineLine
+    .EXPORT _COLS_TestPolylinePoint
+    .EXPORT _COLS_TestCircleLine
+    .EXPORT _COLS_TestTriangleLine
+    .EXPORT _COLS_TestParallelogramLine
+    .EXPORT _COLS_TestPolygonLine
+    .EXPORT _COLS_TestCirclePolyline
+    .EXPORT _COLS_TestCircleCircle
+    .EXPORT _COLS_TestTriangleCircle
+    .EXPORT _COLS_TestParallelogramCircle
+    .EXPORT _COLS_TestPolygonCircle
+    .EXPORT _COLS_BuildStripParallelogram
+    .EXPORT _COLS_ReturnZero_0
+    .EXPORT _COLS_RecordPolylineSegment
+    .EXPORT _COLS_TestShapeIntersection
+    .EXPORT _COLS_TestCircleSegment
+    .EXPORT _kCollisionIntersections
+    .EXPORT _COLS_TestShapePoint
+    .EXPORT _COLS_TestShapeLine
+    .EXPORT _COLS_TestShapePolyline
+    .EXPORT _COLS_TestShapeCircle
+    .EXPORT _COLS_TestShapeTriangle
+    .EXPORT _COLS_TestShapeParallelogram
+    .EXPORT _COLS_TestShapePolygon
+    .EXPORT _COLS_TestShapeStrip
+    .EXPORT _COLS_TestShapeCapsule
+    .IMPORT _COLS_TestCapsulePoint
+    .IMPORT _COLS_TestCapsuleLine
+    .IMPORT _COLS_TestPolylinePolyline
+    .IMPORT _COLS_TestTrianglePolyline
+    .IMPORT _COLS_TestParallelogramPolyline
+    .IMPORT _COLS_TestPolygonPolyline
+    .IMPORT _COLS_TestCapsulePolyline
+    .IMPORT _COLS_TestCapsuleCircle
+    .IMPORT _COLS_TestTriangleTriangle
+    .IMPORT _COLS_TestParallelogramTriangle
+    .IMPORT _COLS_TestPolygonTriangle
+    .IMPORT _COLS_TestStripTriangle
+    .IMPORT _COLS_TestCapsuleTriangle
+    .IMPORT _COLS_TestParallelogramParallelogram
+    .IMPORT _COLS_TestPolygonParallelogram
+    .IMPORT _COLS_TestStripParallelogram
+    .IMPORT _COLS_TestCapsuleParallelogram
+    .IMPORT _COLS_TestPolygonPolygon
+    .IMPORT _COLS_TestStripPolygon
+    .IMPORT _COLS_TestCapsulePolygon
+    .IMPORT _COLS_TestStripStrip
+    .IMPORT _COLS_TestCapsuleStrip
+    .IMPORT _COLS_TestCapsuleCapsule
+    .EXPORT _COLS_ArcTan2Fixed
+    .EXPORT _COLS_ArcTanFixed
+    .EXPORT _COLS_EncodeSweepContact
+    .EXPORT _COLS_IntersectCircleEntry
+    .EXPORT _COLS_IntersectCircleExit
+    .EXPORT _COLS_TestRayStripEdges
+    .EXPORT _COLS_TestAlternateRayPointDirect
+    .EXPORT _COLS_TestRayPoint
+    .EXPORT _COLS_TestRayPolyline
+    .EXPORT _COLS_TestRayLine
+    .EXPORT _COLS_TestRayCircle
+    .EXPORT _COLS_TestSweptCirclePoint
+    .EXPORT _COLS_TestSweptCirclePolyline
+    .EXPORT _COLS_TestSweptCircleLine
+    .EXPORT _COLS_TestSweptCircleLinePrepared
+    .EXPORT _COLS_TestSweptCircleCircle
+    .EXPORT _COLS_DispatchSweptQuery
+    .EXPORT _kCollisionSweepIntersections
+    .EXPORT _COLS_NoOp_0
+    .EXPORT _COLS_NoOp_1
+    .EXPORT _COLS_NoOp_2
+    .IMPORT _COLS_TestAlternateRayCircle
+    .IMPORT _COLS_TestAlternateRayLine
+    .IMPORT _COLS_TestAlternateRayParallelogram
+    .IMPORT _COLS_TestAlternateRayPolygon
+    .IMPORT _COLS_TestAlternateRayPolyline
+    .IMPORT _COLS_TestAlternateRayTriangle
+    .IMPORT _COLS_TestAlternateSweptCircleCircle
+    .IMPORT _COLS_TestAlternateSweptCircleLine
+    .IMPORT _COLS_TestAlternateSweptCircleParallelogram
+    .IMPORT _COLS_TestAlternateSweptCirclePoint
+    .IMPORT _COLS_TestAlternateSweptCirclePolygon
+    .IMPORT _COLS_TestAlternateSweptCirclePolyline
+    .IMPORT _COLS_TestAlternateSweptCircleTriangle
+    .IMPORT _COLS_TestRayParallelogram
+    .IMPORT _COLS_TestRayPolygon
+    .IMPORT _COLS_TestRayTriangle
+    .IMPORT _COLS_TestSweptCircleParallelogram
+    .IMPORT _COLS_TestSweptCirclePolygon
+    .IMPORT _COLS_TestSweptCircleTriangle
+    .IMPORT _g_collisionQueryVectorStorage
+    .IMPORT _SubmitFrame
+
+; ASMSH 4.0 rejects FSRRA. Encode SH-4 1111 nnnn 0111 1101 as used by
+; the SHC fsrra intrinsic in the C version of COLS_BuildStripParallelogram.
+    .MACRO FSRRA reg
+    .DATA.W H'F07D + (\reg * 256)
+    .ENDM
+
+; The strip wrappers keep the second shape in R6 while expanding the first into a six-float box.
+
+_COLS_TestStripPoint:
+    STS.L PR,@-R15
+    ADD #-24,R15
+    MOV R5,R6
+    BSR _COLS_BuildStripParallelogram
+    MOV R15,R5
+    MOV R6,R5
+    BSR _COLS_TestParallelogramPoint
+    MOV R15,R4
+    ADD #24,R15
+    LDS.L @R15+,PR
+    RTS
+    NOP
+
+_COLS_TestStripLine:
+    STS.L PR,@-R15
+    ADD #-24,R15
+    MOV R5,R6
+    BSR _COLS_BuildStripParallelogram
+    MOV R15,R5
+    MOV R6,R5
+    BSR _COLS_TestParallelogramLine
+    MOV R15,R4
+    ADD #24,R15
+    LDS.L @R15+,PR
+    RTS
+    NOP
+
+_COLS_TestStripPolyline:
+    MOV.L @R5+,R0
+    CMP/EQ #0,R0
+    BT/S _COLS_ReturnZero_0
+    DT R0
+    BT _COLS_TestStripPoint
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    STS.L PR,@-R15
+    ADD #-24,R15
+    MOV R0,R8
+    MOV R5,R9
+    BSR _COLS_BuildStripParallelogram
+    MOV R15,R5
+    MOV R15,R5
+    FMOV @R5+,FR12
+    FMOV @R5+,FR13
+    FMOV FR12,FR14
+    FMOV FR13,FR15
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    FMOV @R5+,FR6
+    FMOV @R5+,FR7
+    FLDI0 FR0
+
+; Accumulate the strip bounds in FR12..15, then reject disjoint segment bounds.
+    FCMP/GT FR4,FR6
+    BT/S LstripOrderX
+    FMOV FR4,FR1
+    FMOV FR6,FR4
+    FMOV FR1,FR6
+LstripOrderX:
+    FCMP/GT FR4,FR0
+    BF LstripLowX
+    FADD FR4,FR12
+LstripLowX:
+    FCMP/GT FR0,FR6
+    BF LstripHighX
+    FADD FR6,FR14
+LstripHighX:
+    FCMP/GT FR5,FR7
+    BT/S LstripOrderY
+    FMOV FR5,FR1
+    FMOV FR7,FR5
+    FMOV FR1,FR7
+LstripOrderY:
+    FCMP/GT FR5,FR0
+    BF LstripLowY
+    FADD FR5,FR13
+LstripLowY:
+    FCMP/GT FR0,FR7
+    BF LstripHighY
+    FADD FR7,FR15
+LstripHighY:
+LstripSegment:
+    MOV R9,R5
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    FMOV @R5+,FR6
+    FMOV @R5+,FR7
+    FCMP/GT FR4,FR6
+    BT/S LsegmentX
+    FMOV FR4,FR0
+    FMOV FR6,FR4
+    FMOV FR0,FR6
+LsegmentX:
+    FCMP/GT FR5,FR7
+    BT/S LsegmentY
+    FMOV FR5,FR0
+    FMOV FR7,FR5
+    FMOV FR0,FR7
+LsegmentY:
+    FCMP/GT FR6,FR12
+    BT/S LstripNext
+    FCMP/GT FR14,FR4
+    BT/S LstripNext
+    FCMP/GT FR7,FR13
+    BT/S LstripNext
+    FCMP/GT FR15,FR5
+    BT/S LstripNext
+    MOV R9,R5
+    BSR _COLS_TestParallelogramLine
+    MOV R15,R4
+    CMP/EQ #0,R0
+    BF/S LstripHit
+LstripNext:
+    DT R8
+    BF/S LstripSegment
+    ADD #8,R9
+    MOV #0,R0
+LstripDone:
+    ADD #24,R15
+    LDS.L @R15+,PR
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+LstripHit:
+    BSR _COLS_RecordPolylineSegment
+    MOV R9,R4
+    BRA LstripDone
+    MOV #1,R0
+_COLS_ReturnZero_0:
+    RTS
+    MOV #0,R0
+
+_COLS_TestStripCircle:
+    STS.L PR,@-R15
+    ADD #-24,R15
+    MOV R5,R6
+    BSR _COLS_BuildStripParallelogram
+    MOV R15,R5
+    MOV R6,R5
+    BSR _COLS_TestParallelogramCircle
+    MOV R15,R4
+    ADD #24,R15
+    LDS.L @R15+,PR
+    RTS
+    NOP
+
+; Construct the two side vectors from the segment and its normalized perpendicular.
+_COLS_BuildStripParallelogram:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FMOV @R4+,FR7
+    FSUB FR4,FR6
+    FSUB FR5,FR7
+    FMOV FR6,FR2
+    FMUL FR2,FR2
+    FMOV FR7,FR0
+    FMAC FR0,FR0,FR2
+    FLDI0 FR0
+    FCMP/GT FR0,FR2
+    BF/S LstripDegenerate
+    ADD #24,R5
+    FSRRA 2
+    FMOV @R4+,FR3
+    FMUL FR2,FR3
+    FMOV FR7,@-R5
+    FMOV FR6,@-R5
+    FMOV FR3,FR9
+    FMUL FR6,FR9
+    FMOV FR3,FR8
+    FMUL FR7,FR8
+    FNEG FR9
+    FSUB FR8,FR4
+    FSUB FR9,FR5
+    FADD FR8,FR8
+    FADD FR9,FR9
+    FMOV FR9,@-R5
+    FMOV FR8,@-R5
+    FMOV FR5,@-R5
+    RTS
+    FMOV FR4,@-R5
+LstripDegenerate:
+    FMOV FR0,@-R5
+    FMOV FR0,@-R5
+    FMOV FR0,@-R5
+    FMOV FR0,@-R5
+    FMOV FR5,@-R5
+    RTS
+    FMOV FR4,@-R5
+
+; Internal register result: FR4/5 minimum, FR6/7 maximum. R4 is preserved.
+LpolylineBounds:
+    MOV R4,R2
+    MOV.L @R2+,R1
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    PREF @R2
+    FMOV FR4,FR6
+    FMOV FR5,FR7
+    DT R1
+    BT LboundsDone
+LboundsLoop:
+    FMOV @R2+,FR0
+    FCMP/GT FR0,FR4
+    PREF @R2
+    BF LminX
+    FMOV FR0,FR4
+LminX:
+    FCMP/GT FR6,FR0
+    BF LmaxX
+    FMOV FR0,FR6
+LmaxX:
+    FMOV @R2+,FR0
+    FCMP/GT FR0,FR5
+    PREF @R2
+    BF LminY
+    FMOV FR0,FR5
+LminY:
+    FCMP/GT FR7,FR0
+    BF LmaxY
+    FMOV FR0,FR7
+LmaxY:
+    DT R1
+    BF LboundsLoop
+LboundsDone:
+    RTS
+    NOP
+    .ALIGN 4
+
+_COLS_TestLinePoint:
+    FMOV @R5+,FR2
+    FMOV @R5,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FSUB FR2,FR4
+    FMOV @R4+,FR6
+    FSUB FR3,FR5
+    FMOV @R4,FR7
+    FSUB FR2,FR6
+    FSUB FR3,FR7
+    FMOV FR5,FR2
+    FMUL FR6,FR2
+    FMOV FR5,FR3
+    FMUL FR7,FR3
+    FMOV FR4,FR0
+    FNEG FR2
+    FMAC FR0,FR7,FR2
+    FLDI0 FR1
+    FCMP/EQ FR1,FR2
+    FMOV FR4,FR0
+    FMAC FR0,FR6,FR3
+    BT LlineCollinear
+LlineMiss:
+    RTS
+    MOV #0,R0
+LlineCollinear:
+    FCMP/GT FR1,FR3
+    BT LlineMiss
+    RTS
+    MOV #1,R0
+
+_COLS_TestCirclePoint:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4,FR6
+    FMUL FR4,FR4
+    FMOV @R5+,FR7
+    FMOV @R5,FR8
+    FSUB FR7,FR5
+    FSUB FR8,FR6
+    FMUL FR5,FR5
+    FMUL FR6,FR6
+    FADD FR5,FR6
+    FCMP/GT FR4,FR6
+    BF LcircleHit
+    RTS
+    MOV #0,R0
+LcircleHit:
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+; R6 and R7 accumulate opposing edge signs. Collinear vertices use the endpoint dot products.
+
+_COLS_TestTrianglePoint:
+    FMOV @R5+,FR10
+    MOV #0,R6
+    FMOV @R5,FR11
+    MOV #0,R7
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FSUB FR10,FR4
+    FMOV @R4+,FR6
+    FSUB FR11,FR5
+    FMOV @R4+,FR7
+    FSUB FR10,FR6
+    FMOV @R4+,FR8
+    FSUB FR11,FR7
+    FMOV @R4,FR9
+    FMOV FR5,FR3
+    FMUL FR6,FR3
+    FMOV FR4,FR0
+    FSUB FR10,FR8
+    FNEG FR3
+    FSUB FR11,FR9
+    FMAC FR0,FR7,FR3
+    FLDI0 FR1
+    FMOV FR7,FR2
+    FMUL FR8,FR2
+    FCMP/GT FR1,FR3
+    FMOV FR6,FR0
+    FNEG FR2
+    FMAC FR0,FR9,FR2
+    MOVT R0
+    FCMP/GT FR3,FR1
+    OR R0,R6
+    MOVT R0
+    OR R0,R7
+    FCMP/GT FR1,FR2
+    FMOV FR9,FR3
+    FMUL FR4,FR3
+    FMOV FR8,FR0
+    MOVT R0
+    FCMP/GT FR2,FR1
+    OR R0,R6
+    FNEG FR3
+    FMAC FR0,FR5,FR3
+    MOVT R0
+    FCMP/GT FR1,FR3
+    OR R0,R7
+    MOVT R0
+    FCMP/GT FR3,FR1
+    OR R0,R6
+    MOVT R0
+    CMP/PL R6
+    OR R0,R7
+    BF/S LtriangleNegative
+    CMP/PL R7
+LtriangleCheck:
+    BF LtriangleInside
+    RTS
+    MOV #0,R0
+LtriangleNegative:
+    CMP/PL R7
+    BF LtriangleFlat
+LtriangleInside:
+    RTS
+    MOV #1,R0
+LtriangleFlat:
+    FMUL FR6,FR4
+    FMOV FR5,FR0
+    FMAC FR0,FR7,FR4
+    FCMP/GT FR4,FR1
+    FMUL FR8,FR6
+    FMOV FR7,FR0
+    BF/S LtriangleInside
+    FMAC FR0,FR9,FR6
+    BRA LtriangleCheck
+    FCMP/GT FR6,FR1
+
+_COLS_TestParallelogramPoint:
+    FMOV @R4+,FR2
+    FMOV @R4+,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV FR4,FR0
+    FMOV @R4+,FR6
+    FMOV FR5,FR1
+    FNEG FR1
+    FMOV @R4,FR7
+    FMUL FR6,FR1
+    FMOV @R5+,FR8
+    FMOV @R5,FR9
+    FSUB FR2,FR8
+    FSUB FR3,FR9
+    FMAC FR0,FR7,FR1
+    FLDI0 FR0
+    FCMP/EQ FR1,FR0
+    FMOV FR9,FR11
+    FMUL FR4,FR11
+    FMOV FR9,FR10
+    FMUL FR6,FR10
+    BT/S LboxFlat
+    FMOV FR8,FR0
+    FNEG FR11
+    FMAC FR0,FR5,FR11
+    FNEG FR10
+    FMAC FR0,FR7,FR10
+    FLDI0 FR0
+    FCMP/GT FR0,FR1
+    BT/S LboxCoordinates
+    FNEG FR11
+    FNEG FR10
+    FNEG FR11
+    FNEG FR1
+LboxCoordinates:
+    FCMP/GT FR10,FR0
+    BT/S LboxMiss
+    FCMP/GT FR1,FR10
+    BT/S LboxMiss
+    FCMP/GT FR11,FR0
+    BT/S LboxMiss
+    FCMP/GT FR1,FR11
+    BT LboxMiss
+    RTS
+    MOV #1,R0
+LboxMiss:
+    RTS
+    MOV #0,R0
+LboxFlat:
+    ADD #-4,R5
+    MOV.L R8,@-R15
+    STS PR,R8
+    FADD FR7,FR5
+    MOV R15,R4
+    FADD FR3,FR5
+    ADD #-16,R15
+    FMOV FR5,@-R4
+    FADD FR6,FR4
+    FADD FR2,FR4
+    FMOV FR4,@-R4
+    FMOV FR3,@-R4
+    BSR _COLS_TestLinePoint
+    FMOV FR2,@-R4
+    ADD #16,R15
+    JMP @R8
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+; Collinear polygon fallback. Only the varying coordinate needs a range scan.
+LflatBounds:
+    MOV.L @R4+,R1
+    MOV R5,R6
+    ADD #16,R5
+    FMOV @R4+,FR2
+    FMOV @R4+,FR3
+    FMOV FR2,FR4
+    FMOV FR3,FR5
+    MOV R1,R2
+    ADD #-1,R1
+    MOV #1,R3
+    CMP/GT R1,R3
+    BF LflatFind
+    RTS
+    NOP
+LflatFind:
+    FMOV @R4+,FR0
+    FCMP/EQ FR0,FR2
+    BF LflatX
+    FMOV @R4+,FR0
+    FCMP/EQ FR0,FR3
+    BF LflatY
+    DT R1
+    BF LflatFind
+    BRA LflatStore
+    FMOV FR5,@-R5
+LflatNextX:
+    FMOV @R4+,FR0
+LflatX:
+    ADD #4,R4
+    FCMP/GT FR0,FR2
+    BF LflatMaxX
+    FMOV FR0,FR2
+LflatMaxX:
+    FCMP/GT FR4,FR0
+    BF/S LflatAdvanceX
+    DT R1
+    FMOV FR0,FR4
+LflatAdvanceX:
+    BF LflatNextX
+    BRA LflatStore
+    FMOV FR5,@-R5
+LflatNextY:
+    FMOV @R4+,FR0
+LflatY:
+    ADD #4,R4
+    FCMP/GT FR0,FR3
+    BF LflatMaxY
+    FMOV FR0,FR3
+LflatMaxY:
+    FCMP/GT FR5,FR0
+    BF LflatAdvanceY
+    FMOV FR0,FR5
+LflatAdvanceY:
+    DT R1
+    BF LflatNextY
+    FMOV FR5,@-R5
+LflatStore:
+    FMOV FR4,@-R5
+    FMOV FR3,@-R5
+    RTS
+    FMOV FR2,@-R5
+    .ALIGN 4
+
+_COLS_TestPolygonPoint:
+    MOV.L @R4+,R6
+    PREF @R5
+    CMP/PL R6
+    BF/S LpolygonMiss
+    MOV R6,R7
+    DT R7
+    BT/S LpolygonSingle
+    DT R7
+    BT/S LpolygonPair
+    MOV #0,R1
+    MOV R4,R3
+    MOV R1,R2
+    MOV R6,R7
+    FMOV @R5+,FR2
+    FMOV @R5,FR3
+    FMOV @R3+,FR4
+    FMOV @R3+,FR5
+LpolygonEdge:
+    FMOV FR3,FR9
+    FSUB FR5,FR9
+    FMOV @R3+,FR6
+    PREF @R3
+    FMOV FR6,FR10
+    FSUB FR4,FR10
+    FMOV FR9,FR1
+    FMUL FR10,FR1
+    FMOV FR2,FR8
+    FSUB FR4,FR8
+    FMOV @R3+,FR7
+    PREF @R3
+    FMOV FR8,FR0
+    FMOV FR7,FR11
+    FSUB FR5,FR11
+    FNEG FR1
+    FMAC FR0,FR11,FR1
+    FLDI0 FR0
+    FCMP/GT FR0,FR1
+    MOVT R0
+    FCMP/GT FR1,FR0
+    OR R0,R2
+    MOVT R0
+    OR R0,R1
+    TST R2,R1
+    BT LpolygonContinue
+LpolygonMiss:
+    RTS
+    MOV #0,R0
+LpolygonContinue:
+    DT R7
+    BT/S LpolygonDone
+    FMOV FR6,FR4
+    MOV R7,R0
+    CMP/EQ #1,R0
+    BF/S LpolygonEdge
+    FMOV FR7,FR5
+    BRA LpolygonEdge
+    MOV R4,R3
+LpolygonDone:
+    CMP/EQ R2,R1
+    BF/S LpolygonInside
+    ADD #-4,R4
+    ADD #-4,R5
+    MOV.L R8,@-R15
+    STS PR,R8
+    ADD #-16,R15
+    MOV R15,R1
+    MOV.L R5,@-R15
+    BSR LflatBounds
+    MOV R1,R5
+    MOV.L @R15+,R5
+    BSR _COLS_TestLinePoint
+    MOV R15,R4
+    ADD #16,R15
+    JMP @R8
+    MOV.L @R15+,R8
+LpolygonInside:
+    RTS
+    MOV #1,R0
+LpolygonSingle:
+    BRA _COLS_TestPointPoint
+    NOP
+LpolygonPair:
+    BRA _COLS_TestLinePoint
+    NOP
+
+_COLS_TestPointPoint:
+    FMOV @R4+,FR0
+    FMOV @R5+,FR2
+    FSUB FR2,FR0
+    MOV.L LpointTolerance,R0
+    LDS R0,FPUL
+    FSTS FPUL,FR4
+    FABS FR0
+    FCMP/GT FR0,FR4
+    FMOV @R4+,FR1
+    FMOV @R5+,FR3
+    FSUB FR3,FR1
+    BT LcheckY
+LpointMiss:
+    RTS
+    MOV #0,R0
+LcheckY:
+    FABS FR1
+    FCMP/GT FR1,FR4
+    BF LpointMiss
+    RTS
+    MOV #1,R0
+LpointTolerance:
+    .DATA.L H'3727C5AC
+
+; Reject endpoints strictly on one side, then project collinear segments onto the second line.
+
+_COLS_TestLineLine:
+    FMOV @R4+,FR2
+    FMOV @R4+,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R5+,FR6
+    FMOV FR5,FR11
+    FSUB FR3,FR11
+    FMOV FR2,FR1
+    FSUB FR6,FR1
+    FMOV FR4,FR10
+    FSUB FR2,FR10
+    FMOV @R5+,FR7
+    FMUL FR11,FR1
+    FMOV FR7,FR0
+    FSUB FR3,FR0
+    FMOV @R5+,FR8
+    FMOV @R5+,FR9
+    FMAC FR0,FR10,FR1
+    FMOV FR2,FR0
+    FSUB FR8,FR0
+    FSUB FR6,FR8
+    FMUL FR0,FR11
+    FMOV FR9,FR0
+    FSUB FR7,FR9
+    FSUB FR3,FR0
+    FSUB FR6,FR2
+    FSUB FR7,FR3
+    FMAC FR0,FR10,FR11
+    FSUB FR6,FR4
+    FSUB FR7,FR5
+    FMUL FR11,FR1
+    FLDI0 FR0
+    FMOV FR2,FR10
+    FNEG FR10
+    FCMP/GT FR0,FR1
+    FMUL FR9,FR10
+    BF/S LlineSecond
+    FMOV FR3,FR0
+LlinesMiss:
+    RTS
+    MOV #0,R0
+LlineSecond:
+    FMOV FR4,FR11
+    FNEG FR11
+    FMAC FR0,FR8,FR10
+    FMUL FR9,FR11
+    FMOV FR5,FR0
+    FMAC FR0,FR8,FR11
+    FMOV FR10,FR1
+    FMUL FR11,FR1
+    FLDI0 FR0
+    FCMP/GT FR0,FR1
+    BT/S LlinesMiss
+    FCMP/EQ FR0,FR10
+    BF/S LlinesHit
+    FCMP/EQ FR0,FR11
+    FMOV FR8,FR10
+    FMUL FR2,FR10
+    BF/S LlinesHit
+    FMOV FR9,FR0
+    FMAC FR0,FR3,FR10
+    FMOV FR8,FR11
+    FMUL FR4,FR11
+    FLDI0 FR1
+    FCMP/GT FR10,FR1
+    FMAC FR0,FR5,FR11
+    FMUL FR8,FR8
+    BF/S LlineProjection
+    FCMP/GT FR11,FR1
+    FMAC FR0,FR9,FR8
+    BT/S LlinesMiss
+LlineProjection:
+    FCMP/GT FR8,FR10
+    BF/S LlinesHit
+    FCMP/GT FR8,FR11
+    BT LlinesMiss
+LlinesHit:
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+_COLS_TestPolylineLine:
+    MOV.L @R4,R0
+    CMP/EQ #0,R0
+    BT/S LpolylineMiss
+    CMP/EQ #1,R0
+    BT/S LpolylineMiss
+    STS PR,R3
+    BSR LpolylineBounds
+    NOP
+    LDS R3,PR
+    FMOV @R5+,FR8
+    FMOV @R5+,FR9
+    FMOV @R5+,FR10
+    FMOV @R5+,FR11
+    ADD #-16,R5
+    FCMP/GT FR8,FR10
+    BT LlineMinX
+    FMOV FR10,FR0
+    FMOV FR8,FR10
+    FMOV FR0,FR8
+LlineMinX:
+    FCMP/GT FR9,FR11
+    BT LlineMinY
+    FMOV FR9,FR0
+    FMOV FR11,FR9
+    FMOV FR0,FR11
+LlineMinY:
+    FCMP/GT FR10,FR4
+    BT/S LpolylineMiss
+    FCMP/GT FR6,FR8
+    BT/S LpolylineMiss
+    FCMP/GT FR11,FR5
+    BT/S LpolylineMiss
+    FCMP/GT FR7,FR9
+    BT/S LpolylineMiss
+    ADD #4,R4
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV R5,R9
+    MOV #1,R10
+    MOV R0,R11
+LpolylineLoop:
+    MOV R9,R5
+    BSR _COLS_TestLineLine
+    MOV R8,R4
+    CMP/EQ #0,R0
+    BF/S LpolylineHit
+    ADD #1,R10
+    CMP/GT R10,R11
+    BT/S LpolylineLoop
+    ADD #8,R8
+    MOV #0,R0
+LpolylineReturn:
+    MOV.L @R15+,R1
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    JMP @R1
+    MOV.L @R15+,R8
+LpolylineMiss:
+    RTS
+    MOV #0,R0
+LpolylineHit:
+    BSR _COLS_RecordPolylineSegment
+    MOV R8,R4
+    BRA LpolylineReturn
+    MOV #1,R0
+
+; Sort by shape type and select the packed triangular table entry for the pair.
+_COLS_TestShapeIntersection:
+    MOV.L @R4+,R2
+    MOV.L @R5+,R3
+Ldispatch:
+    CMP/GT R2,R3
+    MOV R4,R0
+    BF/S LdispatchIndex
+    MOV R2,R1
+    MOV R5,R4
+    MOV R0,R5
+    MOV R3,R2
+    MOV R1,R3
+LdispatchIndex:
+    SUB R3,R2
+    MOV R3,R0
+    ADD #-1,R0
+    MOV R3,R1
+    MUL.L R3,R0
+    SHLL2 R1
+    SHLL R1
+    STS MACL,R0
+    ADD R3,R1
+    ADD R2,R1
+    SHLR R0
+    SUB R0,R1
+    SHLL2 R1
+    MOVA _kCollisionIntersections,R0
+    MOV.L @(R0,R1),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+
+; Keep in sync with collision_intersections_dc.inc.
+_kCollisionIntersections:
+    .DATA.L _COLS_TestPointPoint
+    .DATA.L _COLS_TestLinePoint
+    .DATA.L _COLS_TestPolylinePoint
+    .DATA.L _COLS_TestCirclePoint
+    .DATA.L _COLS_TestTrianglePoint
+    .DATA.L _COLS_TestParallelogramPoint
+    .DATA.L _COLS_TestPolygonPoint
+    .DATA.L _COLS_TestStripPoint
+    .DATA.L _COLS_TestCapsulePoint
+    .DATA.L _COLS_TestLineLine
+    .DATA.L _COLS_TestPolylineLine
+    .DATA.L _COLS_TestCircleLine
+    .DATA.L _COLS_TestTriangleLine
+    .DATA.L _COLS_TestParallelogramLine
+    .DATA.L _COLS_TestPolygonLine
+    .DATA.L _COLS_TestStripLine
+    .DATA.L _COLS_TestCapsuleLine
+    .DATA.L _COLS_TestPolylinePolyline
+    .DATA.L _COLS_TestCirclePolyline
+    .DATA.L _COLS_TestTrianglePolyline
+    .DATA.L _COLS_TestParallelogramPolyline
+    .DATA.L _COLS_TestPolygonPolyline
+    .DATA.L _COLS_TestStripPolyline
+    .DATA.L _COLS_TestCapsulePolyline
+    .DATA.L _COLS_TestCircleCircle
+    .DATA.L _COLS_TestTriangleCircle
+    .DATA.L _COLS_TestParallelogramCircle
+    .DATA.L _COLS_TestPolygonCircle
+    .DATA.L _COLS_TestStripCircle
+    .DATA.L _COLS_TestCapsuleCircle
+    .DATA.L _COLS_TestTriangleTriangle
+    .DATA.L _COLS_TestParallelogramTriangle
+    .DATA.L _COLS_TestPolygonTriangle
+    .DATA.L _COLS_TestStripTriangle
+    .DATA.L _COLS_TestCapsuleTriangle
+    .DATA.L _COLS_TestParallelogramParallelogram
+    .DATA.L _COLS_TestPolygonParallelogram
+    .DATA.L _COLS_TestStripParallelogram
+    .DATA.L _COLS_TestCapsuleParallelogram
+    .DATA.L _COLS_TestPolygonPolygon
+    .DATA.L _COLS_TestStripPolygon
+    .DATA.L _COLS_TestCapsulePolygon
+    .DATA.L _COLS_TestStripStrip
+    .DATA.L _COLS_TestCapsuleStrip
+    .DATA.L _COLS_TestCapsuleCapsule
+
+_COLS_TestShapePoint:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #0,R3
+    .ALIGN 4
+
+_COLS_TestShapeLine:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #1,R3
+    .ALIGN 4
+
+_COLS_TestShapePolyline:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #2,R3
+    .ALIGN 4
+
+_COLS_TestShapeCircle:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #3,R3
+    .ALIGN 4
+
+_COLS_TestShapeTriangle:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #4,R3
+    .ALIGN 4
+
+_COLS_TestShapeParallelogram:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #5,R3
+    .ALIGN 4
+
+_COLS_TestShapePolygon:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #6,R3
+    .ALIGN 4
+
+_COLS_TestShapeStrip:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #7,R3
+    .ALIGN 4
+
+_COLS_TestShapeCapsule:
+    MOV.L @R4+,R2
+    BRA Ldispatch
+    MOV #8,R3
+    .ALIGN 4
+
+_COLS_TestPolylinePoint:
+    STS PR,R2
+    MOV.L @R4+,R0
+    CMP/EQ #0,R0
+    BT/S LppMiss
+    DT R0
+    BT/S LppSingle
+    MOV R5,R3
+    MOV R4,R6
+    MOV R0,R7
+LppLoop:
+    BSR _COLS_TestLinePoint
+    MOV R3,R5
+    CMP/EQ #0,R0
+    BF/S LppHit
+    DT R7
+    ADD #8,R6
+    BF/S LppLoop
+    MOV R6,R4
+LppMiss:
+    JMP @R2
+    MOV #0,R0
+LppSingle:
+    BRA _COLS_TestPointPoint
+    NOP
+LppHit:
+    BSR _COLS_RecordPolylineSegment
+    MOV R6,R4
+    JMP @R2
+    MOV #1,R0
+    .ALIGN 4
+
+_COLS_TestCircleLine:
+    FMOV @R5+,FR6
+    FMOV @R5+,FR7
+    FMOV @R5+,FR8
+    FMOV @R5,FR9
+    FSUB FR6,FR8
+    FMOV @R4+,FR2
+    FSUB FR7,FR9
+    FMOV @R4+,FR3
+    FMUL FR2,FR2
+    FMOV @R4,FR4
+    FSUB FR3,FR6
+    FSUB FR4,FR7
+    FMOV FR6,FR3
+    FMUL FR6,FR3
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR3
+    FLDI0 FR1
+    FSUB FR2,FR3
+    FMUL FR8,FR6
+    FCMP/GT FR1,FR3
+    FMAC FR0,FR9,FR6
+    BF/S LcircleLineHit
+    FMUL FR9,FR9
+    FMOV FR8,FR0
+    FMAC FR0,FR8,FR9
+    FMOV FR3,FR2
+    FMUL FR9,FR2
+    FMOV FR6,FR0
+    FADD FR6,FR3
+    FMUL FR0,FR0
+    FADD FR6,FR3
+    FCMP/GT FR0,FR2
+    FADD FR9,FR3
+    BF LcircleEnd
+LcircleLineMiss:
+    RTS
+    MOV #0,R0
+LcircleEnd:
+    FCMP/GT FR1,FR3
+    BF/S LcircleLineHit
+    FCMP/GT FR1,FR6
+    FNEG FR6
+    BT/S LcircleLineMiss
+    FCMP/GT FR9,FR6
+    BT LcircleLineMiss
+LcircleLineHit:
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+_COLS_TestTriangleLine:
+    FMOV @R5+,FR2
+    FMOV @R5+,FR3
+    FMOV @R5+,FR10
+    FMOV @R5+,FR11
+    FMOV FR10,FR0
+    MOV R4,R1
+    FMOV FR11,FR1
+    FSUB FR2,FR0
+    FMOV @R1+,FR4
+    FSUB FR3,FR1
+    FMOV @R1+,FR5
+    FSUB FR2,FR4
+    MOV #2,R3
+    FSUB FR3,FR5
+    FMOV FR1,FR8
+    FMUL FR4,FR8
+    FNEG FR8
+    FMAC FR0,FR5,FR8
+LtriangleLineSide:
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FSUB FR2,FR4
+    FSUB FR3,FR5
+    FMOV FR1,FR9
+    FMUL FR4,FR9
+    FNEG FR9
+    FMAC FR0,FR5,FR9
+    FMUL FR8,FR9
+    FLDI0 FR6
+    FCMP/GT FR1,FR9
+    BF/S LtriangleLineEdges
+    DT R3
+    BF LtriangleLineSide
+LtriangleLineMiss:
+    RTS
+    MOV #0,R0
+LtriangleLineEdges:
+    MOV R4,R1
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV FR8,FR0
+    FMOV FR9,FR1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FSUB FR6,FR8
+    FSUB FR7,FR9
+    FSUB FR4,FR6
+    FSUB FR5,FR7
+    FSUB FR0,FR4
+    FSUB FR1,FR5
+    FMOV FR6,FR1
+    FMUL FR5,FR1
+    FNEG FR1
+    FMOV FR4,FR0
+    FMAC FR0,FR7,FR1
+    MOV R4,R1
+    MOV #3,R3
+    MOV R3,R2
+LtriangleLineNext:
+    DT R2
+    FMOV @R1+,FR8
+    BT/S LtriangleClose
+    FMOV @R1+,FR9
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    BRA LtriangleTest
+    ADD #-8,R1
+LtriangleClose:
+    FMOV @R4+,FR6
+    FMOV @R4+,FR7
+LtriangleTest:
+    FSUB FR8,FR6
+    FSUB FR9,FR7
+    FMOV FR2,FR4
+    FMOV FR3,FR5
+    FSUB FR8,FR4
+    FSUB FR9,FR5
+    FMUL FR7,FR4
+    FNEG FR4
+    FMOV FR6,FR0
+    FMAC FR0,FR5,FR4
+    FMUL FR1,FR4
+    FLDI0 FR5
+    FCMP/GT FR4,FR5
+    BF LtriangleAdvance
+    FMOV FR10,FR4
+    FMOV FR11,FR5
+    FSUB FR8,FR4
+    FSUB FR9,FR5
+    FMUL FR7,FR4
+    FNEG FR4
+    FMAC FR0,FR5,FR4
+    FMUL FR1,FR4
+    FLDI0 FR5
+    FCMP/GT FR4,FR5
+    BF LtriangleAdvance
+    BT LtriangleLineMiss
+LtriangleAdvance:
+    DT R3
+    BF LtriangleLineNext
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+; Choose the two extreme corners relative to the line and test both box axes.
+
+_COLS_TestParallelogramLine:
+    MOV R5,R1
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV @R1+,FR0
+    FMOV @R1+,FR1
+    FSUB FR8,FR0
+    FSUB FR9,FR1
+    MOV R4,R1
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FMOV FR4,FR10
+    FMUL FR1,FR10
+    FNEG FR10
+    FMAC FR0,FR5,FR10
+    FMOV FR6,FR11
+    FMUL FR1,FR11
+    FNEG FR11
+    FMAC FR0,FR7,FR11
+    FMUL FR11,FR10
+    FLDI0 FR11
+    FCMP/GT FR10,FR11
+    FADD FR2,FR6
+    BF/S LboxDiagonal
+    FADD FR3,FR7
+    FADD FR2,FR4
+    BRA LboxExtremes
+    FADD FR3,FR5
+LboxDiagonal:
+    FADD FR4,FR6
+    FADD FR5,FR7
+    FMOV FR2,FR4
+    FMOV FR3,FR5
+LboxExtremes:
+    FSUB FR8,FR4
+    FSUB FR9,FR5
+    FSUB FR8,FR6
+    FSUB FR9,FR7
+    FMUL FR1,FR4
+    FNEG FR4
+    FMAC FR0,FR5,FR4
+    FMUL FR1,FR6
+    FNEG FR6
+    FMAC FR0,FR7,FR6
+    FMUL FR6,FR4
+    FLDI0 FR5
+    FCMP/GT FR5,FR4
+    BF LboxLineAxes
+LboxLineMiss:
+    RTS
+    MOV #0,R0
+LboxLineAxes:
+    ADD #8,R4
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    ADD #8,R5
+    FMOV @R5+,FR10
+    FMOV @R5+,FR11
+    FMOV FR4,FR6
+    FMUL FR1,FR6
+    FNEG FR6
+    FMAC FR0,FR5,FR6
+    FSUB FR2,FR8
+    FSUB FR3,FR9
+    FSUB FR2,FR10
+    FSUB FR3,FR11
+    FMOV FR6,FR7
+    FMOV FR8,FR2
+    FMUL FR1,FR2
+    FNEG FR2
+    FMAC FR0,FR9,FR2
+    FMOV FR10,FR3
+    FMUL FR1,FR3
+    FNEG FR3
+    FMAC FR0,FR11,FR3
+    FLDI0 FR1
+    FCMP/GT FR7,FR1
+    BF LboxPositiveU
+    FNEG FR7
+    FNEG FR2
+    FNEG FR3
+LboxPositiveU:
+    FCMP/GT FR2,FR1
+    BF/S LboxHighU
+    FCMP/GT FR3,FR1
+    BT/S LboxLineMiss
+LboxHighU:
+    FCMP/GT FR7,FR2
+    BF/S LboxNextU
+    FCMP/GT FR7,FR3
+    BT/S LboxLineMiss
+LboxNextU:
+    FMOV FR4,FR0
+    FNEG FR6
+    FMOV FR8,FR2
+    FMUL FR5,FR2
+    FNEG FR2
+    FMAC FR0,FR9,FR2
+    FMOV FR10,FR3
+    FMUL FR5,FR3
+    FNEG FR3
+    FMAC FR0,FR11,FR3
+    FCMP/GT FR6,FR1
+    BF LboxPositiveV
+    FNEG FR6
+    FNEG FR2
+    FNEG FR3
+LboxPositiveV:
+    FCMP/GT FR2,FR1
+    BF/S LboxHighV
+    FCMP/GT FR3,FR1
+    BT/S LboxLineMiss
+LboxHighV:
+    FCMP/GT FR6,FR2
+    BF/S LboxNextV
+    FCMP/GT FR6,FR3
+    BT LboxLineMiss
+LboxNextV:
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+_COLS_TestPolygonLine:
+    MOV.L @R4,R3
+    MOV #2,R2
+    CMP/GT R2,R3
+    BF/S LshortPolygon
+    MOV R5,R1
+    FMOV @R1+,FR10
+    FMOV @R1+,FR11
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV FR8,FR0
+    FSUB FR10,FR0
+    FMOV FR9,FR1
+    FSUB FR11,FR1
+    MOV R4,R2
+    ADD #4,R2
+    FMOV @R2+,FR2
+    FMOV @R2+,FR3
+    FSUB FR10,FR2
+    FSUB FR11,FR3
+    FMUL FR1,FR2
+    FNEG FR2
+    FMAC FR0,FR3,FR2
+    FLDI0 FR3
+    ADD #-1,R3
+LpolygonSide:
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    FSUB FR10,FR4
+    FSUB FR11,FR5
+    FMUL FR1,FR4
+    FNEG FR4
+    FMAC FR0,FR5,FR4
+    FMUL FR2,FR4
+    FCMP/GT FR3,FR4
+    BF/S LpolygonLineEdges
+    DT R3
+    BF LpolygonSide
+LpolygonLineMiss:
+    RTS
+    MOV #0,R0
+LpolygonLineEdges:
+    MOV.L @R4+,R3
+    MOV R4,R2
+    FMOV @R2+,FR2
+    FMOV @R2+,FR3
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    FMOV @R2+,FR6
+    FMOV @R2+,FR7
+    FSUB FR4,FR6
+    FSUB FR5,FR7
+    FSUB FR2,FR4
+    FSUB FR3,FR5
+    FMOV FR6,FR2
+    FMUL FR5,FR2
+    FNEG FR2
+    FMOV FR4,FR0
+    FMAC FR0,FR7,FR2
+    FLDI0 FR3
+    MOV R3,R2
+    MOV R4,R1
+LpolygonLineLoop:
+    DT R2
+    FMOV @R1+,FR4
+    BT/S LpolygonClose
+    FMOV @R1+,FR5
+    FMOV @R1+,FR0
+    FMOV @R1+,FR1
+    BRA LpolygonLineTest
+    ADD #-8,R1
+LpolygonClose:
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+LpolygonLineTest:
+    FSUB FR4,FR0
+    FSUB FR5,FR1
+    FMOV FR10,FR6
+    FMOV FR11,FR7
+    FSUB FR4,FR6
+    FSUB FR5,FR7
+    FMUL FR1,FR6
+    FNEG FR6
+    FMAC FR0,FR7,FR6
+    FMUL FR2,FR6
+    FCMP/GT FR6,FR3
+    BF LpolygonAdvance
+    FMOV FR8,FR6
+    FMOV FR9,FR7
+    FSUB FR4,FR6
+    FSUB FR5,FR7
+    FMUL FR1,FR6
+    FNEG FR6
+    FMAC FR0,FR7,FR6
+    FMUL FR2,FR6
+    FCMP/GT FR6,FR3
+    BT/S LpolygonLineMiss
+LpolygonAdvance:
+    DT R3
+    BF LpolygonLineLoop
+    RTS
+    MOV #1,R0
+LshortPolygon:
+    MOV R3,R0
+    CMP/EQ #0,R0
+    BT/S LpolygonLineMiss
+    MOV R5,R6
+    CMP/EQ #1,R0
+    MOV R4,R5
+    BF/S LpolygonTwo
+    MOV R6,R4
+    BRA _COLS_TestLinePoint
+    ADD #4,R5
+LpolygonTwo:
+    BRA _COLS_TestLineLine
+    ADD #4,R5
+
+_COLS_TestCirclePolyline:
+    MOV.L @R5,R0
+    CMP/EQ #0,R0
+    BT/S LcirclePolyMiss
+    CMP/EQ #1,R0
+    BT/S LcirclePolyMiss
+    STS PR,R3
+    MOV R4,R6
+    BSR LpolylineBounds
+    MOV R5,R4
+    LDS R3,PR
+    MOV R6,R4
+    FMOV @R4+,FR1
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    ADD #-12,R4
+    FMOV FR8,FR2
+    FMOV FR9,FR3
+    FMOV FR8,FR10
+    FADD FR1,FR10
+    FMOV FR9,FR11
+    FADD FR1,FR11
+    FSUB FR1,FR8
+    FSUB FR1,FR9
+    FCMP/GT FR10,FR4
+    BT/S LcirclePolyMiss
+    FCMP/GT FR6,FR8
+    BT/S LcirclePolyMiss
+    FCMP/GT FR11,FR5
+    BT/S LcirclePolyMiss
+    FCMP/GT FR7,FR9
+    BT/S LcirclePolyMiss
+    ADD #4,R5
+    FMOV FR1,FR4
+    FMUL FR1,FR4
+    MOV R0,R1
+    ADD #-1,R1
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    STS PR,R2
+    FMOV @R5+,FR12
+    FMOV @R5+,FR13
+    PREF @R5
+    FMOV FR1,FR14
+LcirclePolyLoop:
+    FMOV FR12,FR5
+    FMOV FR13,FR6
+    FMOV @R5+,FR12
+    FMOV @R5+,FR13
+    PREF @R5
+    FMOV FR12,FR7
+    FSUB FR5,FR7
+    FMOV FR13,FR8
+    FSUB FR6,FR8
+    FSUB FR2,FR5
+    BSR _COLS_TestCircleSegment
+    FSUB FR3,FR6
+    CMP/EQ #1,R0
+    BT/S LcirclePolyHit
+    DT R1
+    BF LcirclePolyLoop
+    MOV #0,R0
+LcirclePolyDone:
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    JMP @R2
+    FMOV @R15+,FR12
+LcirclePolyHit:
+    MOV R5,R4
+    BSR _COLS_RecordPolylineSegment
+    ADD #-16,R4
+    BRA LcirclePolyDone
+    MOV #1,R0
+LcirclePolyMiss:
+    RTS
+    MOV #0,R0
+
+_COLS_TestCircleCircle:
+    FMOV @R4+,FR6
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R5+,FR9
+    FMOV @R5+,FR7
+    FMOV @R5+,FR8
+    FSUB FR7,FR4
+    FSUB FR8,FR5
+    FADD FR9,FR6
+    FMUL FR4,FR4
+    FMUL FR5,FR5
+    FMUL FR6,FR6
+    MOV #1,R0
+    FADD FR5,FR4
+    FCMP/GT FR6,FR4
+    BF LcirclesDone
+    MOV #0,R0
+LcirclesDone:
+    RTS
+    NOP
+    .ALIGN 4
+
+_COLS_TestTriangleCircle:
+    MOV R4,R1
+    FMOV @R1+,FR10
+    FMOV @R1+,FR11
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FSUB FR10,FR6
+    FMOV @R1+,FR8
+    FSUB FR11,FR7
+    FMOV @R1+,FR9
+    FSUB FR10,FR8
+    MOV R5,R1
+    FSUB FR11,FR9
+    FMOV FR7,FR10
+    FMUL FR8,FR10
+    FMOV @R1+,FR11
+    FMOV FR6,FR0
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    FNEG FR10
+    FMAC FR0,FR9,FR10
+    FMUL FR11,FR11
+    MOV #0,R2
+    MOV #3,R3
+    MOV R3,R7
+    MOV R4,R1
+LTriEdge:
+    DT R7
+    FMOV @R1+,FR6
+    BT/S LTriClose
+    FMOV @R1+,FR7
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    BRA LTriDistance
+    ADD #-8,R1
+LTriClose:
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+LTriDistance:
+    FMOV FR2,FR4
+    FMOV FR3,FR5
+    FSUB FR6,FR4
+    FSUB FR7,FR5
+    FMOV FR4,FR1
+    FMUL FR4,FR1
+    FMOV FR5,FR0
+    FMAC FR0,FR5,FR1
+    FCMP/GT FR11,FR1
+    BT LTriSide
+LTriHit:
+    RTS
+    MOV #1,R0
+LTriSide:
+    FSUB FR6,FR8
+    FSUB FR7,FR9
+    FMOV FR4,FR1
+    FMUL FR9,FR1
+    FNEG FR1
+    FMOV FR5,FR0
+    FMAC FR0,FR8,FR1
+    FLDI0 FR0
+    FCMP/GT FR0,FR10
+    BF LTriOutside
+    FNEG FR1
+LTriOutside:
+    FCMP/GT FR0,FR1
+    BF LTriAdvance
+    MOV #1,R2
+    FMOV FR8,FR6
+    FMUL FR8,FR6
+    FMOV FR9,FR0
+    FMAC FR0,FR9,FR6
+    FMUL FR1,FR1
+    FMOV FR6,FR0
+    FMUL FR11,FR0
+    FCMP/GT FR0,FR1
+    BF LTriProjection
+LTriMiss:
+    RTS
+    MOV #0,R0
+LTriProjection:
+    FMOV FR4,FR7
+    FMUL FR8,FR7
+    FMOV FR5,FR0
+    FMAC FR0,FR9,FR7
+    FLDI0 FR0
+    FCMP/GT FR7,FR0
+    BT/S LTriAdvance
+    FCMP/GT FR6,FR7
+    BF LTriHit
+LTriAdvance:
+    DT R3
+    BF LTriEdge
+    CMP/PL R2
+    BT LTriMiss
+    BF LTriHit
+
+; FR4 radius squared, FR5/6 start relative to center, FR7/8 segment vector.
+
+_COLS_TestCircleSegment:
+    FLDI0 FR1
+    FCMP/EQ FR1,FR4
+    BT/S LzeroRadius
+    FMOV FR6,FR11
+    FMUL FR6,FR11
+    FMOV FR5,FR0
+    FMAC FR0,FR5,FR11
+    FSUB FR4,FR11
+    FCMP/GT FR1,FR11
+    BF/S LsegmentHit
+    FMOV FR8,FR9
+    FMUL FR9,FR9
+    FMOV FR7,FR0
+    FMAC FR0,FR0,FR9
+    FCMP/EQ FR9,FR1
+    BT/S LsegmentMiss
+    FMOV FR8,FR10
+    FMUL FR6,FR10
+    FMOV FR7,FR0
+    FMAC FR0,FR5,FR10
+    FMOV FR10,FR0
+    FADD FR10,FR0
+    FADD FR9,FR0
+    FADD FR11,FR0
+    FCMP/GT FR1,FR0
+    BF/S LsegmentHit
+    FCMP/GT FR1,FR10
+    BT/S LsegmentMiss
+    FNEG FR9
+    FCMP/GT FR10,FR9
+    BT/S LsegmentMiss
+    FNEG FR9
+    FMUL FR10,FR10
+    FMUL FR11,FR9
+    FCMP/GT FR10,FR9
+    BT LsegmentMiss
+LsegmentHit:
+    RTS
+    MOV #1,R0
+LzeroRadius:
+    FMOV FR6,FR1
+    FMUL FR7,FR1
+    FMOV FR5,FR0
+    FNEG FR1
+    FMAC FR0,FR8,FR1
+    FLDI0 FR0
+    FCMP/EQ FR0,FR1
+    BF/S LsegmentMiss
+    FMOV FR5,FR1
+    FADD FR7,FR1
+    FMUL FR5,FR1
+    FCMP/GT FR0,FR1
+    BT/S LsegmentMiss
+    FMOV FR6,FR1
+    FADD FR8,FR1
+    FMUL FR6,FR1
+    FCMP/GT FR0,FR1
+    BF LsegmentHit
+LsegmentMiss:
+    RTS
+    MOV #0,R0
+
+; Project the circle against both pairs of parallel edges, then test the four corners.
+
+_COLS_TestParallelogramCircle:
+    MOV R5,R1
+    FMOV @R1+,FR11
+    FMOV @R1+,FR2
+    FMUL FR11,FR11
+    FMOV @R1+,FR3
+    MOV R4,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FSUB FR4,FR2
+    FMOV @R1+,FR6
+    FSUB FR5,FR3
+    FMOV @R1+,FR7
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV FR8,FR4
+    FMUL FR7,FR4
+    FMOV FR6,FR0
+    FNEG FR4
+    FMAC FR0,FR9,FR4
+    FMOV FR7,FR1
+    FMUL FR9,FR1
+    FMAC FR0,FR8,FR1
+    MOV #0,R2
+    MOV #2,R3
+    MOV R4,R1
+    ADD #8,R1
+LboxCircleAxis:
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FMOV FR4,FR10
+    FMOV FR2,FR5
+    FMUL FR7,FR5
+    FNEG FR5
+    FMOV FR3,FR0
+    FMAC FR0,FR6,FR5
+    FLDI0 FR0
+    FCMP/GT FR10,FR0
+    BF LboxCircleDistance
+    FNEG FR10
+    FNEG FR5
+LboxCircleDistance:
+    FMOV FR6,FR8
+    FMUL FR6,FR8
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR8
+    FLDI0 FR0
+    FCMP/GT FR5,FR0
+    FMOV FR11,FR9
+    BF/S LboxOpposite
+    FMUL FR8,FR9
+    FMUL FR5,FR5
+    FCMP/GT FR9,FR5
+    BF LboxCircleProject
+LboxCircleMiss:
+    RTS
+    MOV #0,R0
+LboxCircleProject:
+    FMOV FR6,FR9
+    FMUL FR2,FR9
+    FMOV FR7,FR0
+    FMAC FR0,FR3,FR9
+    FLDI0 FR0
+    FCMP/GT FR9,FR0
+    BT LboxOutside
+    FCMP/GT FR8,FR9
+    BT LboxOutside
+LboxCircleHit:
+    RTS
+    MOV #1,R0
+LboxOutside:
+    MOV #1,R2
+LboxCircleNext:
+    DT R3
+    BF/S LboxCircleAxis
+    FNEG FR4
+    CMP/PL R2
+    BF LboxCircleHit
+    BT LboxCorners
+LboxOpposite:
+    FCMP/GT FR10,FR5
+    BF LboxCircleNext
+    FSUB FR10,FR5
+    FMUL FR5,FR5
+    FCMP/GT FR9,FR5
+    BT LboxCircleMiss
+    FMOV FR6,FR9
+    FMUL FR2,FR9
+    FMOV FR7,FR0
+    FMAC FR0,FR3,FR9
+    FSUB FR1,FR9
+    FLDI0 FR0
+    FCMP/GT FR9,FR0
+    BT LboxOutside
+    FCMP/GT FR8,FR9
+    BT LboxOutside
+    BF LboxCircleHit
+LboxCorners:
+    ADD #4,R5
+    FMOV @R5+,FR2
+    FMOV @R5+,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV FR2,FR0
+    FSUB FR4,FR0
+    FMOV FR3,FR1
+    FSUB FR5,FR1
+    FMUL FR1,FR1
+    FMAC FR0,FR0,FR1
+    FCMP/GT FR1,FR11
+    BT/S LboxCircleHit
+    FMOV @R4+,FR6
+    FMOV @R4+,FR7
+    FMOV FR2,FR0
+    FSUB FR4,FR0
+    FSUB FR6,FR0
+    FMOV FR3,FR1
+    FSUB FR5,FR1
+    FSUB FR7,FR1
+    FMUL FR1,FR1
+    FMAC FR0,FR0,FR1
+    FCMP/GT FR1,FR11
+    BT/S LboxCircleHit
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV FR2,FR0
+    FSUB FR4,FR0
+    FSUB FR8,FR0
+    FMOV FR3,FR1
+    FSUB FR5,FR1
+    FSUB FR9,FR1
+    FMUL FR1,FR1
+    FMAC FR0,FR0,FR1
+    FCMP/GT FR1,FR11
+    BT/S LboxCircleHit
+    FMOV FR2,FR0
+    FSUB FR4,FR0
+    FSUB FR6,FR0
+    FSUB FR8,FR0
+    FMOV FR3,FR1
+    FSUB FR5,FR1
+    FSUB FR7,FR1
+    FSUB FR9,FR1
+    FMUL FR1,FR1
+    FMAC FR0,FR0,FR1
+    FCMP/GT FR1,FR11
+    BT LboxCircleHit
+    BF LboxCircleMiss
+
+_COLS_TestPolygonCircle:
+    MOV.L @R4+,R3
+    MOV #2,R2
+    CMP/GT R2,R3
+    MOV R4,R1
+    BF/S LshortCircle
+    FMOV @R1+,FR10
+    FMOV @R1+,FR11
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FSUB FR10,FR6
+    FMOV @R1+,FR8
+    FSUB FR11,FR7
+    FMOV @R1+,FR9
+    FSUB FR10,FR8
+    MOV R5,R1
+    FSUB FR11,FR9
+    FMOV FR7,FR10
+    FMUL FR8,FR10
+    FMOV @R1+,FR11
+    FMOV FR6,FR0
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    FNEG FR10
+    FMAC FR0,FR9,FR10
+    FMUL FR11,FR11
+    MOV #0,R2
+    MOV R3,R7
+    MOV R4,R1
+LPolyEdge:
+    DT R7
+    FMOV @R1+,FR6
+    BT/S LPolyClose
+    FMOV @R1+,FR7
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    BRA LPolyDistance
+    ADD #-8,R1
+LPolyClose:
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+LPolyDistance:
+    FMOV FR2,FR4
+    FMOV FR3,FR5
+    FSUB FR6,FR4
+    FSUB FR7,FR5
+    FMOV FR4,FR1
+    FMUL FR4,FR1
+    FMOV FR5,FR0
+    FMAC FR0,FR5,FR1
+    FCMP/GT FR11,FR1
+    BT LPolySide
+LPolyHit:
+    RTS
+    MOV #1,R0
+LPolySide:
+    FSUB FR6,FR8
+    FSUB FR7,FR9
+    FMOV FR4,FR1
+    FMUL FR9,FR1
+    FNEG FR1
+    FMOV FR5,FR0
+    FMAC FR0,FR8,FR1
+    FLDI0 FR0
+    FCMP/GT FR0,FR10
+    BF LPolyOutside
+    FNEG FR1
+LPolyOutside:
+    FCMP/GT FR0,FR1
+    BF LPolyAdvance
+    MOV #1,R2
+    FMOV FR8,FR6
+    FMUL FR8,FR6
+    FMOV FR9,FR0
+    FMAC FR0,FR9,FR6
+    FMUL FR1,FR1
+    FMOV FR6,FR0
+    FMUL FR11,FR0
+    FCMP/GT FR0,FR1
+    BF LPolyProjection
+LPolyMiss:
+    RTS
+    MOV #0,R0
+LPolyProjection:
+    FMOV FR4,FR7
+    FMUL FR8,FR7
+    FMOV FR5,FR0
+    FMAC FR0,FR9,FR7
+    FLDI0 FR0
+    FCMP/GT FR7,FR0
+    BT/S LPolyAdvance
+    FCMP/GT FR6,FR7
+    BF LPolyHit
+LPolyAdvance:
+    DT R3
+    BF LPolyEdge
+    CMP/PL R2
+    BT LPolyMiss
+    BF LPolyHit
+LshortCircle:
+    CMP/EQ R2,R3
+    MOV R4,R6
+    MOV R5,R4
+    MOV R6,R5
+    BF LsingleCircle
+    BRA _COLS_TestCircleLine
+    NOP
+LsingleCircle:
+    MOV R3,R0
+    CMP/EQ #1,R0
+    BF LPolyMiss
+    BRA _COLS_TestCirclePoint
+    NOP
+
+; Keep the most recently intersected polyline segment as a line query.
+_COLS_RecordPolylineSegment:
+    MOV.L LpolylineHitRecord,R1
+    MOV #1,R0
+    MOV.L R0,@(0,R1)
+    MOV.L @(0,R4),R0
+    MOV.L R0,@(4,R1)
+    MOV.L @(4,R4),R0
+    MOV.L R0,@(8,R1)
+    MOV.L @(8,R4),R0
+    MOV.L R0,@(12,R1)
+    MOV.L @(12,R4),R0
+    RTS
+    MOV.L R0,@(16,R1)
+    .ALIGN 4
+LpolylineHitRecord:
+    .DATA.L _g_collisionQueryVectorStorage
+
+; Return a 16-bit turn. Reduce the argument to the axis with the larger magnitude.
+_COLS_ArcTan2Fixed:
+    FMOV FR5,FR3
+    FMOV FR4,FR2
+    MOV #12,R1
+    FABS FR3
+    FABS FR2
+    FCMP/GT FR3,FR2
+    FMOV FR4,FR1
+    FNEG FR1
+    BT/S LatanVertical
+    FLDI0 FR0
+    FCMP/EQ FR0,FR5
+    BT/S LatanZero
+    FCMP/GT FR5,FR0
+    FDIV FR5,FR4
+    MOV.L R8,@-R15
+    MOV #8,R8
+    STS.L PR,@-R15
+    BT LatanHorizontal
+    MOV #0,R8
+LatanHorizontal:
+    BSR _COLS_ArcTanFixed
+    SHLD R1,R8
+    LDS.L @R15+,PR
+    ADD R8,R0
+    MOV.L @R15+,R8
+    RTS
+    EXTU.W R0,R0
+LatanVertical:
+    FCMP/GT FR4,FR0
+    FMOV FR5,FR4
+    FDIV FR1,FR4
+    MOV.L R8,@-R15
+    MOV #12,R8
+    STS.L PR,@-R15
+    BT LatanReflected
+    MOV #4,R8
+LatanReflected:
+    BSR _COLS_ArcTanFixed
+    SHLD R1,R8
+    LDS.L @R15+,PR
+    ADD R8,R0
+    MOV.L @R15+,R8
+    RTS
+    EXTU.W R0,R0
+LatanZero:
+    RTS
+    MOV #0,R0
+    .ALIGN 4
+
+; The polynomial and reduction thresholds are kCollisionArcTanConstants in collision_sweep_dc.c.
+_COLS_ArcTanFixed:
+    MOVA LatanConstants,R0
+    PREF @R0
+    FMOV FR4,FR3
+    MOV R0,R1
+    MOVA LatanCoefficients,R0
+    FABS FR3
+    FCMP/GT FR4,FR3
+    FMOV @R1+,FR2
+    MOV #0,R5
+    FMOV @R1+,FR1
+    MOV R0,R3
+    MOVT R7
+    FLDI1 FR0
+    NEG R7,R0
+    FMOV @R1+,FR11
+    FCMP/GT FR2,FR3
+    FMOV @R1+,FR7
+    FMOV @R1+,FR10
+    PREF @R3
+    AND #8,R0
+    FLDI1 FR2
+    ADD #4,R0
+    BT/S LatanReciprocal
+    FCMP/GT FR2,FR3
+    MOV #1,R5
+    BT/S LatanUpper
+    FCMP/GT FR1,FR3
+    MOV #0,R0
+    BF/S LatanSmall
+    FADD FR3,FR0
+    FSUB FR3,FR2
+    BRA LatanSeries
+    FDIV FR0,FR2
+LatanReciprocal:
+    BRA LatanSeries
+    FDIV FR3,FR2
+LatanUpper:
+    FADD FR3,FR0
+    FNEG FR2
+    FADD FR3,FR2
+    BRA LatanSeries
+    FDIV FR0,FR2
+LatanSmall:
+    FMOV FR3,FR2
+    MOV #0,R5
+LatanSeries:
+    FMOV FR2,FR1
+    FMUL FR2,FR2
+    FMOV FR1,FR4
+    MOV #8,R2
+LatanTerm:
+    FMUL FR2,FR1
+    FMOV @R3+,FR0
+    FCMP/GT FR10,FR1
+    BF/S LatanFinish
+    DT R2
+    BF/S LatanTerm
+    FMAC FR0,FR1,FR4
+LatanFinish:
+    FMOV @R1+,FR0
+    TST R5,R5
+    FMOV @R1+,FR5
+    BT/S LatanSign
+    TST R7,R7
+    FNEG FR4
+    FADD FR11,FR4
+LatanSign:
+    BT LatanUnits
+    FNEG FR4
+LatanUnits:
+    FADD FR7,FR4
+    CMP/EQ #0,R0
+    MOV #12,R2
+    FMAC FR0,FR4,FR5
+    SHLD R2,R0
+    BT/S LatanResult
+    FTRC FR5,FPUL
+    STS FPUL,R1
+    SUB R1,R0
+    RTS
+    EXTU.W R0,R0
+LatanResult:
+    STS FPUL,R0
+    RTS
+    EXTU.W R0,R0
+LatanConstants:
+    .DATA.L H'401A827A
+    .DATA.L H'3ED413CD
+    .DATA.L H'3F490FDB
+    .DATA.L H'40C90FDB
+    .DATA.L H'2EDBE6FF
+    .DATA.L H'4622F983
+    .DATA.L H'3F000000
+LatanCoefficients:
+    .DATA.L H'BEAAAAAB
+    .DATA.L H'3E4CCCCD
+    .DATA.L H'BE124925
+    .DATA.L H'3DE38E39
+    .DATA.L H'BDBA2E8C
+    .DATA.L H'3D9D89D9
+    .DATA.L H'BD888888
+    .DATA.L H'3D70F0F1
+
+; Encode the angle between a sweep and its contact normal modulo a half turn.
+_COLS_EncodeSweepContact:
+    FMOV FR5,FR8
+    FMUL FR6,FR8
+    FMUL FR7,FR5
+    FMOV FR4,FR0
+    MOV.L R8,@-R15
+    FNEG FR8
+    FMAC FR0,FR7,FR8
+    STS PR,R8
+    FMAC FR0,FR6,FR5
+    BSR _COLS_ArcTan2Fixed
+    FMOV FR8,FR4
+    MOV.L LhalfTurn,R1
+    EXTU.W R0,R0
+    CMP/GT R1,R0
+    MOV R1,R2
+    BF/S LcheckQuarter
+    SHLR R2
+    SUB R1,R0
+LcheckQuarter:
+    CMP/GT R2,R0
+    BF LangleReturn
+    SUB R1,R0
+LangleReturn:
+    JMP @R8
+    MOV.L @R15+,R8
+    .ALIGN 4
+LhalfTurn:
+    .DATA.L 32768
+
+; FR4 separation. R4 direction, R5 relative position, R6 result. Keep the nearest entry.
+_COLS_IntersectCircleEntry:
+    FLDI0 FR1
+    FCMP/GT FR1,FR4
+    MOV R4,R0
+    FMOV @R0+,FR8
+    FMOV @R0,FR9
+    FMOV FR9,FR5
+    FMUL FR5,FR5
+    FMOV FR8,FR0
+    BF/S LentryInside
+    MOV R5,R0
+    FMOV @R0+,FR10
+    FMOV @R0,FR11
+    FMAC FR0,FR0,FR5
+    FMOV FR11,FR6
+    FMUL FR9,FR6
+    FMOV FR10,FR0
+    FCMP/EQ FR5,FR1
+    FMAC FR0,FR8,FR6
+    BT/S LentryMiss
+    FCMP/GT FR1,FR6
+    BT/S LentryMiss
+    FMOV FR6,FR7
+    FMUL FR7,FR7
+    FMOV FR5,FR0
+    FMUL FR4,FR0
+    FSUB FR0,FR7
+    FCMP/GT FR7,FR1
+    BT LentryMiss
+    FSQRT FR7
+    FADD FR6,FR7
+    FNEG FR7
+    FDIV FR5,FR7
+    FCMP/GT FR7,FR1
+    BT/S LentryMiss
+    MOV #-29,R1
+    MOV.L @R6,R2
+    MOV R2,R0
+    SHLD R1,R0
+    CMP/EQ #1,R0
+    BF/S LentryState
+    MOV R6,R1
+    ADD #4,R1
+    FMOV @R1,FR0
+    FCMP/GT FR7,FR0
+    BT/S LentryUpdate
+LentryState:
+    CMP/EQ #0,R0
+    BF/S LentryMiss
+LentryUpdate:
+    XOR #1,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R0,R2
+    MOV.L R2,@R6
+    MOV R6,R1
+    ADD #4,R1
+    FMOV FR7,@R1
+    MOV #-28,R1
+    SHLD R1,R2
+    SHLR R2
+    BF/S LentryMiss
+    FMOV FR10,FR6
+    FMOV FR7,FR0
+    FMAC FR0,FR8,FR6
+    FMOV FR11,FR7
+    FMAC FR0,FR9,FR7
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV R6,R8
+    FMOV FR8,FR4
+    FMOV FR9,FR5
+    BSR _COLS_EncodeSweepContact
+    ADD #8,R8
+    MOV.L R0,@R8
+    MOV.L @R15+,R1
+    MOV.L @R15+,R8
+    JMP @R1
+    MOV #1,R0
+LentryInside:
+    MOV.L @R6,R0
+    MOV R0,R2
+    MOV #-29,R1
+    SHLD R1,R0
+    XOR #2,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R2,R0
+    MOV.L R0,@R6
+LentryMiss:
+    RTS
+    MOV #0,R0
+    .ALIGN 4
+_COLS_IntersectCircleExit:
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV R6,R8
+    FLDI0 FR0
+    FCMP/GT FR4,FR0
+    BT/S LexitInside
+    MOV.L @R8,R0
+    MOV R0,R2
+    MOV #-29,R1
+    SHLD R1,R0
+    XOR #2,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R2,R0
+    MOV.L R0,@R8
+    BRA LexitDone
+    MOV #0,R0
+LexitInside:
+    MOV R4,R0
+    FMOV @R0+,FR8
+    FMOV @R0,FR9
+    FMOV FR8,FR5
+    FMUL FR5,FR5
+    FMOV FR9,FR0
+    FMAC FR0,FR0,FR5
+    FLDI0 FR0
+    FCMP/EQ FR5,FR0
+    BT/S LexitDone
+    MOV #0,R0
+    MOV R5,R0
+    FMOV @R0+,FR10
+    FMOV @R0,FR11
+    FMOV FR8,FR6
+    FMUL FR10,FR6
+    FMOV FR11,FR0
+    FMAC FR0,FR9,FR6
+    FMOV FR5,FR7
+    FMUL FR4,FR7
+    FNEG FR7
+    FMOV FR6,FR0
+    FMAC FR0,FR0,FR7
+    FLDI0 FR0
+    FCMP/GT FR7,FR0
+    BF LexitRoot
+    FMOV FR0,FR7
+LexitRoot:
+    FSQRT FR7
+    FSUB FR6,FR7
+    FDIV FR5,FR7
+    FLDI0 FR0
+    FCMP/GT FR7,FR0
+    BT/S LexitDone
+    MOV #0,R0
+    MOV.L @R8,R2
+    MOV R2,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #1,R0
+    BF/S LexitState
+    MOV R8,R1
+    ADD #4,R1
+    FMOV @R1,FR0
+    FCMP/GT FR7,FR0
+    BT/S LexitUpdate
+LexitState:
+    CMP/EQ #0,R0
+    BT LexitUpdate
+    BF/S LexitDone
+    MOV #0,R0
+LexitUpdate:
+    XOR #1,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R2,R0
+    MOV.L R0,@R8
+    MOV R8,R6
+    ADD #4,R6
+    FMOV FR7,@R6
+    MOV #-28,R1
+    SHLD R1,R0
+    SHLR R0
+    BF/S LexitDone
+    MOV #0,R0
+    FMOV FR10,FR6
+    FMOV FR7,FR0
+    FMAC FR0,FR8,FR6
+    FMOV FR11,FR7
+    FMAC FR0,FR9,FR7
+    FMOV FR8,FR4
+    FMOV FR9,FR5
+    BSR _COLS_EncodeSweepContact
+    ADD #8,R8
+    MOV.L R0,@R8
+    MOV #1,R0
+LexitDone:
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+; Both callers reject initial overlap (result 2) before entering this routine.
+_COLS_TestRayStripEdges:
+    MOV.L @(12,R4),R3
+    MOV R3,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BF LrayStrip
+    RTS
+LrayStrip:
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    ADD #-24,R15
+    MOV R5,R4
+    BSR _COLS_BuildStripParallelogram
+    MOV R15,R5
+    MOV R15,R4
+    MOV R8,R5
+    BSR _COLS_TestParallelogramPoint
+    ADD #24,R5
+    CMP/EQ #1,R0
+    BF LrayEdges
+    MOV.L @(12,R8),R3
+    MOV R3,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    XOR #2,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R3,R0
+    BRA LrayStripDone
+    MOV.L R0,@(12,R8)
+LrayEdges:
+    MOV R15,R5
+    MOV R8,R4
+    MOV R5,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FADD FR4,FR8
+    FADD FR5,FR9
+    FMOV FR7,@-R1
+    FMOV FR6,@-R1
+    FMOV FR9,@-R1
+    BSR _COLS_TestRayLine
+    FMOV FR8,@-R1
+    MOV R15,R5
+    MOV R8,R4
+    MOV R5,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FADD FR8,FR4
+    FADD FR9,FR5
+    FADD FR8,FR6
+    FADD FR9,FR7
+    ADD #-8,R1
+    FMOV FR7,@-R1
+    FMOV FR6,@-R1
+    FMOV FR5,@-R1
+    BSR _COLS_TestRayLine
+    FMOV FR4,@-R1
+LrayStripDone:
+    ADD #24,R15
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+; Upper three bits of the result encode no contact, hit, or initial overlap.
+
+_COLS_TestAlternateRayPointDirect:
+    MOV R4,R2
+    ADD #24,R2
+    FMOV @R2+,FR0
+    FMOV @R5+,FR1
+    FCMP/EQ FR0,FR1
+    BF LaltOutside
+    FMOV @R2,FR0
+    FMOV @R5,FR1
+    FCMP/EQ FR0,FR1
+    BF/S LaltOutside
+    MOV R4,R2
+    ADD #4,R2
+    FMOV @R2+,FR1
+    FLDI0 FR0
+    FCMP/EQ FR0,FR1
+    BF LaltContact
+    FMOV @R2,FR1
+    FCMP/EQ FR0,FR1
+    BT LaltDone
+LaltContact:
+    MOV R4,R6
+    ADD #12,R6
+    MOV.L @R6+,R1
+    MOV.L LaltMask,R0
+    AND R0,R1
+    MOV.L LaltNone,R0
+    CMP/EQ R0,R1
+    BT LaltUpdate
+    MOV.L LaltHit,R0
+    CMP/EQ R0,R1
+    BF LaltDone
+    FMOV @R6,FR1
+    FLDI0 FR0
+    FCMP/GT FR0,FR1
+    BF LaltDone
+LaltUpdate:
+    ADD #-4,R6
+    MOV.L @R6,R1
+    MOV.L LaltKeep,R0
+    AND R0,R1
+    MOV.L LaltHit,R0
+    OR R0,R1
+    MOV.L R1,@R6
+    ADD #4,R6
+    FLDI0 FR0
+    FMOV FR0,@R6
+    MOV.L LaltRecord,R0
+    TST R0,R1
+    BT/S LaltDone
+    ADD #4,R6
+    MOV #0,R0
+    MOV.L R0,@R6
+LaltDone:
+    RTS
+    NOP
+LaltMask:
+    .DATA.L H'E0000000
+LaltNone:
+    .DATA.L H'00000000
+LaltHit:
+    .DATA.L H'20000000
+LaltKeep:
+    .DATA.L H'1FFFFFFF
+LaltRecord:
+    .DATA.L H'10000000
+LaltOutside:
+    ADD #12,R4
+    MOV.L @R4,R1
+    MOV.L LoutsideKeep,R0
+    AND R0,R1
+    MOV.L LoutsideOverlap,R0
+    OR R0,R1
+    RTS
+    MOV.L R1,@R4
+LoutsideKeep:
+    .DATA.L H'1FFFFFFF
+LoutsideOverlap:
+    .DATA.L H'40000000
+
+_COLS_TestRayPoint:
+    MOV R4,R2
+    ADD #24,R2
+    MOV R5,R3
+    FMOV @R3+,FR4
+    FMOV @R2+,FR0
+    FMOV @R3,FR5
+    FSUB FR0,FR4
+    FMOV @R2,FR1
+    FSUB FR1,FR5
+    MOV R4,R2
+    ADD #12,R2
+    MOV.L @R2,R0
+    MOV.L LpointMask,R1
+    AND R1,R0
+    MOV.L LpointOverlap,R1
+    CMP/EQ R1,R0
+    BT LrayDone
+    MOV R4,R2
+    ADD #4,R2
+    FMOV @R2+,FR6
+    FMOV @R2,FR7
+    FMOV FR6,FR1
+    FMUL FR5,FR1
+    FMOV FR7,FR0
+    FNEG FR1
+    FMAC FR0,FR4,FR1
+    FLDI0 FR0
+    FCMP/EQ FR0,FR1
+    BF/S LrayDone
+    MOV R4,R6
+    ADD #12,R6
+    FLDI0 FR0
+    FCMP/EQ FR0,FR6
+    BT LrayVertical
+    FMOV FR4,FR3
+    BRA LrayFraction
+    FDIV FR6,FR3
+    .ALIGN 4
+LpointMask:
+    .DATA.L H'E0000000
+LpointOverlap:
+    .DATA.L H'40000000
+LrayVertical:
+    FCMP/EQ FR0,FR7
+    BT Lstationary
+    FMOV FR5,FR3
+    FDIV FR7,FR3
+LrayFraction:
+    FCMP/GT FR3,FR0
+    BT LrayDone
+    MOV.L @R6,R1
+    MOV.L LrayMask,R0
+    AND R0,R1
+    MOV.L LrayHit,R0
+    CMP/EQ R0,R1
+    BF LrayEmpty
+    MOV R6,R2
+    ADD #4,R2
+    FMOV @R2,FR2
+    FCMP/GT FR3,FR2
+    BT LrayUpdate
+LrayEmpty:
+    MOV.L LrayNone,R0
+    CMP/EQ R0,R1
+    BF LrayDone
+LrayUpdate:
+    MOV.L @R6,R1
+    MOV.L LrayKeep,R0
+    AND R0,R1
+    MOV.L LrayHit,R0
+    OR R0,R1
+    MOV.L R1,@R6
+    ADD #4,R6
+    FMOV FR3,@R6
+    MOV.L LrayRecord,R0
+    TST R0,R1
+    BT LrayDone
+    ADD #4,R6
+    MOV #0,R0
+    MOV.L R0,@R6
+LrayDone:
+    RTS
+    NOP
+LrayMask:
+    .DATA.L H'E0000000
+LrayHit:
+    .DATA.L H'20000000
+LrayNone:
+    .DATA.L H'00000000
+LrayKeep:
+    .DATA.L H'1FFFFFFF
+LrayRecord:
+    .DATA.L H'10000000
+Lstationary:
+    MOV.L @R6,R0
+    MOV.L LstationaryKeep,R1
+    AND R1,R0
+    MOV.L LstationaryOverlap,R1
+    OR R1,R0
+    RTS
+    MOV.L R0,@R6
+    .ALIGN 4
+LstationaryKeep:
+    .DATA.L H'1FFFFFFF
+LstationaryOverlap:
+    .DATA.L H'40000000
+
+_COLS_TestRayPolyline:
+    MOV.L @(12,R4),R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S _COLS_NoOp_0
+    MOV.L @R5+,R0
+    CMP/EQ #0,R0
+    BT/S _COLS_NoOp_0
+    DT R0
+    BT _COLS_TestRayPoint
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    STS.L PR,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    MOV R0,R8
+    MOV R5,R9
+    MOV R4,R10
+    MOV #0,R11
+    ADD #4,R4
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    ADD #12,R4
+    FMOV @R4+,FR12
+    FMOV @R4+,FR13
+    FMOV FR12,FR14
+    FMOV FR13,FR15
+    FLDI0 FR0
+    FCMP/GT FR0,FR4
+    BT LRayMaxX
+    FADD FR4,FR12
+    BF LRayEndX
+LRayMaxX:
+    FADD FR4,FR14
+LRayEndX:
+    FCMP/GT FR0,FR5
+    BT LRayMaxY
+    FADD FR5,FR13
+    BF LRayEndY
+LRayMaxY:
+    FADD FR5,FR15
+LRayEndY:
+LRayLoop:
+    MOV R9,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FCMP/GT FR4,FR6
+    BF LRayReverseX
+    FCMP/GT FR6,FR12
+    BT LRayNext
+    FCMP/GT FR14,FR4
+    BT LRayNext
+    BF LRayPassX
+LRayReverseX:
+    FCMP/GT FR4,FR12
+    BT LRayNext
+    FCMP/GT FR14,FR6
+    BT LRayNext
+LRayPassX:
+    FCMP/GT FR5,FR7
+    BF LRayReverseY
+    FCMP/GT FR7,FR13
+    BT LRayNext
+    FCMP/GT FR15,FR5
+    BT LRayNext
+    BF LRayPassY
+LRayReverseY:
+    FCMP/GT FR5,FR13
+    BT LRayNext
+    FCMP/GT FR15,FR7
+    BT LRayNext
+LRayPassY:
+    MOV R10,R4
+    BSR _COLS_TestRayLine
+    MOV R9,R5
+    MOV.L @(12,R10),R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S LRayStop
+    CMP/EQ #1,R0
+    BT LRayRemember
+LRayNext:
+    DT R8
+    ADD #8,R9
+    BF LRayLoop
+LRayEnd:
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R0
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    JMP @R0
+    MOV.L @R15+,R8
+LRayRemember:
+    CMP/PL R11
+    BT/S LRayNext
+    MOV #1,R11
+    BSR _COLS_RecordPolylineSegment
+    MOV R9,R4
+    BRA LRayNext
+    NOP
+LRayStop:
+    BSR _COLS_RecordPolylineSegment
+    MOV R9,R4
+    BRA LRayEnd
+    NOP
+_COLS_NoOp_0:
+    RTS
+    NOP
+    .ALIGN 4
+
+; Intersect with the segment, including a separate projection for a collinear ray.
+
+_COLS_TestRayLine:
+    MOV R4,R1
+    MOV.L @R1+,R2
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    MOV.L @R1+,R3
+    FMOV @R1+,FR3
+    MOV.L @R1+,R6
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    MOV R5,R1
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV @R1+,FR10
+    FSUB FR8,FR10
+    FMOV @R1+,FR11
+    FSUB FR9,FR11
+    FLDI0 FR0
+    FCMP/EQ FR0,FR10
+    BF/S LrayCross
+    FCMP/EQ FR0,FR11
+    BF LrayCross
+    BRA _COLS_TestRayPoint
+    NOP
+LrayCross:
+    FMOV FR5,FR1
+    FMUL FR10,FR1
+    FMOV FR4,FR0
+    FNEG FR1
+    FMAC FR0,FR11,FR1
+    FLDI0 FR0
+    FCMP/EQ FR0,FR1
+    BT LrayParallel
+    FSUB FR8,FR6
+    FSUB FR9,FR7
+    FMOV FR5,FR2
+    FMUL FR6,FR2
+    FMOV FR4,FR0
+    FNEG FR2
+    FMAC FR0,FR7,FR2
+    FDIV FR1,FR2
+    FLDI0 FR0
+    FCMP/GT FR2,FR0
+    BT/S LrayLineReturn
+    FLDI1 FR0
+    FCMP/GT FR0,FR2
+    BT/S LrayLineReturn
+    FMOV FR7,FR2
+    FMUL FR10,FR2
+    FMOV FR6,FR0
+    FNEG FR2
+    FMAC FR0,FR11,FR2
+    FDIV FR1,FR2
+    FLDI0 FR0
+    FNEG FR2
+    FCMP/GT FR2,FR0
+    BT/S LrayLineReturn
+    MOV R3,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #0,R0
+    BT/S LrayLineStore
+    CMP/EQ #1,R0
+    BF/S LrayLineReturn
+    FCMP/GT FR2,FR3
+    BF/S LrayLineReturn
+LrayLineStore:
+    MOV R4,R2
+    ADD #16,R2
+    FMOV FR2,@R2
+    XOR #1,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R3,R0
+    MOV.L R0,@-R2
+    MOV #-28,R1
+    SHLD R1,R3
+    SHLR R3
+    BF LrayLineReturn
+    STS.L PR,@-R15
+    MOV.L R4,@-R15
+    FMOV FR11,FR6
+    FMOV FR10,FR7
+    BSR _COLS_EncodeSweepContact
+    FNEG FR7
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+    MOV.L R0,@(20,R4)
+LrayLineReturn:
+    RTS
+    NOP
+LrayParallel:
+    FSUB FR8,FR6
+    FSUB FR9,FR7
+    FMOV FR7,FR2
+    FMUL FR10,FR2
+    FMOV FR6,FR0
+    FNEG FR2
+    FMAC FR0,FR11,FR2
+    FLDI0 FR0
+    FCMP/EQ FR0,FR2
+    BF LparallelReturn
+    FMOV FR10,FR8
+    FMUL FR6,FR8
+    FMOV FR11,FR0
+    FMAC FR0,FR7,FR8
+    FMOV FR10,FR9
+    FMUL FR4,FR9
+    FMAC FR0,FR5,FR9
+    FMOV FR10,FR2
+    FMUL FR10,FR2
+    FMAC FR0,FR11,FR2
+    FLDI0 FR0
+    FCMP/GT FR8,FR0
+    BT/S LparallelEntry
+    FCMP/GT FR2,FR8
+    BT LparallelEntry
+    MOV R3,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    XOR #2,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R3,R0
+    RTS
+    MOV.L R0,@(12,R4)
+LparallelEntry:
+    FCMP/EQ FR0,FR9
+    BT LparallelReturn
+    FMOV FR8,FR1
+    FNEG FR1
+    FCMP/GT FR8,FR0
+    BT LparallelProject
+    FADD FR2,FR1
+    FNEG FR1
+LparallelProject:
+    FDIV FR9,FR1
+    FCMP/GT FR1,FR0
+    BT LparallelReturn
+    MOV R3,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #0,R0
+    BT/S LparallelStore
+    CMP/EQ #1,R0
+    BF/S LparallelReturn
+    FCMP/GT FR1,FR3
+    BF/S LparallelReturn
+LparallelStore:
+    XOR #1,R0
+    MOV #29,R1
+    SHLD R1,R0
+    XOR R3,R0
+    MOV.L R0,@(12,R4)
+    MOV #16,R0
+    FMOV FR1,@(R0,R4)
+    MOV R3,R1
+    MOV #-28,R0
+    SHLD R0,R1
+    SHLR R1
+    BF/S LparallelReturn
+    MOV #64,R1
+    SHLL8 R1
+    MOV.L R1,@(20,R4)
+LparallelReturn:
+    RTS
+    NOP
+
+_COLS_TestRayCircle:
+    MOV R4,R1
+    ADD #24,R1
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    MOV R5,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR0
+    FSUB FR0,FR5
+    FMOV @R1+,FR0
+    FSUB FR0,FR6
+    FMOV FR4,FR0
+    FNEG FR4
+    FMOV FR5,FR1
+    FMOV FR6,FR2
+    FLDI0 FR7
+    FIPR FV0,FV4
+    MOV R4,R6
+    MOV R15,R5
+    ADD #-8,R15
+    STS.L PR,@-R15
+    ADD #4,R4
+    ADD #12,R6
+    FMOV FR6,@-R5
+    FMOV FR5,@-R5
+    BSR _COLS_IntersectCircleEntry
+    FMOV FR7,FR4
+    LDS.L @R15+,PR
+    RTS
+    ADD #8,R15
+    .ALIGN 4
+
+_COLS_TestSweptCirclePoint:
+    MOV.L @(12,R4),R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT LsweepPointReturn
+    MOV R4,R1
+    ADD #24,R1
+    FMOV @R1+,FR1
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    FMOV @R5+,FR0
+    FSUB FR0,FR2
+    FMOV @R5+,FR0
+    FSUB FR0,FR3
+    FMOV FR1,FR5
+    FNEG FR5
+    FMOV FR2,FR6
+    FMOV FR3,FR7
+    FLDI0 FR0
+    FIPR FV0,FV4
+    STS.L PR,@-R15
+    MOV R15,R5
+    ADD #-8,R15
+    MOV R4,R6
+    ADD #12,R6
+    FMOV FR3,@-R5
+    ADD #4,R4
+    FMOV FR2,@-R5
+    BSR _COLS_IntersectCircleEntry
+    FMOV FR7,FR4
+    ADD #8,R15
+    LDS.L @R15+,PR
+LsweepPointReturn:
+    RTS
+    NOP
+
+_COLS_TestSweptCirclePolyline:
+    MOV.L @(12,R4),R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S _COLS_NoOp_1
+    MOV.L @R5+,R0
+    CMP/EQ #0,R0
+    BT/S _COLS_NoOp_1
+    DT R0
+    BT _COLS_TestSweptCirclePoint
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    STS.L PR,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    MOV R0,R8
+    MOV R5,R9
+    MOV R4,R10
+    MOV #0,R11
+    ADD #4,R4
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    ADD #12,R4
+    FMOV @R4+,FR10
+    FMOV @R4+,FR12
+    FMOV @R4+,FR13
+    FMOV FR12,FR14
+    FMOV FR13,FR15
+    FLDI0 FR0
+    FCMP/GT FR0,FR4
+    BT LSweepMaxX
+    FADD FR4,FR12
+    BF LSweepEndX
+LSweepMaxX:
+    FADD FR4,FR14
+LSweepEndX:
+    FCMP/GT FR0,FR5
+    BT LSweepMaxY
+    FADD FR5,FR13
+    BF LSweepEndY
+LSweepMaxY:
+    FADD FR5,FR15
+LSweepEndY:
+    FSUB FR10,FR12
+    FSUB FR10,FR13
+    FADD FR10,FR14
+    FADD FR10,FR15
+LSweepLoop:
+    MOV R9,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    FCMP/GT FR4,FR6
+    BF LSweepReverseX
+    FCMP/GT FR6,FR12
+    BT LSweepNext
+    FCMP/GT FR14,FR4
+    BT LSweepNext
+    BF LSweepPassX
+LSweepReverseX:
+    FCMP/GT FR4,FR12
+    BT LSweepNext
+    FCMP/GT FR14,FR6
+    BT LSweepNext
+LSweepPassX:
+    FCMP/GT FR5,FR7
+    BF LSweepReverseY
+    FCMP/GT FR7,FR13
+    BT LSweepNext
+    FCMP/GT FR15,FR5
+    BT LSweepNext
+    BF LSweepPassY
+LSweepReverseY:
+    FCMP/GT FR5,FR13
+    BT LSweepNext
+    FCMP/GT FR15,FR7
+    BT LSweepNext
+LSweepPassY:
+    MOV R10,R4
+    BSR _COLS_TestSweptCircleLinePrepared
+    MOV R9,R5
+    MOV.L @(12,R10),R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S LSweepStop
+    CMP/EQ #1,R0
+    BT LSweepRemember
+LSweepNext:
+    DT R8
+    ADD #8,R9
+    BF LSweepLoop
+LSweepEnd:
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R0
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    JMP @R0
+    MOV.L @R15+,R8
+LSweepStop:
+    BSR _COLS_RecordPolylineSegment
+    MOV R9,R4
+    BRA LSweepEnd
+LSweepRemember:
+    CMP/PL R11
+    BT/S LSweepNext
+    MOV #1,R11
+    BSR _COLS_RecordPolylineSegment
+    MOV R9,R4
+    BRA LSweepNext
+    NOP
+_COLS_NoOp_1:
+    RTS
+    NOP
+    .ALIGN 4
+
+_COLS_TestSweptCircleLine:
+    MOV R5,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1+,FR6
+    FMOV @R1+,FR7
+    MOV R4,R1
+    ADD #4,R1
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    MOV R4,R1
+    ADD #24,R1
+    FMOV @R1+,FR1
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMOV FR8,FR10
+    FMOV FR9,FR11
+    FLDI0 FR0
+    FCMP/GT FR0,FR2
+    BT LsweepHighX
+    BRA LsweepLowX
+    FADD FR2,FR8
+LsweepHighX:
+    FADD FR2,FR10
+LsweepLowX:
+    FCMP/GT FR0,FR3
+    BT LsweepHighY
+    BRA LsweepLowY
+    FADD FR3,FR9
+LsweepHighY:
+    FADD FR3,FR11
+LsweepLowY:
+    FADD FR1,FR10
+    FADD FR1,FR11
+    FSUB FR1,FR8
+    FSUB FR1,FR9
+    FCMP/GT FR4,FR6
+    BF/S LsweepRevX
+    FCMP/GT FR10,FR4
+    BT/S LsweepLineReturn
+    FCMP/GT FR6,FR8
+    BT LsweepLineReturn
+    BRA LsweepTestY
+LsweepRevX:
+    FCMP/GT FR10,FR6
+    BT/S LsweepLineReturn
+    FCMP/GT FR4,FR8
+    BT LsweepLineReturn
+LsweepTestY:
+    FCMP/GT FR5,FR7
+    BF/S LsweepRevY
+    FCMP/GT FR11,FR5
+    BT/S LsweepLineReturn
+    FCMP/GT FR7,FR9
+    BT LsweepLineReturn
+    BRA _COLS_TestSweptCircleLinePrepared
+LsweepRevY:
+    FCMP/GT FR11,FR7
+    BT/S LsweepLineReturn
+    FCMP/GT FR5,FR9
+    BF _COLS_TestSweptCircleLinePrepared
+LsweepLineReturn:
+    RTS
+    NOP
+
+; Internal entry. Both callers already loaded the line endpoints in FR4..FR7.
+_COLS_TestSweptCircleLinePrepared:
+    FCMP/EQ FR4,FR6
+    BF/S LsweepEndpoints
+    FCMP/EQ FR5,FR7
+    BF LsweepEndpoints
+    BRA _COLS_TestSweptCirclePoint
+    NOP
+LsweepEndpoints:
+    MOV R4,R1
+    ADD #24,R1
+    FMOV @R1+,FR10
+    FMOV @R1+,FR8
+    FMOV @R1+,FR9
+    FMUL FR10,FR10
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    FMOV FR12,@-R15
+    STS.L PR,@-R15
+    ADD #-16,R15
+    MOV R4,R8
+    MOV R5,R9
+    MOV R15,R5
+    ADD #16,R5
+    FMOV FR8,FR2
+    FSUB FR6,FR2
+    FMOV FR9,FR3
+    FSUB FR7,FR3
+    FMOV FR3,@-R5
+    FMOV FR2,@-R5
+    FMUL FR2,FR2
+    FMOV FR10,FR12
+    FMUL FR3,FR3
+    FNEG FR12
+    FADD FR2,FR12
+    FADD FR3,FR12
+    FMOV FR8,FR2
+    FSUB FR4,FR2
+    FMOV FR9,FR3
+    FSUB FR5,FR3
+    FMOV FR3,@-R5
+    FMOV FR2,@-R5
+    FMUL FR2,FR2
+    FMOV FR10,FR4
+    FMUL FR3,FR3
+    FNEG FR4
+    FADD FR2,FR4
+    FADD FR3,FR4
+    MOV R4,R6
+    ADD #12,R6
+    BSR _COLS_IntersectCircleEntry
+    ADD #4,R4
+    MOV R8,R6
+    ADD #12,R6
+    MOV.L @R6,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S LsweepDone
+    MOV R15,R5
+    ADD #8,R5
+    MOV R8,R4
+    FMOV FR12,FR4
+    BSR _COLS_IntersectCircleEntry
+    ADD #4,R4
+    MOV R8,R6
+    ADD #12,R6
+    MOV.L @R6,R0
+    MOV #-29,R1
+    SHLD R1,R0
+    CMP/EQ #2,R0
+    BT/S LsweepDone
+    MOV R15,R5
+
+; Pack a ray query and the widened segment side by side on the stack.
+    MOV R15,R4
+    ADD #-52,R15
+    ADD #-20,R4
+    MOV R8,R6
+    MOV.L @R6+,R0
+    FMOV @R6+,FR0
+    FMOV @R6+,FR1
+    MOV.L @R6+,R1
+    FMOV @R6+,FR2
+    MOV.L @R6+,R2
+    FMOV @R6+,FR6
+    FMOV @R6+,FR4
+    FMOV @R6+,FR5
+    FMOV FR5,@-R4
+    FMOV FR4,@-R4
+    MOV.L R2,@-R4
+    FMOV FR2,@-R4
+    MOV.L R1,@-R4
+    FMOV FR1,@-R4
+    FMOV FR0,@-R4
+    MOV #9,R0
+    MOV.L R0,@-R4
+    FMOV @R9+,FR0
+    FMOV @R9+,FR1
+    FMOV @R9+,FR2
+    FMOV @R9+,FR3
+    FMOV FR6,@-R5
+    FMOV FR3,@-R5
+    FMOV FR2,@-R5
+    FMOV FR1,@-R5
+    BSR _COLS_TestRayStripEdges
+    FMOV FR0,@-R5
+    MOV R15,R4
+    ADD #12,R4
+    MOV.L @R4+,R0
+    FMOV @R4+,FR0
+    MOV.L @R4+,R1
+    ADD #24,R8
+    MOV.L R1,@-R8
+    FMOV FR0,@-R8
+    MOV.L R0,@-R8
+    ADD #52,R15
+LsweepDone:
+    ADD #16,R15
+    LDS.L @R15+,PR
+    FMOV @R15+,FR12
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+_COLS_TestSweptCircleCircle:
+    MOV.L R8,@-R15
+    MOV R4,R2
+    ADD #-8,R15
+    STS PR,R8
+    FMOV @R5+,FR3
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    ADD #24,R2
+    FMOV @R2+,FR2
+    FMOV @R2+,FR0
+    FMOV @R2+,FR1
+    FSUB FR4,FR0
+    FSUB FR5,FR1
+    MOV R15,R2
+    FMOV FR0,@R2
+    ADD #4,R2
+    FMOV FR1,@R2
+    FMUL FR1,FR1
+    FMAC FR0,FR0,FR1
+    FADD FR3,FR2
+    FMUL FR2,FR2
+    FSUB FR2,FR1
+    FMOV FR1,FR4
+    MOV R4,R6
+    ADD #4,R4
+    ADD #12,R6
+    BSR _COLS_IntersectCircleEntry
+    MOV R15,R5
+    ADD #8,R15
+    JMP @R8
+    MOV.L @R15+,R8
+_COLS_NoOp_2:
+    RTS
+    NOP
+    .ALIGN 4
+
+; Select query type 9 or 10, then index the normal or alternate table by shape.
+_COLS_DispatchSweptQuery:
+    MOV.L @R5,R1
+    PREF @R4
+    ADD #-9,R1
+    MOV #9,R0
+    MUL.L R1,R0
+    STS MACL,R1
+    MOV.L @R4+,R2
+    ADD R2,R1
+    SHLL2 R1
+    MOV.L @(12,R5),R0
+    SWAP.W R0,R0
+    SWAP.B R0,R0
+    TST #8,R0
+    BF LalternateDispatch
+    MOVA _kCollisionSweepIntersections,R0
+    BT LsweepDispatch
+LalternateDispatch:
+    MOVA LalternateTable,R0
+LsweepDispatch:
+    MOV.L @(R0,R1),R0
+    MOV R4,R1
+    MOV R5,R4
+    JMP @R0
+    MOV R1,R5
+_kCollisionSweepIntersections:
+    .DATA.L _COLS_TestRayPoint
+    .DATA.L _COLS_TestRayLine
+    .DATA.L _COLS_TestRayPolyline
+    .DATA.L _COLS_TestRayCircle
+    .DATA.L _COLS_TestRayTriangle
+    .DATA.L _COLS_TestRayParallelogram
+    .DATA.L _COLS_TestRayPolygon
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_TestSweptCirclePoint
+    .DATA.L _COLS_TestSweptCircleLine
+    .DATA.L _COLS_TestSweptCirclePolyline
+    .DATA.L _COLS_TestSweptCircleCircle
+    .DATA.L _COLS_TestSweptCircleTriangle
+    .DATA.L _COLS_TestSweptCircleParallelogram
+    .DATA.L _COLS_TestSweptCirclePolygon
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_NoOp_2
+LalternateTable:
+    .DATA.L _COLS_TestAlternateRayPointDirect
+    .DATA.L _COLS_TestAlternateRayLine
+    .DATA.L _COLS_TestAlternateRayPolyline
+    .DATA.L _COLS_TestAlternateRayCircle
+    .DATA.L _COLS_TestAlternateRayTriangle
+    .DATA.L _COLS_TestAlternateRayParallelogram
+    .DATA.L _COLS_TestAlternateRayPolygon
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_TestAlternateSweptCirclePoint
+    .DATA.L _COLS_TestAlternateSweptCircleLine
+    .DATA.L _COLS_TestAlternateSweptCirclePolyline
+    .DATA.L _COLS_TestAlternateSweptCircleCircle
+    .DATA.L _COLS_TestAlternateSweptCircleTriangle
+    .DATA.L _COLS_TestAlternateSweptCircleParallelogram
+    .DATA.L _COLS_TestAlternateSweptCirclePolygon
+    .DATA.L _COLS_NoOp_2
+    .DATA.L _COLS_NoOp_2
+
+; The retail sweep tables are followed by a reference to SubmitFrame
+; outside the two 18-entry banks.
+LsubmitFrame:
+    .DATA.L _SubmitFrame
+    .END

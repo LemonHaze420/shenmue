@@ -1,0 +1,762 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _SCN_Parse
+    .IMPORT _SCEN_TerminateContext
+    .IMPORT _SetStrForScnArg_char
+    .IMPORT _LegacyFunctions
+    .IMPORT _GeneralPurposeFuncs
+    .IMPORT _ExecuteShenmueScriptFn_ScenarioContext_int32_t_void
+    .IMPORT _ExecuteDoorSupportFunc_int32_t
+    .IMPORT _ExecuteSCNFScriptFn_int32_t_void
+    .IMPORT _g_tmpScnfReturnValue
+    .IMPORT __divls
+    .IMPORT __modls
+
+; R8 instruction, R9 operand stack, R10 frame, R11 accumulator.
+; R12 activeInfo, R13 argument count, R14 context.
+_SCN_Parse:
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    PREF @R5
+    MOV.L @R5+,R8
+    MOV.L @R5+,R9
+    MOV.L @R5+,R10
+    MOV.L @R5+,R11
+    MOV R6,R12
+    XOR R13,R13
+    MOV R4,R14
+    MOV.L R5,@-R15
+Lnext:
+    MOV.B @R8+,R1
+    EXTU.B R1,R1
+    MOV R1,R0
+    SHLR2 R0
+    SHLR2 R0
+    AND #12,R0
+    MOV.L Lcategories,R2
+    MOV.L @(R0,R2),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+Lcategories:
+    .DATA.L LcategoryTable
+LcategoryTable:
+    .DATA.L Lcontrol
+    .DATA.L Lpush
+    .DATA.L Loperation
+    .DATA.L Lnext
+Lsave:
+    MOV.L @R15+,R5
+    MOV.L R11,@-R5
+    MOV.L R10,@-R5
+    MOV.L R9,@-R5
+    MOV.L R8,@-R5
+    PREF @R5
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+; Control transfers and script calls. Width is encoded in bits 4 and 5.
+Lcontrol:
+    MOV R1,R0
+    SHLR2 R0
+    AND #12,R0
+    MOV.L LcontrolWidths,R2
+    MOV.L @(R0,R2),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+LcontrolWidths:
+    .DATA.L LcontrolWidthTable
+LcontrolWidthTable:
+    .DATA.L LdispatchControl
+    .DATA.L LcontrolByte
+    .DATA.L LcontrolWord
+    .DATA.L LcontrolLong
+LcontrolByte:
+    BRA LdispatchControl
+    MOV.B @R8+,R4
+LcontrolWord:
+    MOV.B @R8+,R4
+    MOV.B @R8+,R5
+    EXTU.B R4,R4
+    SHLL8 R5
+    BRA LdispatchControl
+    OR R5,R4
+LcontrolLong:
+    MOV.B @R8+,R4
+    MOV.B @R8+,R5
+    EXTU.B R4,R4
+    MOV.B @R8+,R6
+    EXTU.B R5,R5
+    MOV.B @R8+,R7
+    EXTU.B R6,R6
+    SHLL8 R5
+    SHLL16 R6
+    OR R5,R4
+    SHLL8 R7
+    OR R6,R4
+    SHLL16 R7
+    OR R7,R4
+LdispatchControl:
+    MOV #15,R0
+    AND R0,R1
+    SHLL2 R1
+    MOV.L LcontrolTargets,R0
+    MOV.L @(R0,R1),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+LcontrolTargets:
+    .DATA.L LcontrolTable
+LcontrolTable:
+    .DATA.L Lreturn
+    .DATA.L Lcall
+    .DATA.L LcallIndirect
+    .DATA.L LadjustStack
+    .DATA.L Ljump
+    .DATA.L LjumpRelative
+    .DATA.L LjumpZero
+    .DATA.L Largc
+    .DATA.L LsetString
+    .DATA.L Llegacy
+    .DATA.L Lgeneral
+    .DATA.L Lshenmue
+    .DATA.L Lscenario
+    .DATA.L Ldoor
+    .DATA.L Lnext
+    .DATA.L Lnext
+Lreturn:
+    MOV R10,R9
+    MOV.L @R9+,R10
+    TST R10,R10
+    BT/S Lterminate
+    MOV.L @R9+,R8
+    BRA Lnext
+    NOP
+Lterminate:
+    MOV.L LterminateFn,R0
+    MOV.L LterminateReturn,R1
+    MOV R14,R4
+    JMP @R0
+    LDS R1,PR
+LterminateFn:
+    .DATA.L _SCEN_TerminateContext
+LterminateReturn:
+    .DATA.L Lsave
+Lcall:
+    MOV.L R8,@-R9
+    MOV.L R10,@-R9
+    MOV R9,R10
+    MOV.L @(0,R12),R0
+    ADD R4,R0
+    BRA Lnext
+    MOV R0,R8
+    .ALIGN 4
+LcallIndirect:
+    MOV.L @R9+,R0
+    MOV.L R8,@-R9
+    MOV.L R10,@-R9
+    MOV R9,R10
+    BRA Lnext
+    MOV R0,R8
+LadjustStack:
+    BRA Lnext
+    ADD R4,R9
+Ljump:
+    MOV.L @(0,R12),R0
+    ADD R4,R0
+    BRA Lnext
+    MOV R0,R8
+LjumpZero:
+    TST R11,R11
+    BT LjumpRelative
+    BRA Lnext
+    NOP
+LjumpRelative:
+    BRA Lnext
+    ADD R4,R8
+Largc:
+    BRA Lnext
+    MOV R4,R13
+LsetString:
+    MOV.L @(0,R12),R0
+    ADD R4,R0
+    MOV R0,R5
+    MOV R14,R4
+    MOV.L LsetStringFn,R1
+    MOV.L LstringReturn,R0
+    JMP @R1
+    LDS R0,PR
+LsetStringFn:
+    .DATA.L _SetStrForScnArg_char
+LstringReturn:
+    .DATA.L Lsave
+Llegacy:
+    SHLL2 R4
+    MOV.L LlegacyFns,R0
+    MOV.L @(R0,R4),R0
+    JSR @R0
+    MOV R9,R4
+    BRA Lnext
+    MOV R0,R11
+    .ALIGN 4
+LlegacyFns:
+    .DATA.L _LegacyFunctions
+Lgeneral:
+    SHLL2 R4
+    MOV.L LgeneralFns,R0
+    MOV.L @(R0,R4),R0
+    MOV.L @(0,R9),R4
+    MOV.L @(4,R9),R5
+    MOV.L @(8,R9),R6
+    JSR @R0
+    MOV.L @(12,R9),R7
+    BRA Lnext
+    MOV R0,R11
+LgeneralFns:
+    .DATA.L _GeneralPurposeFuncs
+Lshenmue:
+    MOV.L LshenmueFn,R0
+    MOV R9,R6
+    MOV R4,R5
+    JSR @R0
+    MOV R14,R4
+    BRA Lnext
+    MOV R0,R11
+    .ALIGN 4
+LshenmueFn:
+    .DATA.L _ExecuteShenmueScriptFn_ScenarioContext_int32_t_void
+Ldoor:
+    MOV.L LdoorFn,R0
+    MOV R9,R6
+    MOV R4,R5
+    JSR @R0
+    MOV R14,R4
+    BRA Lnext
+    MOV R0,R11
+    .ALIGN 4
+LdoorFn:
+    .DATA.L _ExecuteDoorSupportFunc_int32_t
+Lscenario:
+    MOV.L LscenarioFn,R0
+    MOV R9,R7
+    MOV R13,R6
+    MOV R4,R5
+    JSR @R0
+    MOV R14,R4
+    MOV.L LcompletedFlag,R2
+    TST R0,R2
+    BT Lyield
+    MOV.L Lresult,R0
+    BRA Lnext
+    MOV.L @R0,R11
+LscenarioFn:
+    .DATA.L _ExecuteSCNFScriptFn_int32_t_void
+LcompletedFlag:
+    .DATA.L H'10000
+Lresult:
+    .DATA.L _g_tmpScnfReturnValue
+Lyield:
+    MOV R0,R11
+    MOV.B @R8,R0
+    EXTU.B R0,R0
+    CMP/EQ #19,R0
+    BF Lsuspend
+    MOV.B @(1,R8),R0
+    ADD R0,R9
+    ADD #2,R8
+Lsuspend:
+    BRA Lsave
+    NOP
+
+; Push an immediate, address, or value from the selected address space.
+Lpush:
+    MOV.L @(12,R12),R0
+    CMP/HI R0,R9
+    BT LreadPush
+    BRA LstackOverflow
+LreadPush:
+    MOV R1,R0
+    SHLR2 R0
+    AND #12,R0
+    MOV.L LpushWidths,R2
+    MOV.L @(R0,R2),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+LpushWidths:
+    .DATA.L LpushWidthTable
+LpushWidthTable:
+    .DATA.L LdispatchPush
+    .DATA.L LpushByte
+    .DATA.L LpushWord
+    .DATA.L LpushLong
+LpushByte:
+    BRA LdispatchPush
+    MOV.B @R8+,R4
+LpushWord:
+    MOV.B @R8+,R4
+    MOV.B @R8+,R5
+    EXTU.B R4,R4
+    SHLL8 R5
+    BRA LdispatchPush
+    OR R5,R4
+LpushLong:
+    MOV.B @R8+,R4
+    MOV.B @R8+,R5
+    EXTU.B R4,R4
+    MOV.B @R8+,R6
+    EXTU.B R5,R5
+    MOV.B @R8+,R7
+    EXTU.B R6,R6
+    SHLL8 R5
+    SHLL16 R6
+    OR R5,R4
+    SHLL8 R7
+    OR R6,R4
+    SHLL16 R7
+    OR R7,R4
+LdispatchPush:
+    MOV #15,R0
+    AND R0,R1
+    SHLL2 R1
+    MOV.L LpushTargets,R0
+    MOV.L @(R0,R1),R0
+    JMP @R0
+    NOP
+    .ALIGN 4
+LpushTargets:
+    .DATA.L LpushTable
+LpushTable:
+    .DATA.L Limmediate
+    .DATA.L Laddress
+    .DATA.L Laddress
+    .DATA.L Laddress
+    .DATA.L LactiveByte
+    .DATA.L LactiveWord
+    .DATA.L LactiveLong
+    .DATA.L LactiveAddress
+    .DATA.L LglobalByte
+    .DATA.L LglobalWord
+    .DATA.L LglobalLong
+    .DATA.L LglobalAddress
+    .DATA.L LframeByte
+    .DATA.L LframeWord
+    .DATA.L LframeLong
+    .DATA.L LframeAddress
+Laddress:
+    MOV.L @(0,R12),R0
+    ADD R0,R4
+Limmediate:
+    BRA Lnext
+    MOV.L R4,@-R9
+LactiveByte:
+    MOV.L @(8,R12),R0
+    MOV.B @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LactiveWord:
+    MOV.L @(8,R12),R0
+    MOV.W @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LactiveLong:
+    MOV.L @(8,R12),R0
+    MOV.L @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LactiveAddress:
+    MOV.L @(8,R12),R0
+    ADD R4,R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LglobalByte:
+    MOV.L @(4,R12),R0
+    MOV.B @(R0,R4),R0
+    BRA LcheckGlobal
+    MOV.L R0,@-R9
+LglobalWord:
+    MOV.L @(4,R12),R0
+    MOV.W @(R0,R4),R0
+    BRA LcheckGlobal
+    MOV.L R0,@-R9
+LglobalLong:
+    MOV.L @(4,R12),R0
+    MOV.L @(R0,R4),R0
+    BRA LcheckGlobal
+    MOV.L R0,@-R9
+LglobalAddress:
+    MOV.L @(4,R12),R0
+    ADD R4,R0
+    MOV.L R0,@-R9
+LcheckGlobal:
+    MOV.L @(16,R12),R0
+    CMP/HI R4,R0
+    BF LbadGlobal
+    BRA Lnext
+    NOP
+LbadGlobal:
+    BRA LglobalOverflow
+    NOP
+LframeByte:
+    MOV R10,R0
+    MOV.B @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LframeWord:
+    MOV R10,R0
+    MOV.W @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LframeLong:
+    MOV R10,R0
+    MOV.L @(R0,R4),R0
+    BRA Lnext
+    MOV.L R0,@-R9
+LframeAddress:
+    ADD R10,R4
+    BRA Lnext
+    MOV.L R4,@-R9
+    .ALIGN 4
+
+; Arithmetic and stack operations. Each table entry is one longword.
+Loperation:
+    SHLL2 R1
+    MOV.L LoperationBytes,R0
+    EXTU.B R1,R1
+    CMP/GE R0,R1
+    BF LdispatchOperation
+    BRA Lnext
+    NOP
+    .ALIGN 4
+LoperationBytes:
+    .DATA.L 39*4
+LdispatchOperation:
+    MOV.L Loperations,R0
+    MOV.L @(R0,R1),R0
+    JMP @R0
+    NOP
+Loperations:
+    .DATA.L LoperationTable
+LpopAccumulator:
+    BRA Lnext
+    MOV.L @R9+,R11
+LpushAccumulator:
+    BRA Lnext
+    MOV.L R11,@-R9
+LloadByte:
+    MOV.L @R9,R0
+    MOV.B @R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+LloadWord:
+    MOV.L @R9,R0
+    MOV.W @R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+LloadLong:
+    MOV.L @R9,R0
+    MOV.L @R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+LstoreByte:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    MOV.B R0,@R1
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LstoreWord:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    MOV.W R0,@R1
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LstoreLong:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    MOV.L R0,@R1
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+Lequal:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/EQ R1,R0
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+Lunequal:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/EQ R1,R0
+    MOVT R0
+    NEG R0,R0
+    NOT R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+Lless:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/GT R1,R0
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LlessEqual:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/GE R1,R0
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+Lgreater:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/GT R0,R1
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LgreaterEqual:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    CMP/GE R0,R1
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+Lcomplement:
+    MOV.L @R9,R0
+    NOT R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+Land:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    AND R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+Lor:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    OR R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+Lxor:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    XOR R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+Ladd:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    ADD R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+Lsub:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    SUB R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+Lmultiply:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    MUL.L R0,R1
+    STS MACL,R1
+    BRA Lnext
+    MOV.L R1,@R9
+Ldivide:
+    MOV.L @R9+,R0
+    MOV.L LdivideFn,R2
+    JSR @R2
+    MOV.L @R9,R1
+    BRA Lnext
+    MOV.L R0,@R9
+LdivideFn:
+    .DATA.L __divls
+Lremainder:
+    MOV.L @R9+,R0
+    MOV.L LremainderFn,R2
+    JSR @R2
+    MOV.L @R9,R1
+    BRA Lnext
+    MOV.L R0,@R9
+LremainderFn:
+    .DATA.L __modls
+LshiftLeft:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    SHAD R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+    .ALIGN 4
+LshiftRight:
+    MOV.L @R9+,R0
+    MOV.L @R9,R1
+    NEG R0,R0
+    SHAD R0,R1
+    BRA Lnext
+    MOV.L R1,@R9
+Lunused:
+    BRA Lnext
+    NOP
+LtoFloat:
+    MOV.L @R9,R0
+    LDS R0,FPUL
+    FLOAT FPUL,FR0
+    BRA Lnext
+    FMOV FR0,@R9
+    .ALIGN 4
+LtoInt:
+    FMOV @R9,FR0
+    FTRC FR0,FPUL
+    STS FPUL,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LfloatLess:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FCMP/GT FR1,FR0
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LfloatLessEqual:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FCMP/GT FR1,FR0
+    MOVT R0
+    FCMP/EQ FR1,FR0
+    MOVT R1
+    OR R1,R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+LfloatGreater:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FCMP/GT FR0,FR1
+    MOVT R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+    .ALIGN 4
+LfloatGreaterEqual:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FCMP/GT FR0,FR1
+    MOVT R0
+    FCMP/EQ FR0,FR1
+    MOVT R1
+    OR R1,R0
+    NEG R0,R0
+    BRA Lnext
+    MOV.L R0,@R9
+Lfadd:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FADD FR0,FR1
+    BRA Lnext
+    FMOV FR1,@R9
+    .ALIGN 4
+Lfsub:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FSUB FR0,FR1
+    BRA Lnext
+    FMOV FR1,@R9
+    .ALIGN 4
+Lfmul:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FMUL FR0,FR1
+    BRA Lnext
+    FMOV FR1,@R9
+    .ALIGN 4
+Lfdiv:
+    FMOV @R9+,FR0
+    FMOV @R9,FR1
+    FDIV FR0,FR1
+    BRA Lnext
+    FMOV FR1,@R9
+    .ALIGN 4
+LoperationTable:
+    .DATA.L LpopAccumulator
+    .DATA.L LpushAccumulator
+    .DATA.L LloadByte
+    .DATA.L LloadWord
+    .DATA.L LloadLong
+    .DATA.L LstoreByte
+    .DATA.L LstoreWord
+    .DATA.L LstoreLong
+    .DATA.L Lequal
+    .DATA.L Lunequal
+    .DATA.L Lless
+    .DATA.L LlessEqual
+    .DATA.L Lgreater
+    .DATA.L LgreaterEqual
+    .DATA.L Lcomplement
+    .DATA.L Land
+    .DATA.L Lor
+    .DATA.L Lxor
+    .DATA.L Ladd
+    .DATA.L Lsub
+    .DATA.L Lmultiply
+    .DATA.L Ldivide
+    .DATA.L Lremainder
+    .DATA.L LshiftLeft
+    .DATA.L LshiftRight
+    .DATA.L Lunused
+    .DATA.L Lunused
+    .DATA.L Lunused
+    .DATA.L Lunused
+    .DATA.L LtoFloat
+    .DATA.L LtoInt
+    .DATA.L LfloatLess
+    .DATA.L LfloatLessEqual
+    .DATA.L LfloatGreater
+    .DATA.L LfloatGreaterEqual
+    .DATA.L Lfadd
+    .DATA.L Lfsub
+    .DATA.L Lfmul
+    .DATA.L Lfdiv
+LglobalOverflow:
+    TRAPA #49
+    BRA Lnext
+    NOP
+LstackOverflow:
+    TRAPA #50
+    BRA Lnext
+    NOP
+    .END

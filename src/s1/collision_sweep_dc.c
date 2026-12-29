@@ -6,17 +6,17 @@
 #include <mathf.h>
 #include <string.h>
 #include "common/float_bits_dc.h"
+
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+SHEN_INLINE constexpr uint32_t kCollisionArcTanConstants[15] = {0x401a827a, 0x3ed413cd, 0x3f490fdb, 0x40c90fdb, 0x2edbe6ff, 0x4622f983, 0x3f000000, 0xbeaaaaab,
+    0x3e4ccccd, 0xbe124925, 0x3de38e39, 0xbdba2e8c, 0x3d9d89d9, 0xbd888888, 0x3d70f0f1};
+#endif
+
 void COLS_TestSweptCirclePolygon(void *rawQuery, const void *rawPolygon);
 
 CollisionQueryVectorStorage g_collisionQueryVectorStorage = SHEN_ZERO;
 
-#if !SHENMUE_IS_S1
-struct CollisionPolygon {
-    uint32_t count;
-    Vector2 vertices[4];
-};
-#endif
-
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 uint16_t COLS_ArcTanFixed(float value) {
     float square;
     float angle;
@@ -180,6 +180,7 @@ int32_t COLS_IntersectCircleExit(float separation, const Vector2 *direction, con
     result->hitRecord = COLS_EncodeSweepContact(direction->x, direction->y, x, y);
     return 1;
 }
+#endif
 
 void COLS_TestAlternateRayCircle(void *rawQuery, const void *rawCircle) {
     float squared;
@@ -221,6 +222,7 @@ void COLS_TestAlternateSweptCircleCircle(void *rawQuery, const void *rawCircle) 
     COLS_IntersectCircleExit(squared - radius * radius, &query->direction, &offset, &query->CCSQ_U1 result);
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 void COLS_TestRayLine(void *rawQuery, const void *rawLine) {
     float cross;
     float fraction;
@@ -493,6 +495,7 @@ void COLS_TestSweptCirclePolyline(void *rawQuery, const void *rawPolyline) {
         }
     }
 }
+#endif
 
 void COLS_TestAlternateRayLine(void *rawQuery, const void *rawLine) {
     Vector2 edge;
@@ -641,6 +644,161 @@ void COLS_TestAlternateSweptCirclePolyline(void *rawQuery, const void *rawPolyli
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+
+#include "s1/collision_geometry_dc.h"
+
+#pragma inline(ColsTestTriangleEdges)
+static void ColsTestTriangleEdges(CollisionRayQuery *query, const CollisionRayTriangle *triangle) {
+    CollisionRayEdge edge;
+    edge.end = triangle->points[0];
+    edge.start = triangle->points[1];
+    COLS_TestRayLine(query, &edge);
+    edge.start = triangle->points[2];
+    COLS_TestRayLine(query, &edge);
+    edge.end = triangle->points[1];
+    COLS_TestRayLine(query, &edge);
+}
+
+void COLS_TestRayTriangle(void *rawQuery, const void *rawTriangle) {
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionRayTriangle *triangle = (const CollisionRayTriangle *)rawTriangle;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+    if (COLS_TestTrianglePoint(triangle, &query->position) == 1) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    ColsTestTriangleEdges(query, triangle);
+}
+
+void COLS_TestAlternateRayTriangle(void *rawQuery, const void *rawTriangle) {
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionRayTriangle *triangle = (const CollisionRayTriangle *)rawTriangle;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+    if (!COLS_TestTrianglePoint(triangle, &query->position)) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    ColsTestTriangleEdges(query, triangle);
+}
+
+void COLS_TestRayParallelogram(void *rawQuery, const void *rawBox) {
+    CollisionRayEdge edge;
+    Vector2 corner;
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionParallelogram *box = (const CollisionParallelogram *)rawBox;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+    if (COLS_TestParallelogramPoint(box, &query->position) == 1) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    edge.end = box->origin;
+    edge.start.x = box->origin.x + box->edgeA.x;
+    edge.start.y = box->origin.y + box->edgeA.y;
+    COLS_TestRayLine(query, &edge);
+    corner.x = edge.start.x + box->edgeB.x;
+    corner.y = edge.start.y + box->edgeB.y;
+    edge.start.x = box->origin.x + box->edgeB.x;
+    edge.start.y = box->origin.y + box->edgeB.y;
+    COLS_TestRayLine(query, &edge);
+    edge.end = corner;
+    COLS_TestRayLine(query, &edge);
+    edge.start.x = box->origin.x + box->edgeA.x;
+    edge.start.y = box->origin.y + box->edgeA.y;
+    COLS_TestRayLine(query, &edge);
+}
+
+void COLS_TestAlternateRayParallelogram(void *rawQuery, const void *rawBox) {
+    CollisionRayEdge edge;
+    Vector2 corner;
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionParallelogram *box = (const CollisionParallelogram *)rawBox;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+    if (!COLS_TestParallelogramPoint(box, &query->position)) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    edge.end = box->origin;
+    edge.start.x = box->origin.x + box->edgeA.x;
+    edge.start.y = box->origin.y + box->edgeA.y;
+    COLS_TestRayLine(query, &edge);
+    corner.x = edge.start.x + box->edgeB.x;
+    corner.y = edge.start.y + box->edgeB.y;
+    edge.start.x = box->origin.x + box->edgeB.x;
+    edge.start.y = box->origin.y + box->edgeB.y;
+    COLS_TestRayLine(query, &edge);
+    edge.end = corner;
+    COLS_TestRayLine(query, &edge);
+    edge.start.x = box->origin.x + box->edgeA.x;
+    edge.start.y = box->origin.y + box->edgeA.y;
+    COLS_TestRayLine(query, &edge);
+}
+
+void COLS_TestRayPolygon(void *rawQuery, const void *rawPolygon) {
+    CollisionRayEdge edge;
+    CollisionBounds rayBounds;
+    CollisionBounds bounds;
+    float scale;
+    uint32_t index;
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionPolygon *polygon = (const CollisionPolygon *)rawPolygon;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+
+    COLS_GetPolygonBounds(polygon, &bounds);
+    scale = 1.0f;
+    if (query->direction.x < 0.0f) {
+        rayBounds.minimum.x = query->position.x + scale * query->direction.x;
+        rayBounds.maximum.x = query->position.x;
+    } else {
+        rayBounds.minimum.x = query->position.x;
+        rayBounds.maximum.x = query->position.x + scale * query->direction.x;
+    }
+    if (query->direction.y < 0.0f) {
+        rayBounds.minimum.y = query->position.y + scale * query->direction.y;
+        rayBounds.maximum.y = query->position.y;
+    } else {
+        rayBounds.minimum.y = query->position.y;
+        rayBounds.maximum.y = query->position.y + scale * query->direction.y;
+    }
+    if (rayBounds.minimum.x > bounds.maximum.x || bounds.minimum.x > rayBounds.maximum.x || rayBounds.minimum.y > bounds.maximum.y ||
+        bounds.minimum.y > rayBounds.maximum.y)
+        return;
+    if (COLS_TestPolygonPoint(polygon, &query->position) == 1) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    edge.end = polygon->vertices[polygon->count - 1];
+    for (index = 0; index < polygon->count; ++index) {
+        edge.start = polygon->vertices[index];
+        COLS_TestRayLine(query, &edge);
+        edge.end = edge.start;
+    }
+}
+
+void COLS_TestAlternateRayPolygon(void *rawQuery, const void *rawPolygon) {
+    CollisionRayEdge edge;
+    uint32_t index;
+    CollisionRayQuery *query = (CollisionRayQuery *)rawQuery;
+    const CollisionPolygon *polygon = (const CollisionPolygon *)rawPolygon;
+    if (query->CRQ_U1 result.flags.result == 2)
+        return;
+    if (!COLS_TestPolygonPoint(polygon, &query->position)) {
+        query->CRQ_U1 result.flags.result = 2;
+        return;
+    }
+    edge.end = polygon->vertices[polygon->count - 1];
+    for (index = 0; index < polygon->count; ++index) {
+        edge.start = polygon->vertices[index];
+        COLS_TestRayLine(query, &edge);
+        edge.end = edge.start;
+    }
+}
+#else
 void COLS_TestRayTriangle(void *rawQuery, const void *rawTriangle) {
     CollisionQueryLine edge;
     CollisionRayQuery *query = ((CollisionRayQuery *)(rawQuery));
@@ -681,7 +839,7 @@ void COLS_TestAlternateRayTriangle(void *rawQuery, const void *rawTriangle) {
     COLS_TestRayLine(rawQuery, &edge);
 }
 
-void COLS_TestRayParallelogram(void *rawQuery, const void *rawBox) {
+void COLS_TestRayParallelogram(void *rawQuery, register const void *rawBox) {
     Vector2 corner;
     CollisionQueryLine edge;
     CollisionRayQuery *query = ((CollisionRayQuery *)(rawQuery));
@@ -709,7 +867,7 @@ void COLS_TestRayParallelogram(void *rawQuery, const void *rawBox) {
     COLS_TestRayLine(rawQuery, &edge);
 }
 
-void COLS_TestAlternateRayParallelogram(void *rawQuery, const void *rawBox) {
+void COLS_TestAlternateRayParallelogram(void *rawQuery, register const void *rawBox) {
     Vector2 corner;
     CollisionQueryLine edge;
     CollisionRayQuery *query = ((CollisionRayQuery *)(rawQuery));
@@ -807,6 +965,7 @@ void COLS_TestAlternateRayPolygon(void *rawQuery, const void *rawPolygon) {
         edge.end = edge.start;
     }
 }
+#endif
 
 float COLS_GetTriangleSignedArea(const Vector2 *triangle, CollisionQueryLine *degenerateLine) {
     float area;
@@ -851,10 +1010,14 @@ void COLS_TestAlternateSweptCircleTriangle(void *rawQuery, const void *rawTriang
     CollisionCircleSweepQuery reverse;
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    if (!COLS_TestTriangleCircle(rawTriangle, &query->width)) {
+#else
     CollisionCircle circle;
     circle.radius = query->width;
     circle.center = query->position;
     if (!COLS_TestTriangleCircle(rawTriangle, &circle)) {
+#endif
         query->CCSQ_U1 result.flags.result = 2;
         return;
     }
@@ -886,8 +1049,21 @@ void COLS_TestAlternateSweptCircleTriangle(void *rawQuery, const void *rawTriang
 }
 
 void COLS_TestSweptCircleParallelogram(void *rawQuery, const void *rawBox) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    CollisionQueryLine degenerateLine;
+    Vector2 points[4];
+    int32_t signs[4];
+    int32_t candidates[4];
+    Vector3 trajectory;
+    Vector3 equations[4];
+    float separations[4];
+    float radiusSquared;
+    int32_t index;
+    float interior;
+    float area;
+#else
     CollisionBounds sweepBounds;
-    float one;
+    register float one;
     CollisionBounds bounds;
     CollisionQueryLine degenerateLine;
     CollisionCircle circle;
@@ -900,10 +1076,43 @@ void COLS_TestSweptCircleParallelogram(void *rawQuery, const void *rawBox) {
     Vector3 equations[4];
     int32_t candidates[4];
     float interior;
+#endif
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
     const CollisionParallelogram *box = ((const CollisionParallelogram *)(rawBox));
     if (query->CCSQ_U1 result.flags.result == 2)
         return;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    {
+        CollisionBounds sweepBounds;
+        CollisionBounds bounds;
+        if (query->direction.x < 0.0f) {
+            sweepBounds.minimum.x = query->position.x - query->width + 1.0f * query->direction.x;
+            sweepBounds.maximum.x = query->position.x + query->width;
+        } else {
+            sweepBounds.minimum.x = query->position.x - query->width;
+            sweepBounds.maximum.x = query->position.x + query->width + 1.0f * query->direction.x;
+        }
+        if (query->direction.y < 0.0f) {
+            sweepBounds.minimum.y = query->position.y - query->width + 1.0f * query->direction.y;
+            sweepBounds.maximum.y = query->position.y + query->width;
+        } else {
+            sweepBounds.minimum.y = query->position.y - query->width;
+            sweepBounds.maximum.y = query->position.y + query->width + 1.0f * query->direction.y;
+        }
+        COLS_GetParallelogramBounds(box, &bounds);
+        if (sweepBounds.minimum.x > bounds.maximum.x || bounds.minimum.x > sweepBounds.maximum.x || sweepBounds.minimum.y > bounds.maximum.y ||
+            bounds.minimum.y > sweepBounds.maximum.y)
+            return;
+    }
+
+    area = COLS_GetParallelogramSignedArea(box, &degenerateLine);
+    if (1.0e-9f > (area - 0.0f < 0.0f ? -(area - 0.0f) : area - 0.0f)) {
+        COLS_TestSweptCircleLine(query, &degenerateLine);
+        return;
+    }
+
+    if (COLS_TestParallelogramCircle(box, &query->width) == 1) {
+#else
     sweepBounds.minimum.x = query->position.x - query->width;
     sweepBounds.minimum.y = query->position.y - query->width;
     sweepBounds.maximum.x = query->position.x + query->width;
@@ -933,9 +1142,10 @@ void COLS_TestSweptCircleParallelogram(void *rawQuery, const void *rawBox) {
         COLS_TestSweptCircleLine(rawQuery, &degenerateLine);
         return;
     }
-    circle.radius = query->width;
-    circle.center = query->position;
+    (&circle)->radius = query->width;
+    (&circle)->center = query->position;
     if (COLS_TestParallelogramCircle(rawBox, &circle) == 1) {
+#endif
         query->CCSQ_U1 result.flags.result = 2;
         return;
     }
@@ -951,60 +1161,86 @@ void COLS_TestSweptCircleParallelogram(void *rawQuery, const void *rawBox) {
     points[3].y = box->origin.y + box->edgeB.y;
     trajectory.x = query->direction.y;
     trajectory.y = -query->direction.x;
-    trajectory.z = -(query->direction.y * query->position.x) - (-query->direction.x * query->position.y);
+    trajectory.z = -(trajectory.x * query->position.x) - trajectory.y * query->position.y;
 
     radiusSquared = query->width * query->width;
     for (index = 0; index < 4; ++index) {
-        float length;
-        float side = trajectory.y * points[index].y;
-        side = SHEN_DC_FMAF(points[index].x, trajectory.x, side);
-        side += trajectory.z;
+        float side = SHEN_DC_FMAF(trajectory.x, points[index].x, trajectory.y * points[index].y) + trajectory.z;
         signs[index] = side < 0.0f ? -1 : side > 0.0f ? 1 : 0;
-        length = trajectory.y * trajectory.y;
-        length = SHEN_DC_FMAF(trajectory.x, trajectory.x, length);
-        separations[index] = (side * side) / length - radiusSquared;
+        separations[index] = side * side / SHEN_DC_FMAF(trajectory.x, trajectory.x, trajectory.y * trajectory.y) - radiusSquared;
     }
 
     for (index = 0; index < 4; ++index) {
-        const int32_t next = index + 1 == 4 ? 0 : index + 1;
-        const Vector2 *first = &(points[index]);
-        const Vector2 *second = &(points[next]);
-        if (first->x == second->x && first->y == second->y) {
+        int32_t next;
+        if (index + 1 == 4)
+            next = 0;
+        else
+            next = index + 1;
+        if (points[index].x == points[next].x && points[index].y == points[next].y) {
             candidates[index] = 0;
-            continue;
+        } else {
+            equations[index].x = points[index].y - points[next].y;
+            equations[index].y = -points[index].x + points[next].x;
+            equations[index].z = -(equations[index].x * points[index].x) - equations[index].y * points[index].y;
+            candidates[index] = !(signs[index] == signs[next] && signs[index] && signs[next] && separations[index] > 0.0f && separations[next] > 0.0f);
         }
-        equations[index].x = first->y - second->y;
-        equations[index].y = -first->x + second->x;
-        equations[index].z = -(equations[index].x * first->x) - equations[index].y * first->y;
-        candidates[index] = !(signs[index] == signs[next] && signs[index] && signs[next] && separations[index] > 0.0f && separations[next] > 0.0f);
     }
-    interior = equations[0].y * points[2].y;
-    interior = SHEN_DC_FMAF(points[2].x, equations[0].x, interior);
-    interior += equations[0].z;
+    interior = SHEN_DC_FMAF(equations[0].x, points[2].x, equations[0].y * points[2].y) + equations[0].z;
     for (index = 0; index < 4; ++index) {
         int32_t next;
         CollisionQueryLine edge;
-        float side = equations[index].y * query->position.y;
-        side = SHEN_DC_FMAF(query->position.x, equations[index].x, side);
-        side += equations[index].z;
-        if (!candidates[index] || (interior > 0.0f ? side > 0.0f : side < 0.0f))
-            continue;
-        next = index + 1 == 4 ? 0 : index + 1;
-        edge.end = points[index];
-        edge.start = points[next];
-        edge.width = 0.0f;
-        COLS_TestSweptCircleLine(rawQuery, &edge);
+        float side = SHEN_DC_FMAF(equations[index].x, query->position.x, equations[index].y * query->position.y) + equations[index].z;
+        if (candidates[index] && !(interior > 0.0f ? side > 0.0f : side < 0.0f)) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            edge.end = points[index];
+            next = index + 1 == 4 ? 0 : index + 1;
+            edge.start = points[next];
+#else
+            next = index + 1 == 4 ? 0 : index + 1;
+            edge.end = points[index];
+            edge.start = points[next];
+            edge.width = 0.0f;
+#endif
+            COLS_TestSweptCircleLine(query, &edge);
+        }
     }
+}
+
+int32_t COLS_IsPolygonCollinear(const void *rawPolygon) {
+    Vector2 first;
+    uint32_t index;
+    const CollisionPolygon *const polygon = ((const CollisionPolygon *)(rawPolygon));
+    if (polygon->count < 3)
+        return 1;
+    first.x = polygon->vertices[1].x - polygon->vertices[0].x;
+    first.y = polygon->vertices[1].y - polygon->vertices[0].y;
+    for (index = 2; index < polygon->count; ++index) {
+        Vector2 second;
+        second.x = polygon->vertices[index].x - polygon->vertices[0].x;
+        second.y = polygon->vertices[index].y - polygon->vertices[0].y;
+#if SHENMUE_IS_S1
+        if (!(1.0e-9f > (second.x * first.y - second.y * first.x - 0.0f < 0.0f ? -(second.x * first.y - second.y * first.x - 0.0f)
+                                                                               : second.x * first.y - second.y * first.x - 0.0f)))
+#else
+        if (second.x * first.y - second.y * first.x != 0.0f)
+#endif
+            return 0;
+    }
+    return 1;
 }
 
 void COLS_TestAlternateSweptCircleParallelogram(void *rawQuery, const void *rawBox) {
     CollisionCircleSweepQuery reverse;
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    if (!COLS_TestParallelogramCircle(rawBox, &query->width)) {
+#else
     CollisionCircle circle;
     circle.radius = query->width;
     circle.center = query->position;
     if (!COLS_TestParallelogramCircle(rawBox, &circle)) {
+#endif
         query->CCSQ_U1 result.flags.result = 2;
         return;
     }
@@ -1033,29 +1269,6 @@ void COLS_TestAlternateSweptCircleParallelogram(void *rawQuery, const void *rawB
         query->CCSQ_U1 result.fraction = -reverse.CCSQ_U1 result.fraction + 1.0f;
         query->CCSQ_U1 result.hitRecord = reverse.CCSQ_U1 result.hitRecord;
     }
-}
-
-int32_t COLS_IsPolygonCollinear(const void *rawPolygon) {
-    Vector2 first;
-    uint32_t index;
-    const CollisionPolygon *const polygon = ((const CollisionPolygon *)(rawPolygon));
-    if (polygon->count < 3)
-        return 1;
-    first.x = polygon->vertices[1].x - polygon->vertices[0].x;
-    first.y = polygon->vertices[1].y - polygon->vertices[0].y;
-    for (index = 2; index < polygon->count; ++index) {
-        Vector2 second;
-        second.x = polygon->vertices[index].x - polygon->vertices[0].x;
-        second.y = polygon->vertices[index].y - polygon->vertices[0].y;
-#if SHENMUE_IS_S1
-        if (!(1.0e-9f > (second.x * first.y - second.y * first.x - 0.0f < 0.0f ? -(second.x * first.y - second.y * first.x - 0.0f)
-                                                                               : second.x * first.y - second.y * first.x - 0.0f)))
-#else
-        if (second.x * first.y - second.y * first.x != 0.0f)
-#endif
-            return 0;
-    }
-    return 1;
 }
 
 static float ColsCrossEdges(const Vector2 *first, const Vector2 *second) {
@@ -1238,9 +1451,23 @@ void COLS_TestSweptCircleLineSquaredRadius(float radiusSquared, void *rawQuery, 
 
 void COLS_TestSweptCirclePolylineScalar(void *rawQuery, const void *rawPolyline) {
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    const CollisionPolygon *polyline = (const CollisionPolygon *)rawPolyline;
+    register int32_t recorded;
+    register const float *first;
+    register uint32_t index;
+    float radiusSquared;
+    CollisionBounds sweepBounds;
+    const CollisionBounds *sweep;
+    CollisionBounds bounds;
+    if (query->CCSQ_U1 result.flags.result == 2 || !polyline->count)
+        return;
+    if (polyline->count == 1) {
+        COLS_TestSweptCirclePoint(query, polyline->vertices);
+#else
     const uint32_t *count = ((const uint32_t *)(rawPolyline));
     int32_t recorded;
-    uint32_t index;
+    register uint32_t index;
     const float *first;
     float radiusSquared;
     CollisionBounds sweepBounds;
@@ -1249,6 +1476,7 @@ void COLS_TestSweptCirclePolylineScalar(void *rawQuery, const void *rawPolyline)
         return;
     if (*count == 1) {
         COLS_TestSweptCirclePoint(query, count + 1);
+#endif
         return;
     }
     recorded = 0;
@@ -1267,18 +1495,33 @@ void COLS_TestSweptCirclePolylineScalar(void *rawQuery, const void *rawPolyline)
         sweepBounds.maximum.y = query->position.y + query->width + 1.0f * query->direction.y;
 
     }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    COLS_GetPolylineBoundsScalar(polyline, &bounds);
+    sweep = &sweepBounds;
+    if (sweep->minimum.x > bounds.maximum.x || bounds.minimum.x > sweep->maximum.x || sweep->minimum.y > bounds.maximum.y ||
+        bounds.minimum.y > sweep->maximum.y)
+        return;
+    radiusSquared = query->width * query->width;
+    for (index = 0, first = (const float *)polyline->vertices; index < polyline->count - 1; ++index, first += 2) {
+#else
     COLS_GetPolygonBounds(count, &bounds);
     if (sweepBounds.minimum.x > bounds.maximum.x || bounds.minimum.x > sweepBounds.maximum.x || sweepBounds.minimum.y > bounds.maximum.y ||
         bounds.minimum.y > sweepBounds.maximum.y)
         return;
     radiusSquared = query->width * query->width;
     for (index = 0, first = ((const float *)(count + 1)); index < *count - 1; ++index, first += 2) {
+#endif
         bounds.minimum.x = first[2] > first[0] ? first[0] : first[2];
         bounds.maximum.x = first[0] > first[2] ? first[0] : first[2];
         bounds.minimum.y = first[3] > first[1] ? first[1] : first[3];
         bounds.maximum.y = first[1] > first[3] ? first[1] : first[3];
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        if (sweep->minimum.x > bounds.maximum.x || bounds.minimum.x > sweep->maximum.x || sweep->minimum.y > bounds.maximum.y ||
+            bounds.minimum.y > sweep->maximum.y)
+#else
         if (sweepBounds.minimum.x > bounds.maximum.x || bounds.minimum.x > sweepBounds.maximum.x || sweepBounds.minimum.y > bounds.maximum.y ||
             bounds.minimum.y > sweepBounds.maximum.y)
+#endif
             continue;
         COLS_TestSweptCircleLineSquaredRadius(radiusSquared, query, first);
         switch (query->CCSQ_U1 result.flags.result) {
@@ -1299,6 +1542,24 @@ void COLS_TestSweptCirclePolylineScalar(void *rawQuery, const void *rawPolyline)
 
 void COLS_TestSweptCircleTriangle(void *rawQuery, const void *rawTriangle) {
     CollisionQueryLine degenerateLine;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    int32_t signs[3];
+    int32_t candidates[3];
+    Vector3 trajectory;
+    Vector3 equations[3];
+    float separations[3];
+    float radiusSquared;
+    int32_t index;
+    Vector2 midpoint;
+    float interior;
+    float area;
+    CollisionCircleSweepQuery *query = (CollisionCircleSweepQuery *)rawQuery;
+    const CollisionRayTriangle *triangle = (const CollisionRayTriangle *)rawTriangle;
+    if (query->CCSQ_U1 result.flags.result == 2)
+        return;
+
+    area = COLS_GetTriangleSignedArea(triangle->points, &degenerateLine);
+#else
     Vector3 trajectory;
     int32_t signs[3];
     float separations[3];
@@ -1308,19 +1569,18 @@ void COLS_TestSweptCircleTriangle(void *rawQuery, const void *rawTriangle) {
     int32_t candidates[3];
     Vector2 midpoint;
     float interior;
-#if SHENMUE_IS_S1
     float area;
-#endif
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
     const Vector2 *const triangle = ((const Vector2 *)(rawTriangle));
     if (query->CCSQ_U1 result.flags.result == 2)
         return;
 
-#if SHENMUE_IS_S1
     area = COLS_GetTriangleSignedArea(triangle, &degenerateLine);
+#endif
+#if SHENMUE_IS_S1
     if (1.0e-9f > (area - 0.0f < 0.0f ? -(area - 0.0f) : area - 0.0f)) {
 #else
-    if (COLS_GetTriangleSignedArea(triangle, &degenerateLine) == 0.0f) {
+    if (area == 0.0f) {
 #endif
         COLS_TestSweptCircleLine(query, &degenerateLine);
         return;
@@ -1336,41 +1596,70 @@ void COLS_TestSweptCircleTriangle(void *rawQuery, const void *rawTriangle) {
     trajectory.z = -(trajectory.x * query->position.x) - trajectory.y * query->position.y;
 
     radiusSquared = query->width * query->width;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     for (index = 0; index < 3; ++index) {
-        float length;
-        float side = trajectory.y * triangle[index].y;
-        side = SHEN_DC_FMAF(triangle[index].x, trajectory.x, side);
-        side += trajectory.z;
+        float side = SHEN_DC_FMAF(trajectory.x, triangle->points[index].x, trajectory.y * triangle->points[index].y) + trajectory.z;
         signs[index] = side < 0.0f ? -1 : side > 0.0f ? 1 : 0;
-        length = trajectory.y * trajectory.y;
-        length = SHEN_DC_FMAF(trajectory.x, trajectory.x, length);
-        separations[index] = (side * side) / length - radiusSquared;
+        separations[index] = (side * side) / SHEN_DC_FMAF(trajectory.x, trajectory.x, trajectory.y * trajectory.y) - radiusSquared;
     }
 
     for (index = 0; index < 3; ++index) {
         const int32_t next = index + 1 == 3 ? 0 : index + 1;
-        const Vector2 *first = &(triangle[index]);
-        const Vector2 *second = &(triangle[next]);
-        if (first->x == second->x && first->y == second->y) {
+        if (triangle->points[index].x == triangle->points[next].x && triangle->points[index].y == triangle->points[next].y) {
+            candidates[index] = 0;
+        } else {
+            equations[index].x = triangle->points[index].y - triangle->points[next].y;
+            equations[index].y = triangle->points[next].x - triangle->points[index].x;
+            equations[index].z = -(equations[index].x * triangle->points[index].x) - equations[index].y * triangle->points[index].y;
+            candidates[index] = !(signs[index] == signs[next] && signs[index] && signs[next] && separations[index] > 0.0f && separations[next] > 0.0f);
+        }
+    }
+    midpoint.x = (triangle->points[1].x + triangle->points[2].x) / 2.0f;
+    midpoint.y = (triangle->points[1].y + triangle->points[2].y) / 2.0f;
+    interior = SHEN_DC_FMAF(equations[0].x, midpoint.x, equations[0].y * midpoint.y) + equations[0].z;
+    for (index = 0; index < 3; ++index) {
+        int32_t next;
+        CollisionRayEdge edge;
+        float side = SHEN_DC_FMAF(equations[index].x, query->position.x, equations[index].y * query->position.y) + equations[index].z;
+        if (candidates[index] && !(interior > 0.0f ? side > 0.0f : side < 0.0f)) {
+            edge.end = triangle->points[index];
+            next = index + 1 == 3 ? 0 : index + 1;
+            edge.start = triangle->points[next];
+            COLS_TestSweptCircleLine(query, &edge);
+        }
+    }
+#else
+    for (index = 0; index < 3; ++index) {
+        float side = trajectory.y * triangle[index].y;
+        side = SHEN_DC_FMAF(triangle[index].x, trajectory.x, side);
+        side = trajectory.z + side;
+        signs[index] = side < 0.0f ? -1 : side > 0.0f ? 1 : 0;
+        separations[index] = (side * side) / SHEN_DC_FMAF(trajectory.x, trajectory.x, trajectory.y * trajectory.y) - radiusSquared;
+    }
+
+    for (index = 0; index < 3; ++index) {
+        const Vector2 *vertices = triangle;
+        const int32_t next = index + 1 == 3 ? 0 : index + 1;
+        if (vertices[index].x == vertices[next].x && vertices[index].y == vertices[next].y) {
             candidates[index] = 0;
             continue;
         }
-        equations[index].x = first->y - second->y;
-        equations[index].y = -first->x + second->x;
-        equations[index].z = -(equations[index].x * first->x) - equations[index].y * first->y;
+        equations[index].x = vertices[index].y - vertices[next].y;
+        equations[index].y = -vertices[index].x + vertices[next].x;
+        equations[index].z = -(equations[index].x * vertices[index].x) - equations[index].y * vertices[index].y;
         candidates[index] = !(signs[index] == signs[next] && signs[index] && signs[next] && separations[index] > 0.0f && separations[next] > 0.0f);
     }
     midpoint.x = (triangle[1].x + triangle[2].x) / 2.0f;
     midpoint.y = (triangle[1].y + triangle[2].y) / 2.0f;
     interior = equations[0].y * midpoint.y;
     interior = SHEN_DC_FMAF(midpoint.x, equations[0].x, interior);
-    interior += equations[0].z;
+    interior = equations[0].z + interior;
     for (index = 0; index < 3; ++index) {
         int32_t next;
         CollisionQueryLine edge;
         float side = equations[index].y * query->position.y;
         side = SHEN_DC_FMAF(query->position.x, equations[index].x, side);
-        side += equations[index].z;
+        side = equations[index].z + side;
         if (!candidates[index] || (interior > 0.0f ? side > 0.0f : side < 0.0f))
             continue;
         edge.end = triangle[index];
@@ -1378,16 +1667,21 @@ void COLS_TestSweptCircleTriangle(void *rawQuery, const void *rawTriangle) {
         edge.start = triangle[next];
         COLS_TestSweptCircleLine(query, &edge);
     }
+#endif
 }
 
 void COLS_TestAlternateSweptCirclePolygon(void *rawQuery, const void *rawPolygon) {
     CollisionCircleSweepQuery reverse;
     CollisionCircleSweepQuery *query = ((CollisionCircleSweepQuery *)(rawQuery));
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    if (!COLS_TestPolygonCircle(rawPolygon, &query->width)) {
+#else
     CollisionCircle circle;
     circle.radius = query->width;
     circle.center = query->position;
     if (!COLS_TestPolygonCircle(rawPolygon, &circle)) {
+#endif
         query->CCSQ_U1 result.flags.result = 2;
         return;
     }
@@ -1417,5 +1711,68 @@ void COLS_TestAlternateSweptCirclePolygon(void *rawQuery, const void *rawPolygon
         query->CCSQ_U1 result.hitRecord = reverse.CCSQ_U1 result.hitRecord;
     }
 }
+
+#if defined(SHENMUE_S1_SHC)
+#define SweepState(q) ((q)->CCSQ_U1 result.flags.result)
+#define SweepDistance(q) ((q)->CCSQ_U1 result.fraction)
+#define SweepLimit(q) (SweepState(q) == 0 ? 1.0e37f : SweepState(q) == 1 ? SweepDistance(q) : 0.0f)
+
+void COLS_IntersectMovingCircles(CollisionCircleSweepQuery *first, CollisionCircleSweepQuery *second) {
+    Vector2 offset;
+    Vector2 direction;
+    CollisionSweepResult result;
+    float separation;
+
+    if (SweepState(first) == 2 && SweepState(second) == 2)
+        return;
+
+    offset.x = first->position.x - second->position.x;
+    offset.y = first->position.y - second->position.y;
+    separation = offset.x * offset.x + offset.y * offset.y -
+                 (first->width + second->width) * (first->width + second->width);
+    direction.x = first->direction.x - second->direction.x;
+    direction.y = first->direction.y - second->direction.y;
+    result.flags.result = SweepState(first) < SweepState(second) ? SweepState(first) : SweepState(second);
+    result.fraction = SweepLimit(first) > SweepLimit(second) ? SweepLimit(first) : SweepLimit(second);
+
+    result.flags.hitRecordRequested = 0;
+    COLS_IntersectCircleEntry(separation, &direction, &offset, &result);
+
+    if ((SweepState(first) == 1 && result.fraction >= 0.0f && result.fraction < SweepDistance(first)) ||
+        (!SweepState(first) && result.fraction >= 0.0f)) {
+        SweepState(first) = 1;
+        SweepDistance(first) = result.fraction;
+    }
+    if ((SweepState(second) == 1 && result.fraction >= 0.0f && result.fraction < SweepDistance(second)) ||
+        (!SweepState(second) && result.fraction >= 0.0f)) {
+        SweepState(second) = 1;
+        SweepDistance(second) = result.fraction;
+    }
+}
+
+#undef SweepState
+#undef SweepDistance
+#undef SweepLimit
+
+void COLS_TestMovingCircleQuery(CollisionCircleSweepQuery *first, CollisionCircleSweepQuery *second) {
+    switch (first->CCSQ_U type) {
+    case CQ_Unknown9:
+        break;
+    case CQ_Unknown10:
+        COLS_IntersectMovingCircles(first, second);
+        break;
+    }
+}
+
+void COLS_TestMovingQueries(CollisionCircleSweepQuery *first, CollisionCircleSweepQuery *second) {
+    switch (second->CCSQ_U type) {
+    case CQ_Unknown9:
+        break;
+    case CQ_Unknown10:
+        COLS_TestMovingCircleQuery(first, second);
+        break;
+    }
+}
+#endif
 
 #endif

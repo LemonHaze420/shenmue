@@ -12,10 +12,7 @@ struct PathConstraintState {
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "common/types_dc.h"
-#if SHENMUE_IS_S1
-SHEN_INLINE constexpr uint32_t kCollisionArcTanConstants[15] = {0x401a827a, 0x3ed413cd, 0x3f490fdb, 0x40c90fdb, 0x2edbe6ff, 0x4622f983, 0x3f000000, 0xbeaaaaab,
-    0x3e4ccccd, 0xbe124925, 0x3de38e39, 0xbdba2e8c, 0x3d9d89d9, 0xbd888888, 0x3d70f0f1};
-#else
+#if SHENMUE_IS_DEMO
 SHEN_INLINE constexpr uint32_t kCollisionArcTanConstants[14] = {0x401a827a, 0x3ed413cd, 0x3f490fdb, 0x40c90fdb, 0xbeaaaaab, 0x3e4ccccd, 0xbe124925, 0x3de38e39,
     0xbdba2e8c, 0x3d9d89d9, 0xbd888888, 0x3d70f0f1, 0x4622f983, 0x3f000000};
 #endif
@@ -41,7 +38,6 @@ struct CollisionLineQuery {
     Vector2 start;
 };
 
-
 struct CollisionQueryVectorState {
     uint32_t enabled;
     Vector4 vector;
@@ -50,7 +46,6 @@ union CollisionQueryVectorStorage {
     CollisionLineQuery line;
     CollisionQueryVectorState query;
 };
-
 
 extern CollisionQueryVectorStorage g_collisionQueryVectorStorage;
 #define g_collisionPolylineHit (g_collisionQueryVectorStorage.line)
@@ -158,10 +153,6 @@ struct MapQueryRuntimeEntry {
     MapQuerySet *querySet;
 };
 
-
-
-
-
 extern const SHEN_ARRAY(Vector2, 4, kPathConstraintCurves);
 extern const SHEN_ARRAY(Vector3, 4, kPathConstraintSpheres);
 
@@ -205,6 +196,11 @@ struct CollisionCircle {
 };
 #endif
 
+struct CollisionPolygon {
+    uint32_t count;
+    Vector2 vertices[4];
+};
+
 struct CollisionParallelogram {
     Vector2 origin;
     Vector2 edgeA;
@@ -222,10 +218,6 @@ struct CollisionCircle {
     Vector2 center;
 };
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
-struct CollisionPolygon {
-    uint32_t count;
-    Vector2 vertices[4];
-};
 struct CollisionBounds {
     Vector2 minimum;
     Vector2 maximum;
@@ -278,10 +270,7 @@ struct CollisionQuery {
         CollisionCircle circle;
         Vector2 triangle[3];
         CollisionParallelogram parallelogram;
-        struct {
-            int32_t count;
-            Vector2 vertices[4];
-        } polygon;
+        CollisionPolygon polygon;
         CollisionRayQuery extended9;
         CollisionCircleSweepQuery extended10;
     } shape;
@@ -380,7 +369,6 @@ struct MapQueryGridHeader {
     float borderMargin;
 };
 
-SHEN_INLINE constexpr float kCollisionGridEpsilon = 1.1920929e-07f;
 struct MapQueryGridBinding {
     const MapQueryGridHeader *header;
     const int32_t *cellOffsets;
@@ -481,15 +469,13 @@ COLLISION_INTERSECTION(CapsuleStrip)
 COLLISION_INTERSECTION(CapsuleCapsule)
 #undef COLLISION_INTERSECTION
 
-SHEN_INLINE constexpr CollisionIntersection kCollisionIntersections[] = {COLS_TestPointPoint, COLS_TestLinePoint, COLS_TestPolylinePoint, COLS_TestCirclePoint,
-    COLS_TestTrianglePoint, COLS_TestParallelogramPoint, COLS_TestPolygonPoint, COLS_TestStripPoint, COLS_TestCapsulePoint, COLS_TestLineLine,
-    COLS_TestPolylineLine, COLS_TestCircleLine, COLS_TestTriangleLine, COLS_TestParallelogramLine, COLS_TestPolygonLine, COLS_TestStripLine,
-    COLS_TestCapsuleLine, COLS_TestPolylinePolyline, COLS_TestCirclePolyline, COLS_TestTrianglePolyline, COLS_TestParallelogramPolyline,
-    COLS_TestPolygonPolyline, COLS_TestStripPolyline, COLS_TestCapsulePolyline, COLS_TestCircleCircle, COLS_TestTriangleCircle, COLS_TestParallelogramCircle,
-    COLS_TestPolygonCircle, COLS_TestStripCircle, COLS_TestCapsuleCircle, COLS_TestTriangleTriangle, COLS_TestParallelogramTriangle, COLS_TestPolygonTriangle,
-    COLS_TestStripTriangle, COLS_TestCapsuleTriangle, COLS_TestParallelogramParallelogram, COLS_TestPolygonParallelogram, COLS_TestStripParallelogram,
-    COLS_TestCapsuleParallelogram, COLS_TestPolygonPolygon, COLS_TestStripPolygon, COLS_TestCapsulePolygon, COLS_TestStripStrip, COLS_TestCapsuleStrip,
-    COLS_TestCapsuleCapsule};
+#if defined(SHENMUE_S1_SHC)
+extern const CollisionIntersection kCollisionIntersections[];
+#else
+SHEN_INLINE constexpr CollisionIntersection kCollisionIntersections[] = {
+#include "s1/collision_intersections_dc.inc"
+};
+#endif
 
 void COLS_TransformCharacterParallelogram(Character *character, const CollisionQuery *input, CollisionQuery *output);
 extern CollisionQuery g_characterCollisionShapeScratch;
@@ -498,9 +484,7 @@ SHEN_INLINE constexpr float kCollisionPathEpsilon = 0.0009999999f;
 int32_t COLS_TestSegmentAgainstCharacters(float endX, float endZ, float startX, float startZ);
 int32_t COLS_TestSegmentAgainstAuxiliaryShapes(float endX, float endZ, float startX, float startZ);
 #define COMPONENT_CCOW ((shen_name)(SHEN_NAME4('C', 'C', 'O', 'W')))
-SHEN_INLINE constexpr float kDefaultCharacterCollisionRadius = 0.39999998f;
 SHEN_INLINE constexpr float kUnspecifiedCharacterGroundDropLimit = -68342.0f;
-SHEN_INLINE constexpr float kCharacterCollisionUnsetPosition = -99999.9f;
 
 #define CCW_U u.
 #endif
@@ -753,15 +737,9 @@ COLLISION_INTERSECTION(CapsuleStrip)
 COLLISION_INTERSECTION(CapsuleCapsule)
 #undef COLLISION_INTERSECTION
 
-SHEN_INLINE constexpr CollisionIntersection kCollisionIntersections[] = {COLS_TestPointPoint, COLS_TestLinePoint, COLS_TestPolylinePoint, COLS_TestCirclePoint,
-    COLS_TestTrianglePoint, COLS_TestParallelogramPoint, COLS_TestPolygonPoint, COLS_TestStripPoint, COLS_TestCapsulePoint, COLS_TestLineLine,
-    COLS_TestPolylineLine, COLS_TestCircleLine, COLS_TestTriangleLine, COLS_TestParallelogramLine, COLS_TestPolygonLine, COLS_TestStripLine,
-    COLS_TestCapsuleLine, COLS_TestPolylinePolyline, COLS_TestCirclePolyline, COLS_TestTrianglePolyline, COLS_TestParallelogramPolyline,
-    COLS_TestPolygonPolyline, COLS_TestStripPolyline, COLS_TestCapsulePolyline, COLS_TestCircleCircle, COLS_TestTriangleCircle, COLS_TestParallelogramCircle,
-    COLS_TestPolygonCircle, COLS_TestStripCircle, COLS_TestCapsuleCircle, COLS_TestTriangleTriangle, COLS_TestParallelogramTriangle, COLS_TestPolygonTriangle,
-    COLS_TestStripTriangle, COLS_TestCapsuleTriangle, COLS_TestParallelogramParallelogram, COLS_TestPolygonParallelogram, COLS_TestStripParallelogram,
-    COLS_TestCapsuleParallelogram, COLS_TestPolygonPolygon, COLS_TestStripPolygon, COLS_TestCapsulePolygon, COLS_TestStripStrip, COLS_TestCapsuleStrip,
-    COLS_TestCapsuleCapsule};
+SHEN_INLINE constexpr CollisionIntersection kCollisionIntersections[] = {
+#include "s1/collision_intersections_dc.inc"
+};
 
 void COLS_ResetQueryState();
 void COLS_SetQueryVector(const Vector4 *vector);
@@ -771,8 +749,6 @@ void COLS_ClearMapQuerySets();
 void InitializeCharacterGroundDropLimit();
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 extern CharacterCollisionWork *g_characterCollisionIterator;
-SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionTokens[] = {"Level", "Adjust", "Contact", "Size", "Weight", nullptr};
-SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterCollisionContactTokens[] = {"Range", "Radius", "Height", nullptr};
 void CCOW_ApplyDefinition(Character *character, SHEN_CONST SceneTokenArgument *arguments, int32_t count);
 void CCOW_ApplyContactDefinition(Character *character, CharacterCollisionWork *work, SHEN_CONST SceneTokenArgument *arguments, int32_t count);
 void CCOW_UpdateShape(CharacterCollisionWork *work, const Vector3 *position, uint32_t yaw);
@@ -808,7 +784,6 @@ void COLS_Process(void *chunk);
 void COLS_Free();
 MapQuerySet *COLS_FindQuerySet(uint32_t name);
 int32_t coneCheck(const Vector3 *end, const Vector3 *point);
-bool COLS_SearchSegmentHitsCycleCharacter(Character *character, const Vector2 *start, const Vector2 *direction);
 float mapUpdateIntersectionStateAtLocalPoint(const Vector3 *localPoint);
 float MapProbe_UpdateIntersectionStateAtPoint(const Vector3 *position);
 float mapUpdateIntersectionStateAtLocalPoint(const Vector3 *position);
@@ -855,16 +830,6 @@ struct CharacterMovementWork {
 #endif
 };
 
-
-
-
-
-
-
-
-
-
-
 struct CharacterMovementContext {
     CharacterMovementWork *work;
     int32_t adjust;
@@ -891,12 +856,13 @@ int32_t CCOW_TestMovementMapCollision(CharacterMovementWork *work);
 int32_t CCOW_AdjustAvoidanceMovement(CharacterMovementWork *work);
 int32_t CCOW_RecoverFacingMovement(CharacterMovementWork *work);
 
-#if SHENMUE_IS_S1
 void COLS_GetLineRepresentativePoint(Vector2 *point, const CollisionQueryLine *line);
 void COLS_GetTriangleRepresentativePoint(Vector2 *point, const Vector2 *vertices);
 void COLS_GetParallelogramRepresentativePoint(Vector2 *point, const CollisionParallelogram *shape);
 void COLS_GetPolygonRepresentativePoint(Vector2 *point, const CollisionPolygon *shape);
 int32_t COLS_GetShapeRepresentativePoint(Vector2 *point, const CollisionQuery *shape);
+
+#if SHENMUE_IS_S1
 int32_t CCOW_RepositionFromFacing(CharacterMovementWork *work, int32_t normalYaw, int32_t tangentYaw, float displacement);
 int32_t CCOW_RepositionFromPoint(CharacterMovementWork *work, const CollisionQuery *shape, int32_t mapCoordinates);
 int32_t CCOW_RepositionFromLine(CharacterMovementWork *work, const CollisionQueryLine *line);

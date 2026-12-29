@@ -20,11 +20,11 @@ void COLS_ResetQueryState();
 #include <stdio.h>
 void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum);
 
-uint32_t g_collisionTransformEnabled = 0;
-Matrix4x4 g_collisionTransform = SHEN_ZERO;
+uint32_t g_collisionTransformEnabled;
+Matrix4x4 g_collisionTransform;
 
 void COLS_ResetQueryState() {
-    int32_t index;
+    int16_t index;
     g_activeMapQuerySet = nullptr;
     g_selectedCollisionFunction = nullptr;
     g_collisionSelectionFlags = 0;
@@ -87,7 +87,7 @@ uint32_t COLS_GetCollisionSelectionFlags3(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 uint32_t COLS_GetCollisionSelectionFlags3(void) {
     return g_collisionSelectionFlags;
 }
@@ -225,10 +225,10 @@ void COLS_SelectCharacterMapQuery(CharacterNode *node) {
     }
 }
 
-void COLS_NormalizeQuery(void *destination, const void *source) {
+void COLS_NormalizeQuery(register void *destination, const void *source) {
     CollisionQuery *output = ((CollisionQuery *)(destination));
     const CollisionQuery *input = ((const CollisionQuery *)(source));
-    int32_t index;
+    uint32_t index;
     Vector3 point;
     switch (input->mode) {
     case CQ_Circle:
@@ -292,7 +292,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
         if (g_collisionTransformEnabled) {
             Matrix4x4_Push(nullptr);
             LoadMatrix(&g_collisionTransform);
-            for (index = 0; index < 3; ++index) {
+            for (index = 0; index <= 2; ++index) {
                 point.x = input->shape.triangle[index].x;
                 point.y = 0.0f;
                 point.z = input->shape.triangle[index].y;
@@ -302,7 +302,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
             }
             MATRIX_CALL(Pop)(1);
         } else {
-            for (index = 0; index < 3; ++index) {
+            for (index = 0; index <= 2; ++index) {
                 output->shape.triangle[index].x = input->shape.triangle[index].x;
                 output->shape.triangle[index].y = -input->shape.triangle[index].y;
             }
@@ -365,8 +365,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
             output->shape.extended9.direction.x = input->shape.extended9.direction.x;
             output->shape.extended9.direction.y = -input->shape.extended9.direction.y;
         }
-        output->shape.extended9.u.type = CQ_Unknown9;
-        output->mode = CQ_Unknown9;
+        output->mode = output->shape.extended9.u.type = CQ_Unknown9;
         output->shape.extended9.u1.result = input->shape.extended9.u1.result;
         break;
     case CQ_Unknown10:
@@ -393,8 +392,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
             output->shape.extended10.direction.y = -input->shape.extended10.direction.y;
         }
         output->shape.extended10.width = input->shape.extended10.width;
-        output->shape.extended10.u.type = CQ_Unknown10;
-        output->mode = CQ_Unknown10;
+        output->mode = output->shape.extended10.u.type = CQ_Unknown10;
         output->shape.extended10.u1.result = input->shape.extended10.u1.result;
         break;
     case CQ_Quad:
@@ -485,18 +483,23 @@ int32_t COLS_GetQueryGridBounds(Vector2i *minimum, Vector2i *maximum, const void
     const MapQueryGridBinding *binding = ((const MapQueryGridBinding *)(((const SHEN_BYTE *)(g_collisionGridBindings)) + offset));
     grid = &(*binding->header);
     }
-    border = grid->borderMargin + grid->borderMargin;
-    if (border > high.x - low.x && border > high.y - low.y) {
-        if (COLS_GetQueryGridCell(minimum, (low.x + high.x) * 0.5f, -((low.y + high.y) * 0.5f), section))
+    if ((border = grid->borderMargin + grid->borderMargin) > high.x - low.x && border > high.y - low.y) {
+        const float x = (low.x + high.x) * 0.5f;
+        const float y = (low.y + high.y) * 0.5f;
+        if (COLS_GetQueryGridCell(minimum, x, -y, section))
             result = -1;
         *maximum = *minimum;
     } else {
         uint32_t first = COLS_GetQueryGridCell(minimum, low.x, -high.y, section);
         uint32_t second = COLS_GetQueryGridCell(maximum, high.x, -low.y, section);
         if (first | second) {
-            if ((second & 12) && (second & 12) == (first & 12))
+            uint32_t lowMask = first & 12;
+            uint32_t highMask = second & 12;
+            if (highMask && highMask == lowMask)
                 result = -1;
-            if ((second & 3) && (second & 3) == (first & 3))
+            lowMask = first & 3;
+            highMask = second & 3;
+            if (highMask && highMask == lowMask)
                 result = -1;
         }
     }

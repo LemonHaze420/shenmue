@@ -7,20 +7,22 @@
 #include "s1/player_stats_dc.h"
 #endif
 
-uint8_t g_bIsFighting = 0;
+uint8_t g_bIsFighting;
 
 void *VFMA_GetActiveTaskData() {
     Task *const task = HLib_FindTaskByOrder(9, 1);
-    return task ? HLib_GetTaskDataForTask(task) : nullptr;
+    if (!task)
+        return nullptr;
+    return HLib_GetTaskDataForTask(task);
 }
 
 #if SHENMUE_IS_S1
 
-uint8_t g_defaultHpRegenProfile = 0;
-uint8_t g_activeHpRegenProfile = 0;
-uint32_t g_vfRuntimeAccumFightTicks = 0;
+uint8_t g_defaultHpRegenProfile;
+uint8_t g_activeHpRegenProfile;
+uint32_t g_vfRuntimeAccumFightTicks;
 
-VFFightStage *g_pFightStage = nullptr;
+VFFightStage *g_pFightStage;
 
 #endif
 
@@ -42,15 +44,15 @@ void ResetVfHpRegenProfiles() {
 }
 
 FightingMotionWork *FGTM_GetWork(Character *character) {
-    uint8_t index = 0;
-    if (g_pFightStage->maxEnemies != 0) {
-        do {
-            if (g_pFightStage->enemySlots[index].character == character)
-                return g_pFightStage->enemySlots[index].fighter;
-            ++index;
-        } while (index < g_pFightStage->maxEnemies);
+    FightingMotionWork *work = nullptr;
+    uint8_t index;
+    for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
+        if (g_pFightStage->enemySlots[index].character == character) {
+            work = g_pFightStage->enemySlots[index].fighter;
+            break;
+        }
     }
-    return nullptr;
+    return work;
 }
 
 #endif

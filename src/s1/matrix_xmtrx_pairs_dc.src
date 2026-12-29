@@ -1,0 +1,32 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _Matrix4x4_StoreCurrentPairs
+    .EXPORT _Matrix4x4_LoadCurrentPairs
+
+; Transfer the motion matrix through the alternate register bank in 64-bit pairs.
+_Matrix4x4_StoreCurrentPairs:
+    ADD #64,R4
+    FSCHG
+    FMOV XD14,@-R4
+    FMOV XD12,@-R4
+    FMOV XD10,@-R4
+    FMOV XD8,@-R4
+    FMOV XD6,@-R4
+    FMOV XD4,@-R4
+    FMOV XD2,@-R4
+    FMOV XD0,@-R4
+    RTS
+    FSCHG
+
+_Matrix4x4_LoadCurrentPairs:
+    FSCHG
+    FMOV @R4+,XD0
+    FMOV @R4+,XD2
+    FMOV @R4+,XD4
+    FMOV @R4+,XD6
+    FMOV @R4+,XD8
+    FMOV @R4+,XD10
+    FMOV @R4+,XD12
+    FMOV @R4+,XD14
+    RTS
+    FSCHG
+    .END

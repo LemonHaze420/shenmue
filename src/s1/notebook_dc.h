@@ -15,18 +15,40 @@ enum { kNotebookTextureCapacity = 16 };
 #else
 enum { kNotebookTextureCapacity = 32 };
 #endif
+#if SHENMUE_IS_S1 && !SHENMUE_DC_HOST
+struct NotebookTextures {
+    NotebookTextureBinding memo[kNotebookTextureCapacity];
+    NotebookTextureBinding model[kNotebookTextureCapacity];
+    NotebookTextureBinding copies[kNotebookTextureCapacity];
+    int32_t stripTextures[32];
+    void *textureFile;
+    int32_t textureCount;
+};
+extern struct NotebookTextures g_notebookTextures;
+#define g_notebookMemoTextures (g_notebookTextures.memo)
+#define g_notebookModelTextures (g_notebookTextures.model)
+#define g_notebookModelTextureCopies (g_notebookTextures.copies)
+#define g_notebookStripTextures (g_notebookTextures.stripTextures)
+#define g_notebookTextureFile (g_notebookTextures.textureFile)
+#define g_notebookTextureCount (g_notebookTextures.textureCount)
+#else
 extern NotebookTextureBinding g_notebookMemoTextures[kNotebookTextureCapacity];
 extern NotebookTextureBinding g_notebookModelTextures[kNotebookTextureCapacity];
 extern NotebookTextureBinding g_notebookModelTextureCopies[kNotebookTextureCapacity];
 extern int32_t g_notebookStripTextures[32];
 extern void *g_notebookTextureFile;
 extern int32_t g_notebookTextureCount;
+#endif
 extern int32_t g_notebookMemoSurfaceIds[4];
 extern PakChunkHeader *g_notebookMemoChunks[4];
 extern int32_t g_notebookSavedMotionVisible;
 extern int32_t g_notebookSavedShadowVisible;
 int32_t MEMO_LoadPageTextures(void *file, uint32_t size, int32_t *surfaces, NotebookTextureBinding *textures);
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+void MEMO_RenderPageText(int16_t page);
+#else
 void MEMO_RenderPageText(uint16_t page);
+#endif
 PackModel *MEMO_LoadModel(PakChunkHeader *file, NotebookTextureBinding *textures, int32_t *stripTextures);
 uint32_t MEMO_CopyStripTextures(Mt5Object *model, int32_t *textures, int32_t mode, uint32_t index);
 void MEMO_UpdateModelTextures(Mt5Object *model, NotebookTextureBinding *textures, int32_t count, int32_t *stripTextures);

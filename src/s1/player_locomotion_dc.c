@@ -80,10 +80,10 @@ void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, f
     MOTN_ReadRootPositionAtStart(((uint32_t)(animation)), g_playerMotion->basePoseTemplateIndex, &root);
     entry->rootMotionZ = -root.z;
     entry->frameOffset = frameOffset;
-    value = 0.79999995f * frames + frameOffset;
+    value = 0.79999996f * frames + frameOffset;
     if (!(frames > value)) value -= frames;
     ((AnimBlendEntry *)(offset + ((SHEN_BYTE *)(g_animBlendTable))))->startFrame = value;
-    value = 0.53599995f * frames + frameOffset;
+    value = 0.53599996f * frames + frameOffset;
     if (!(frames > value)) value -= frames;
     ((AnimBlendEntry *)(offset + ((SHEN_BYTE *)(g_animBlendTable))))->blendStartLeft = value;
     value = 0.036f * frames + frameOffset;
@@ -96,7 +96,7 @@ void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, f
     value = unwrappedEnd;
     if (!(frames > value)) value -= frames;
     ((AnimBlendEntry *)(offset + ((SHEN_BYTE *)(g_animBlendTable))))->end2 = value;
-    value = 0.77777773f * frames + frameOffset;
+    value = 0.77777774f * frames + frameOffset;
     if (!(frames > value)) value -= frames;
     ((AnimBlendEntry *)(offset + ((SHEN_BYTE *)(g_animBlendTable))))->end3 = value;
     value = 0.5f * frames + frameOffset;
@@ -127,18 +127,17 @@ void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, f
     entry->frames = frames;
     entry->blendRate = blendRate;
 
-    
     MOTN_ReadRootPositionAtStart(animation, g_playerMotion->basePoseTemplateIndex, &root);
     entry->rootMotionZ = -root.z;
     entry->frameOffset = frameOffset;
     value = frameOffset;
-    fraction = 0.79999995f;
+    fraction = 0.79999996f;
     value = __builtin_fmaf(fraction, frames, value);
     if (!(frames > value))
         value -= frames;
     entry->startFrame = value;
     value = frameOffset;
-    fraction = 0.53599995f;
+    fraction = 0.53599996f;
     value = __builtin_fmaf(fraction, frames, value);
     if (!(frames > value))
         value -= frames;
@@ -161,7 +160,7 @@ void ConfigureBlendAnimation(int32_t slot, int32_t animation, float blendRate, f
         value -= frames;
     entry->end2 = value;
     value = frameOffset;
-    fraction = 0.77777773f;
+    fraction = 0.77777774f;
     value = __builtin_fmaf(fraction, frames, value);
     if (!(frames > value))
         value -= frames;
@@ -242,10 +241,22 @@ int32_t getNextAnimState_Internal(int32_t animation) {
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
 int32_t getNextAnimState_Internal(int32_t animation) {
+    int32_t state = 11;
     switch (animation) {
-    case 39:
-    case 1192:
-        return 12;
+    case 653:
+    case 710:
+    case 711:
+    case 1194:
+    case 1195:
+    case 1374:
+        state = 2;
+        break;
+    case 715:
+    case 724:
+    case 761:
+    case 1042:
+        state = 6;
+        break;
     case 40:
     case 67:
     case 86:
@@ -258,7 +269,23 @@ int32_t getNextAnimState_Internal(int32_t animation) {
     case 903:
     case 904:
     case 1193:
-        return 0;
+        state = 0;
+        break;
+    case 593:
+    case 603:
+    case 604:
+    case 605:
+    case 606:
+    case 607:
+    case 608:
+    case 609:
+    case 610:
+    case 723:
+        state = 1;
+        break;
+    case 623:
+        state = 4;
+        break;
     case 55:
     case 56:
     case 57:
@@ -274,7 +301,12 @@ int32_t getNextAnimState_Internal(int32_t animation) {
     case 1308:
     case 1309:
     case 1310:
-        return 5;
+        state = 5;
+        break;
+    case 591:
+    case 1407:
+        state = 8;
+        break;
     case 97:
     case 98:
     case 99:
@@ -292,35 +324,12 @@ int32_t getNextAnimState_Internal(int32_t animation) {
     case 1074:
     case 1075:
     case 1076:
-        return 10;
-    case 591:
-    case 1407:
-        return 8;
-    case 593:
-    case 603:
-    case 604:
-    case 605:
-    case 606:
-    case 607:
-    case 608:
-    case 609:
-    case 610:
-    case 723:
-        return 1;
-    case 623:
-        return 4;
-    case 653:
-    case 710:
-    case 711:
-    case 1194:
-    case 1195:
-    case 1374:
-        return 2;
-    case 715:
-    case 724:
-    case 761:
-    case 1042:
-        return 6;
+        state = 10;
+        break;
+    case 39:
+    case 1192:
+        state = 12;
+        break;
     case 1200:
     case 1306:
     case 1311:
@@ -329,10 +338,10 @@ int32_t getNextAnimState_Internal(int32_t animation) {
     case 1342:
     case 1343:
     case 1344:
-        return 9;
-    default:
-        return 11;
+        state = 9;
+        break;
     }
+    return state;
 }
 
 #endif
@@ -340,8 +349,8 @@ int32_t getNextAnimState_Internal(int32_t animation) {
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 int32_t ComputeNextRyoStateFromAnim(uint32_t animation) {
     const AnimBlendEntry *blend;
-    const int32_t requested = getNextAnimState_Internal(g_playerMotion->requestedAnimId);
-    if (animation == ((uint32_t)(((const AnimBlendEntry *)(((const SHEN_BYTE *)(g_animBlendTable)) + ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)))))->animationId)) &&
+    int32_t requested = getNextAnimState_Internal(g_playerMotion->requestedAnimId);
+    if (animation == ((uint32_t)(*(const int32_t *)(((const SHEN_BYTE *)(g_animBlendTable)) + ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)))))) &&
         MOTI_GetInterpolationAmount(g_playerMotion) > 0.9f)
         return 6;
     blend = ((const AnimBlendEntry *)(((const SHEN_BYTE *)(g_animBlendTable)) + ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)))));
@@ -351,25 +360,28 @@ int32_t ComputeNextRyoStateFromAnim(uint32_t animation) {
         return 3;
     if (animation == ((uint32_t)(blend->animationId)))
         return 2;
-    return getNextAnimState_Internal(((int32_t)(animation)));
+    requested = getNextAnimState_Internal(((int32_t)(animation)));
+    return requested;
 }
 
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
 int32_t ComputeNextRyoStateFromAnim(uint32_t animation) {
-    const int32_t requestedState = getNextAnimState_Internal(g_playerMotion->requestedAnimationId);
-    const int16_t offset = ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)));
-    const AnimBlendEntry *const blend = ((const AnimBlendEntry *)(((const SHEN_BYTE *)(g_animBlendTable)) + offset));
-    if (animation == ((uint32_t)(blend->animationId)) && MOTI_GetInterpolationAmount(g_playerMotion) > 0.9f)
+    const AnimBlendEntry *blend;
+    int32_t requestedState = getNextAnimState_Internal(g_playerMotion->requestedAnimationId);
+    if (animation == ((uint32_t)(*(const int32_t *)(((const SHEN_BYTE *)(g_animBlendTable)) + ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)))))) &&
+        MOTI_GetInterpolationAmount(g_playerMotion) > 0.9f)
         return 6;
+    blend = ((const AnimBlendEntry *)(((const SHEN_BYTE *)(g_animBlendTable)) + ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)))));
     if ((animation == 903 || animation == 904 || animation == 89 || animation == 1193) &&
-        ((g_playerMotion->requestedAnimationId == ((uint32_t)(blend->animationId)) && g_ryoIdleAnimationIterations >= 0 && g_ryoIdleAnimationIterations < 12) ||
-            ((requestedState == 1 || requestedState == 5) && g_ryoIdleAnimationIterations >= 0 && g_ryoIdleAnimationIterations < 7)))
+        ((g_playerMotion->requestedAnimationId == ((uint32_t)(blend->animationId)) && g_ryoIdleAnimationIterations >= 0 && g_ryoIdleAnimationIterations <= 11) ||
+            ((requestedState == 1 || requestedState == 5) && g_ryoIdleAnimationIterations >= 0 && g_ryoIdleAnimationIterations <= 6)))
         return 3;
     if (animation == ((uint32_t)(blend->animationId)))
         return 2;
-    return getNextAnimState_Internal(((int32_t)(animation)));
+    requestedState = getNextAnimState_Internal(((int32_t)(animation)));
+    return requestedState;
 }
 
 #endif
@@ -563,7 +575,11 @@ bool ShouldTransitionToIdleState(LocomotionAnimRequest *request) {
 }
 #endif
 
+#if SHENMUE_IS_S1
+float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request, const MotionInformationWork *motion) {
+#else
 float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request) {
+#endif
     float fraction;
     int16_t targetOffset;
     const AnimBlendEntry *target;
@@ -574,7 +590,7 @@ float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request) {
         elapsed += source->frames;
     fraction = elapsed / source->frames;
 #if SHENMUE_IS_S1
-    if (g_playerMotion->motionFlags & 0x20000U) {
+    if (motion->motionFlags & 0x20000U) {
         fraction += 0.5f;
         if (fraction >= 1.0f)
             fraction -= 1.0f;
@@ -586,6 +602,15 @@ float motComputeBlendedAnimationFrame(const LocomotionAnimRequest *request) {
 }
 
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+void CPCT_SetFightOnly(void);
+int32_t CPCT_GetBlockedResolveTurnYaw(void);
+#else
+static void CPCT_SetFightOnly(void) {
+    g_pControlPadController->fightOnly = 1;
+}
+#endif
+
 void navSetStrafeBlocked(int32_t blocked);
 
 void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
@@ -609,7 +634,7 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
             case 1042:
                 frames = 8;
                 mode = 3;
-                request->blendFrame = motComputeBlendedAnimationFrame(request);
+                request->blendFrame = motComputeBlendedAnimationFrame(request, motion);
             }
             break;
         case 1042:
@@ -624,7 +649,7 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
             case 1418:
                 frames = 8;
                 mode = 3;
-                request->blendFrame = motComputeBlendedAnimationFrame(request);
+                request->blendFrame = motComputeBlendedAnimationFrame(request, motion);
             }
             break;
         case 724:
@@ -635,13 +660,13 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
             case 1042:
                 frames = 8;
                 mode = 3;
-                request->blendFrame = motComputeBlendedAnimationFrame(request);
+                request->blendFrame = motComputeBlendedAnimationFrame(request, motion);
                 break;
             case 1374:
                 mode = 3;
                 frames = 8;
                 if (request->blendSlot == 2)
-                    request->blendFrame = motComputeBlendedAnimationFrame(request);
+                    request->blendFrame = motComputeBlendedAnimationFrame(request, motion);
                 else {
                     request->blendFrame = 31.0f;
                     if (motion->motionFlags & 0x20000U)
@@ -662,7 +687,7 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
             case 1418:
                 frames = 8;
                 mode = 3;
-                request->blendFrame = motComputeBlendedAnimationFrame(request);
+                request->blendFrame = motComputeBlendedAnimationFrame(request, motion);
             }
             break;
         case 603:
@@ -746,9 +771,9 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
     } else if (requested == 623) {
         if (!request->blendOutLatched) {
             request->forceBlendOut = 1;
-            navSetStrafeBlocked(navChooseTurnWrapPolicy(0) == 2);
+            navSetStrafeBlocked(navChooseTurnWrapPolicy(0) == 2 ? 1 : 0);
         } else
-            navSetStrafeBlocked(navChooseTurnWrapPolicy(0) == 1);
+            navSetStrafeBlocked(navChooseTurnWrapPolicy(0) == 1 ? 1 : 0);
     }
     motion->forcedFrameTime = request->blendFrame;
     motion->blendMode = mode;
@@ -777,7 +802,7 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
     frames = 5;
     mode = 1;
     tracked = 10;
-    g_navStrafeBlocked = 0;
+    g_playerTurnState.strafeBlocked = 0;
     offset = ((int16_t)(g_currentAnimBlendIndex * sizeof(AnimBlendEntry)));
     entry = ((const AnimBlendEntry *)(((const SHEN_BYTE *)(g_animBlendTable)) + offset));
     current = request->animationId;
@@ -887,9 +912,9 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
     } else if (requested == 623) {
         if (!request->blendOutLatched) {
             request->forceBlendOut = 1;
-            g_navStrafeBlocked = navChooseTurnWrapPolicy(0) == 2;
+            g_playerTurnState.strafeBlocked = navChooseTurnWrapPolicy(0) == 2;
         } else
-            g_navStrafeBlocked = navChooseTurnWrapPolicy(0) == 1;
+            g_playerTurnState.strafeBlocked = navChooseTurnWrapPolicy(0) == 1;
     }
     motion->startFrame = request->blendFrame;
     motion->blendMode = mode;
@@ -908,19 +933,27 @@ void ryoPrimeAnimBlendState(LocomotionAnimRequest *request) {
 #endif
 
 void SetupRyoBlendAnimations(int32_t primary, int32_t secondary) {
-    const int32_t animation = ((int16_t)(primary));
-    float frameOffset = 0.0f;
-    if (animation == 1194)
+    register const int32_t animation = (int16_t)primary;
+    const int16_t secondaryAnimation = (int16_t)secondary;
+    float frameOffset;
+    switch (animation) {
+    case 1194:
         frameOffset = 30.0f;
-    else if (animation == 1195)
+        break;
+    case 1195:
         frameOffset = 23.0f;
+        break;
+    default:
+        frameOffset = 0.0f;
+        break;
+    }
     ConfigureBlendAnimation(0, animation, 1.2857143f, frameOffset);
     ConfigureBlendAnimation(1, 1058, 1.0f, 12.0f);
-    ConfigureBlendAnimation(2, ((int16_t)(secondary)), 1.1999999f, 15.0f);
-    ConfigureBlendAnimation(3, 710, 1.1999999f, 17.0f);
-    ConfigureBlendAnimation(4, 711, 1.1999999f, 24.0f);
-    ConfigureBlendAnimation(5, 715, 1.1999999f, 8.0f);
-    ConfigureBlendAnimation(6, 761, 1.1999999f, 16.0f);
+    ConfigureBlendAnimation(2, secondaryAnimation, 1.19999993f, 15.0f);
+    ConfigureBlendAnimation(3, 710, 1.19999993f, 17.0f);
+    ConfigureBlendAnimation(4, 711, 1.19999993f, 24.0f);
+    ConfigureBlendAnimation(5, 715, 1.19999993f, 8.0f);
+    ConfigureBlendAnimation(6, 761, 1.19999993f, 16.0f);
     g_currentAnimBlendIndex = 0;
 }
 
@@ -1005,17 +1038,26 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
     case 14:
     case 15:
     case 20:
+#if defined(SHENMUE_S1_SHC)
+        yaw = (int16_t)(CPCT_GetNewYaw() - 0x8000);
+        break;
+    default:
+        yaw = (int16_t)(navGetFacingYaw() - 0x8000);
+#else
         yaw = CPCT_GetNewYaw();
         break;
     default:
         yaw = navGetFacingYaw();
+#endif
     }
     request->blendFrame = 0.0f;
     walkThreshold = 0.099999995f;
     runThreshold = 0.35f;
     slowThreshold = 0.25f;
     fastThreshold = 0.72999996f;
+#if !defined(SHENMUE_S1_SHC)
     yaw = ((int16_t)(yaw - 0x8000));
+#endif
     desiredYaw = yaw;
     requestedYaw = ((int16_t)(desiredYaw - 0x8000));
     if (!cpctGetNavYawRecomputeEnabled() && request->requestAnimationId == 0xffff && g_turnInputLockoutFrames <= 0) {
@@ -1030,7 +1072,7 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
                     resolved = -3;
                 else {
                     resolved = ryoResolveYawDrivenAnim(request, 4, requestedYaw);
-                    g_pControlPadController->fightOnly = 1;
+                    CPCT_SetFightOnly();
                     if (resolved == -2)
                         resolved = -3;
                 }
@@ -1048,7 +1090,8 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
         }
     } else {
         for (index = 0; kIdleAnimationRules[index].state != 0xffffU; ++index) {
-            if (kIdleAnimationRules[index].state == state && kIdleAnimationRules[index].requestAnimationId == request->requestAnimationId) {
+            if (kIdleAnimationRules[index].state == state &&
+                kIdleAnimationRules[index].requestAnimationId == request->requestAnimationId) {
                 resolved = kIdleAnimationRules[index].animationId;
                 request->blendFrame = kIdleAnimationRules[index].blendFrame;
                 break;
@@ -1058,7 +1101,7 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
     if (state == 11 || state == 0 || animation == 1070 || animation == 1075) {
         if (resolved == -2) {
             if (!navGetSpeedConstraintActive() && navGetPathState() != 1 &&
-                (!holdingStop || navGetInputSpeed() + -0.59999996f > 0.0f || CPCT_IsDirectionInput(0xc000)) && cpctGetNavYawRecomputeEnabled()) {
+                (!holdingStop || navGetInputSpeed() + -0.59999997f > 0.0f || CPCT_IsDirectionInput(0xc000)) && cpctGetNavYawRecomputeEnabled()) {
                 const int32_t movement = navGetControlSignal();
                 resolved = ryoResolveYawDrivenAnim(request, movement == 15 || movement == 20 ? 7 : 6, requestedYaw);
             } else if (ryoIsBlockedStartAnimation()) {
@@ -1071,7 +1114,7 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
                 resolved = ryoResolveYawDrivenAnim(request, 0, ((int16_t)(desiredYaw - 0x8000)));
                 if (resolved == -2 && !navIsRegionBypassActive() && navGetPathState() == 1) {
                     resolved = ryoResolveYawDrivenAnim(request, 7, ((int16_t)(desiredYaw - 0x8000)));
-                    g_pControlPadController->fightOnly = 1;
+                    CPCT_SetFightOnly();
                 }
             } else if (!CPCT_IsLookInputRequested() && navGetControlSignal() == 3 && (!CPCT_GetMovementInputActive() || g_ryoIdleResetCounter >= 5)) {
                 int32_t relative = ((int16_t)(yaw - charaGetWorldYaw(g_playerCharacter) - 0x8000));
@@ -1081,13 +1124,17 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
                     relative = -0x4000;
                 desiredYaw = ((int16_t)(charaGetWorldYaw(g_playerCharacter) + relative - 0x8000));
                 resolved = ryoResolveYawDrivenAnim(request, 4, ((int16_t)(desiredYaw - 0x8000)));
-                g_pControlPadController->fightOnly = 1;
-            } else if (CPCT_IsLookInputRequested() || g_turnInputLockoutFrames <= 0)
-                resolved = -3;
-            else {
+                CPCT_SetFightOnly();
+            } else if (!CPCT_IsLookInputRequested() && g_turnInputLockoutFrames > 0) {
+#if defined(SHENMUE_S1_SHC)
+                desiredYaw = ((int16_t)(charaGetWorldYaw(character) + CPCT_GetBlockedResolveTurnYaw() - 0x8000));
+#else
                 desiredYaw = ((int16_t)(charaGetWorldYaw(character) + navGetRetainedTurnYaw() - 0x8000));
+#endif
                 resolved = ryoResolveYawDrivenAnim(request, 5, ((int16_t)(desiredYaw - 0x8000)));
-                g_pControlPadController->fightOnly = 1;
+                CPCT_SetFightOnly();
+            } else {
+                resolved = -3;
             }
         }
     } else if (resolved == -2) {
@@ -1110,8 +1157,14 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
         if (request->shouldTransitionToIdle == 1)
             resolved = -1;
     }
-    if ((resolved == -2 || resolved == 89 || resolved == 623) && request->shouldTransitionToIdle == 1)
-        resolved = -1;
+    switch (resolved) {
+    case -2:
+    case 89:
+    case 623:
+        if (request->shouldTransitionToIdle == 1)
+            resolved = -1;
+        break;
+    }
     if (resolved == 89) {
         resolved = ((int32_t)(cpctGetMotionAnimation(0)));
         if (resolved == 903)
@@ -1123,14 +1176,31 @@ int32_t ryoResolveNextLocomotionAnim(LocomotionAnimRequest *request, int32_t ani
         }
     }
     g_resolvedAnimationYaw = desiredYaw;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (!navGetDebugAnimationFlag()) {
+#else
     if (!SCNT_IsTimeLimitComplete()) {
+#endif
         if (resolved == 903) {
-            if (animation == 1072 || animation == 1073 || animation == 1074 || animation == 1075 || animation == 1076)
+            switch (animation) {
+            case 1072:
+            case 1073:
+            case 1074:
+            case 1075:
+            case 1076:
                 request->forceBlendOut = 1;
-        } else if (resolved == -2 && animation == 903 && (motion->motionFlags & 0x20000U))
-            request->forceBlendOut = 1;
+                break;
+            }
+        } else if (resolved == -2) {
+            switch (animation) {
+            case 903:
+                if (motion->motionFlags & 0x20000U)
+                    request->forceBlendOut = 1;
+                break;
+            }
+        }
     }
-    ryoUpdateLocomotionBlendSlot(motion, state, request);
+    g_currentAnimBlendIndex = ryoGetRequestBlendSlot(request);
     if (resolved == -2) {
         int16_t offset;
         if (g_currentAnimBlendIndex == 2)
@@ -1202,7 +1272,7 @@ int32_t desiredYaw = ((int16_t)(requestedYaw - 0x8000));
     } else if (resolved == -2) {
         bool alternative = g_playerDiagonalWalkStartsEnabled || navGetSpeedConstraintActive();
         if (!alternative) {
-            if (holdingStop && !(g_navigationInputSpeed + -0.59999996f > 0.0f) && !(input->held & 0xc000U))
+            if (holdingStop && !(g_navigationInputSpeed + -0.59999997f > 0.0f) && !(input->held & 0xc000U))
                 alternative = true;
             else if (!cpctGetNavYawRecomputeEnabled())
                 alternative = true;
@@ -1286,14 +1356,23 @@ int32_t desiredYaw = ((int16_t)(requestedYaw - 0x8000));
 
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-void SetPlayerAnimationRate(float rate) {
-    g_animPlayRate = rate;
-}
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t navGetCurrentPlayerYaw(void);
 
+void ryoTransformWorldToPlayerYawSpace(const Vector3 *point, Vector3 *output) {
+    Vector3 position;
+    int32_t yaw;
+    CHAR_GetPosition(g_playerCharacter, &position);
+    yaw = navGetCurrentPlayerYaw() + 0x8000;
+    PushUnitMatrix();
+    Matrix4x4_RotateAroundY_Wrapper(-yaw);
+    Matrix4x4_preTranslate(-position.x, -position.y, -position.z);
+    Matrix4x4_TransformPoint(point, output);
+    Matrix4x4_Pop(1);
+}
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)))
 void SetPlayerAnimationRate(float rate) {
     g_animPlayRate = rate;
 }
@@ -1308,9 +1387,6 @@ void ryoUpdatePlayerClearance(MotionInformationPrefix *motion) {
 #endif
 #if !SHENMUE_IS_S1
     const Vector3 *ground;
-#else
-    float (*probe)(const Vector3 *, int32_t, float) = ryoComputeYawOffsProbeWithIntersection;
-    float distance = 0.19999999f;
 #endif
     MOTN_GetNodePosition(27, ((MotionNodeRuntime *)(motion->previousNodes)), &g_locomotionFeet.leftWorld);
     MOTN_GetNodePosition(34, ((MotionNodeRuntime *)(motion->previousNodes)), &g_locomotionFeet.rightWorld);
@@ -1324,39 +1400,51 @@ void ryoUpdatePlayerClearance(MotionInformationPrefix *motion) {
     g_locomotionFeet.rightDelta.z = g_locomotionFeet.rightLocal.z - g_locomotionFeet.previousRight.z;
     g_locomotionFeet.previousLeft = g_locomotionFeet.leftLocal;
     g_locomotionFeet.previousRight = g_locomotionFeet.rightLocal;
-    if (g_locomotionFeet.rightLocal.y > g_locomotionFeet.leftLocal.y)
+    if (g_locomotionFeet.leftLocal.y < g_locomotionFeet.rightLocal.y)
         g_locomotionFeet.heightOrdering = 1;
-    else if (g_locomotionFeet.rightLocal.y < g_locomotionFeet.leftLocal.y)
+    else if (g_locomotionFeet.leftLocal.y > g_locomotionFeet.rightLocal.y)
         g_locomotionFeet.heightOrdering = 2;
     else
         g_locomotionFeet.heightOrdering = 0;
 #if SHENMUE_IS_S1
     if (g_locomotionFeet.leftLocal.z < g_locomotionFeet.rightLocal.z) {
         g_locomotionFeet.depthOrdering = 1;
-        g_locomotionFeet.groundHeight = probe(&g_locomotionFeet.leftWorld, motion->extractedYaw, distance);
+        g_locomotionFeet.groundHeight = ryoComputeYawOffsProbeWithIntersection(&g_locomotionFeet.leftWorld, motion->extractedYaw, 0.19999999f);
+    } else if (g_locomotionFeet.leftLocal.z > g_locomotionFeet.rightLocal.z) {
+        g_locomotionFeet.depthOrdering = 2;
+        g_locomotionFeet.groundHeight = ryoComputeYawOffsProbeWithIntersection(&g_locomotionFeet.rightWorld, motion->extractedYaw, 0.19999999f);
+    } else {
+        g_locomotionFeet.depthOrdering = 0;
+        g_locomotionFeet.groundHeight = ryoComputeYawOffsProbeWithIntersection(&g_locomotionFeet.rightWorld, motion->extractedYaw, 0.19999999f);
+    }
+#else
+    if (g_locomotionFeet.leftLocal.z < g_locomotionFeet.rightLocal.z) {
+        g_locomotionFeet.depthOrdering = 1;
+        ground = &g_locomotionFeet.leftWorld;
     } else {
         if (g_locomotionFeet.leftLocal.z > g_locomotionFeet.rightLocal.z)
             g_locomotionFeet.depthOrdering = 2;
         else
             g_locomotionFeet.depthOrdering = 0;
-        g_locomotionFeet.groundHeight = probe(&g_locomotionFeet.rightWorld, motion->extractedYaw, distance);
-    }
-#else
-    if (g_locomotionFeet.rightLocal.z > g_locomotionFeet.leftLocal.z) {
-        g_locomotionFeet.depthOrdering = 1;
-        ground = &g_locomotionFeet.leftWorld;
-    } else {
-        g_locomotionFeet.depthOrdering = g_locomotionFeet.leftLocal.z > g_locomotionFeet.rightLocal.z ? 2 : 0;
         ground = &g_locomotionFeet.rightWorld;
     }
     g_locomotionFeet.groundHeight = ryoComputeYawOffsProbeWithIntersection(ground, motion->extractedYaw, 0.19999999f);
 #endif
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void SetPlayerAnimationRate(float rate) {
+    g_animPlayRate = rate;
+}
+
+#endif
+
 int32_t ryoUpdateAnimById(int32_t animation) {
     LocomotionAnimRequest request;
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
     float count;
     int32_t resolved;
+#endif
     Vector3 position;
 #if SHENMUE_IS_S1
     CHAR_GetPosition(g_playerCharacter, &position);
@@ -1366,8 +1454,12 @@ int32_t ryoUpdateAnimById(int32_t animation) {
 
     request.animationId = g_currentAnimationId;
     request.animationState = g_ryoCurrentAnimationState;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    request.frameCount = (int32_t)(float)MOTN_GetFrameCountFromAnimId(request.animationId);
+#else
     count = ((float)(MOTN_GetFrameCountFromAnimId(request.animationId)));
     request.frameCount = ((int32_t)(count));
+#endif
     request.frame = MOTI_GetCameraPresetMetric(g_playerMotion);
 #if SHENMUE_IS_S1
     request.blendSlot = ryoGetRequestBlendSlot(&request);
@@ -1395,7 +1487,21 @@ int32_t ryoUpdateAnimById(int32_t animation) {
     request.metadataFlags = 0;
     request.metadataPlaybackRate = 1.0f;
     request.turnBlendParam = 0;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    switch (animation) {
+    case 0xffff:
+        request.resolvedAnimationId = -2;
+        break;
+    case 0xfffe:
+        request.resolvedAnimationId = 89;
+        break;
+    default:
+        request.resolvedAnimationId = animation;
+        break;
+    }
+#else
     request.resolvedAnimationId = animation == 0xfffe ? 89 : animation == 0xffff ? -2 : animation;
+#endif
 #if SHENMUE_IS_DEMO
     g_requestedPlayerAnimation = request.resolvedAnimationId;
 #endif
@@ -1403,21 +1509,39 @@ int32_t ryoUpdateAnimById(int32_t animation) {
         ++g_blendFrameIterations;
     if (g_ryoIdleAnimationIterations < 100)
         ++g_ryoIdleAnimationIterations;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    switch (animation) {
+    case 0xffff:
+    case 0xfffe:
+        request.playRateMultiplier = 1.0f;
+        break;
+    }
+    request.shouldTransitionToIdle = ShouldTransitionToIdleState(&request);
+    if (!(g_locomotionFeet.rightLocal.z > g_locomotionFeet.leftLocal.z))
+        request.blendOutLatched = 1;
+    else
+        request.blendOutLatched = 0;
+#else
     if (animation == 0xfffe || animation == 0xffff)
         request.playRateMultiplier = 1.0f;
     request.shouldTransitionToIdle = ShouldTransitionToIdleState(&(request)) ? 1 : 0;
     request.blendOutLatched = g_locomotionFeet.rightLocal.z > g_locomotionFeet.leftLocal.z ? 0 : 1;
+#endif
     request.resolvedAnimationId = ryoResolveNextLocomotionAnim(&(request), request.animationId, request.animationState, request.resolvedAnimationId);
     if (request.resolvedAnimationId < 0)
         return request.resolvedAnimationId;
 #if SHENMUE_IS_S1
-    if (request.resolvedAnimationId == request.animationId && g_playerMotion->previousAnimId == 0xffffU)
-        return -1;
+    if (request.resolvedAnimationId == request.animationId) {
+        if (g_playerMotion->previousAnimId == 0xffffU)
+            return -1;
+    }
 #else
     if (request.resolvedAnimationId == request.animationId && g_playerMotion->previousAnimationId == 0xffffU)
         return -1;
 #endif
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
     resolved = request.resolvedAnimationId;
+#endif
 #if SHENMUE_IS_DEMO
     if (resolved == 1306 || resolved == 1311 || resolved == 1312 || resolved == 1342 || resolved == 1343 || resolved == 1344)
         request.playRateMultiplier = 1.4f;
@@ -1440,6 +1564,20 @@ int32_t ryoUpdateAnimById(int32_t animation) {
             request.forceBlendOut = 0;
     } else
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    if (request.resolvedAnimationId == 1071) {
+        if (navChooseTurnWrapPolicy(0) == 1)
+            request.resolvedAnimationId = 1076;
+    } else if (request.resolvedAnimationId == 606) {
+        if (navChooseTurnWrapPolicy(0) == 1)
+            request.resolvedAnimationId = 610;
+    } else if (CPCT_GetMotionMetadataFlags(8) & 0x80U) {
+        if (request.metadataFlags & 0x80U)
+            request.forceBlendOut = 1;
+        else
+            request.forceBlendOut = 0;
+    }
+#else
         if (resolved == 1071) {
         if (navChooseTurnWrapPolicy(0) == 1)
             request.resolvedAnimationId = 1076;
@@ -1449,26 +1587,49 @@ int32_t ryoUpdateAnimById(int32_t animation) {
     } else if (CPCT_GetMotionMetadataFlags(8) & 0x80U) {
         request.forceBlendOut = (request.metadataFlags & 0x80U) ? 1 : 0;
     }
+#endif
 #if SHENMUE_IS_S1
     g_playerMotion->pendingTurnEulerDelta.y = request.turnBlendParam;
 #else
     g_playerMotion->pendingTurnYaw = request.turnBlendParam;
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    switch (request.resolvedAnimationId) {
+    case 89:
+    case 903:
+    case 904:
+    case 1193:
+        break;
+    default:
+        g_playerMotion->headLookAngleCommand = 0x800;
+        break;
+    }
+    MOTI_SetPendingAnimation(g_playerMotion, request.resolvedAnimationId);
+#else
     if (request.resolvedAnimationId != 89 && request.resolvedAnimationId != 903 && request.resolvedAnimationId != 904 && request.resolvedAnimationId != 1193)
         g_playerMotion->headLookAngleCommand = 0x800;
     MOTI_SetPendingAnimation(g_playerMotion, ((uint16_t)(request.resolvedAnimationId)));
+#endif
     ryoPrimeAnimBlendState(&(request));
     if (request.forceBlendOut)
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+        MOTI_SetFlags(g_playerMotion, 0x80U);
+#else
         g_playerMotion->motionFlags |= 0x80U;
+#endif
     return request.resolvedAnimationId;
 }
 
 void ryoUpdateAnimPlayRateFromState() {
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    register MotionInformationWork *const motion = g_playerMotion;
+#else
     MotionInformationWork *const motion = g_playerMotion;
-    const int32_t state = g_ryoCurrentAnimationState;
+#endif
+    register const int32_t state = g_ryoCurrentAnimationState;
     Vector3 position;
-    int32_t publish;
+    register int32_t publish;
     int32_t blocked;
     float one;
     CHAR_GetPosition(g_playerCharacter, &position);
@@ -1480,7 +1641,7 @@ void ryoUpdateAnimPlayRateFromState() {
         break;
     case 3:
         if (ryoGetStateFlags() == 1) {
-            float scale = 1.1999999f;
+            float scale = 1.19999993f;
             MOTI_SetPlaybackRate(motion, g_animPlayRate * scale);
         }
         break;
@@ -1490,12 +1651,25 @@ void ryoUpdateAnimPlayRateFromState() {
             float scale = 2.0f;
             MOTI_SetPlaybackRate(motion, g_animPlayRate * scale);
         } else {
+#if defined(SHENMUE_S1_SHC)
+            float scale;
+            switch (MOTI_GetCurrentAnimationId(motion)) {
+            case 606:
+            case 610:
+                scale = 0.7f;
+                break;
+            default:
+                scale = one;
+                break;
+            }
+#else
             const int32_t animation = MOTI_GetCurrentAnimationId(motion);
             float scale;
             if (animation == 606 || animation == 610)
                 scale = 0.7f;
             else
                 scale = one;
+#endif
             MOTI_SetPlaybackRate(motion, g_animPlayRate * scale);
         }
         break;
@@ -1507,11 +1681,19 @@ void ryoUpdateAnimPlayRateFromState() {
         const float amount = MOTI_GetInterpolationAmount(motion);
         float primary;
         float rate;
+#if defined(SHENMUE_S1_SHC)
+        const AnimBlendEntry *run;
+#endif
         if (ryoGetStateFlags() == 1)
-            primary = g_animBlendTable[0].blendRate * 1.1999999f;
+            primary = g_animBlendTable[0].blendRate * 1.19999993f;
         else
             primary = g_animBlendTable[0].blendRate;
+#if defined(SHENMUE_S1_SHC)
+        run = &g_animBlendTable[2];
+        rate = SHEN_FMA(primary, one - amount, run->blendRate * amount);
+#else
         rate = SHEN_FMA(primary, one - amount, g_animBlendTable[2].blendRate * amount);
+#endif
         MOTI_SetPlaybackRate(motion, g_animPlayRate * rate);
         break;
     }
@@ -1557,13 +1739,13 @@ void ryoUpdateAnimPlayRateFromState() {
         inverse = 1.0f - amount;
         primary = g_animBlendTable[0].blendRate;
         if (((int8_t)(g_pControlPadController->stateFlags)) == 1)
-            primary *= 1.1999999f;
+            primary *= 1.19999993f;
         rate = g_animBlendTable[2].blendRate * amount;
         rate = SHEN_FMA(inverse, primary, rate);
         MOTI_SetPlaybackRate(motion, g_animPlayRate * rate);
     } else if (state == 3) {
         if (((int8_t)(g_pControlPadController->stateFlags)) == 1)
-            MOTI_SetPlaybackRate(motion, g_animPlayRate * 1.1999999f);
+            MOTI_SetPlaybackRate(motion, g_animPlayRate * 1.19999993f);
     } else if (state == 8) {
         MOTI_SetPlaybackRate(motion, g_animPlayRate * 1.0f);
     }
@@ -1591,7 +1773,12 @@ float ryoUpdateCachedStates() {
         return 0.0f;
     state = g_ryoCurrentAnimationState;
 
+#if defined(SHENMUE_S1_SHC)
+    switch (state) {
+    case 0:
+#else
     if (state == 0) {
+#endif
         switch (((int32_t)(navGetControlSignal()))) {
         case 3:
         case 4:
@@ -1603,14 +1790,35 @@ float ryoUpdateCachedStates() {
             rate = 0.0f;
             break;
         }
+#if defined(SHENMUE_S1_SHC)
+        break;
+    case 3:
+    case 7:
+        if (state != g_previousPlayerAnimationState) {
+            rate = g_playerAnimationRateScale;
+            break;
+        }
+
+    case 1:
+    case 2:
+    case 5:
+    case 6:
+    case 11:
+    default: {
+#else
     } else if ((state == 3 || state == 7) && state != g_previousPlayerAnimationState) {
         rate = g_playerAnimationRateScale;
     } else {
+#endif
         Vector3 displacement;
         MOTI_GetRootDisplacement(g_playerMotion, &displacement);
         rate = CalculatePlanarMagnitude(displacement.x, displacement.z);
         if (0.0029999998f > rate)
             rate = 0.0f;
+#if defined(SHENMUE_S1_SHC)
+        break;
+    }
+#endif
     }
     g_playerAnimationRateScale = rate;
     g_previousPlayerAnimationState = state;
@@ -1658,6 +1866,85 @@ float ryoUpdateCachedStates() {
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 void UpdatePlayerAnimationState() {
+#if defined(SHENMUE_S1_SHC)
+    register const InputSlot *input;
+    int32_t state;
+    PlayerStatsPages *stats;
+    uint32_t frameCountLimit;
+    g_currentAnimationId = MOTI_GetCurrentAnimationId(g_playerMotion);
+    state = ComputeNextRyoStateFromAnim(g_currentAnimationId);
+    switch (state) {
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+        if (g_ryoIdleTurnInPlaceCounter < 9999)
+            ++g_ryoIdleTurnInPlaceCounter;
+        g_ryoIdleResetCounter = 0;
+        break;
+    default:
+        g_ryoIdleTurnInPlaceCounter = 0;
+        if (g_ryoIdleResetCounter < 9999)
+            ++g_ryoIdleResetCounter;
+        break;
+    }
+    switch (state) {
+    default:
+        g_playerAnimationActiveFrames = 0;
+        break;
+    case 4:
+    case 8:
+    case 10:
+        if (g_playerAnimationActiveFrames < 9999)
+            ++g_playerAnimationActiveFrames;
+        break;
+    }
+    if (ShouldRun()) {
+        input = navGetInput();
+        frameCountLimit = 0xffffffffU;
+        stats = &(g_playerStats.pages);
+        if (!(input->held & 0xfec6U) && !(GetDefaultTriggerLayout() ? input->triggers[1] : input->triggers[0]) &&
+            (((int8_t)(input->leftStickX - 0x80)) < 0 ? -((int8_t)(input->leftStickX - 0x80)) : ((int8_t)(input->leftStickX - 0x80))) < 5 &&
+            (((int8_t)(input->leftStickY - 0x80)) < 0 ? -((int8_t)(input->leftStickY - 0x80)) : ((int8_t)(input->leftStickY - 0x80))) < 5 &&
+            stats->noInputFrameCount < frameCountLimit)
+            ++stats->noInputFrameCount;
+        switch (state) {
+        case 0:
+            break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            if (stats->runAnimFrameCount < frameCountLimit)
+                ++stats->runAnimFrameCount;
+            break;
+        case 11:
+            break;
+        default:
+            if (stats->nonNeutralNonRunAnimFrameCount < frameCountLimit)
+                ++stats->nonNeutralNonRunAnimFrameCount;
+        }
+        if (g_ryoCurrentAnimationState == 3) {
+            if (!(input->held & 0x200U) && !(GetDefaultTriggerLayout() ? input->triggers[1] : input->triggers[0]) &&
+                ((input->held & 0xf000U) || (GetDefaultTriggerLayout() ? input->triggers[0] : input->triggers[1]))) {
+                if (state == 0 && !g_areaIdleCountBlocked && navGetCurrentState() != 2) {
+                    const int32_t index = g_areaIdleFrameCounterIndex;
+                    if (index >= 0 && index < 128) {
+                        uint16_t *idleFrames = stats->areaIdleFrameCountSlots;
+                        if (idleFrames[index] < 0xffff)
+                            ++idleFrames[index];
+                    }
+                }
+            } else {
+                g_areaIdleCountBlocked = 1;
+            }
+        } else {
+            g_areaIdleCountBlocked = 0;
+        }
+    }
+#else
     const InputSlot *input;
     int32_t state;
     PlayerStatsPages *stats;
@@ -1713,6 +2000,7 @@ void UpdatePlayerAnimationState() {
                 ++stats->areaIdleFrameCountSlots[index];
         }
     }
+#endif
     g_ryoCurrentAnimationState = state;
 }
 
@@ -1743,6 +2031,12 @@ void UpdatePlayerAnimationState() {
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+#if defined(SHENMUE_S1_SHC)
+uint32_t ryoGetCurrentAnimationId(void) {
+    return g_currentAnimationId;
+}
+#endif
+
 int32_t GetPlayerAnimationState() {
     return g_ryoCurrentAnimationState;
 }

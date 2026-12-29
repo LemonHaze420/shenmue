@@ -20,6 +20,9 @@
 
 uint8_t g_displayActNumber = 0;
 
+#if defined(SHENMUE_S1_SHC)
+PlayerSleepSchedule g_playerSleepSchedule = SHEN_ZERO;
+#else
 uint8_t g_shouldSleep = 0;
 int16_t g_sleepPromptWindowStartMinutes = 0;
 int16_t g_sleepPromptWindowEndMinutes = 0;
@@ -28,6 +31,7 @@ int16_t g_forcedSleepWindowEndMinutes = 0;
 shen_name g_homeAreaId = SHEN_ZERO;
 int32_t g_homeSceneId = 0;
 uint32_t g_requestedEntryPoint = 0;
+#endif
 int32_t g_needsDestroyForSleepPrompt = 1;
 int8_t g_timedTransitionUpcoming = 0;
 GameDateTime g_timedTransitionUpcomingTime = SHEN_ZERO;
@@ -36,54 +40,6 @@ int8_t g_scenarioTimedTransitionEnabled = false;
 TimedTransitionEntry g_scenarioTimedTransitions[8] = SHEN_ZERO;
 TimedTransitionEntry *g_activeTimedTransition = nullptr;
 uint8_t g_scenarioTimedTransitionCount = 0;
-
-void FinalizeSleepFlags(uint8_t *flags) {
-    if (*flags & 0x20U) {
-        if (GetScenarioFlagOrStat(0xb, 0x248)) {
-            SetScenarioFlagOrStat(0xb, 0xb8, 1);
-            *flags &= 0xdfU;
-        }
-        if (GetScenarioFlagOrStat(0xb, 0x249)) {
-            SetScenarioFlagOrStat(0xb, 0xba, 1);
-            *flags &= 0xdfU;
-        }
-    }
-}
-
-void SetShouldSleepFlag(uint8_t mode) {
-    switch (mode) {
-    case 0:
-        g_shouldSleep |= 0x40U;
-        break;
-    case 1:
-        g_shouldSleep &= 0xbfU;
-        break;
-    case 2:
-        g_shouldSleep = 0;
-        if (GetScenarioFlagOrStat(0xb, 0x249) && !GetScenarioFlagOrStat(0xb, 0xba))
-            g_shouldSleep |= 0x20U;
-        SetShouldSleepFlag(1);
-        break;
-    case 3:
-        FinalizeSleepFlags(&g_shouldSleep);
-        g_shouldSleep |= 0x1eU;
-        TMEXUtilities(3);
-        break;
-    }
-}
-
-void InitializeHomeSleepSchedule() {
-    g_shouldSleep = 0;
-    g_sleepPromptWindowStartMinutes = 1350;
-    g_sleepPromptWindowEndMinutes = 1360;
-    g_forcedSleepWindowStartMinutes = 1410;
-    g_forcedSleepWindowEndMinutes = 1919;
-    g_homeAreaId = AREA_HOME;
-    g_homeSceneId = g_sceneId;
-    g_requestedEntryPoint = 3;
-    g_needsDestroyForSleepPrompt = 1;
-    SetShouldSleepFlag(2);
-}
 
 bool IsForcedSleepTransitionPending() {
     return (g_shouldSleep & 0x10U) && !(g_shouldSleep & 2U);
@@ -113,8 +69,14 @@ const GameDateTime *GetUpcomingTimedTransitionTime() {
 
 void UpdateTimedTransitionSchedulerInternal() {
     const char *messages[3] = {"SA1091A003", "SA1091A006", "SA1091A013"};
+#if defined(SHENMUE_S1_SHC)
+    GameDateTime date;
+    GameDateTime now;
+    const int32_t count = (int8_t)g_scenarioTimedTransitionCount;
+#else
     GameDateTime now;
     GameDateTime date;
+#endif
     if (!g_scenarioTimedTransitionEnabled) {
         if (g_activeTimedTransition) {
             if (TimedTransitionConditionsMatch(g_activeTimedTransition) && !MAPCTRL_HasPendingModuleTransition())
@@ -129,7 +91,9 @@ void UpdateTimedTransitionSchedulerInternal() {
         TimedTransitionEntry *entry;
         int8_t dueCount = 0;
         uint32_t signature = 0;
+#if !defined(SHENMUE_S1_SHC)
         const int32_t count = ((int8_t)(g_scenarioTimedTransitionCount));
+#endif
         entry = g_scenarioTimedTransitions;
         for (index = 0; index < count; ++index, ++entry) {
             if (entry->state == ENUM_VALUE(TimedTransitionState, Queued) && TimedTransitionConditionsMatch(entry)) {
@@ -258,38 +222,66 @@ bool TimedTransitionInCurrentWindow(int16_t start, int16_t end) {
     GameDateTime now;
     int32_t current;
     int32_t originalEnd;
+#if defined(SHENMUE_S1_SHC)
+    register bool result = false;
+    if (start != -1)
+#else
     if (start == -1)
         return end == -1;
-
-    shenGetCurrentDateTime(&now);
-    current = 100 * ((int8_t)(now.hours)) + ((int8_t)(now.minutes));
-    originalEnd = end;
-    if (end <= start) {
-        end = ((int16_t)(end + 2400));
-        if (current < originalEnd)
-            current += 2400;
+#endif
+    {
+        shenGetCurrentDateTime(&now);
+        current = 100 * ((int8_t)(now.hours)) + ((int8_t)(now.minutes));
+        originalEnd = end;
+        if (end <= start) {
+            end = ((int16_t)(end + 2400));
+            if (current < originalEnd)
+                current += 2400;
+        }
+#if defined(SHENMUE_S1_SHC)
+        if (start <= current) {
+            if (end >= current)
+                result = true;
+        }
+    } else if (end == -1) {
+        result = true;
     }
-    return start <= current && current <= end;
+    return result;
+#else
+        return start <= current && current <= end;
+    }
+#endif
 }
 
-int32_t TimeUpdate(int8_t count, uint32_t signature) {
+int32_t TimeUpdate(register int8_t count, register uint32_t signature) {
     int16_t nearest;
     int8_t selected;
     GameDateTime now;
     int16_t current;
     int8_t remaining;
     int8_t upcoming;
+#if defined(SHENMUE_S1_SHC)
+    const TimedTransitionEntry *entries;
+#endif
     selected = -1;
     if (!count)
         return -1;
+#if defined(SHENMUE_S1_SHC)
+    entries = g_scenarioTimedTransitions;
+#endif
     nearest = 16384;
 
     shenGetCurrentDateTime(&now);
     current = ((int16_t)(100 * ((int8_t)(now.hours)) + ((int8_t)(now.minutes))));
     for (remaining = 0; remaining < count; ++remaining) {
         const int8_t index = ((int8_t)((signature & 15U) - 1U));
+#if defined(SHENMUE_S1_SHC)
+        int16_t start = entries[index].startHHMM;
+        int16_t end = entries[index].endHHMM;
+#else
         int16_t start = g_scenarioTimedTransitions[index].startHHMM;
         int16_t end = g_scenarioTimedTransitions[index].endHHMM;
+#endif
         if (start < current && end <= current) {
             start = ((int16_t)(start + 2400));
             end = ((int16_t)(end + 2400));
@@ -386,15 +378,18 @@ int32_t RegisterTimedMapTransition(const TimedTransitionParameters *parameters) 
 
 void PackTimedTransitionConditions(const int32_t *input, uint16_t *output) {
     int32_t count = 0;
-    TimedTransitionCondition *condition = (TimedTransitionCondition *)output;
+    const int32_t *word;
+    TimedTransitionCondition *condition;
     if (!input) {
-        condition->flag = TIMED_TRANSITION_END >> 2;
-        condition->expected = 0;
+        ((TimedTransitionCondition *)output)->flag = TIMED_TRANSITION_END >> 2;
+        ((TimedTransitionCondition *)output)->expected = 0;
     }
-    while (*input != -1) {
+    word = input;
+    condition = (TimedTransitionCondition *)output;
+    while (*word != -1) {
         if (count++ < 7) {
-            condition->flag = *input++;
-            condition->expected = *input++;
+            condition->flag = *word++;
+            condition->expected = *word++;
             ++condition;
         }
     }
@@ -402,30 +397,40 @@ void PackTimedTransitionConditions(const int32_t *input, uint16_t *output) {
     condition->expected = 0;
 }
 
-int32_t TimedTransitionConditionCount(const TimedTransitionEntry *entry) {
+int32_t TimedTransitionConditionCount(const uint16_t *words) {
     int32_t count = 0;
-    while ((((int16_t)(entry->conditionWords[count])) >> 2) != 1025)
+#if defined(SHENMUE_S1_SHC)
+    while (((const TimedTransitionCondition *)words)->flag != (TIMED_TRANSITION_END >> 2)) {
         ++count;
+        ++words;
+    }
+#else
+    while ((((int16_t)(words[count])) >> 2) != (TIMED_TRANSITION_END >> 2))
+        ++count;
+#endif
     return count;
 }
 
 bool HasMatchingTimedTransition(const TimedTransitionEntry *entry) {
-    int32_t index;
-    for (index = 0; index < ((int8_t)(g_scenarioTimedTransitionCount)); ++index) {
-        const TimedTransitionEntry *existing = &(g_scenarioTimedTransitions[index]);
-        if (entry->sceneId != existing->sceneId || entry->areaId != existing->areaId || entry->entryId != existing->entryId)
-            continue;
-        if (TimedTransitionConditionCount(entry) == TimedTransitionConditionCount(existing) &&
-            !memcmp(entry->conditionWords, existing->conditionWords, (TimedTransitionConditionCount(entry) + 1) * sizeof(uint16_t)) &&
-            entry->startHHMM == existing->startHHMM && entry->endHHMM == existing->endHHMM)
-            return true;
+    int8_t index;
+    bool found = false;
+    const TimedTransitionEntry *current = g_scenarioTimedTransitions;
+    for (index = 0; index < ((int8_t)(g_scenarioTimedTransitionCount)); ++index, ++current) {
+        const TimedTransitionEntry *existing = current;
+        if (entry->sceneId == existing->sceneId && entry->areaId == existing->areaId && entry->entryId == existing->entryId &&
+            TimedTransitionConditionCount(entry->conditionWords) == TimedTransitionConditionCount(existing->conditionWords) &&
+            !memcmp(entry->conditionWords, existing->conditionWords, (TimedTransitionConditionCount(entry->conditionWords) + 1) * sizeof(uint16_t)) &&
+            entry->startHHMM == existing->startHHMM && entry->endHHMM == existing->endHHMM) {
+            found = true;
+            break;
+        }
     }
-    return false;
+    return found;
 }
 
 void Script_TimedTransitionUtils(ScenarioContext *context, void *params) {
-    int32_t result;
-    result = -1;
+    uint32_t result;
+    result = ((uint32_t)(-1));
     switch (((const TimedTransitionParameters *)(params))->mode) {
     case TIMED_TRANSITION_SET_ENABLED:
         if (((const TimedTransitionParameters *)(params))->sceneId)
@@ -441,7 +446,7 @@ void Script_TimedTransitionUtils(ScenarioContext *context, void *params) {
         result = RegisterTimedMapTransition(((const TimedTransitionParameters *)(params)));
         break;
     }
-    SCEN_WriteAccumulatorWord(context, ((uint32_t)(result)));
+    SCEN_WriteAccumulatorWord(context, result);
 }
 
 uint8_t DetermineActNum() noexcept {

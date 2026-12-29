@@ -17,3 +17,4 @@ objects: objects.txt
 file_options: fileopts.tsv
 symbols: symbols.txt
 libraries: libraries.txt
+layout: layout.txt

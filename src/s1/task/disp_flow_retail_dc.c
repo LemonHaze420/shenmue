@@ -1,4 +1,5 @@
 #include "shenmue_dc.h"
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 #include "s1/task/disp_retail_dc.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
@@ -17,4 +18,5 @@
 
 void Arcade_InitDefaultRankings();
 
+#endif
 #endif

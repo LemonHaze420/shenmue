@@ -64,9 +64,15 @@ extern const uint16_t kTrainingUnselectedSprites[4];
 extern const float kTrainingCategoryX[4];
 extern const float kTrainingCategoryY[4];
 extern const char *const kTrainingCategories[4];
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)))
 extern const char *const kTrainingDescriptions[4];
 extern const char *const kTrainingShortCategories[4];
-static const char kTrainingAll[]  = "\xcf\xcd\xcc\xa1";
+#define TRAINING_ALL_TEXT "\xcf\xcd\xcc\xa1"
+#if SHENMUE_IS_DEMO
+static const char kTrainingAll[] = TRAINING_ALL_TEXT;
+#endif
 static const char kTrainingAllDetail[]  = "\xd7\xa4\xb1\xe7\xcd\xea\xcb\xfd\xb1\xbd\xb1\xd8\xb1\xcd";
 static const char kTrainingChooseMove[]  = "\xcb\xf4\xc9\xcd\xb3\xb2\xd7\xa4\xb1\xe7\xcd\xdf\xce\xf0\xb1\xd6";
 static const char kTrainingChooseMoveDetail[]  = "\xcd\xea\xcb\xfd\xb1\xbd\xb1\xd8\xb1\xcd\xb2\xf8\xb3\xb5\xb3\xb0";
@@ -76,6 +82,9 @@ static const char kTrainingSelectionFirst[]  = "\xb2\xf9\xb0\xf7";
 static const char kTrainingSelectionSecond[]  = "\xb0\xf7\xb0\xf7\xb3\xac";
 static const char kTrainingDescriptionFirst[]  = "\xd7\xa4\xb1\xe7\xcd\xea\xcb\xfd\xb1\xcd\xb3\xb1";
 
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 void WZOG_RebuildTrainingMenu() ;
 void WZOG_DrawTrainingMenu(void *) ;
 void WZOG_Callback(TaskData *) ;

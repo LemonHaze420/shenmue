@@ -71,7 +71,7 @@ void SetFftEffectColour(FftEffectHandle handle, int16_t colour) {
 }
 
 #if SHENMUE_IS_S1
-float *BuildFftFalloff(float exponent, float *table) {
+float *BuildFftFalloff(register float exponent, float *table) {
     int32_t row, column;
     float power;
     table[0] = 1.1920929e-07f;

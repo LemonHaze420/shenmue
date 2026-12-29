@@ -32,26 +32,17 @@ void KNIF_SetLightEnabled(uint32_t enabled) {
     g_objectLightParameters.enabled = enabled;
 }
 
-#if SHENMUE_IS_DEMO
-void CHAR_ApplyTransformAndScale(Character *character) {
-    if (character) {
-        TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
-        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
-            njScale(nullptr, character->scale.x, character->scale.y, character->scale.z);
-    }
-}
-
-#endif
-
 void KNIF_DrawModel(Mt5Object *model) {
     int32_t light;
+    const Vector3 *position;
     const int32_t savedMode = LGHT_GetMode();
     if (savedMode != 2)
         SetLightProcessingMode(2);
     light = FindFreeLightSlot();
     Matrix4x4_Push(nullptr);
     PushGraphicsWorkspace();
-    Matrix4x4_preTranslate(model->position.x, model->position.y, model->position.z);
+    position = &model->position;
+    Matrix4x4_preTranslate(position->x, position->y, position->z);
     if (model->rotation.z)
         Matrix4x4_RotateAroundZ_Wrapper(model->rotation.z);
     if (model->rotation.y)
@@ -60,10 +51,9 @@ void KNIF_DrawModel(Mt5Object *model) {
         Matrix4x4_RotateAroundX_Wrapper(model->rotation.x);
     if (model->mesh)
         DrawLitModel(model->mesh);
-    {
-    Mt5Object *const child = model->child;
-    if (child) {
+    if (model->child) {
         Matrix4x4 view;
+        Mt5Object *const child = model->child;
         if (light != 33) {
             lightResetSlotToDefaults(light);
             SetLightBaseType(light, g_objectLightParameters.type);
@@ -80,7 +70,8 @@ void KNIF_DrawModel(Mt5Object *model) {
             UpdateEffectLightsForCamera();
             MATRIX_CALL(Pop)(1);
         }
-        Matrix4x4_preTranslate(child->position.x, child->position.y, child->position.z);
+        position = &child->position;
+        Matrix4x4_preTranslate(position->x, position->y, position->z);
         if (child->rotation.z)
             Matrix4x4_RotateAroundZ_Wrapper(child->rotation.z);
         if (child->rotation.y)
@@ -99,7 +90,6 @@ void KNIF_DrawModel(Mt5Object *model) {
         SetLightProcessingMode(savedMode);
     MATRIX_CALL(Pop)(1);
     PopGraphicsWorkspace();
-}
 }
 
 void KNIF_FigurePose(Character *character) {

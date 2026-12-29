@@ -1,0 +1,125 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _F16ToF32
+    .EXPORT _DecodeMotionKey
+    .EXPORT _F32ToF16
+    .EXPORT _CalculateFixedSine
+    .EXPORT _CalculateFixedCosine
+    .EXPORT _CalculateFixedSinCos
+    .EXPORT _CalculateFixedSinCosSum
+    .EXPORT _CalculateFixedTangent
+
+; ASMSH 4 lacks FSCA FPUL,DRn. Use the SH-4 paired register encoding for the even FR index.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+; Convert the two packed motion formats. Both use the same exponent bias and a separate sign bit.
+
+_F16ToF32:
+    SHLL16 R4
+    SHLL R4
+    ROTCL R0
+    TST R4,R4
+    BT Lzero0
+    MOV.L Lbias,R1
+    SHLR2 R4
+    SHLR R4
+    SHLR R0
+    ROTCR R4
+    ADD R1,R4
+    LDS R4,FPUL
+    RTS
+    FSTS FPUL,FR0
+Lzero0:
+    RTS
+    FLDI0 FR0
+
+_DecodeMotionKey:
+    SHLL16 R4
+    SHLL R4
+    ROTCL R0
+    TST R4,R4
+    BT Lzero1
+    XOR R2,R2
+    SHLL R4
+    ROTCR R2
+    SHLR2 R2
+    SHLR R2
+    MOV.L Lbias,R1
+    SUB R2,R1
+    SHLR2 R4
+    SHLR R4
+    SHLR R0
+    ROTCR R4
+    ADD R1,R4
+    LDS R4,FPUL
+    RTS
+    FSTS FPUL,FR0
+Lzero1:
+    RTS
+    FLDI0 FR0
+
+_F32ToF16:
+    FLDS FR4,FPUL
+    STS FPUL,R0
+    MOV R0,R1
+    MOV.L Lbias,R2
+    SHLL R1
+    SUB R2,R0
+    SHLL2 R0
+    SHLL2 R0
+    ROTCR R0
+    TST R1,R1
+    BT LpackedZero
+    SHLR16 R0
+    RTS
+    EXTS.W R0,R0
+LpackedZero:
+    RTS
+    XOR R0,R0
+Lbias:
+    .DATA.L H'38000000
+
+; One full turn is 65536 units. FSCA writes sine and cosine to successive registers.
+
+_CalculateFixedSine:
+    LDS R4,FPUL
+    FSCA 4
+    RTS
+    FMOV FR4,FR0
+
+_CalculateFixedCosine:
+    LDS R4,FPUL
+    FSCA 4
+    RTS
+    FMOV FR5,FR0
+
+_CalculateFixedSinCos:
+    LDS R4,FPUL
+    ADD #8,R5
+    FSCA 4
+    FMOV FR5,@-R5
+    RTS
+    FMOV FR4,@-R5
+
+_CalculateFixedSinCosSum:
+    LDS R4,FPUL
+    FSCA 0
+    FMUL FR4,FR0
+    FMUL FR5,FR1
+    RTS
+    FADD FR1,FR0
+
+_CalculateFixedTangent:
+    LDS R4,FPUL
+    FLDI0 FR0
+    FSCA 4
+    FCMP/EQ FR0,FR5
+    BT Lvertical
+    FDIV FR5,FR4
+    RTS
+    FMOV FR4,FR0
+Lvertical:
+    RTS
+    NOP
+    .END

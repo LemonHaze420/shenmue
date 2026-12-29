@@ -89,8 +89,6 @@ NavRegion *navBeginRegion();
 NavRegion *navNextRegion();
 bool IsPointInsideNavCircle(const Vector3 *point, const NavCircle *circle);
 
-
-
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 
@@ -100,7 +98,6 @@ struct NavSteeringProbe {
     SHEN_BYTE retained18[4];
 };
 
-
 struct NavCubicAxis {
     float value[4];
     float secondDerivative[4];
@@ -109,8 +106,6 @@ struct NavCubicPath {
     NavCubicAxis axis[3];
     float distance[4];
 };
-
-
 
 extern NavCubicPath g_navigationCubicPath;
 void navBuildCubicAxisCoefficients(NavCubicAxis *axis, const float *knots);
@@ -143,5 +138,24 @@ void navUpsertRegionTransform(uint32_t previousRegionId, uint32_t regionId, cons
 void navUpdateRegionsFromControlPoints();
 bool IsPointInsideTriXZ_YBand(const Vector3 *point, const NavTriangle *triangle);
 bool navIsPointInsideRegion(const NavRegion *region, const Vector3 *point);
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct NavPolylineCursor {
+    int8_t state;
+    int8_t mode;
+    const Vector3 *first;
+    const Vector3 *last;
+    const Vector3 *base;
+    const Vector3 *segment;
+    const Vector3 *previous;
+    Vector3 position;
+    float distance;
+    float offset;
+    const Vector3 *savedSegment;
+    const Vector3 *savedPrevious;
+    float step;
+    float savedOffset;
+} NavPolylineCursor;
+#endif
 
 #endif

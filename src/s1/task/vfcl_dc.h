@@ -75,9 +75,14 @@ struct VFContactConfig {
     float stickScale;
 };
 
-SHEN_INLINE constexpr SHEN_ARRAY(VFContactConfig, 7, kVFContactConfigurations) = {SHEN_ARRAY_BEGIN{0xffffffffU, 0xffffffffU, 0.5f, 0.5f},
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_VF_CONTACT_OWNER)
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+SHEN_INLINE
+#endif
+constexpr SHEN_ARRAY(VFContactConfig, 7, kVFContactConfigurations) = {SHEN_ARRAY_BEGIN{0xffffffffU, 0xffffffffU, 0.5f, 0.5f},
     {0xffffffffU, 0xffffffffU, 0.0f, 1.0f}, {0xffffffffU, 0xffffffffU, 1.0f, 0.0f}, {0x202U, 0x202U, 0.0f, 1.0f}, {0x202U, 0x202U, 1.0f, 0.0f},
     {0xffffffffU, 0xffffffffU, 0.0f, 1.0f}, {0xffffffffU, 0xffffffffU, 1.0f, 0.0f} SHEN_ARRAY_END};
+#endif
 
 void vfclAdjustForSlideAndStick(VFCLTaskData *context);
 

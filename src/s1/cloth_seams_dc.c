@@ -15,19 +15,22 @@ typedef struct {
 } ClothVertexComponents;
 
 void CLMD_JoinSeams(Mt5Object *firstModel, Mt5Object *secondModel) {
-    float normal[3];
+    Vector3 normal;
     Matrix4x4 current;
     Matrix4x4 view;
     uint8_t row;
-    ClothChain *const first = ((ClothChain *)(firstModel->attachment));
-    ClothChain *const second = ((ClothChain *)(secondModel->attachment));
-    if (!first || !second)
+    ClothChain *first = (ClothChain *)firstModel->attachment;
+    ClothChain *second;
+    if (!first)
+        return;
+    second = (ClothChain *)secondModel->attachment;
+    if (!second)
         return;
     for (row = 1; row < first->rows; ++row) {
         uint8_t column;
         for (column = 0; column < first->columns; ++column) {
             uint8_t otherRow;
-            ClothSimulationNode *node = &(first->nodes[((uint32_t)(row)) * first->columns + column]);
+            ClothSimulationNode *node = &first->nodes[first->columns * row + column];
             if ((node->pinFlags & 0xf0U) != 0x20U)
                 continue;
             for (otherRow = 1; otherRow < second->rows; ++otherRow) {
@@ -35,52 +38,67 @@ void CLMD_JoinSeams(Mt5Object *firstModel, Mt5Object *secondModel) {
                 for (otherColumn = 0; otherColumn < second->columns; ++otherColumn) {
                     ClothVertexComponents *left;
                     ClothVertexComponents *right;
-                    ClothSimulationNode *other = &(second->nodes[((uint32_t)(otherRow)) * second->columns + otherColumn]);
+                    float *leftPositionY, *leftPositionZ;
+                    float *rightPositionY, *rightPositionZ;
+                    float *leftNormalX, *leftNormalY, *leftNormalZ;
+#if defined(SHENMUE_S1_SHC)
+                    ClothSimulationNode *other = &second->nodes[second->columns * otherRow] + otherColumn;
+                    if (other->pinFlags != node->pinFlags)
+#else
+                    ClothSimulationNode *other = &second->nodes[second->columns * otherRow + otherColumn];
                     if (node->pinFlags != other->pinFlags)
+#endif
                         continue;
-                    left = ((ClothVertexComponents *)(node->current));
-                    right = ((ClothVertexComponents *)(other->current));
+                    left = (ClothVertexComponents *)node->current;
+                    right = (ClothVertexComponents *)other->current;
                     left->position[0] = SHEN_FMA(0.5f, right->position[0] - left->position[0], left->position[0]);
-                    left->position[1] = SHEN_FMA(0.5f, right->position[1] - left->position[1], left->position[1]);
-                    left->position[2] = SHEN_FMA(0.5f, right->position[2] - left->position[2], left->position[2]);
+                    leftPositionY = &left->position[1];
+                    rightPositionY = &right->position[1];
+                    *leftPositionY = SHEN_FMA(0.5f, *rightPositionY - *leftPositionY, *leftPositionY);
+                    leftPositionZ = &left->position[2];
+                    rightPositionZ = &right->position[2];
+                    *leftPositionZ = SHEN_FMA(0.5f, *rightPositionZ - *leftPositionZ, *leftPositionZ);
                     right->position[0] = left->position[0];
-                    right->position[1] = left->position[1];
-                    right->position[2] = left->position[2];
-                    normal[0] = SHEN_FMA(0.5f, right->normal[0] - left->normal[0], left->normal[0]);
-                    normal[1] = SHEN_FMA(0.5f, right->normal[1] - left->normal[1], left->normal[1]);
-                    normal[2] = SHEN_FMA(0.5f, right->normal[2] - left->normal[2], left->normal[2]);
+                    *rightPositionY = *leftPositionY;
+                    *rightPositionZ = *leftPositionZ;
+                    leftNormalX = &left->normal[0];
+                    leftNormalY = &left->normal[1];
+                    leftNormalZ = &left->normal[2];
+                    normal.x = SHEN_FMA(0.5f, right->normal[0] - *leftNormalX, *leftNormalX);
+                    normal.y = SHEN_FMA(0.5f, right->normal[1] - *leftNormalY, *leftNormalY);
+                    normal.z = SHEN_FMA(0.5f, right->normal[2] - *leftNormalZ, *leftNormalZ);
                     {
-                        const float magnitude = CalculateDistanceBetweenPoints(((Vector3 *)(normal)), ((Vector3 *)(left->position)));
+                        const float magnitude = CalculateDistanceBetweenPoints(&normal, (Vector3 *)left->position);
                         if (!(SHEN_FABS(magnitude) < 1.1920929e-07f)) {
                             const float scale = 1.0f / magnitude;
-                            left->normal[0] = SHEN_FMA(scale, normal[0] - left->position[0], left->position[0]);
-                            left->normal[1] = SHEN_FMA(scale, normal[1] - left->position[1], left->position[1]);
-                            left->normal[2] = SHEN_FMA(scale, normal[2] - left->position[2], left->position[2]);
+                            *leftNormalX = SHEN_FMA(scale, normal.x - left->position[0], left->position[0]);
+                            *leftNormalY = SHEN_FMA(scale, normal.y - *leftPositionY, *leftPositionY);
+                            *leftNormalZ = SHEN_FMA(scale, normal.z - *leftPositionZ, *leftPositionZ);
                         } else {
-                            left->normal[0] = left->position[0];
-                            left->normal[1] = left->position[1];
-                            left->normal[2] = left->position[2];
+                            *leftNormalX = left->position[0];
+                            *leftNormalY = *leftPositionY;
+                            *leftNormalZ = *leftPositionZ;
                         }
                     }
-                    right->normal[0] = left->normal[0];
-                    right->normal[1] = left->normal[1];
-                    right->normal[2] = left->normal[2];
+                    right->normal[0] = *leftNormalX;
+                    right->normal[1] = *leftNormalY;
+                    right->normal[2] = *leftNormalZ;
                     if (first->renderLink) {
-                        ClothVertexComponents *target = ((ClothVertexComponents *)(&(
-                            first->renderLink->current[((int8_t)(first->renderLink->links[((uint32_t)(row)) * first->columns + column].vertexIndex))])));
+                        ClothVertexComponents *target = (ClothVertexComponents *)&first->renderLink
+                            ->current[(int8_t)first->renderLink->links[first->columns * row + column].vertexIndex];
                         target->position[0] = right->position[0];
-                        target->position[1] = right->position[1];
-                        target->position[2] = right->position[2];
+                        target->position[1] = *rightPositionY;
+                        target->position[2] = *rightPositionZ;
                         target->normal[0] = -(right->normal[0] * 1.0f);
                         target->normal[1] = -(right->normal[1] * 1.0f);
                         target->normal[2] = -(right->normal[2] * 1.0f);
                     }
                     if (second->renderLink) {
-                        ClothVertexComponents *target = ((ClothVertexComponents *)(&(second->renderLink
-                                ->current[((int8_t)(second->renderLink->links[((uint32_t)(otherRow)) * second->columns + otherColumn].vertexIndex))])));
+                        ClothVertexComponents *target = (ClothVertexComponents *)&second->renderLink
+                            ->current[(int8_t)second->renderLink->links[second->columns * otherRow + otherColumn].vertexIndex];
                         target->position[0] = right->position[0];
-                        target->position[1] = right->position[1];
-                        target->position[2] = right->position[2];
+                        target->position[1] = *rightPositionY;
+                        target->position[2] = *rightPositionZ;
                         target->normal[0] = -(right->normal[0] * 1.0f);
                         target->normal[1] = -(right->normal[1] * 1.0f);
                         target->normal[2] = -(right->normal[2] * 1.0f);
@@ -89,15 +107,15 @@ void CLMD_JoinSeams(Mt5Object *firstModel, Mt5Object *secondModel) {
                     CAME_CopyViewMatrix(&view);
                     Matrix4x4_Push(nullptr);
                     LoadMatrix(&view);
-                    njInvertMatrix(nullptr);
+                    Matrix4x4_Invert(nullptr);
                     Matrix4x4_Multiply(&current);
-                    Matrix4x4_TransformPoint(((Vector3 *)(right->position)), ((Vector3 *)(normal)));
+                    Matrix4x4_TransformPoint((Vector3 *)right->position, &normal);
                     Matrix4x4_Pop(1);
                     {
-                        ClothVertexComponents *previous = ((ClothVertexComponents *)(&(second->previous[other->vertexIndex])));
-                        previous->position[0] = normal[0];
-                        previous->position[1] = normal[1];
-                        previous->position[2] = normal[2];
+                        ClothVertexComponents *previous = (ClothVertexComponents *)&second->previous[other->vertexIndex];
+                        previous->position[0] = normal.x;
+                        previous->position[1] = normal.y;
+                        previous->position[2] = normal.z;
                     }
                 }
             }
@@ -209,7 +227,7 @@ Vector3 difference;
                     CAME_CopyViewMatrix(&view);
                     Matrix4x4_Push(nullptr);
                     LoadMatrix(&view);
-                    njInvertMatrix(nullptr);
+                    Matrix4x4_Invert(nullptr);
                     Matrix4x4_Multiply(&current);
                     njCalcPoint(nullptr, &right->position, &position);
                     Matrix4x4_Pop(1);
@@ -225,6 +243,30 @@ Vector3 difference;
     }
 }
 
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/char_image_dc.h"
+#include "s1/task/pack_base_dc.h"
+#include "s1/mt5_types_dc.h"
+
+float CLMD_CalculateWindGust(uint32_t phase) {
+    return SinFixed((int32_t)(phase * 22U)) * 0.3f + SinFixed((int32_t)(phase * 31U)) * 0.37f +
+        SinFixed((int32_t)(phase * 103U)) * 0.15f + SinFixed((int32_t)(phase * 147U)) * 0.18f;
+}
+
+Matrix4x4 *IMGM_SetSelectedModelTransform(Character *character, Matrix4x4 *transform) {
+    PackModel *model = IMGM_GetSelectedModel(character);
+    if (model) {
+        Mt5Object *object = (Mt5Object *)model->model;
+        if (object) {
+            Matrix4x4 *previous = object->transform;
+            object->transform = transform;
+            return previous;
+        }
+    }
+    return nullptr;
+}
 #endif
 
 #endif

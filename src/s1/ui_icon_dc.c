@@ -21,7 +21,7 @@ void UI_ICONCaptureInput(int8_t mode) {
     if ((input = g_iconInput) && !PADC_IsEntryCaptured(input))
 #else
     g_uiInputMode = mode;
-    if (!(g_iconInput->flags & 2U))
+    if (!PADC_IsEntryCaptured(g_iconInput))
 #endif
         g_iconPreviousInput = shenUpdateInputsInto(g_iconInput);
 }
@@ -57,7 +57,7 @@ void UI_ICISOpen();
 void UI_ICONMainCallback(TaskData *);
 
 void UI_ICONRestoreInput() {
-    if (g_iconInput->flags & 2U)
+    if (PADC_IsEntryCaptured(g_iconInput))
         shenUpdateInputsInto(g_iconPreviousInput);
     g_uiInputMode = 7;
 }
@@ -120,19 +120,6 @@ void UI_ICISOpen();
 #if SHENMUE_IS_S1
 extern uint32_t g_iconMenuEnabled;
 int32_t g_iconSavedControlMode = 0;
-
-bool UI_ICONRequestSystemMenu() {
-    if (g_isPlayerGameStateActive == 7 && g_iconMenuEnabled == 1) {
-        g_iconSavedControlMode = 0;
-        UI_ICONCaptureInput(0);
-        UI_ICISOpen();
-        g_iconRootPhase = 3;
-        *((uint8_t *)(&g_iconOverlayMode)) = 0;
-        UI_ICONSetModalFlag(0, 1);
-        return true;
-    }
-    return false;
-}
 
 int32_t UI_ICONSystemMenuAllowed();
 
@@ -229,4 +216,18 @@ void UI_ICONMainCallback(TaskData *unused) {
     }
 }
 
+#if SHENMUE_IS_S1
+bool UI_ICONRequestSystemMenu() {
+    if (g_isPlayerGameStateActive == 7 && g_iconMenuEnabled == 1) {
+        g_iconSavedControlMode = 0;
+        UI_ICONCaptureInput(0);
+        UI_ICISOpen();
+        g_iconRootPhase = 3;
+        *((uint8_t *)(&g_iconOverlayMode)) = 0;
+        UI_ICONSetModalFlag(0, 1);
+        return true;
+    }
+    return false;
+}
+#endif
 #endif

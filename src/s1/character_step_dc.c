@@ -21,6 +21,12 @@ int strcasecmp(const char *left, const char *right);
 
 #if SHENMUE_IS_S1
 
+#if !defined(SHENMUE_S1_SHC)
+SHEN_INLINE
+#endif
+const uint32_t kFootstepSoundCommands[18] = {0x804003abU, 0x0003abU, 0x0403abU, 0x0803abU, 0x0c03abU, 0x1003abU, 0x1403abU, 0x1803abU,
+    0x801c03abU, 0x802003abU, 0x802403abU, 0x802803abU, 0x802c03abU, 0x803003abU, 0x803403abU, 0x3803abU, 0x3c03abU, 0x804003abU};
+
 void Shenmue_ExecuteAicaCommand(uint32_t command, Character *character) {
     Vector3 position;
     uint32_t material;

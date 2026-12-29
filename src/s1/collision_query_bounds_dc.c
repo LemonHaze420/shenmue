@@ -19,6 +19,7 @@ void COLS_ResetQueryState();
 void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum) {
     const CollisionQuery *query = ((const CollisionQuery *)(source));
     Vector2 corners[3];
+    uint32_t index;
     CollisionParallelogram strip;
     CollisionBounds bounds;
     const SHEN_BYTE *shape = ((const SHEN_BYTE *)(&query->shape));
@@ -40,7 +41,6 @@ void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum)
     case CQ_Polyline:
     case CQ_Polygon: {
         const CollisionPolygon *polygon = ((const CollisionPolygon *)(shape));
-        uint32_t index;
         *maximum = polygon->vertices[0];
         *minimum = polygon->vertices[0];
         for (index = 1; index < polygon->count; ++index) {
@@ -79,7 +79,6 @@ void COLS_GetQueryBounds(const void *source, Vector2 *minimum, Vector2 *maximum)
     }
     case CQ_Parallelogram: {
         const CollisionParallelogram *box = ((const CollisionParallelogram *)(shape));
-        int32_t index;
         *maximum = box->origin;
         *minimum = box->origin;
         corners[0].x = box->origin.x + box->edgeA.x;

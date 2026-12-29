@@ -1,7 +1,7 @@
 #include "shenmue_dc.h"
 #include "s1/cloth_model_dc.h"
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)))
 #include "s1/cloth_wind_dc.h"
 #include "s1/collision_dc.h"
 #if SHENMUE_IS_S1
@@ -10,12 +10,21 @@
 #endif
 #include <mathf.h>
 
+#if defined(SHENMUE_S1_SHC)
+#include "common/math_dc.h"
+#define CLMD_DISTANCE(first, second) CalculateDistanceBetweenPoints((first), (second))
+#define CLMD_DISTANCE_SQUARED(first, second) CalculateDistanceSquaredBetweenPoints((first), (second))
+#else
 static float DistanceSquared(const Vector3 *first, const Vector3 *second) {
     const float x = first->x - second->x;
     const float y = first->y - second->y;
     const float z = first->z - second->z;
     return SHEN_FMA(z, z, SHEN_FMA(x, x, y * y));
 }
+
+#define CLMD_DISTANCE(first, second) SHEN_SQRT(DistanceSquared((first), (second)))
+#define CLMD_DISTANCE_SQUARED(first, second) DistanceSquared((first), (second))
+#endif
 
 static Vector3 Midpoint(const Vector3 *first, const Vector3 *second) {
     Vector3 result;
@@ -28,7 +37,7 @@ static Vector3 Midpoint(const Vector3 *first, const Vector3 *second) {
 static Vector3 Gravity(const Vector3 *target, const Vector3 *root) {
     float scale;
     Vector3 result;
-    const float distance = SHEN_SQRT(DistanceSquared(target, root));
+    const float distance = CLMD_DISTANCE(target, root);
 #if SHENMUE_IS_S1
     if (SHEN_FABS(distance) < 1.1920929e-07f) {
         result.x = 0.0f;
@@ -49,6 +58,9 @@ static bool UsesSecondaryGravity(uint32_t name) {
         name == SHEN_NAME4('S', 'Y', 'U', ' ');
 }
 
+#if defined(SHENMUE_S1_SHC)
+#define CLMD_PROJECT_POINT(anchor, point, out, length) CLMD_ConstrainDistance((anchor), (point), (out), (length))
+#else
 Vector3 CLMD_ConstrainDistance(const Vector3 *point, const Vector3 *anchor, float length) {
     float scale;
     float distance;
@@ -67,6 +79,9 @@ Vector3 CLMD_ConstrainDistance(const Vector3 *point, const Vector3 *anchor, floa
     result.z = (point->z - anchor->z) * scale + anchor->z;
     return result;
 }
+
+#define CLMD_PROJECT_POINT(anchor, point, out, length) (*(out) = CLMD_ConstrainDistance((point), (anchor), (length)))
+#endif
 
 void CLMD_SimulateChain(ClothChain *chain) {
     bool closed;
@@ -145,7 +160,7 @@ void CLMD_SimulateChain(ClothChain *chain) {
         target = Midpoint(&target, &other);
         secondaryGravity = Gravity(&target, &root);
     }
-    if (SHEN_SQRT(DistanceSquared(&chain->nodes[0].current->position, &chain->nodes[0].previous->position)) > 1.8f)
+    if (CLMD_DISTANCE(&chain->nodes[0].current->position, &chain->nodes[0].previous->position) > 1.8f)
         chain->flags |= 0x40U;
 #else
     if (work->mode == 1 || work->mode == 2) {
@@ -315,7 +330,7 @@ void CLMD_SimulateChain(ClothChain *chain) {
             predicted.x = (origin->x + inertia.x) + force->x;
             predicted.y = (origin->y + inertia.y) + force->y;
             predicted.z = (origin->z + inertia.z) + force->z;
-            predicted = CLMD_ConstrainDistance(&predicted, above, node->above.restLength);
+            CLMD_PROJECT_POINT(above, &predicted, &predicted, node->above.restLength);
             node->collisionIndex = -1;
             for (index = 0; index < work->sphereCount; ++index) {
                 float radiusSquared;
@@ -329,7 +344,7 @@ void CLMD_SimulateChain(ClothChain *chain) {
                 if (!(sphere->groupMask & chain->collisionMask))
                     continue;
                 radiusSquared = sphere->radius * sphere->radius;
-                if (radiusSquared < DistanceSquared(&predicted, &sphere->position))
+                if (radiusSquared < CLMD_DISTANCE_SQUARED(&predicted, &sphere->position))
                     continue;
                 node->collisionIndex = ((int8_t)(index));
                 ray.x = node->current->normal.x - predicted.x;
@@ -351,7 +366,7 @@ void CLMD_SimulateChain(ClothChain *chain) {
                     predicted.y = SHEN_FMA(distance, ray.y, predicted.y);
                     predicted.z = SHEN_FMA(distance, ray.z, predicted.z);
                 }
-                predicted = CLMD_ConstrainDistance(&predicted, above, node->above.restLength);
+                CLMD_PROJECT_POINT(above, &predicted, &predicted, node->above.restLength);
             }
             node->current->position = predicted;
             if (row >= 2 && !node->groundContact) {
@@ -367,7 +382,7 @@ void CLMD_SimulateChain(ClothChain *chain) {
                 int16_t column;
                 for (column = 0; column < ClothChain_ColumnCount(chain, row); ++column) {
                     const ClothSimulationNode *node = ClothChain_Node(chain, row, column);
-                    length += SHEN_SQRT(DistanceSquared(&node->current->position, &node->right.current->position));
+                    length += CLMD_DISTANCE(&node->current->position, &node->right.current->position);
                 }
             }
             length /= ClothChain_ColumnCount(chain, row);
@@ -388,8 +403,8 @@ void CLMD_SimulateChain(ClothChain *chain) {
 #else
                 leftLength = work->mode ? node->left.restLength : chain->rowRestLengths[row];
 #endif
-                left = CLMD_ConstrainDistance(&node->current->position, &node->left.current->position, leftLength);
-                right = CLMD_ConstrainDistance(&node->current->position, &node->right.current->position, work->mode ? node->right.restLength : leftLength);
+                CLMD_PROJECT_POINT(&node->left.current->position, &node->current->position, &left, leftLength);
+                CLMD_PROJECT_POINT(&node->right.current->position, &node->current->position, &right, work->mode ? node->right.restLength : leftLength);
                 node->current->position.x = (left.x + right.x) * 0.5f;
                 node->current->position.y = (left.y + right.y) * 0.5f;
                 node->current->position.z = (left.z + right.z) * 0.5f;
@@ -399,12 +414,12 @@ void CLMD_SimulateChain(ClothChain *chain) {
             for (column = chain->pivotColumns[row] - 1; column >= 0; --column) {
                 ClothSimulationNode *node = ClothChain_Node(chain, row, column);
                 if (node->right.vertexIndex != -1 && (node->pinFlags & 0xf0U) != 0x10U)
-                    node->current->position = CLMD_ConstrainDistance(&node->current->position, &node->right.current->position, node->right.restLength);
+                    CLMD_PROJECT_POINT(&node->right.current->position, &node->current->position, &node->current->position, node->right.restLength);
             }
             for (column = chain->pivotColumns[row] + 1; column < ClothChain_ColumnCount(chain, row); ++column) {
                 ClothSimulationNode *node = ClothChain_Node(chain, row, column);
                 if (node->left.vertexIndex != -1 && (node->pinFlags & 0xf0U) != 0x10U)
-                    node->current->position = CLMD_ConstrainDistance(&node->current->position, &node->left.current->position, node->left.restLength);
+                    CLMD_PROJECT_POINT(&node->left.current->position, &node->current->position, &node->current->position, node->left.restLength);
             }
         }
     }
@@ -481,16 +496,4 @@ void CLMD_SimulateChain(ClothChain *chain) {
     }
 }
 
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const float kClothMode7WindProfile[4][10] = {
-    {0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f},
-    {0.29999998f, 0.099999994f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.19999999f, 0.29999998f, 0.5f},
-    {0.59999996f, 0.39999998f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.00000000f, 0.39999998f, 0.59999996f, 0.79999995f},
-    {0.79999995f, 0.5f, 0.099999994f, 0.00000000f, 0.00000000f, 0.00000000f, 0.099999994f, 0.5f, 0.79999995f, 1.00000000f}};
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const float kClothMode9RowEnvelope[6] = {0.00000000f, 0.19999999f, 0.39999998f, 0.79999995f, 0.9f, 1.00000000f};
 #endif

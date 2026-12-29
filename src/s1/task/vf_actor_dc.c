@@ -905,7 +905,7 @@ FightingMotionWorkPrefix *const other = game->actors[index];
                             vfMaybeAssignVoice(game, 22);
                         if (((uint8_t)(other->knockoutCount + 10U)) < attacker->knockoutCount)
                             vfMaybeAssignVoice(game, 3);
-                    
+
 }
 }
                 } else if (attacker->fightStyleIndex == 29 && !(attacker->knockoutCount % 5)) {
@@ -949,35 +949,23 @@ void vfUpdatePoseWithSfx(FightingMotionWorkPrefix *actor) {
 
 void vfUpdateHitFacingAndKnockback(FightingMotionWork *actor);
 uint32_t vfUpdateContactSlotsAndGroundFlags(FightingMotionWork *self);
-void vfActorUpdateState_FightingMotionWork_FightingMotionWork(FightingMotionWork *actor, FightingMotionWork *target);
+void vfActorUpdateState(FightingMotionWork *actor, FightingMotionWork *target);
 void vfResetActorCombatRuntimeState(VFMAData *game, uint8_t index);
 
 void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor);
 void vfUpdateContactAndDefaultReaction(FightingMotionWork *actor);
 void vfSyncMoveFlagFromMotionFlags(FightingMotionWork *actor);
 
-void vfResetActorReactionQueue(FightingMotionWork *actor) {
-    actor->u4.midFrameQueuedReactionAction = 0;
-    actor->u5.endFrameQueuedReactionAction = 0;
-    actor->activeContactCount = 0;
-    actor->moveFlags |= 0x4000000U;
-    actor->reactionStateFlags = 0;
-    actor->reactionResumeProgramCounter = nullptr;
-    actor->rootReactionVmProgramCounter = nullptr;
-    actor->otherPriorityFlags = 0;
-    actor->delayedReactionTimer = 0;
-    actor->delayedReactionFramesRemaining = 0;
-    actor->delayedReactionStateActive = 0;
-    actor->inputAliasMaskA = 0;
-    actor->inputAliasMaskB = 0;
-    actor->reactionRingHead = 1;
-    actor->reactionRingTail = 1;
-    actor->inputHistory[0].mask = actor->inputFlags;
-    actor->inputHistory[0].sectorMask = actor->inputFlags;
-    actor->inputHistory[0].directionMask = actor->inputFlags;
-    actor->u9.u.stopSlotIndex = ((uint8_t)(actor->reactionRingTail));
-    actor->u9.u.priorityIndex = actor->reactionRingTail;
-    actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
+FightingMotionWork *vfAllocateActor() {
+    FightingMotionWork *const actor = ((FightingMotionWork *)(HLib_AllocHeapMemBlock(sizeof(FightingMotionWork), SHEN_NAME4('F', 'G', 'T', 'M'))));
+    HLib_EnableTokenCheck(((TaskData *)(actor)));
+    memset(actor, 0, sizeof(*actor));
+    return actor;
+}
+
+void vfFreeFighterWork(void *data) {
+    HLib_DisableTokenCheck(data);
+    HLib_FreeTaskDataDefault(((TaskData *)(data)));
 }
 
 void vfInitActorFromBattleSlot(VFMAData *game, uint8_t index) {
@@ -1002,38 +990,72 @@ void vfInitActorFromBattleSlot(VFMAData *game, uint8_t index) {
     actor->u10.u.priorityRank = ((uint8_t)(formation->selectFlags));
     actor->pairedSlotIndex = ((int8_t)(formation->pairedSlotIndex));
     if (game->playerCharacter && character == game->playerCharacter) {
-        actor->maximumHp = ((int16_t)(g_playerStats.defaultHealth));
-        actor->currentHp = ((int16_t)(g_playerStats.defaultHealth));
+        actor->maximumHp = (int16_t)g_playerStats.defaultHealth;
+        actor->currentHp = actor->maximumHp;
     } else {
         actor->currentHp = ((int16_t)(formation->hpTotal));
         actor->maximumHp = ((int16_t)(formation->hpCurrent));
     }
     vfInitMoveParamsFromFightStyle(actor);
-    if (formation->startType == -1)
-        actor->stateFlags |= game->battleType == 2 ? 8U : 4U;
-    else if (formation->startType == 2)
+    if (formation->startType == -1) {
+        switch (game->battleType) {
+        case 2:
+            actor->stateFlags |= 8U;
+            break;
+        case 1:
+        case 3:
+        case 5:
+        default:
+            actor->stateFlags |= 4U;
+            break;
+        }
+    } else if (formation->startType == 2)
         actor->stateFlags |= 8U;
     else if (formation->startType == 1)
         actor->stateFlags |= 4U;
-    if (game->battleType == 2 || game->battleType == 3 ||
-        ((game->battleType == 1 || game->battleType == 5) && !(game->battleMeta.waves[actor->slotIndex]->selectFlags & 0x80U)))
+    switch (game->battleType) {
+    case 2:
+    case 3:
         actor->stateFlags |= 2U;
-    vfActorUpdateState_FightingMotionWork_FightingMotionWork(actor, actor->u1.target);
-    actor->moveFlags |= 0x10000080U;
+        break;
+    case 1:
+    case 5:
+        if (!(game->battleMeta.waves[(int8_t)actor->slotIndex]->selectFlags & 0x80U))
+            actor->stateFlags |= 2U;
+        break;
+    }
+    vfActorUpdateState(actor, actor->u1.target);
+    actor->moveFlags |= 0x80U;
+    actor->moveFlags |= 0x10000000U;
 }
+
+#define VF_STYLE_HIGH(p, n) ((uint32_t)*(const int8_t *)((p) + (n)) << 8)
+#define VF_STYLE_LOW(p, n) (*(const uint8_t *)((p) + (n)))
+#define VF_STYLE_LONG(p, n) \
+    ((int32_t)(((uint32_t)(int16_t)(VF_STYLE_HIGH(p, n) | VF_STYLE_LOW(p, (n) + 1)) << 16) | \
+               (uint16_t)(VF_STYLE_HIGH(p, (n) + 2) | VF_STYLE_LOW(p, (n) + 3))))
+#define VF_STYLE_FIXED(p, n) ((float)VF_STYLE_LONG(p, n) / 65536.0f)
 
 void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor) {
     MotionInformationWork *motion;
     const SHEN_BYTE *style;
+    const SHEN_BYTE *profile;
     float rate;
     uint8_t i;
+    Character *const character = actor->character;
     actor->stateFlags = 0;
     actor->moveFlags = 0;
-    motion = MOTN_getMOTM(actor->character);
+    motion = MOTN_getMOTM(character);
     motion->playbackRate = 1.0f;
-    rate = motion->playbackRate * 0.9f;
+    rate = motion->playbackRate;
+    rate *= 0.9f;
+#if !defined(SHENMUE_S1_SHC)
     if (GetVideoMode() == 'P')
-        rate *= 1.1999999f;
+        rate *= 1.19999994f;
+#elif !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    if ((int8_t)GetVideoMode() == 'P')
+        rate *= 1.19999994f;
+#endif
     if (0.5f > rate)
         rate = 0.5f;
     else if (rate > 1.5f)
@@ -1049,39 +1071,31 @@ void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor) {
     if (!style)
         style = ((const SHEN_BYTE *)(g_pFightStage->styles[0]));
     motion->motionFlags |= 0x4000U;
-    actor->reactionScriptBase = style + ((((int32_t)((int16_t)((((const int8_t *)style)[4] << 8) | style[5]))) << 16) |
-        ((uint16_t)((((const int8_t *)style)[6] << 8) | style[7])));
-    actor->aiInputSequences = style + ((((int32_t)((int16_t)((((const int8_t *)style)[8] << 8) | style[9]))) << 16) |
-        ((uint16_t)((((const int8_t *)style)[10] << 8) | style[11])));
-    actor->aiProfile = style + ((((int32_t)((int16_t)((((const int8_t *)style)[12] << 8) | style[13]))) << 16) |
-        ((uint16_t)((((const int8_t *)style)[14] << 8) | style[15])));
-    actor->contactProfile = style + ((((int32_t)((int16_t)((((const int8_t *)style)[16] << 8) | style[17]))) << 16) |
-        ((uint16_t)((((const int8_t *)style)[18] << 8) | style[19])));
-    actor->animationTable = style + ((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[0] << 8) | actor->contactProfile[1]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[2] << 8) | actor->contactProfile[3])));
-    actor->aiCommandTable = style + ((((int32_t)((int16_t)((((const int8_t *)actor->aiProfile)[0] << 8) | actor->aiProfile[1]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->aiProfile)[2] << 8) | actor->aiProfile[3])));
-    actor->knockbackBaseParameter = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[24] << 8) | actor->contactProfile[25]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[26] << 8) | actor->contactProfile[27]))))) / 65536.0f;
-    actor->contactRangeFrontMin = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[4] << 8) | actor->contactProfile[5]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[6] << 8) | actor->contactProfile[7]))))) / 65536.0f;
-    actor->contactRangeFrontMax = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[8] << 8) | actor->contactProfile[9]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[10] << 8) | actor->contactProfile[11]))))) / 65536.0f;
-    actor->contactRangeSideMin = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[12] << 8) | actor->contactProfile[13]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[14] << 8) | actor->contactProfile[15]))))) / 65536.0f;
-    actor->contactRangeSideMax = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[16] << 8) | actor->contactProfile[17]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[18] << 8) | actor->contactProfile[19]))))) / 65536.0f;
-    actor->contactRangeBackMin = ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[20] << 8) | actor->contactProfile[21]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[22] << 8) | actor->contactProfile[23]))))) / 65536.0f;
-    actor->followupKnockbackAccelerationScale =
-        ((float)(((((int32_t)((int16_t)((((const int8_t *)actor->contactProfile)[28] << 8) | actor->contactProfile[29]))) << 16) |
-        ((uint16_t)((((const int8_t *)actor->contactProfile)[30] << 8) | actor->contactProfile[31]))))) / 65536.0f;
+    actor->reactionScriptBase = style + VF_STYLE_LONG(style, 4);
+    actor->aiInputSequences = style + VF_STYLE_LONG(style, 8);
+    actor->aiProfile = style + VF_STYLE_LONG(style, 12);
+    actor->contactProfile = style + VF_STYLE_LONG(style, 16);
+    actor->animationTable = style + (int32_t)((uint16_t)(VF_STYLE_LOW(actor->contactProfile, 3) | VF_STYLE_HIGH(actor->contactProfile, 2)) |
+        ((uint32_t)(int16_t)(VF_STYLE_LOW(actor->contactProfile, 1) | VF_STYLE_HIGH(actor->contactProfile, 0)) << 16));
+    actor->aiCommandTable = style + VF_STYLE_LONG(actor->aiProfile, 0);
+    profile = actor->contactProfile;
+    actor->knockbackBaseParameter = VF_STYLE_FIXED(profile, 24);
+    actor->contactRangeFrontMin = VF_STYLE_FIXED(profile, 4);
+    actor->contactRangeFrontMax = VF_STYLE_FIXED(profile, 8);
+    actor->contactRangeSideMin = VF_STYLE_FIXED(profile, 12);
+    actor->contactRangeSideMax = VF_STYLE_FIXED(profile, 16);
+    actor->contactRangeBackMin = VF_STYLE_FIXED(profile, 20);
+    actor->followupKnockbackAccelerationScale = VF_STYLE_FIXED(profile, 28);
     actor->facingAngle = ((uint16_t)(charaGetWorldYaw(actor->character)));
     actor->facingYaw = actor->temporaryFacingAngle = actor->facingAngle;
     actor->u2.collisionCandidatePosition.y += 1.0f;
+#if defined(SHENMUE_S1_SHC)
     actor->previousContactPosition.x = actor->u2.collisionCandidatePosition.x;
     actor->previousContactPosition.y = actor->u2.collisionCandidatePosition.y;
     actor->previousContactPosition.z = actor->u2.collisionCandidatePosition.z;
+#else
+    actor->previousContactPosition = actor->u2.collisionCandidatePosition;
+#endif
     actor->headGroundDelta = 0.0f;
     actor->moveVelocity.z = 0.0f;
     actor->moveVelocity.y = 0.0f;
@@ -1137,16 +1151,20 @@ void vfInitMoveParamsFromFightStyle(FightingMotionWork *actor) {
     actor->fighterIdAlt2 = 80;
     actor->fighterIdAlt = 80;
     actor->fighterRankId = 80;
-    actor->fighterIdAlt3 = 0xff;
-    actor->triggerState = 0;
-    actor->stageHitObjectIndex = -1;
-    actor->followupState = 0;
-    actor->forcedTurnState = 0;
-    actor->u11.field96c = 0;
-    actor->u12.field970 = 0.0f;
-    actor->cachedQuadrant = actor->previousQuadrant =
-        vfStageResolveQuadrantForPointXZ(actor->u2.collisionCandidatePosition.x, actor->u2.collisionCandidatePosition.z, 0xff);
-    actor->facingQuadrantStep = -1;
+    {
+        const int8_t none = -1;
+        actor->fighterIdAlt3 = none;
+        actor->triggerState = 0;
+        actor->stageHitObjectIndex = none;
+        actor->followupState = 0;
+        actor->forcedTurnState = 0;
+        actor->u11.field96c = 0;
+        actor->u12.field970 = 0.0f;
+        actor->previousQuadrant =
+            vfStageResolveQuadrantForPointXZ(actor->u2.collisionCandidatePosition.x, actor->u2.collisionCandidatePosition.z, none);
+        actor->cachedQuadrant = actor->previousQuadrant;
+        actor->facingQuadrantStep = none;
+    }
     actor->cameraActiveCounterFrames = 0;
     actor->cameraIdleCounterFrames = 0;
     actor->knockoutCount = 0;
@@ -1161,5 +1179,9 @@ void vfSyncMoveFlagFromMotionFlags(FightingMotionWork *actor) {
     if (actor->motion->motionFlags & 0x20000U)
         actor->moveFlags |= 0x40U;
 }
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/vf_actor_update_dc.inc"
+#endif
 
 #endif

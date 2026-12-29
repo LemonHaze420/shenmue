@@ -1,4 +1,5 @@
 #include "shenmue_dc.h"
+#include "s1/name_dc.h"
 #include "s1/task/char_hand_dc.h"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
@@ -78,22 +79,31 @@ void *HND_RegisterMotion(int32_t scene, shen_name area, const char *filename) {
     void *data;
     HandMotionAllocation *previous;
     int32_t range;
+#if SHENMUE_IS_S1
+    register int32_t count;
+    union ShenNameBytes areaName;
+#else
     int32_t count;
-    int32_t index;
     char name[4];
+#endif
+    int32_t index;
     char directory[64];
     if (!g_handNodePoolPrimary || !g_handCollisionPool)
         return nullptr;
-    pack = PACK_IsCacheEnabled() ? PACK_GetReadyPack() : nullptr;
 #if SHENMUE_IS_S1
+    if (PACK_IsCacheEnabled())
+        pack = PACK_GetReadyPack();
+    else
+        pack = nullptr;
     if (pack) {
         data = LoadFileIntoHeapMem(pack, filename, SHEN_NAME_VALUE(PACK_FILE_BIN));
     } else {
-        *((shen_name *)(name)) = area;
-        sprintf(directory, "scene/%02d/%c%c%c%c", scene, name[0], name[1], name[2], name[3]);
+        areaName.value = area;
+        sprintf(directory, "scene/%02d/%c%c%c%c", scene, areaName.bytes[0], areaName.bytes[1], areaName.bytes[2], areaName.bytes[3]);
         data = ReadFile(directory, filename, SHEN_NAME_VALUE(HAND_MOTION_DATA));
     }
 #else
+    pack = PACK_IsCacheEnabled() ? PACK_GetReadyPack() : nullptr;
     if (!pack) {
         *((shen_name *)(name)) = area;
         sprintf(directory, "scene/%02d/%c%c%c%c", scene, name[0], name[1], name[2], name[3]);

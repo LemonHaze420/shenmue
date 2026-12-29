@@ -29,7 +29,7 @@ uint8_t GetLanguage() {
 #endif
 }
 
-static void TrackUniqueInventoryItem(int32_t itemId) {
+void TrackUniqueInventoryItem(int32_t itemId) {
     if (g_playerStats.recentItemKeyLatest == itemId || g_playerStats.recentItemKeyPrevious == itemId || g_playerStats.recentItemKeyOldest == itemId ||
         g_playerStats.scenarioStepUniqueItemCount >= 32000)
         return;
@@ -173,15 +173,6 @@ void SetWeatherMode(int32_t enabled) {
         g_playerStats.settingsFlags |= 0x80U;
 }
 
-int16_t GetScenarioStepUniqueItemCount() {
-    return g_playerStats.scenarioStepUniqueItemCount;
-}
-
-#if SHENMUE_IS_S1
-void PLAYER_NoOp_0() {
-}
-#endif
-
 int32_t GetWeatherMode() {
     return ((int32_t)((g_playerStats.settingsFlags & 0x80U) >> 7U));
 }
@@ -193,8 +184,42 @@ void ResetPlayerRecentItems() {
     g_playerStats.scenarioStepUniqueItemCount = 0;
 }
 
+int16_t GetScenarioStepUniqueItemCount() {
+    return g_playerStats.scenarioStepUniqueItemCount;
+}
+
+uint8_t *SAVE_FindSparsePairStatValue(uint8_t *table, uint32_t first, uint32_t second) {
+    for (;;) {
+        int32_t remaining = 127;
+        uint8_t *cursor = table;
+        while (remaining--) {
+            if (*cursor == first) {
+                ++cursor;
+                if (*cursor == second)
+                    return cursor + 1;
+                cursor += 2;
+            } else if (*cursor == 0xff) {
+                *cursor++ = (uint8_t)first;
+                *cursor++ = (uint8_t)second;
+                cursor[2] = 0xff;
+                cursor[1] = 0xff;
+                return cursor;
+            } else {
+                cursor += sizeof(PlayerStatSparsePairSlot);
+            }
+        }
+        table[1] = 0xff;
+        table[0] = 0xff;
+    }
+}
+
+#if SHENMUE_IS_S1
+void PLAYER_NoOp_0() {
+}
+#endif
+
 uint32_t SetPlayerStats(const uint32_t *a) {
-    PlayerStatsPages *p = &(g_playerStats.pages);
+    PlayerStatsPages *p = &(&g_playerStats)->pages;
     uint8_t *step = g_playerStats.step;
 
     switch (a[0]) {
@@ -202,9 +227,6 @@ uint32_t SetPlayerStats(const uint32_t *a) {
         return step[a[1]] = ((const int32_t *)a)[2] > 0xff ? 0xff : (int32_t)a[2];
     case 1:
         return step[a[1]];
-    case 2:
-    case 3:
-        return 0;
     case 4:
         return p->motorcycleRideFrameCountTotal = a[1];
     case 5:
@@ -340,9 +362,9 @@ uint32_t SetPlayerStats(const uint32_t *a) {
     case 52:
         return p->indexedU16Table3[a[1]];
     case 53:
-        return p->matrix4x8U16[a[1] * 8u + a[2]] = ((const int32_t *)a)[3] > 0xffff ? 0xffff : (int32_t)a[3];
+        return (p->matrix4x8U16 + a[1] * 8u)[a[2]] = ((const int32_t *)a)[3] > 0xffff ? 0xffff : (int32_t)a[3];
     case 54:
-        return p->matrix4x8U16[a[1] * 8u + a[2]];
+        return (p->matrix4x8U16 + a[1] * 8u)[a[2]];
     case 55:
         return *SAVE_FindSparsePairStatValue((uint8_t *)p->sparsePairU8Slots, a[1], a[2]) = ((const int32_t *)a)[3] > 0xff ? 0xff : (int32_t)a[3];
     case 56:

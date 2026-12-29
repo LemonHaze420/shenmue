@@ -27,12 +27,23 @@ void OBJE_GetGridCell(const Vector3 *position, ObjectGridCell *cell);
 #else
 extern Vector2s g_objeCameraCell;
 extern Matrix4x4 g_mapAlphaClipBaseMatrix;
+#if defined(SHENMUE_S1_SHC)
+void MT5_SaveClipMatrix(void);
+void MT5_SaveAlphaClipMatrix(void);
+void OBJE_DrawCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records, int32_t runCount,
+    int16_t originX, int16_t originZ);
+void OBJE_DrawOccludedCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records,
+    int32_t runCount, int16_t originX, int16_t originZ);
+void OBJE_DrawAlphaCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records, int32_t runCount,
+    int16_t originX, int16_t originZ, float opacity);
+#else
 void OBJE_DrawCellRuns(DynamicMapClipRecord *const *records, int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, int32_t runCount,
     int16_t originX, int16_t originZ);
 void OBJE_DrawOccludedCellRuns(DynamicMapClipRecord *const *records, int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs,
     int32_t runCount, int16_t originX, int16_t originZ);
 void OBJE_DrawAlphaCellRuns(DynamicMapClipRecord *const *records, int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, int32_t runCount,
     int16_t originX, int16_t originZ, float opacity);
+#endif
 #endif
 void OBJE_Update(TaskData *);
 void OBJE_DrawStaticMaps(void *);

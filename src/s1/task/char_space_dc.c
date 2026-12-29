@@ -19,6 +19,7 @@ void CHAR_RotateHierarchyXYZ(int32_t x, int32_t y, int32_t z) {
     Matrix4x4_SetViewMatrixFromEuler(x, y, z);
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void WorldToMatrixLocalPoint(const Matrix4x4 *matrix, Vector3 *point) {
     volatile float y;
     volatile float z;
@@ -43,7 +44,9 @@ void WorldToMatrixLocalPoint(const Matrix4x4 *matrix, Vector3 *point) {
     point->y = InnerProduct4(&local, &transform.rows[1]);
     point->x = InnerProduct4(&local, &transform.rows[0]);
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 void TransformCharacterHierarchyZYX(const CharacterSpaceNode *node) {
 #if SHENMUE_IS_DEMO
     Vector3 *position;
@@ -153,40 +156,18 @@ void LocalToEntityWorldPoint(const CharacterNode *node, Vector3 *point) {
     LoadMatrix(&g_characterTransformScratch);
 }
 
-void CHAR_LocalToWorldPoint(Character *character, const Vector3 *local, Vector3 *world) {
-#if SHENMUE_IS_DEMO
-    CharacterNodePrefix *node;
-#else
-    CharacterNode *node;
 #endif
-    *world = *local;
+
 #if SHENMUE_IS_DEMO
+void CHAR_LocalToWorldPoint(Character *character, const Vector3 *local, Vector3 *world) {
+    CharacterNodePrefix *node;
+    *world = *local;
     node = CHAR_GetTransformNode(character);
     if (node->transformLink)
         LocalToEntityWorldPoint(node->transformLink, world);
-#else
-    node = CHAR_GetTransformNode(character);
-    if (node->child)
-        LocalToEntityWorldPoint(node->child, world);
-#endif
 }
 
-void CHAR_WorldToLocalPoint(Character *character, const Vector3 *world, Vector3 *local) 
-#if SHENMUE_IS_S1
-{
-    CharacterNode *node;
-    const float *source = &world->x;
-    local->x = *source++;
-    local->y = *source++;
-    local->z = *source;
-    node = (character->entity).node.child;
-    if (node == (CharacterNode *)0x0) {
-        return;
-    }
-    WorldToEntityLocalPoint(node,local);
-}
-#else
-{
+void CHAR_WorldToLocalPoint(Character *character, const Vector3 *world, Vector3 *local) {
     CharacterNodePrefix *node;
     *local = *world;
     node = CHAR_GetTransformNode(character);
@@ -195,7 +176,7 @@ void CHAR_WorldToLocalPoint(Character *character, const Vector3 *world, Vector3 
 }
 #endif
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 
 void RotateCharacterHierarchyXYZ(const CharacterNode *node) {
     if (node->child)

@@ -1,4 +1,6 @@
+#define SHENMUE_WZOG_HELP_OWNER
 #include "s1/task/wzog_dc.h"
+#undef SHENMUE_WZOG_HELP_OWNER
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/moves_state_retail_dc.h"
@@ -101,7 +103,7 @@ void WZOG_UpdateMoveHelp(TaskData *unused0) {
                         }
                         text[copied] = 0;
                         offset += 36;
-                        WZOG_PadText(text, 36, true);
+                        WZOG_PadAsciiText(text, 36);
                         g_wzogHelpSurfaces[row] = ((int16_t)(WIND_CreateTextSurface(control->windTask, text, 512, 0xffff, 0xf000, 0, 0)));
                         if (copied < 36)
                             break;

@@ -12,10 +12,11 @@ uint32_t g_currentSaveProgress = 0;
 
 BookkeepingListenerNode *HPLG_RegisterBookkeepingListener(BookkeepingRefreshListener listener) {
     BookkeepingListenerNode *node;
+    Task *const task = g_hotPlugTask;
     HotPlugTaskData *data;
-    if (!listener || !g_hotPlugTask)
+    if (!listener || !task)
         return nullptr;
-    data = ((HotPlugTaskData *)(HLib_GetTaskDataForTask(g_hotPlugTask)));
+    data = ((HotPlugTaskData *)(HLib_GetTaskDataForTask(task)));
     if (!data)
         return nullptr;
     node = data->listeners;
@@ -31,11 +32,35 @@ BookkeepingListenerNode *HPLG_RegisterBookkeepingListener(BookkeepingRefreshList
     return node;
 }
 
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+char HPLG_GetStoredVideoMode(void) {
+    char mode = 'E';
+    if (g_hotPlugTask) {
+        const HotPlugTaskData *data = (const HotPlugTaskData *)HLib_GetTaskDataForTask(g_hotPlugTask);
+        if (data) {
+
+            switch (data->storedStats.retained09[0]) {
+            case 'N':
+            case 'P':
+            case 'V':
+            case 'X':
+                mode = data->storedStats.retained09[0];
+                break;
+            default:
+                return mode;
+            }
+        }
+    }
+    return mode;
+}
+#endif
+
 void HPLG_UnregisterBookkeepingListener(BookkeepingListenerNode *node) {
+    Task *task;
     HotPlugTaskData *data;
-    if (!node || !g_hotPlugTask)
+    if (!node || !(task = g_hotPlugTask))
         return;
-    data = ((HotPlugTaskData *)(HLib_GetTaskDataForTask(g_hotPlugTask)));
+    data = ((HotPlugTaskData *)(HLib_GetTaskDataForTask(task)));
     if (!data)
         return;
     if (node->previous)
@@ -89,29 +114,14 @@ void bupHotPlugTaskStart() {
     g_hotPlugTask = HLib_EnqueueTaskWithParameter(HPLG_UpdateStorageConnection, 2, 2, sizeof(HotPlugTaskData));
     if (g_hotPlugTask) {
         HotPlugTaskData *const data = ((HotPlugTaskData *)(HLib_GetTaskDataForTask(g_hotPlugTask)));
-        if (data) {
-            memset(data, 0, sizeof(*data));
-            data->cache.storageConnected = g_backupStorageStatus != -1;
-            memset(&data->cache, 0, offsetof(BookkeepingDisplayPrefix, storageConnected));
-            data->cache.progress = 0;
-            g_currentSaveProgress = 0;
-            while (g_backupStorageStatus == -2) {
-            }
-            if (g_backupStorageStatus == 0 && !SAVE_ReadBookkeeping(data, 3, 1)) {
-                while (g_backupStorageStatus == -2) {
-                }
-                if (g_backupStorageStatus == 0 && SAVE_IsBookkeepingValid(&data->storedStats)) {
-                    g_currentSaveProgress = data->storedStats.progress;
-                    data->cache.progress = g_currentSaveProgress;
-                    if (!DISP_AreSettingsCaptured())
-                        g_playerStats.settingsFlags = data->storedStats.settingsFlags;
-                }
-            }
-            HPLG_NotifyBookkeepingListeners(data);
+        if (!data) {
+            HLib_DestroyTask(g_hotPlugTask);
+            g_hotPlugTask = nullptr;
             return;
         }
-        HLib_DestroyTask(g_hotPlugTask);
-        g_hotPlugTask = nullptr;
+        memset(data, 0, sizeof(*data));
+        data->cache.storageConnected = g_backupStorageStatus != -1;
+        HPLG_RefreshBookkeepingCache(data);
     }
 }
 

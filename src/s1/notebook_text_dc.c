@@ -1,5 +1,10 @@
 #include "shenmue_dc.h"
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+#define SHENMUE_NOTEBOOK_JP_DATA
 #include "s1/notebook_text_dc.h"
+#elif !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/notebook_text_dc.h"
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 #include "s1/font_dc.h"

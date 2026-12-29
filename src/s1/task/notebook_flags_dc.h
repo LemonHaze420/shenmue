@@ -8,10 +8,8 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include "s1/task/mmtk_notebook_flags_dc.inc"
 
-SHEN_INLINE constexpr uint16_t kEnglishUnusedFlagSlots[20] = {
-    66, 195, 197, 232, 359, 481, 573, 610, 611, 647, 665, 859, 860, 922, 977, 978, 1112, 1192, 1236, 1266};
+enum { kNotebookFlagRecordWords = 9, kNotebookFlagRecordCount = 143 };
 
 extern const uint16_t kEnglishFlagTable[9 * 143];
 extern const uint16_t kJapaneseFlagTable[9 * 143];

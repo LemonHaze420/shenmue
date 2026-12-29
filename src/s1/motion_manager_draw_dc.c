@@ -13,61 +13,43 @@
 #include "enhancements/misc_mods_dc.h"
 #include "platform/dc/sdk_dc.h"
 
-void MOTM_DrawFigure(Character *character) {
-    CharacterDrawCallback draw;
-    Mt5Object *model;
-#if SHENMUE_IS_S1
-    model = ((Mt5Object *)(character->model));
-#else
-    model = ((Mt5Object *)(character->attachmentControl));
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#define MOTM_CHARACTER_MODEL(owner, member) ((Mt5Object *)*(void *const *)((const SHEN_BYTE *)(owner) + offsetof(Character, member)))
 #endif
-    if (!model)
-        return;
-    draw = character->drawCallback;
-    CLMD_ApplyMotionPose(model, character);
-    OSAG_UpdatePose(model, character);
-#if SHENMUE_IS_S1
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
+
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
+#include "s1/motion_manager_figure_dc.inc"
 #endif
-    if (OBJE_ShouldReflectCharacter(character)) {
-        MotionManagerWork *const work = ((MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
-        if (Shenmue_nPauseState)
-            MOTI_PublishModelPose(&work->motion, model);
-        draw(model, character->renderOpacity);
-        MOTI_PublishReflectedModelPose(&work->motion, model);
-        SetModelCullMode(1);
-        draw(model, 1.0f);
-        SetModelCullMode(0);
-        return;
-    }
-#endif
-    draw(model, character->renderOpacity);
-#if SHENMUE_IS_DEMO
-    if (OBJE_ShouldReflectCharacter(character)) {
-        MotionManagerWork *const work = ((MotionManagerWork *)(GetHeapMemoryForMODL(character, COMPONENT_MOTM)));
-        MOTI_PublishReflectedModelPose(&work->motion, model);
-        g_is_busy_transform = 1;
-        draw(model, 1.0f);
-        g_is_busy_transform = 0;
-    }
-#endif
-}
 
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+void MOTM_DrawShadow(register Character *character) {
+    register Mt5Object *model;
+#else
 void MOTM_DrawShadow(Character *character) {
     Mt5Object *model;
-    float height;
+#endif
+    register float height;
     const MotionInformationWork *motion;
     Vector3 position;
     Vector3 offset;
     Vector3 scale;
     Vector3i rotation;
+#if defined(SHENMUE_S1_SHC)
+    Vector3i *angles;
     BuiltInModel *shadow;
+    Mt5Object *projectedModel;
+    int32_t tilt;
+#else
+    BuiltInModel *shadow;
+#endif
     if (!g_framePresentationPermission)
         return;
+#if defined(SHENMUE_S1_SHC)
+    model = MOTM_CHARACTER_MODEL(character, model);
+#else
     model = ((Mt5Object *)(character->model));
+#endif
     if (!model)
         return;
     if (!CHAR_IsStoredShadowHeightEnabled(character)) {
@@ -78,6 +60,10 @@ void MOTM_DrawShadow(Character *character) {
         height = CHAR_GetShadowHeight(character);
     }
     motion = MOTN_getMOTM(character);
+#if defined(SHENMUE_S1_SHC)
+    angles = &rotation;
+    tilt = 0;
+#endif
     position.x = motion->rootWorldPosition.x;
     position.y = motion->rootWorldPosition.y;
     position.z = motion->rootWorldPosition.z;
@@ -89,10 +75,17 @@ void MOTM_DrawShadow(Character *character) {
         position.x += offset.x;
         position.y += offset.y;
         position.z += offset.z;
+#if defined(SHENMUE_S1_SHC)
+        angles->z = tilt;
+        angles->x = tilt;
+        angles->y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
+        DrawProjectedBuiltInShadow(&position, angles, &scale, shadow, character, height, -1.0f);
+#else
         rotation.z = 0;
         rotation.x = 0;
         rotation.y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
         DrawProjectedBuiltInShadow(&position, &rotation, &scale, shadow, character, height, -1.0f);
+#endif
         break;
     case 9:
         shadow = GetBuiltInModel(5);
@@ -101,10 +94,17 @@ void MOTM_DrawShadow(Character *character) {
         position.x += offset.x;
         position.y += offset.y;
         position.z += offset.z;
+#if defined(SHENMUE_S1_SHC)
+        angles->z = tilt;
+        angles->x = tilt;
+        angles->y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
+        DrawProjectedBuiltInShadow(&position, angles, &scale, shadow, character, height, 1.0f);
+#else
         rotation.z = 0;
         rotation.x = 0;
         rotation.y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
         DrawProjectedBuiltInShadow(&position, &rotation, &scale, shadow, character, height, 1.0f);
+#endif
         break;
     case 3:
         shadow = GetBuiltInModel(4);
@@ -113,16 +113,33 @@ void MOTM_DrawShadow(Character *character) {
         position.x += offset.x;
         position.y += offset.y;
         position.z += offset.z;
+#if defined(SHENMUE_S1_SHC)
+        angles->z = tilt;
+        angles->x = tilt;
+        angles->y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
+        DrawProjectedBuiltInShadow(&position, angles, &scale, shadow, character, height, -1.0f);
+#else
         rotation.z = 0;
         rotation.x = 0;
         rotation.y = CHAR_GetLocalYaw(character) + CHAR_GetShadowYaw(character);
         DrawProjectedBuiltInShadow(&position, &rotation, &scale, shadow, character, height, -1.0f);
+#endif
         break;
     case 1:
+#if defined(SHENMUE_S1_SHC)
+        projectedModel = MOTM_CHARACTER_MODEL(character, shadowModel);
+        DrawProjectedMotionShadow(&position, model, projectedModel, character, height, 1.0f);
+#else
         DrawProjectedMotionShadow(&position, model, ((Mt5Object *)(character->shadowModel)), character, height, 1.0f);
+#endif
         break;
     case 10:
+#if defined(SHENMUE_S1_SHC)
+        projectedModel = MOTM_CHARACTER_MODEL(character, shadowModel);
+        DrawProjectedMotionShadow(&position, model, projectedModel, character, height, -1.0f);
+#else
         DrawProjectedMotionShadow(&position, model, ((Mt5Object *)(character->shadowModel)), character, height, -1.0f);
+#endif
         break;
     case 4:
         UpdateStencilShadowVolumesForParts(&position, model, ((void *)(0)), character);
@@ -131,7 +148,12 @@ void MOTM_DrawShadow(Character *character) {
         UpdateStencilShadowVolumesForParts(&position, model, ((void *)(1)), character);
         break;
     case 6:
+#if defined(SHENMUE_S1_SHC)
+        projectedModel = MOTM_CHARACTER_MODEL(character, shadowModel);
+        DrawProjectedMotionShadow(&position, model, projectedModel, character, height, 0.5f);
+#else
         DrawProjectedMotionShadow(&position, model, ((Mt5Object *)(character->shadowModel)), character, height, 0.5f);
+#endif
         break;
     case 7:
         DrawProjectedMotionShadow(&position, model, model, character, height, -1.0f);
@@ -144,10 +166,24 @@ void MOTM_DrawShadow(Character *character) {
         break;
     case 0:
     default:
+#if defined(SHENMUE_S1_SHC)
+        projectedModel = MOTM_CHARACTER_MODEL(character, shadowModel);
+        DrawProjectedMotionShadow(&position, model, projectedModel, character, height, -1.0f);
+#else
         DrawProjectedMotionShadow(&position, model, ((Mt5Object *)(character->shadowModel)), character, height, -1.0f);
+#endif
         break;
     }
 }
+
+#if defined(SHENMUE_S1_SHC)
+#undef MOTM_CHARACTER_MODEL
+
+MotionInformationWork *MOTN_getMOTM(Character *character) {
+    MotionManagerWork *const manager = ((MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
+    return manager ? &manager->motion : nullptr;
+}
+#endif
 #else
 void MOTM_DrawShadow(Character *character) {
     Mt5Object *shadow;

@@ -76,7 +76,7 @@ void EDTK_DrawMessage(void * unused) {
     strip.normalizedY2 = strip.normalizedX3 = 1.0f;
     strip.corner0 = (((uint32_t)(g_edtkMessageState.opacity)) << 24U) | 0x00ffffffU;
     sprite = &(kEndingMessageSprites[g_edtkMessageState.index]);
-    AdjustAspectRatioMatrix(&strip, 5, 320, 224, 512, sprite->height, 0);
+    PlaceScreenQuad(&strip, 5, 320, 224, 512, sprite->height);
     strip.flags |= 0x400U;
     SetRenderFlags_UnmapAndDraw_0(&strip, g_pEDTK_PVRs[sprite->surface], 6.0f);
 }
@@ -119,7 +119,11 @@ void EnqueueEDTK() {
     {
     void *const data = HLib_AllocHeapMemBlock(bytes, SHEN_NAME_VALUE(ENDING_MESSAGE_TEXTURES));
     shenLoadFile(kEndingMessageDirectory, kEndingMessageFilename, data, ((int32_t)(bytes)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    LoadSpriteTextureListSized(data, bytes, (&g_pEDTK_PVRs[0]));
+#else
     LoadSpriteTextureList(data, bytes, (&g_pEDTK_PVRs[0]));
+#endif
     HLib_FreeTaskDataDefault(((TaskData *)(data)));
 }
 }
@@ -129,6 +133,17 @@ void EDTK_DrawBackdrop(void *unused) {
     if (!g_framePresentationPermission)
         return;
 
+#if defined(SHENMUE_S1_SHC)
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY1 = 0.0f;
+    (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY2 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    (&strip)->flags |= 0x400;
+#else
     strip.flags = 0x400;
     strip.corner0 = 0xffffffffU;
     strip.vertexCount = 0;
@@ -137,11 +152,12 @@ void EDTK_DrawBackdrop(void *unused) {
     strip.normalizedY2 = 1.0f;
     strip.normalizedX3 = 1.0f;
     strip.normalizedY3 = 0.0f;
-    AdjustAspectRatioMatrix(&strip, 6, ((int32_t)(g_endingBackdropScrollX)), ((int32_t)(g_endingBackdropScrollY)), 512, 512, 0);
+#endif
+    PlaceScreenQuad(&strip, 6, ((int32_t)(g_endingBackdropScrollX)), ((int32_t)(g_endingBackdropScrollY)), 512, 512);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_pEDTK_PVRs[0], 6.0f);
-    AdjustAspectRatioMatrix(&strip, 6, ((int32_t)(g_endingBackdropScrollX - 512.0f)), ((int32_t)(g_endingBackdropScrollY)), 512, 512, 0);
+    PlaceScreenQuad(&strip, 6, ((int32_t)(g_endingBackdropScrollX - 512.0f)), ((int32_t)(g_endingBackdropScrollY)), 512, 512);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_pEDTK_PVRs[1], 6.0f);
-    AdjustAspectRatioMatrix(&strip, 6, ((int32_t)(g_endingBackdropScrollX - 1024.0f)), ((int32_t)(g_endingBackdropScrollY - 42.0f)), 128, 128, 0);
+    PlaceScreenQuad(&strip, 6, ((int32_t)(g_endingBackdropScrollX - 1024.0f)), ((int32_t)(g_endingBackdropScrollY - 42.0f)), 128, 128);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_pEDTK_PVRs[2], 6.0f);
 }
 

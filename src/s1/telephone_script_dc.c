@@ -11,93 +11,96 @@
 #endif
 #include <string.h>
 
-void TELM_SetTargetTaskAndMode(TelephoneWork *work, uint32_t ownerId, uint32_t targetId, int32_t mode) {
-    Character *const owner = SCEN_FindCharacterByFunctionId(work->scriptContext, ownerId);
-    Character *const target = SCEN_FindCharacterByFunctionId(work->scriptContext, targetId);
-    TelephoneWork *const phone = ((TelephoneWork *)(GetHeapMemoryForMODL(owner, SHEN_NAME_VALUE(COMPONENT_TELM))));
-    phone->currentPeerNode = target;
-    phone->currentPeerMode = mode;
-}
-
-void TELM_ClearTargetTask(TelephoneWork *work, uint32_t ownerId) {
-    Character *const owner = SCEN_FindCharacterByFunctionId(work->scriptContext, ownerId);
-    TelephoneWork *const phone = ((TelephoneWork *)(GetHeapMemoryForMODL(owner, SHEN_NAME_VALUE(COMPONENT_TELM))));
-    phone->currentPeerNode = nullptr;
-    phone->currentPeerMode = -1;
-}
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/telephone_targets_dc.inc"
+#endif
 
 void Script_TELMUtils(ScenarioContext *context, void *parameters) {
     const TelephoneScriptParameters *const args = ((const TelephoneScriptParameters *)(parameters));
-    Character *const character = SCEN_FindCharacterByFunctionId(context, args->owner);
-    TelephoneWork *const work = ((TelephoneWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_TELM))));
+    const uint32_t *const owner = &args->owner;
+    Character *const character = SCEN_FindCharacterByFunctionId(context, *owner);
+    register TelephoneWork *work = ((TelephoneWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_TELM))));
+    const int32_t *const argument = &args->argument;
     work->ownerTaskData = character;
     work->scriptContext = context;
     switch (args->command) {
     case 0:
-        TELM_SetTargetTaskAndMode(work, args->owner, ((uint32_t)(args->argument)), args->mode);
-        break;
+        TELM_SetTargetTaskAndMode(work, *owner, ((uint32_t)(*argument)), args->mode);
+        return;
     case 1:
-        TELM_ClearTargetTask(work, args->owner);
-        break;
+        TELM_ClearTargetTask(work, *owner);
+        return;
     case 2:
-        TELM_LoadHandMotionAndSetup(work, args->owner);
-        break;
+        TELM_LoadHandMotionAndSetup(work, *owner);
+        return;
     case 3:
         TELM_Cleanup(work);
-        break;
+        return;
     case 4:
-        context->stack->accumulator = ((uint32_t)(work->active));
-        break;
+        SCEN_WriteAccumulatorWord(context, ((uint32_t)(work->active)));
+        return;
     case 5:
-        context->stack->accumulator = ((uint32_t)(TELM_AddPhoneBookEntry(work, ((const char *)(args->argument)))));
-        break;
+        SCEN_WriteAccumulatorWord(context, ((uint32_t)(TELM_AddPhoneBookEntry(work, ((const char *)(*argument))))));
+        return;
     case 6:
         TELM_ClearPhoneBook(work);
-        break;
+        return;
     case 7:
         work->active = -1;
-        break;
+        return;
     case 8:
-        context->stack->accumulator = work->motionFlag0Enabled ? 0xffffffffU : 0U;
-        work->motionFlag0Enabled = args->argument;
-        CHAR_SetMotionFlags(work->ownerNode, 0, args->argument);
+        SCEN_WriteAccumulatorBoolean(context, work->motionFlag0Enabled);
+        work->motionFlag0Enabled = *argument;
+        CHAR_SetMotionFlags(work->ownerNode, 0, *argument);
         CHAR_SetMotionFlags(work->cameraNode, 0, work->motionFlag0Enabled);
-        break;
+        return;
     case 9:
-        context->stack->accumulator = work->internalFlag8 ? 0xffffffffU : 0U;
-        work->internalFlag8 = args->argument;
-        break;
+        SCEN_WriteAccumulatorBoolean(context, work->internalFlag8);
+        work->internalFlag8 = *argument;
+        return;
     case 10:
         work->active = -1;
         work->state = 21;
-        break;
+        return;
     case 11:
-        work->customReceiverOffset = *((const Vector3 *)(args->argument));
-        break;
+#if defined(SHENMUE_S1_SHC)
+        work->customReceiverOffset.x = ((const Vector3 *)(*argument))->x;
+        work->customReceiverOffset.y = ((const Vector3 *)(*argument))->y;
+        work->customReceiverOffset.z = ((const Vector3 *)(*argument))->z;
+#else
+        work->customReceiverOffset = *((const Vector3 *)(*argument));
+#endif
+        return;
     case 12:
-        work->customReceiverRotation = *((const Vector3i *)(args->argument));
-        break;
+#if defined(SHENMUE_S1_SHC)
+        work->customReceiverRotation.x = ((const Vector3i *)(*argument))->x;
+        work->customReceiverRotation.y = ((const Vector3i *)(*argument))->y;
+        work->customReceiverRotation.z = ((const Vector3i *)(*argument))->z;
+#else
+        work->customReceiverRotation = *((const Vector3i *)(*argument));
+#endif
+        return;
     case 13:
         work->customReceiverPoseEnabled = 1;
-        break;
+        return;
     case 14:
-        work->helpTokenId = args->argument;
-        UI_SetDefaultHelp(((int8_t)(args->argument)), 0);
-        break;
+        work->helpTokenId = *argument;
+        UI_SetDefaultHelp(((int8_t)(*argument)), 0);
+        return;
 #if SHENMUE_IS_S1
     case 15:
         ShouldRun();
         work->savedCpctAnimState = ryoGetRequestedMode();
         ryoRequestNewMode(0x10002);
-        break;
+        return;
     case 16:
         ryoRequestNewMode(work->savedCpctAnimState);
         ShouldRun();
-        break;
+        return;
     case 17:
         if (ryoGetRequestedMode() != 0x10002)
             ryoRequestNewMode(0x10002);
-        break;
+        return;
 #endif
     }
 }

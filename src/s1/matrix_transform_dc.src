@@ -1,0 +1,621 @@
+    .SECTION P,CODE,ALIGN=16
+    .IMPORT _g_matrixStack
+    .IMPORT _g_modelScreenTransform
+    .EXPORT _TransformPosition
+    .EXPORT _Matrix4x4_TransformPoint
+    .EXPORT _Matrix4x4_Transform
+    .EXPORT _Matrix4x4_NormalizeAndSetTransformMatrix
+    .EXPORT _GetMatrix
+    .EXPORT _Matrix4x4_GetRotationMatrix
+    .EXPORT _GetTranslation
+    .EXPORT _LoadMatrix
+    .EXPORT _LoadMatrixPairs
+    .EXPORT _Matrix4x4_Multiply
+    .EXPORT _Matrix4x4_Pop
+    .EXPORT _CX1_NoOp_0
+    .EXPORT _Matrix4x4_Push
+    .EXPORT _Matrix4x4_RotateAroundX_Wrapper
+    .EXPORT _Matrix4x4_RotateAroundY_Wrapper
+    .EXPORT _Matrix4x4_RotateAroundZ_Wrapper
+    .EXPORT _Matrix4x4_Scale
+    .EXPORT _StageTransposeMatrix
+    .EXPORT _Matrix4x4_preTranslate
+    .EXPORT _UnitCurrentMatrix
+    .EXPORT _PrepareModelProjection
+
+; ASMSH 4.0 lacks the SH-4 FSCA mnemonic.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+; ASMSH 4.0 lacks the SH-4 FSRRA mnemonic.
+    .MACRO FSRRA reg
+    .DATA.W H'F07D + (\reg * 256)
+    .ENDM
+
+; Single-precision loads accept either word alignment. Use paired transfers
+; only for the stack, its projection entry and aligned arguments to Push.
+    .MACRO LoadWords ptr
+    FMOV @\ptr+,FR0
+    FMOV @\ptr+,FR1
+    FMOV @\ptr+,FR2
+    FMOV @\ptr+,FR3
+    FMOV @\ptr+,FR4
+    FMOV @\ptr+,FR5
+    FMOV @\ptr+,FR6
+    FMOV @\ptr+,FR7
+    FMOV @\ptr+,FR8
+    FMOV @\ptr+,FR9
+    FMOV @\ptr+,FR10
+    FMOV @\ptr+,FR11
+    FMOV @\ptr+,FR12
+    FMOV @\ptr+,FR13
+    FMOV @\ptr+,FR14
+    FMOV @\ptr+,FR15
+    .ENDM
+
+    .MACRO LoadPairs
+    FMOV @R4+,DR0
+    FMOV @R4+,DR2
+    FMOV @R4+,DR4
+    FMOV @R4+,DR6
+    FMOV @R4+,DR8
+    FMOV @R4+,DR10
+    FMOV @R4+,DR12
+    FMOV @R4+,DR14
+    .ENDM
+
+; Keep W for perspective division.
+    .ALIGN 16
+_TransformPosition:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    ADD #16,R5
+    FMOV FR7,@-R5
+    FMOV FR6,@-R5
+    FMOV FR5,@-R5
+    FMOV FR4,@-R5
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_TransformPoint:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    ADD #12,R5
+    FMOV FR6,@-R5
+    FMOV FR5,@-R5
+    FMOV FR4,@-R5
+    NOP
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_Transform:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    ADD #12,R5
+    FMOV FR6,@-R5
+    FMOV FR5,@-R5
+    FMOV FR4,@-R5
+    NOP
+    RTS
+    NOP
+
+; Project the translation on each basis vector before reusing the three
+; W components for reciprocal lengths. Transpose while normalizing.
+    .ALIGN 16
+_Matrix4x4_NormalizeAndSetTransformMatrix:
+    FRCHG
+    FIPR FV12,FV0
+    FIPR FV12,FV4
+    FIPR FV12,FV8
+    FMOV FR3,FR12
+    FSUB FR3,FR3
+    FMOV FR7,FR13
+    FSUB FR7,FR7
+    FMOV FR11,FR14
+    FSUB FR11,FR11
+    FIPR FV0,FV0
+    FNEG FR12
+    FIPR FV4,FV4
+    FNEG FR13
+    FIPR FV8,FV8
+    FNEG FR14
+    FSRRA 3
+    FSRRA 7
+    FSRRA 11
+    FMUL FR3,FR1
+    FMUL FR7,FR4
+    FMUL FR3,FR2
+    FLDS FR1,FPUL
+    FMUL FR11,FR8
+    FMOV FR4,FR1
+    FMUL FR7,FR6
+    FSTS FPUL,FR4
+    FMUL FR11,FR9
+    FLDS FR2,FPUL
+    FMUL FR3,FR0
+    FMOV FR8,FR2
+    FMUL FR7,FR5
+    FSTS FPUL,FR8
+    FMUL FR11,FR10
+    FLDS FR6,FPUL
+    FMUL FR3,FR12
+    FMOV FR9,FR6
+    FMUL FR7,FR13
+    FSTS FPUL,FR9
+    FMUL FR11,FR14
+    FLDI0 FR3
+    FSUB FR7,FR7
+    FLDI0 FR11
+    FRCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_GetMatrix:
+    TST R4,R4
+    BF LStore
+    MOV.L LStoreStack,R4
+    MOV.L @(8,R4),R4
+LStore:
+    ADD #64,R4
+    FRCHG
+    FMOV FR15,@-R4
+    FMOV FR14,@-R4
+    FMOV FR13,@-R4
+    FMOV FR12,@-R4
+    FMOV FR11,@-R4
+    FMOV FR10,@-R4
+    FMOV FR9,@-R4
+    FMOV FR8,@-R4
+    FMOV FR7,@-R4
+    FMOV FR6,@-R4
+    FMOV FR5,@-R4
+    FMOV FR4,@-R4
+    FMOV FR3,@-R4
+    FMOV FR2,@-R4
+    FMOV FR1,@-R4
+    FMOV FR0,@-R4
+    FRCHG
+    MOV R4,R0
+    RTS
+    NOP
+    .ALIGN 4
+LStoreStack:
+    .DATA.L _g_matrixStack
+
+    .ALIGN 16
+; Return the current 3x3 basis without changing the fourth row or column.
+_Matrix4x4_GetRotationMatrix:
+    TST R4,R4
+    BF LStoreRotation
+    RTS
+    MOV #0,R0
+    .ALIGN 16
+LStoreRotation:
+    ADD #44,R4
+    FRCHG
+    FMOV FR10,@-R4
+    FMOV FR9,@-R4
+    FMOV FR8,@-R4
+    ADD #-4,R4
+    FMOV FR6,@-R4
+    FMOV FR5,@-R4
+    FMOV FR4,@-R4
+    ADD #-4,R4
+    FMOV FR2,@-R4
+    FMOV FR1,@-R4
+    FMOV FR0,@-R4
+    FRCHG
+    MOV R4,R0
+    NOP
+    RTS
+    NOP
+
+    .ALIGN 16
+_GetTranslation:
+    ADD #12,R4
+    FRCHG
+    FMOV FR14,@-R4
+    FMOV FR13,@-R4
+    FMOV FR12,@-R4
+    FRCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_LoadMatrix:
+    TST R4,R4
+    BF LLoad
+    MOV.L LLoadStack,R4
+    MOV.L @(8,R4),R4
+LLoad:
+    BRA LLoadWords
+    NOP
+    .ALIGN 4
+LLoadStack:
+    .DATA.L _g_matrixStack
+    .ALIGN 16
+LLoadWords:
+    FRCHG
+    LoadWords R4
+    RTS
+    FRCHG
+
+    .ALIGN 16
+_LoadMatrixPairs:
+    TST R4,R4
+    BF LLoadPairs
+    MOV.L LPairStack,R4
+    MOV.L @(8,R4),R4
+LLoadPairs:
+    BRA LLoadAligned
+    NOP
+    .ALIGN 4
+LPairStack:
+    .DATA.L _g_matrixStack
+    .ALIGN 16
+LLoadAligned:
+    FSCHG
+    FMOV @R4+,XD0
+    FMOV @R4+,XD2
+    FMOV @R4+,XD4
+    FMOV @R4+,XD6
+    FMOV @R4+,XD8
+    FMOV @R4+,XD10
+    FMOV @R4+,XD12
+    FMOV @R4+,XD14
+    FSCHG
+    RTS
+    NOP
+
+; FTRV writes the product into the foreground registers. Make them
+; the new XMTRX bank, then restore the caller's FR12 through FR15.
+    .ALIGN 16
+_Matrix4x4_Multiply:
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FLDS FR12,FPUL
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+    FMOV @R4+,FR2
+    FMOV @R4+,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FTRV XMTRX,FV0
+    FMOV @R4+,FR7
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV @R4+,FR10
+    FTRV XMTRX,FV4
+    FMOV @R4+,FR11
+    FMOV @R4+,FR12
+    FMOV @R4+,FR13
+    FMOV @R4+,FR14
+    FTRV XMTRX,FV8
+    FMOV @R4+,FR15
+    FTRV XMTRX,FV12
+    FRCHG
+    FSTS FPUL,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    RTS
+    FMOV @R15+,FR15
+
+; Clamp an underflow to the bottom of the stack and restore the new
+; active matrix from its 64-byte slot.
+    .ALIGN 16
+_Matrix4x4_Pop:
+    MOV.L LPopStack,R3
+    CMP/PL R4
+    BT LPopCount
+    MOV #1,R4
+LPopCount:
+    MOV.W @R3+,R6
+    FSCHG
+    MOV.W @R3,R2
+    ADD #-2,R3
+    CMP/GE R4,R6
+    SUB R4,R6
+    BT LPopIndex
+    MOV #0,R6
+LPopIndex:
+    MOVT R0
+    MOV.L @(4,R3),R7
+    MOV R6,R4
+    SHLL8 R4
+    CMP/GE R2,R6
+    SHLR2 R4
+    MOV.W R6,@R3
+    ADD R4,R7
+    BT LPopRestore
+    MOV.L R7,@(8,R3)
+LPopRestore:
+    FMOV @R7+,XD0
+    FMOV @R7+,XD2
+    FMOV @R7+,XD4
+    FMOV @R7+,XD6
+    FMOV @R7+,XD8
+    FMOV @R7+,XD10
+    FMOV @R7+,XD12
+    FMOV @R7+,XD14
+    RTS
+    FSCHG
+    .ALIGN 4
+LPopStack:
+    .DATA.L _g_matrixStack
+
+_CX1_NoOp_0:
+    RTS
+    NOP
+
+; R0 reports whether the previous index was in range. As in the game,
+; both paths advance the pointer and index before loading the argument.
+    .ALIGN 16
+_Matrix4x4_Push:
+    MOV.L LPushStack,R3
+    FRCHG
+    FSCHG
+    MOV.L @(8,R3),R1
+    MOV.L @R3,R2
+    MOV R1,R7
+    ADD #64,R1
+    FMOV DR14,@-R1
+    EXTS.W R2,R6
+    FMOV DR12,@-R1
+    SWAP.W R2,R2
+    FMOV DR10,@-R1
+    EXTS.W R2,R2
+    FMOV DR8,@-R1
+    CMP/GT R6,R2
+    FMOV DR6,@-R1
+    MOVT R0
+    FMOV DR4,@-R1
+    ADD #1,R6
+    FMOV DR2,@-R1
+    ADD #64,R7
+    FMOV DR0,@-R1
+    BF/S LPushAdvance
+    MOV.L R7,@(8,R3)
+LPushAdvance:
+    TST R4,R4
+    BF/S LPushLoad
+    MOV.W R6,@R3
+    FSCHG
+    RTS
+    FRCHG
+    .ALIGN 4
+LPushStack:
+    .DATA.L _g_matrixStack
+LPushLoad:
+    MOV #4,R1
+    PREF @R4
+    TST R1,R4
+    BT LPushAligned
+    FSCHG
+    LoadWords R4
+    RTS
+    FRCHG
+LPushAligned:
+    LoadPairs
+    FSCHG
+    RTS
+    FRCHG
+
+; FSCA takes the low 16 bits of the fixed angle in FPUL.
+; Transform the two affected axes before replacing either one.
+    .ALIGN 16
+_Matrix4x4_RotateAroundX_Wrapper:
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR0
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR1
+    FMOV FR4,FR2
+    FMOV FR2,FR5
+    FNEG FR5
+    FMOV FR1,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR4
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD4
+    FMOV DR2,XD6
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+    NOP
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_RotateAroundY_Wrapper:
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR1
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR0
+    FMOV FR4,FR2
+    FNEG FR2
+    FMOV FR0,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR5
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_RotateAroundZ_Wrapper:
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR2
+    FLDI0 FR3
+    FLDI0 FR6
+    FMOV FR5,FR0
+    FMOV FR4,FR1
+    FNEG FR4
+    FTRV XMTRX,FV0
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD4
+    FMOV DR6,XD6
+    FSCHG
+    NOP
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_Scale:
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    FMOV FR4,@-R15
+    FRCHG
+    FLDS FR15,FPUL
+    FMOV @R15+,FR15
+    FMUL FR15,FR0
+    FMUL FR15,FR1
+    FMUL FR15,FR2
+    FMUL FR15,FR3
+    FMOV @R15+,FR15
+    FMUL FR15,FR4
+    FMUL FR15,FR5
+    FMUL FR15,FR6
+    FMUL FR15,FR7
+    FMOV @R15+,FR15
+    FMUL FR15,FR8
+    FMUL FR15,FR9
+    FMUL FR15,FR10
+    FMUL FR15,FR11
+    FSTS FPUL,FR15
+    FRCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_StageTransposeMatrix:
+    FRCHG
+    FLDS FR1,FPUL
+    FMOV FR4,FR1
+    FSTS FPUL,FR4
+    FLDS FR2,FPUL
+    FMOV FR8,FR2
+    FSTS FPUL,FR8
+    FLDS FR3,FPUL
+    FMOV FR12,FR3
+    FSTS FPUL,FR12
+    FLDS FR6,FPUL
+    FMOV FR9,FR6
+    FSTS FPUL,FR9
+    FLDS FR7,FPUL
+    FMOV FR13,FR7
+    FSTS FPUL,FR13
+    FLDS FR11,FPUL
+    FMOV FR14,FR11
+    FSTS FPUL,FR14
+    FRCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_Matrix4x4_preTranslate:
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR4,XD12
+    FMOV DR6,XD14
+    FSCHG
+    RTS
+    NOP
+
+    .ALIGN 16
+_UnitCurrentMatrix:
+    FSCHG
+    FLDI0 FR0
+    FLDI0 FR1
+    FLDI0 FR2
+    FLDI1 FR3
+    FMOV DR0,XD2
+    FMOV DR0,XD6
+    FMOV DR0,XD8
+    FMOV DR0,XD12
+    FLDI1 FR0
+    FMOV DR0,XD0
+    FMOV DR0,XD10
+    FMOV DR2,XD4
+    FMOV DR2,XD14
+    FSCHG
+    NOP
+    RTS
+    NOP
+
+; Apply projection stack entry 2 to the current transform, then map
+; the projected matrix into screen space.
+    .ALIGN 16
+_PrepareModelProjection:
+    MOV.L LProjectionEntry,R4
+    MOV.L LScreenTransform,R5
+    MOV.L @(8,R4),R4
+    BRA LProject
+    NOP
+    .ALIGN 4
+LScreenTransform:
+    .DATA.L _g_modelScreenTransform
+LProjectionEntry:
+    .DATA.L _g_matrixStack+36
+    .ALIGN 16
+LProject:
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FMOV FR12,@-R15
+    FSCHG
+    LoadPairs
+    FSCHG
+    FRCHG
+    MOV R5,R4
+    PREF @R4
+    FTRV XMTRX,FV0
+    ADD #32,R4
+    FTRV XMTRX,FV4
+    FTRV XMTRX,FV8
+    FTRV XMTRX,FV12
+    PREF @R4
+    FRCHG
+    LoadWords R5
+    FRCHG
+    FTRV XMTRX,FV0
+    FTRV XMTRX,FV4
+    FTRV XMTRX,FV8
+    FTRV XMTRX,FV12
+    FRCHG
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    RTS
+    NOP
+    .END

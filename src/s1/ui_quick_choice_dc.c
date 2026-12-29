@@ -202,7 +202,7 @@ void UI_ICQuDraw(void * unused) {
             }
         }
         if (g_quickChoiceBackgrounds[index].scaledWidth && ((uint16_t)((&g_helpSelectorWork.first)[index])) != 0xffffU) {
-            AdjustScreenSpaceWithParams_0(&g_quickChoiceLabels[index], 0);
+            DrawScreenSpaceSprite(&g_quickChoiceLabels[index]);
             AdjustDefaultScreenSpace(&g_quickChoiceBackgrounds[index]);
         }
     }

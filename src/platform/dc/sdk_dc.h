@@ -247,7 +247,11 @@ void TransformLightState();
 void EnableReflectedLighting(const Vector3 *direction, float intensity);
 void DisableReflectedLighting();
 void SetPunchThroughBufferSize(uint32_t bytes);
+#if defined(SHENMUE_S1_SHC)
+void SetVertexBufferSizes(int32_t opaque, int32_t opaqueModifier, int32_t transparent, int32_t transparentModifier);
+#else
 void SetVertexBufferSizes(int32_t opaque, int32_t opaqueModifier, int32_t transparent, int32_t transparentModifier, int32_t punchThrough);
+#endif
 void SetBorderColour(uint32_t colour);
 void InitializePrint(void *texture);
 void EnablePrint();
@@ -300,7 +304,67 @@ void PrintText(int32_t x, int32_t y, const char *text);
 int32_t StartVibration(uint32_t port, const uint8_t *packet);
 void PurgeDataCache(void *memory, uint32_t blocks);
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+float Vector3_Magnitude(const Vector3 *vector);
+float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
+void Vector3_OuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *output);
+float InvertMatrix(Matrix4x4 *matrix);
+Matrix4x4 *GetMatrix(Matrix4x4 *memory);
+#define njInvertMatrix InvertMatrix
+#define njSin SinFixed
+#define njCos CosFixed
+#define njTan CalculateFixedTangent
+#define njScalor Vector3_Magnitude
+#define njInnerProduct Vector3_InnerProduct
+#define njOuterProduct Vector3_OuterProduct
+#define RotateCurrentX Matrix4x4_RotateAroundX_Wrapper
+#define RotateCurrentY Matrix4x4_RotateAroundY_Wrapper
+#define RotateCurrentZ Matrix4x4_RotateAroundZ_Wrapper
+#define njGetMatrix GetMatrix
+#define TransformCurrentPoint Matrix4x4_TransformPoint
+#define TransformCurrentVector Matrix4x4_Transform
+#define TranslateCurrent Matrix4x4_preTranslate
+#define ScaleCurrent Matrix4x4_Scale
+#define MultiplyCurrentMatrix Matrix4x4_Multiply
+#else
+#define TransformCurrentPoint(source, output) njCalcPoint(0, (source), (output))
+#define TransformCurrentVector(source, output) njCalcVector(0, (source), (output))
+#define TranslateCurrent(x, y, z) njTranslate(0, (x), (y), (z))
+#define ScaleCurrent(x, y, z) njScale(0, (x), (y), (z))
+#define MultiplyCurrentMatrix(source) njMultiMatrix(0, (source))
+#define RotateCurrentX(angle) njRotateX(0, (angle))
+#define RotateCurrentY(angle) njRotateY(0, (angle))
+#define RotateCurrentZ(angle) njRotateZ(0, (angle))
+#endif
+
 #undef SHENMUE_SDK_CONSTANT
 
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct SdkLight {
+    int16_t enabled;
+    int16_t type;
+    Vector4 retained04;
+    Vector4 scaled;
+    Vector4 colour;
+    Vector3 position;
+    Vector3 direction;
+    float falloffPower;
+    float retained50[2];
+    float coneCosine;
+    Vector3 viewPosition;
+    Vector3 viewDirection;
+    Vector3 localPosition;
+    Vector3 localDirection;
+    float retained8c;
+    float inverseRange;
+    uint32_t retained94;
+    float rangeSquared;
+    float coneScale;
+    float range;
+    float coneSine;
+    uint32_t retaineda8;
+    float intensity;
+} SdkLight;
+#endif
 
 #endif

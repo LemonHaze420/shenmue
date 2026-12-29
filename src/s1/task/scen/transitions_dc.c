@@ -9,41 +9,30 @@
 #include "s1/task/scen/state.h"
 #endif
 
+static const TimedHelpDestination kTimedHelpJU00 = {0x37, {'J', 'U', '0', '0'}, 0, 1};
+static const TimedHelpDestination kTimedHelpJD00 = {0x36, {'J', 'D', '0', '0'}, 0, 2};
+static const TimedHelpDestination kTimedHelpD000 = {0x35, {'D', '0', '0', '0'}, 0, 1};
+static const TimedHelpDestination kTimedHelpMFSY = {0x39, {'M', 'F', 'S', 'Y'}, 0, 0};
+static const TimedHelpDestination kTimedHelpJHD0 = {0x38, {'J', 'H', 'D', '0'}, 0, 2};
+static const TimedHelpScheduleEntry kTimedHelpToJU00 = {&kTimedHelpJU00, {0, 0, 0, 0, 0, 5, 0, 0}, 0};
+static const TimedHelpScheduleEntry kTimedHelpToJD00 = {&kTimedHelpJD00, {0, 0, 0, 0, 0, 10, 0, 0}, 0};
+static const TimedHelpScheduleEntry kTimedHelpToD000 = {&kTimedHelpD000, {0, 0, 0, 0, 0, 15, 0, 0}, 0};
+static const TimedHelpScheduleEntry kTimedHelpToMFSY = {&kTimedHelpMFSY, {0, 0, 0, 0, 0, 45, 0, 0}, 0};
+static const TimedHelpScheduleEntry kTimedHelpToJHD0 = {&kTimedHelpJHD0, {0, 0, 0, 0, 0, 0, 0, 0}, 0};
+
+typedef const TimedHelpScheduleEntry *const ScheduleRow[4];
+static ScheduleRow kTimedHelpSchedule[] = {
+    {nullptr, nullptr, nullptr, nullptr},
+    {nullptr, &kTimedHelpToJU00, &kTimedHelpToJHD0, nullptr},
+    {nullptr, &kTimedHelpToJU00, &kTimedHelpToJD00, &kTimedHelpToJHD0},
+    {&kTimedHelpToD000, &kTimedHelpToJU00, &kTimedHelpToJD00, &kTimedHelpToJHD0},
+    {&kTimedHelpToD000, &kTimedHelpToJU00, &kTimedHelpToJD00, &kTimedHelpToMFSY}
+};
+
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 typedef struct TimedHelpScheduleWords {
     uint16_t words[5];
 } TimedHelpScheduleWords;
-
-int32_t PopulateTimedHelpSelectorChoice(uint32_t mode, int16_t bucket, TimedHelpSelectorChoice *choice, int8_t index, GameDateTime now) {
-    static const TimedHelpScheduleEntry *const (*const tables[])[4] = {(const TimedHelpScheduleEntry *const (*)[4])(&kTimedHelpSchedule[0])};
-    const uint8_t *mapId;
-    const TimedHelpScheduleEntry *entry;
-    if (now.hours >= 23) {
-        choice->enabled = 0;
-        *(uint16_t *)&choice->helpToken = 0xffff;
-        choice->mapId = 0;
-        choice->entryId = 0;
-        return 0;
-    }
-    if (!tables[mode][bucket][index]) {
-        choice->enabled = 0;
-        *(uint16_t *)&choice->helpToken = 0xffff;
-        choice->mapId = 0;
-        return 0;
-    }
-    choice->enabled = 1;
-    choice->helpToken = tables[mode][bucket][index]->destination->helpToken;
-    mapId = (const uint8_t *)tables[mode][bucket][index]->destination->mapId;
-    choice->mapId = (mapId[3] << 24) | (mapId[2] << 16) | (mapId[1] << 8) | mapId[0];
-    choice->entryId = tables[mode][bucket][index]->destination->entryId;
-    entry = tables[mode][bucket][index];
-    *(TimedHelpScheduleWords *)choice->schedule = *(const TimedHelpScheduleWords *)entry->schedule;
-    if (((int8_t)(choice->schedule[5])) > 0 && now.minutes + ((int8_t)(choice->schedule[5])) >= 60) {
-        choice->schedule[4] = 1;
-        ((int8_t *)choice->schedule)[5] -= 60;
-    }
-    return 1;
-}
 
 typedef struct TimedHelpSelectorChoiceSet {
     TimedHelpSelectorChoice choice0;
@@ -85,6 +74,39 @@ int32_t BuildTimedHelpSelectorChoices(uint32_t mode, TimedHelpSelectorChoice *ch
     TIME_SetUpdateEnabled(0);
     return 1;
 }
+int32_t PopulateTimedHelpSelectorChoice(uint32_t mode, register int16_t bucket, TimedHelpSelectorChoice *choice, int8_t index, GameDateTime now) {
+    static ScheduleRow *const tables[] = {kTimedHelpSchedule};
+    ScheduleRow *const *selected;
+    const uint8_t *mapId;
+    const TimedHelpScheduleEntry *const *slot;
+    if (now.hours >= 23) {
+        choice->enabled = 0;
+        *(uint16_t *)&choice->helpToken = 0xffff;
+        choice->mapId = 0;
+        choice->entryId = 0;
+        return 0;
+    }
+    selected = &tables[mode];
+    slot = (*selected)[bucket] + index;
+    if (!*slot) {
+        choice->enabled = 0;
+        *(uint16_t *)&choice->helpToken = 0xffff;
+        choice->mapId = 0;
+        return 0;
+    }
+    choice->enabled = 1;
+    choice->helpToken = (*selected)[bucket][index]->destination->helpToken;
+    mapId = (const uint8_t *)(*selected)[bucket][index]->destination->mapId;
+    choice->mapId = (mapId[3] << 24) | (mapId[2] << 16) | (mapId[1] << 8) | mapId[0];
+    choice->entryId = (*selected)[bucket][index]->destination->entryId;
+    *(TimedHelpScheduleWords *)choice->schedule = *(const TimedHelpScheduleWords *)(*selected)[bucket][index]->schedule;
+    if (((int8_t)(choice->schedule[5])) > 0 && now.minutes + ((int8_t)(choice->schedule[5])) >= 60) {
+        choice->schedule[4] = 1;
+        ((int8_t *)choice->schedule)[5] -= 60;
+    }
+    return 1;
+}
+
 #else
 int32_t PopulateTimedHelpSelectorChoice(uint32_t mode, int16_t bucket, TimedHelpSelectorChoice *choice, uint8_t index, int8_t hours, int8_t minutes) {
     const TimedHelpScheduleEntry *entry;
@@ -96,7 +118,7 @@ int32_t PopulateTimedHelpSelectorChoice(uint32_t mode, int16_t bucket, TimedHelp
         choice->entryId = 0;
         return 0;
     }
-    entry = mode == 0 ? kTimedHelpSchedule[((size_t)(index + 4 * bucket))] : nullptr;
+    entry = mode == 0 ? kTimedHelpSchedule[bucket][index] : nullptr;
     if (!entry) {
         choice->enabled = 0;
         choice->mapId = 0;
@@ -422,13 +444,13 @@ for (; index < g_scenarioTimedTransitionCount; ++index) {
             control->sceneId = g_activeTimedTransition->sceneId;
             control->areaId = g_activeTimedTransition->areaId;
             control->entryPoint = ((uint32_t)(g_activeTimedTransition->entryId));
-            g_shouldOverrideClearColour = 1;
+            g_skyScroll.shouldOverrideClearColour = 1;
             if (g_shouldUseTemporaryClearColour) {
-                g_overrideClearColour = (((uint32_t)(g_temporaryClearColour.red)) << 24U) |
+                g_skyScroll.overrideClearColour = (((uint32_t)(g_temporaryClearColour.red)) << 24U) |
                     (((uint32_t)(g_temporaryClearColour.green)) << 16U) | (((uint32_t)(g_temporaryClearColour.blue)) << 8U) |
                     ((uint32_t)(g_temporaryClearColour.alpha));
             } else {
-                g_overrideClearColour = 0xff000000U;
+                g_skyScroll.overrideClearColour = 0xff000000U;
             }
             g_activeTimedTransition->flags |= TimedTransitionAreaScopedPrunable;
             g_activeTimedTransition = nullptr;
@@ -528,10 +550,6 @@ void SCEN_UpdateTimedTransitionScheduler() {
 
 } // namespace shenmue::s1
 #endif
-
-const SHEN_ARRAY(SHEN_CONST TimedHelpScheduleEntry *, 16, kTimedHelpSchedule) = {nullptr, nullptr, nullptr, nullptr, nullptr, &kTimedHelpToJU00,
-    &kTimedHelpToJHD0, nullptr, nullptr, &kTimedHelpToJU00, &kTimedHelpToJD00, &kTimedHelpToJHD0, &kTimedHelpToD000, &kTimedHelpToJU00, &kTimedHelpToJD00,
-    &kTimedHelpToJHD0};
 
 #if (!(SHENMUE_IS_DC && SHENMUE_IS_S1))
 const SHEN_ARRAY(uint8_t, 13, kTimedTransitionMonthDays) = {SHEN_ARRAY_BEGIN 31, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 SHEN_ARRAY_END};

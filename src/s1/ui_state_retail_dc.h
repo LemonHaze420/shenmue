@@ -83,6 +83,7 @@ void UI_SetDefaultHelp(int8_t token, uint8_t button);
 int32_t UI_GetDefaultHelp(int32_t token);
 void LoadRetrySprite(uint8_t sprite);
 void shenLoadSprite(int8_t transition, uint8_t fadeTicks, uint8_t button);
+void UI_SICNShowNotebookNotification();
 void EnqueueSICN(uint16_t state, uint8_t policy);
 uint16_t UI_SICNQuery(int8_t mode);
 void SICN_SetUiStateBits(uint16_t state, uint8_t policy);
@@ -95,9 +96,16 @@ void UI_ICONRepairInventorySelection();
 void UI_ICONClampInventorySelection(InventoryGridState *grid);
 
 #define g_sleepSaveTrainingState (g_sleepSaveTrainingWork.u.control)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void UI_ICSVRequest(uint8_t mode);
+#else
 void UI_ICSVRequest(int8_t mode);
+#endif
 int32_t UI_ICSVGetScriptResult();
 void UI_ICSVSetScriptResult(int8_t result);
+#if defined(SHENMUE_S1_SHC)
+int32_t UI_ICSVGetMenuStatus();
+#endif
 extern uint16_t g_iconInputCache[3];
 int32_t UI_GetCachedInput(uint8_t index);
 extern PadCaptureEntry *g_iconInput;
@@ -171,9 +179,6 @@ extern uint8_t g_sicnCloseRequested;
 extern const int16_t kSicnPromptSprites[12];
 extern const int16_t kSicnPromptWidths[12];
 extern const int16_t kSicnPromptHeights[12];
-SHEN_INLINE constexpr int16_t kSicnNotificationSprites[4] = {264, 265, 268, 269};
-SHEN_INLINE constexpr float kSicnPromptScale = 1.1999999f;
-SHEN_INLINE constexpr float kSicnRingScale = 1.6999999f;
 #define g_sfxNotificationPulse (g_iconNotificationWork.timer)
 #define g_sfxNotificationKind (g_iconNotificationWork.kind)
 #define g_sfxNotificationVisible (g_iconNotificationWork.fadeCounter)
@@ -244,28 +249,55 @@ extern uint8_t g_iconItemMenuPhase;
 #define g_iconSavedShadowVisible (g_inventoryGridState.savedShadowVisible)
 extern int8_t g_iconSavedHelpToken;
 extern uint8_t g_iconSavedHelpButton;
-SHEN_INLINE SHEN_CONSTEXPR const char *kHelpSelectorTexts[70][2] = {{nullptr, "Dummy"}, {nullptr, "Don't Try"}, {nullptr, "Help"}, {nullptr, "Don't Help"},
-    {nullptr, "Buy More"}, {nullptr, "Mother's Earth"}, {nullptr, "Nine Dragons"}, {nullptr, "Father's Heaven"}, {nullptr, "Comrades"},
-    {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf\xa5\xce\xa5\xaa\xa5\xc8\xa5\xb3"}, {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf"},
-    {nullptr, "\xa5\xb5\xa5\xae\xa5\xe7\xa5\xa6\xa5\xa4\xa5\xf3"}, {nullptr, "\xa5\xcb\xa5\xe2\xa5\xc4"},
-    {nullptr, "\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8"}, {nullptr, "\xa5\xb8\xa5\xcf\xa5\xf3\xa5\xad"},
-    {nullptr, "\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xb9"}, {nullptr, "\xa5\xb3\xa1\xbc\xa5\xd2\xa1\xbc"}, {nullptr, "Don't Speak"}, {nullptr, "Hello"},
-    {nullptr, "Tel.Number"}, {nullptr, "About Letter"}, {nullptr, "Dried Fish"}, {nullptr, "Fried Tofu"}, {nullptr, "Mimi"}, {nullptr, "Tora"},
-    {nullptr, "Chibi"}, {nullptr, "Tama"}, {nullptr, "Warehouse#8"}, {nullptr, "Area"}, {nullptr, "Address"}, {nullptr, "Chen"}, {nullptr, "Pet"},
-    {nullptr, "Look"}, {nullptr, "Call"}, {nullptr, "Quit"}, {nullptr, "Sasuke"}, {nullptr, "Play"}, {nullptr, "Continue"}, {nullptr, "Yes"}, {nullptr, "No"},
-    {nullptr, "Buy"}, {nullptr, "Don't Buy"}, {nullptr, "Space"}, {nullptr, "HangOn"}, {nullptr, "\xa5\xb1\xa5\xa4\xa5\xb3\xa5\xb9\xa5\xeb"},
-    {nullptr, "\xa5\xaf\xa5\xdf\xa5\xc6\xa5\xb9\xa5\xeb"}, {nullptr, "Play"}, {nullptr, "Don't Play"}, {nullptr, "\xa5\xa2\xa5\xba\xa5\xb1\xa5\xeb"},
-    {nullptr, "Try"}, {nullptr, "\xa5\xca\xa5\xe4\xa5\xdf\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"},
-    {nullptr, "\xa5\xdf\xa5\xe9\xa5\xa4\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"}, {nullptr, "Gamble"}, {nullptr, "Dobuita"}, {nullptr, "Sakuragaoka"},
-    {nullptr, "Yamanose"}, {nullptr, "Yard"}, {nullptr, "\xa5\xdf\xa5\xca\xa5\xc8"}, {nullptr, "Practice"}, {nullptr, "Join"}, {nullptr, "Decline"},
-    {nullptr, "\xa5\xb3\xa5\xc8\xa5\xef\xa5\xeb"}, {nullptr, "Accept"}, {nullptr, "Give Demo"}, {nullptr, "Clue"}, {nullptr, "Future"},
-    {nullptr, "\xa5\xce\xa5\xeb"}, {nullptr, "\xa5\xce\xa5\xe9\xa5\xca\xa5\xa4"}, {nullptr, "Right"}, {nullptr, "Left"}};
+extern const char *kHelpSelectorTexts[70][2];
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#define ICSP_FIXED_WIDTH 1
+#else
+#define ICSP_FIXED_WIDTH 0
+#endif
 
+#if defined(SHENMUE_S1_SHC)
+extern uint8_t g_helpSelectorState;
+extern uint8_t g_helpSelectorRequested;
+extern int16_t g_helpSelectorChoices[4];
+extern uint16_t g_helpSelectorSelected;
+extern uint16_t g_helpSelectorFrames;
+extern uint16_t g_helpSelectorElapsed;
+#if ICSP_FIXED_WIDTH
+#define g_helpSelectorLeftTarget (-176.0f)
+#define g_helpSelectorRightTarget 144.0f
+extern uint8_t g_helpSelectorPage;
+extern uint8_t g_helpSelectorLabelTransition;
+#else
+extern float g_helpSelectorRightTarget;
+extern float g_helpSelectorLeftTarget;
+extern int16_t g_helpSelectorWidths[4];
+extern float g_helpSelectorSpacing;
+#endif
+extern int8_t g_helpSelectorSavedHelpToken;
+extern uint8_t g_helpSelectorSavedHelpButton;
+#if ICSP_FIXED_WIDTH
+extern uint8_t g_helpSelectorLanguage;
+#endif
+extern uint16_t g_helpSelectorInitialSelection;
+extern int16_t g_helpSelectorMode;
+extern int32_t g_helpSelectorSavedPauseState;
+#else
 #define g_helpSelectorState (g_helpSelectorWork.state)
 #define g_helpSelectorRequested (g_helpSelectorWork.requested)
+#define g_helpSelectorSelected (g_helpSelectorWork.selected)
+#define g_helpSelectorFrames (g_helpSelectorWork.frames)
+#define g_helpSelectorElapsed (g_helpSelectorWork.elapsed)
+#define g_helpSelectorRightTarget (g_helpSelectorWork.rightTarget)
+#define g_helpSelectorLeftTarget (g_helpSelectorWork.leftTarget)
+#define g_helpSelectorWidths (g_helpSelectorWork.widths)
+#define g_helpSelectorSpacing (g_helpSelectorWork.spacing)
 #define g_helpSelectorSavedHelpToken (g_helpSelectorWork.previousHelpToken)
 #define g_helpSelectorSavedHelpButton (g_helpSelectorWork.previousHelpButton)
+#define g_helpSelectorInitialSelection (g_helpSelectorWork.initialSelection)
+#define g_helpSelectorMode (g_helpSelectorWork.mode)
 #define g_helpSelectorSavedPauseState (g_helpSelectorWork.savedPauseState)
+#endif
 extern IconMenuPosition g_quickChoicePosition;
 extern ScreenSpaceParams g_quickChoiceBackgrounds[4];
 extern ScreenSpaceParams g_quickChoiceLabels[4];

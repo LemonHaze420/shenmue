@@ -23,15 +23,15 @@ void PADC_ResetEntries() {
 
 void PADC_Init(int16_t queue) {
 #if SHENMUE_IS_S1
-    int32_t index;
+    uint16_t index;
     PadCaptureTaskData *work;
     g_pPadCaptureTask = HLib_EnqueueTaskWithParameter(PADC_Task_Callback, queue, 2, sizeof(PadCaptureTaskData));
     work = ((PadCaptureTaskData *)(HLib_GetTaskDataForTask(g_pPadCaptureTask)));
     work->currentBoundEntry = nullptr;
     for (index = 0; index < 16; ++index) {
-        work->entries[(int16_t)(index)].flags = 0;
-        work->entries[(int16_t)(index)].input.held = 0;
-        PADC_ClearInput(&work->entries[(int16_t)(index)].input);
+        work->entries[index].flags = 0;
+        work->entries[index].input.held = 0;
+        PADC_ClearInput(&work->entries[index].input);
     }
 #else
     g_pPadCaptureTask = HLib_EnqueueTaskWithParameter(PADC_Task_Callback, queue, 2, sizeof(PadCaptureTaskData));

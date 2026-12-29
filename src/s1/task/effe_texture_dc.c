@@ -106,6 +106,117 @@ const uint32_t *GetCachedTextureDimensions(int32_t index) {
 
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/texture_retail_dc.h"
+#include "s1/task/effe_material_dc.h"
+
+void CreateDDSorPVR(const void *file) {
+    const uint32_t *texture = (const uint32_t *)file;
+    if (*texture == SHEN_NAME_VALUE(TEXTURE_GBIX))
+        texture += 3;
+    CreateWeatherTextureSurface((int16_t)((const PvrHeader *)texture)->width, (int16_t)((const PvrHeader *)texture)->height,
+                                texture[2], texture + 4, 0);
+}
+
+void EFFE_SetSnowDrawEnabled(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->snow.flags |= 0x80000000U;
+        else
+            node->snow.flags &= 0x7fffffffU;
+    }
+}
+
+void EFFE_SetSnowCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->snow.flags &= ~kWeatherCallbacksSuppressed;
+        else
+            node->snow.flags |= kWeatherCallbacksSuppressed;
+    }
+}
+
+void EFFE_SetSnowCountMode(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->snow.flags |= 1U;
+        else
+            node->snow.flags &= ~1U;
+    }
+}
+
+int32_t EFFE_GetSnowCountMode(const WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->snow.flags & 1U;
+}
+
+void EFFE_SetSnowBlending(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled) {
+            EnableWeatherBlend(&node->snow.material);
+            EnableWeatherAlpha(&node->snow.material);
+            SetWeatherBlendMode(&node->snow.material, 0x94000000U);
+            node->snow.flags |= 0x40000000U;
+        } else {
+            DisableWeatherBlend(&node->snow.material);
+            DisableWeatherAlpha(&node->snow.material);
+            SetWeatherBlendMode(&node->snow.material, 0x20000000U);
+            node->snow.flags &= ~0x40000000U;
+        }
+    }
+}
+
+void EFFE_SetSnowFiltering(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled) {
+            ModelPolygonContext *header = &node->snow.material;
+            uint32_t *tsp = &header->tsp;
+            *tsp = (*tsp & 0xffff9fffU) | 0x2000U;
+        } else
+            node->snow.material.tsp &= 0xffff9fffU;
+    }
+}
+
+static int32_t BindSnowTexture(WeatherNodeData *node) {
+    int32_t widthBits;
+    int32_t heightBits;
+    int32_t width;
+    int32_t height;
+    const NJS_TEXSURFACE *surface;
+    const uint32_t *dimensions;
+    uint32_t size;
+    uint32_t flags;
+    uint32_t texture;
+    node->snow.textureReference = GetWeatherTextureSurface(0);
+    surface = (const NJS_TEXSURFACE *)node->snow.textureReference;
+    node->snow.material.flags = 0xa0000002U;
+    dimensions = GetWeatherTextureDimensions(0);
+    width = (int32_t)*dimensions++;
+    height = (int32_t)*dimensions;
+    for (widthBits = 0; width; width >>= 1)
+        ++widthBits;
+    widthBits -= 4;
+    size = (uint32_t)(widthBits * 8);
+    for (heightBits = 0; height; height >>= 1)
+        ++heightBits;
+    heightBits -= 4;
+    size = (size & ~7U) | (uint32_t)heightBits;
+    flags = surface->fSurfaceFlags;
+    texture = (((flags & 1U) << 31) & 0xbfffffffU) | ((flags & 8U) << 27);
+    texture = (texture & 0xc7ffffffU) | (surface->PixelFormat & 0x38000000U);
+    texture = (texture & 0xfbffffffU) | ((~(flags & 4U) & 4U) << 24);
+    texture = (texture & 0xfdffffffU) | ((flags & 16U) << 21);
+    texture = (texture & 0xfeffffffU) | ((flags & 2U) << 23);
+    texture = (texture & 0xff800000U) | ((uint32_t)(((int32_t)(surface->pSurface)) >> 3));
+    node->snow.material.flags |= 8U;
+    node->snow.material.isp = 0x8a800000U;
+    node->snow.material.tsp = 0x940242c0U | size;
+    node->snow.material.texture = texture;
+    node->snow.flags |= 0x04000000U;
+    return 1;
+}
+#else
 static void BindSnowTexture(WeatherNodeData *node, const NJS_TEXSURFACE *surface) {
     int32_t widthBits;
     int32_t heightBits;
@@ -143,6 +254,7 @@ static void BindSnowTexture(WeatherNodeData *node, const NJS_TEXSURFACE *surface
     node->snow.material.texture = texture;
     node->snow.flags |= 0x04000000U;
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -192,11 +304,34 @@ void EFFE_LoadSnowTexture(WeatherNodeData *node, void *file) {
 
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_InitializeSphereSnowMaterial(WeatherNodeData *node) {
+    EFFE_InitializeSnowMaterial(node, EFFE_SpawnSphereSnow);
+}
+
+void EFFE_InitializeClippedSphereSnowMaterial(WeatherNodeData *node) {
+    EFFE_InitializeSnowMaterial(node, EFFE_SpawnClippedSphereSnow);
+}
+
+void EFFE_InitializeVolumeSnowMaterial(WeatherNodeData *node) {
+    EFFE_InitializeSnowMaterial(node, EFFE_SpawnVolumeSnow);
+}
+#endif
+
 void EFFE_InitializeSnowMaterial(WeatherNodeData *node, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *)) {
     int32_t index;
     WeatherSnowParticle *particles;
     node->snow.material.flags = 0xa0000002U;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    node->snow.material.isp = 0x8a000000U;
+    {
+        ModelPolygonContext *header = &node->snow.material;
+        uint32_t *isp = &header->isp;
+        *isp = (*isp & 0xfc3fffffU) | ((int32_t)(header->flags & 15U) << 22);
+    }
+#else
     node->snow.material.isp = 0x8a800000U;
+#endif
     node->snow.material.tsp = 0x208000c0U;
     node->snow.material.texture = 0;
     node->snow.flags = 0x88000000U;
@@ -211,6 +346,10 @@ void EFFE_InitializeSnowMaterial(WeatherNodeData *node, void (*spawn)(WeatherSno
         particles[index].velocity.y = 0.0f;
         particles[index].velocity.z = 0.0f;
     }
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    BindSnowTexture(node);
+    EFFE_SetSnowBlending(node, 1);
+#else
 #if SHENMUE_IS_S1
     node->snow.textureReference = GetWeatherTextureSurface(0);
     BindSnowTexture(node, (const NJS_TEXSURFACE *)(node->snow.textureReference));
@@ -227,6 +366,7 @@ void EFFE_InitializeSnowMaterial(WeatherNodeData *node, void (*spawn)(WeatherSno
     node->snow.material.tsp |= 0x100000U;
     node->snow.material.tsp = (node->snow.material.tsp & 0xffffffU) | 0x94000000U;
     node->snow.flags |= 0x40000000U;
+#endif
 }
 
 #endif

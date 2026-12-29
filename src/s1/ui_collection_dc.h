@@ -103,7 +103,12 @@ int16_t CollectionGrid_GetOwnedPreviewId();
 int16_t CollectionGrid_GetCassettePreviewId();
 void CollectionGrid_SetOwnedPage(int32_t page);
 void CollectionGrid_DrawFrame();
+void CollectionGrid_DrawLabelSurface(const int16_t *surface, uint32_t color, float x, float y, float depth);
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+void CollectionGrid_RefreshLabelSurface(int16_t *surface, const char *text, int32_t flags);
+#else
 void CollectionGrid_RefreshLabelSurface(int16_t *surface, const char *text);
+#endif
 void CollectionGrid_DrawEdges_int32_t(float x, float y, int32_t rows, int32_t columns);
 void CollectionGrid_DrawTiles_int32_t(float x, float y, int32_t columns, int32_t rows);
 void CollectionGrid_DrawFrameFade(float x, float y, float width, float height, float depth);

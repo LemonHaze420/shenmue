@@ -8,17 +8,15 @@
 #include "s1/texture_retail_dc.h"
 #endif
 extern NJS_TEXMEMLIST g_textureMemory[kTextureSlots];
+#if SHENMUE_IS_DEMO || SHENMUE_DC_HOST
 extern NJS_TEXNAME g_textureNames[kTextureSlots];
 extern NJS_TEXINFO g_textureInfos[kTextureSlots];
+#endif
 extern uint32_t g_textureNameLow[kTextureSlots];
 extern uint32_t g_textureNameHigh[kTextureSlots];
 extern uint8_t g_textureReferences[kTextureSlots];
 
 #if SHENMUE_IS_S1
-
-SHEN_INLINE constexpr uint32_t kDefaultTexturePixels[32] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
-    UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
-    UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
 
 struct TextureImage {
     uint16_t width;

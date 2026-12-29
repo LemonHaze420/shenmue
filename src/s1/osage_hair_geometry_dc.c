@@ -1,7 +1,7 @@
 #include "shenmue_dc.h"
 #include "s1/osage_dc.h"
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1) && !defined(SHENMUE_S1_SHC)
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>

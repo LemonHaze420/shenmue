@@ -1133,7 +1133,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
             }
             Matrix4x4_Pop(1);
         } else {
-            for (index = 0; index < 3; ++index) {
+            for (index = 0; index <= 2; ++index) {
                 output->shape.triangle[index].x = input->shape.triangle[index].x;
                 output->shape.triangle[index].y = -input->shape.triangle[index].y;
             }
@@ -1232,7 +1232,7 @@ void COLS_NormalizeQuery(void *destination, const void *source) {
         if (g_collisionTransformEnabled) {
             Matrix4x4_Push(nullptr);
             LoadMatrix(&g_collisionTransform);
-            for (index = 0; index < 4; ++index) {
+            for (index = 0; index <= 3; ++index) {
                 point.x = input->shape.polygon.vertices[index].x;
                 point.y = 0.0f;
                 point.z = input->shape.polygon.vertices[index].y;
@@ -1699,6 +1699,7 @@ void COLS_ClearMapQuerySets() {
 #include <string.h>
 #include <umachine.h>
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_IntersectCircleEntry(float separation, const Vector2 *direction, const Vector2 *offset, CollisionSweepResult *result) {
     float length;
     float dot;
@@ -1777,24 +1778,26 @@ void COLS_TestRayPoint(void *rawQuery, const void *rawPoint) {
     if (query->CRQ_U1 result.flags.hitRecordRequested)
         query->CRQ_U1 result.hitRecord = 0;
 }
+#endif
 
 void COLS_TestAlternateRayPoint(void *rawQuery, const void *rawPoint) {
     CollisionRayQuery *query = ((CollisionRayQuery *)(rawQuery));
     const Vector2 *point = ((const Vector2 *)(rawPoint));
     if (query->position.x != point->x || query->position.y != point->y) {
         query->CRQ_U1 result.flags.result = 2;
-        return;
+    } else {
+        if (query->direction.x == 0.0f && query->direction.y == 0.0f)
+            return;
+        if (query->CRQ_U1 result.flags.result != 0 && (query->CRQ_U1 result.flags.result != 1 || !(query->CRQ_U1 result.fraction > 0.0f)))
+            return;
+        query->CRQ_U1 result.flags.result = 1;
+        query->CRQ_U1 result.fraction = 0.0f;
+        if (query->CRQ_U1 result.flags.hitRecordRequested)
+            query->CRQ_U1 result.hitRecord = 0;
     }
-    if (query->direction.x == 0.0f && query->direction.y == 0.0f)
-        return;
-    if (query->CRQ_U1 result.flags.result != 0 && (query->CRQ_U1 result.flags.result != 1 || !(query->CRQ_U1 result.fraction > 0.0f)))
-        return;
-    query->CRQ_U1 result.flags.result = 1;
-    query->CRQ_U1 result.fraction = 0.0f;
-    if (query->CRQ_U1 result.flags.hitRecordRequested)
-        query->CRQ_U1 result.hitRecord = 0;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 void COLS_TestRayCircle(void *rawQuery, const void *rawCircle) {
     CollisionRayQuery *query = ((CollisionRayQuery *)(rawQuery));
     const CollisionCircle *circle = ((const CollisionCircle *)(rawCircle));
@@ -1859,4 +1862,5 @@ void COLS_SweptQueryNullsub(void *rawQuery, const void *rawShape) {
     (void)rawShape;
 }
 
+#endif
 #endif

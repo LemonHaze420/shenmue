@@ -12,13 +12,13 @@
 #include "s1/collision_dc.h"
 #include <mathf.h>
 
-ShutterFile *g_shutterFile = nullptr;
-ShutterState *g_shutterStates = nullptr;
-shen_name g_shutterArea = SHEN_ZERO;
-int32_t g_shutterCount = 0;
-Vector3 g_shopExitPosition = SHEN_ZERO;
-int32_t g_shopExitYaw = 0;
-int32_t g_shopExitPublished = 0;
+ShutterFile *g_shutterFile;
+ShutterState *g_shutterStates;
+shen_name g_shutterArea;
+int32_t g_shutterCount;
+Vector3 g_shopExitPosition;
+int32_t g_shopExitYaw;
+int32_t g_shopExitPublished;
 
 int32_t LoadSHUT() {
     int32_t index;
@@ -40,23 +40,22 @@ int32_t LoadSHUT() {
     if (g_shutterStates)
         HLib_KeepMemBlockOnReset(g_shutterStates);
     for (index = 0; index < g_shutterCount; ++index) {
-        g_shutterStates[index].name = source->name;
-        g_shutterStates[index].model = source->model;
-        g_shutterStates[index].position = source->position;
-        g_shutterStates[index].target = source->target;
-        g_shutterStates[index].angle1 = ((uint32_t)(((int32_t)((source->angle1Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
-        g_shutterStates[index].angle2 = ((uint32_t)(((int32_t)((source->angle2Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
-        g_shutterStates[index].height = source->position.y;
+        g_shutterStates[index].name = source[index].name;
+        g_shutterStates[index].model = source[index].model;
+        g_shutterStates[index].position = source[index].position;
+        g_shutterStates[index].target = source[index].target;
+        g_shutterStates[index].angle1 = ((uint32_t)(((int32_t)((source[index].angle1Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
+        g_shutterStates[index].angle2 = ((uint32_t)(((int32_t)((source[index].angle2Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
+        g_shutterStates[index].height = source[index].position.y;
         g_shutterStates[index].step = 0.0f;
-        g_shutterStates[index].startHeight = source->position.y;
-        g_shutterStates[index].targetHeight = source->heightOffset + source->position.y;
-        g_shutterStates[index].exitEnabled = source->exitEnabled;
-        g_shutterStates[index].exitPosition = source->exitPosition;
-        g_shutterStates[index].angle3 = ((uint32_t)(((int32_t)((source->angle3Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
+        g_shutterStates[index].startHeight = source[index].position.y;
+        g_shutterStates[index].targetHeight = source[index].heightOffset + source[index].position.y;
+        g_shutterStates[index].exitEnabled = source[index].exitEnabled;
+        g_shutterStates[index].exitPosition = source[index].exitPosition;
+        g_shutterStates[index].angle3 = ((uint32_t)(((int32_t)((source[index].angle3Degrees * 8192.0f) / 45.0f)))) & 0xffffU;
         g_shutterStates[index].lastDispatchTime = 0;
         g_shutterStates[index].cycleIndex = ((uint32_t)(index + 1));
         g_shutterStates[index].state = 0;
-        ++source;
     }
     return 1;
 }
@@ -153,15 +152,26 @@ int32_t ControlShopShutter(shen_name name, int32_t mode, int32_t priority) {
 }
 
 void DispatchCycleShutterCommand(MobjCycle *cycle, const uint32_t *command, int32_t time) {
+#if defined(SHENMUE_S1_SHC)
+    const struct ShutterCommand *args = (const struct ShutterCommand *)command;
+    cycle->morsRequest = (int32_t)args->name;
+    cycle->morsCommandStatus = args->mode;
+    ControlShopShutter(args->name, (int32_t)(args->mode + 4U), time);
+#else
     cycle->morsRequest = ((int32_t)(command[1]));
     cycle->morsCommandStatus = command[2];
     ControlShopShutter(((shen_name)(command[1])), ((int32_t)(command[2] + 4U)), time);
+#endif
 }
 
 int32_t GetShopExitTransform(Vector3 *position, int32_t *yaw) {
+#if defined(SHENMUE_S1_SHC)
+    *position = g_shopExitPosition;
+#else
     position->x = g_shopExitPosition.x;
     position->y = g_shopExitPosition.y;
     position->z = g_shopExitPosition.z;
+#endif
     *yaw = g_shopExitYaw;
     return g_shopExitPublished;
 }
@@ -199,7 +209,7 @@ void UpdateShopShutters() {
         else
             secondary = nullptr;
         if (primary) {
-            if (g_shutterStates[index].state != 2) {
+            if ((int8_t)g_shutterStates[index].state != 2) {
                 CHAR_SetMotionFlags(primary, 0, 1);
                 CHAR_SetWorldPosition(primary, &g_shutterStates[index].position);
                 CHAR_SetWorldYaw(primary, g_shutterStates[index].angle1);
@@ -219,6 +229,20 @@ void UpdateShopShutters() {
             }
         }
     }
+}
+
+uint32_t GetShutterNameByIndex(int32_t index) {
+    if (!g_shutterCount)
+        return 0;
+#if defined(SHENMUE_S1_SHC)
+    if (g_areaIdCopy != g_shutterArea)
+#else
+    if (g_areaId != g_shutterArea)
+#endif
+        return 0;
+    if ((index >= g_shutterCount) | (index < 0))
+        return 0;
+    return SHEN_NAME_VALUE(g_shutterStates[index].name);
 }
 
 static void PublishShutterCollision(const Vector3 *position, uint32_t yaw, float halfWidth, float halfDepth, uint32_t sides) {
@@ -273,13 +297,15 @@ int32_t ResolveShopExitForArea(shen_name area, Vector3 *position, int32_t *yaw) 
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
     if (CheckIsPointIntersectWith(position, query, SHEN_NAME4('I', 'N', 'S', 'H'))) {
         shutter = ((int32_t)(shapes[0])) - 1;
-        if (shutter >= 0 && g_shutterStates[shutter].exitEnabled) {
-            *position = g_shutterStates[shutter].exitPosition;
-            *yaw = ((int32_t)(g_shutterStates[shutter].angle3));
-            if (((int8_t)(g_shutterStates[shutter].state)) != 2)
-                result = 1;
-            else
-                result = 0;
+        if (shutter >= 0) {
+            if (g_shutterStates[shutter].exitEnabled) {
+                *position = g_shutterStates[shutter].exitPosition;
+                *yaw = ((int32_t)(g_shutterStates[shutter].angle3));
+                if (((int8_t)(g_shutterStates[shutter].state)) != 2)
+                    result = 1;
+                else
+                    result = 0;
+            }
         }
     }
     return result;

@@ -105,7 +105,14 @@ struct MoveShadowFile {
 struct ShadowVertex {
     Vector3 position;
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    union {
+        float value;
+        uint32_t bits;
+    } depth;
+#else
     float inverseDepth;
+#endif
 #endif
 };
 
@@ -150,10 +157,11 @@ extern ShadowCaster *g_armShadowCasters;
 #define g_shadowLength (g_moveShadow.length)
 #define g_shadowLightDirection (g_moveShadow.lightDirection)
 #endif
+extern ShadowVolume *g_shadowCasterList[2];
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 extern Vector3 g_shadowLightPosition;
 extern Vector3 g_shadowDirection;
 extern Vector3 g_shadowExtrusion;
-extern ShadowVolume *g_shadowCasterList[2];
 extern ShadowVertex *g_shadowVertices;
 extern ShadowVertex *g_shadowExtrudedVertices;
 extern ShadowVertex *g_shadowNearPlaneVertices;
@@ -165,16 +173,21 @@ extern uint8_t *g_shadowEdgeFlags;
 extern SHEN_ARRAY(uint32_t, 2, g_shadowVolumeStripContext);
 extern SHEN_ARRAY(uint32_t, 2, g_shadowVolumeLastStripContext);
 #endif
+extern int32_t g_shadowVolumeHasVertices;
+#endif
 extern ShadowModifierVertex g_shadowModifierVertex;
 extern Vector3 g_shadowTriangle[3];
 extern SHEN_ARRAY(Vector3, kShadowTriangleVertexCapacity, g_shadowTriangleVertices);
 extern int32_t g_shadowTriangleVertexCount;
-extern int32_t g_shadowVolumeHasVertices;
 extern int32_t g_shadowVideoBufferVertex;
 extern uint32_t g_shadowVideoBufferFrame;
 extern int32_t g_shadowVideoBuffer;
 extern uint8_t g_shadowCapReversed;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+extern SHEN_ARRAY(ShadowCapEmitter, 8, g_shadowCapEmitters);
+#else
 extern const SHEN_ARRAY(ShadowCapEmitter, 8, g_shadowCapEmitters);
+#endif
 extern const SHEN_ARRAY(int8_t, 40, g_shadowMatrixIndices);
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)

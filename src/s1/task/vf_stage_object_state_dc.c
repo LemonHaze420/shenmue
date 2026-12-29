@@ -50,11 +50,11 @@ void vfSetStageObjectHit(int32_t index, Character *character) {
     object->u3.controlFlags &= 0xfffffd84U;
     if (character) {
         if (object->u2.definition->u1.flags & 0x40U) {
-            int32_t angle;
+            uint32_t angle;
             Vector3 position;
             CHAR_GetPosition(character, &position);
-            angle = Shenmue_Atan2Fixed(position.z - object->position.z, position.x - object->position.x);
-            if (!((((uint32_t)(-angle)) - ((uint32_t)(object->rotation.y))) & 0x8000U))
+            angle = 0U - (uint32_t)Shenmue_Atan2Fixed(position.z - object->position.z, position.x - object->position.x);
+            if (!((angle - object->rotation.y) & 0x8000U))
                 object->u3.controlFlags |= 0x200U;
             object->u6.cachedRotation = object->rotation.x;
         }

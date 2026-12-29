@@ -648,88 +648,84 @@ SHEN_BYTE *DecodeScenExpression(SHEN_BYTE *instruction, ScenRuntimeObject *objec
 #include <mathf.h>
 
 int32_t g_scenConditionResult = 0;
-#define ScenScriptSlot(object) (*((ScntScriptSlot *)(((SHEN_BYTE *)(&g_scntScriptSlots[0])) + ((int16_t)((object).scriptSlot * sizeof(ScntScriptSlot))))))
 static uint8_t ScenByte(const SHEN_BYTE *p) {
     return ((uint8_t)(*p));
 }
-static int32_t ScenRelative(uint32_t value, uint32_t sign) {
-    return ((int32_t)((value ^ sign) - sign));
-}
-static uint32_t ScenWord(const SHEN_BYTE *p) {
-    return ScenByte(p) * 256U + ScenByte(p + 1);
-}
-static SHEN_BYTE *FindScenBranchByIndex(ScenRuntimeObject *object, int32_t index) {
-    SHEN_BYTE *p = object->scriptStart;
-    for (;;) {
-        while ((ScenByte(p++) & 0xf0U) != 0x10U) {
-        }
-        --p;
-        if (!index--)
-            return p;
-        p += ((ScenByte(p) & 15U) * 256U + ScenByte(p + 1)) + 2U;
-    }
-}
 static int32_t GetScenDateOperand(int32_t selector) {
     GameDateTime date;
+    int32_t value = 0;
     switch (selector) {
     case 0:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.year));
+        value = ((int8_t)(date.year));
+        break;
     case 1:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.month));
+        value = ((int8_t)(date.month));
+        break;
     case 2:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.day));
+        value = ((int8_t)(date.day));
+        break;
     case 3:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.dayOfWeek));
+        value = ((int8_t)(date.dayOfWeek));
+        break;
     case 4:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.hours));
+        value = ((int8_t)(date.hours));
+        break;
     case 5:
         shenGetCurrentDateTime(&date);
-        return ((int8_t)(date.minutes));
+        value = ((int8_t)(date.minutes));
+        break;
     case 6:
-        return ((int32_t)(GetPlayerSimpleStat(2)));
-    default:
-        return 0;
+        value = ((int32_t)(GetPlayerSimpleStat(2)));
+        break;
     }
+    return value;
 }
 typedef struct ScenSpecialZone {
     uint32_t area;
     Vector3 position;
     float radiusSquared;
 } ScenSpecialZone;
-static const ScenSpecialZone kScenSpecialZones[] = {{SHEN_NAME4('D', '0', '0', '0'), {6, 0, 84}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {12, 0, 46}, 196},
-    {SHEN_NAME4('D', '0', '0', '0'), {-127, 0, 70}, 400}, {SHEN_NAME4('D', '0', '0', '0'), {-20, 0, 72}, 225},
-    {SHEN_NAME4('D', '0', '0', '0'), {-14, 0, 28}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {-103, 0, 98}, 100},
-    {SHEN_NAME4('D', '0', '0', '0'), {-41, 0, 75}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {38, 0, 10}, 225},
-    {SHEN_NAME4('D', '0', '0', '0'), {-57, 0, 44}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {22, 0, 36}, 225},
-    {SHEN_NAME4('M', 'F', 'S', 'Y'), {14, 0, 142}, 1225}, {SHEN_NAME4('M', 'F', 'S', 'Y'), {-30, 0, 91}, 1225},
-    {SHEN_NAME4('M', 'F', 'S', 'Y'), {124, 0, 51}, 400}};
 
-static int32_t PlayerInsideScenSpecialZone(uint16_t region) {
-    const ScenSpecialZone *zone;
+static int32_t PlayerInsideScenSpecialZone(int32_t region) {
+    Vector3 position;
+    const ScenSpecialZone zones[] = {
+        {SHEN_NAME4('D', '0', '0', '0'), {6, 0, 84}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {12, 0, 46}, 196},
+        {SHEN_NAME4('D', '0', '0', '0'), {-127, 0, 70}, 400}, {SHEN_NAME4('D', '0', '0', '0'), {-20, 0, 72}, 225},
+        {SHEN_NAME4('D', '0', '0', '0'), {-14, 0, 28}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {-103, 0, 98}, 100},
+        {SHEN_NAME4('D', '0', '0', '0'), {-41, 0, 75}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {38, 0, 10}, 225},
+        {SHEN_NAME4('D', '0', '0', '0'), {-57, 0, 44}, 225}, {SHEN_NAME4('D', '0', '0', '0'), {22, 0, 36}, 225},
+        {SHEN_NAME4('M', 'F', 'S', 'Y'), {14, 0, 142}, 1225}, {SHEN_NAME4('M', 'F', 'S', 'Y'), {-30, 0, 91}, 1225},
+        {SHEN_NAME4('M', 'F', 'S', 'Y'), {124, 0, 51}, 400}
+    };
     float x;
     float z;
-    Vector3 position;
-    if (!region || region >= 14)
-        return 0;
-    zone = &(kScenSpecialZones[region - 1]);
-    if (g_areaIdCopy != zone->area)
-        return 0;
-    CHAR_GetPosition(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, &position);
-    x = position.x - zone->position.x;
-    z = position.z - zone->position.z;
-    return SHEN_FMA(x, x, z * z) < zone->radiusSquared;
+    if (region >= 1 && region <= (int32_t)(sizeof(zones) / sizeof(zones[0]))) {
+        --region;
+        if (g_areaIdCopy == zones[region].area) {
+#if defined(SHENMUE_S1_SHC)
+            navGetPlayerPosition(&position);
+#else
+            CHAR_GetPosition(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, &position);
+#endif
+            x = position.x - zones[region].position.x;
+            z = position.z - zones[region].position.z;
+            if (SHEN_FMA(x, x, z * z) < zones[region].radiusSquared)
+                return 1;
+        }
+    }
+    return 0;
 }
 
 SHEN_BYTE *DecodeScenExpression(SHEN_BYTE *instruction, ScenRuntimeObject *object) {
     ScenarioValueOperand values[10];
     ScenarioValueOperand *top = values + 10;
     for (;;) {
-        const uint8_t opcode = ScenByte(instruction++);
+        register uint8_t opcode = ScenByte(instruction++);
         const uint8_t family = opcode & 0xe0U;
         if (family == 0x80U) {
             const uint8_t operation = opcode & 31U;
@@ -808,8 +804,8 @@ SHEN_BYTE *DecodeScenExpression(SHEN_BYTE *instruction, ScenRuntimeObject *objec
                 top->type = 5;
                 name = value ? ResolveScenCharacterIndex(value, 1) : object->name;
                 top->index = ((int16_t)(GetScriptContextValue(name)));
-                if (g_debug_talk_status >= 0)
-                    top->index = g_debug_talk_status;
+                if (SCNF_GetDebugTalkStatus() >= 0)
+                    top->index = SCNF_GetDebugTalkStatus();
                 break;
             }
             case 0xe0:
@@ -828,8 +824,8 @@ int32_t GetScnfForceStateDecode() {
 }
 #endif
 
-SHEN_BYTE *ScanScenConditionalFlow(ScenRuntimeObject *object) {
-    SHEN_BYTE *instruction = object->scriptStart;
+SHEN_BYTE *ScanScenConditionalFlow(register ScenRuntimeObject *object) {
+    register SHEN_BYTE *instruction = object->scriptStart;
     uint32_t offset;
     uint32_t sign;
     uint8_t opcode;
@@ -886,402 +882,3 @@ next:
     }
     goto next;
 }
-
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-void SCNF_CapturePadContext() {
-    ScenarioFunctionWork *work = g_scenarioFunctionWork;
-    if (!(work->u.flagBytes[3] & 0x41U) && !SCEN_IsExplicitlyRequested(work->activeObjectName)) {
-        work->u.flagBytes[3] |= 0x40U;
-        work->restorePadEntry = shenUpdateInputsInto(((PadCaptureEntry *)(work->currentPadEntry)));
-    }
-}
-
-void IncrementScenTalkCount(int32_t index) {
-    uint8_t *count = &(g_playerStats.pages.charaItemCounts[index]);
-    if ((*count) != 255)
-        ++(*count);
-    RegisterInventoryItem(((int16_t)(index)));
-    if (g_playerStats.recentItemKeyLatest != index && g_playerStats.recentItemKeyPrevious != index && g_playerStats.recentItemKeyOldest != index &&
-        g_playerStats.scenarioStepUniqueItemCount < 32000) {
-        g_playerStats.recentItemKeyLatest = g_playerStats.recentItemKeyPrevious;
-        g_playerStats.recentItemKeyPrevious = g_playerStats.recentItemKeyOldest;
-        g_playerStats.recentItemKeyOldest = ((int16_t)(index));
-        ++g_playerStats.scenarioStepUniqueItemCount;
-    }
-}
-
-void RunScenBytecode_ScenRuntimeObjectPtr(ScenRuntimeObject *object) {
-    ScntScriptSlot *slot;
-    bool stop;
-    ScenarioFunctionWork *work = g_scenarioFunctionWork;
-    SHEN_BYTE *p;
-    if (!object->name) {
-        work->activeObjectName = 0;
-        work->previousObjectName = 0;
-        return;
-    }
-    slot = &(ScenScriptSlot(*object));
-    if (!(object->u.runtimeFlagBytes[3] & 0x40U) && object->runtimeState != 6) {
-        if ((work->u.flagBytes[3] & 2U) && slot->selectedStateOffset) {
-            work->u.flagBytes[3] &= 0xfdU;
-            p = object->scriptStart + slot->selectedStateOffset;
-        } else if (!object->runtimeState) {
-            p = !(work->u.flagBytes[3] & 0x80U) || object->selectorValues[2] == -1 ? object->scriptStart :
-                                                                                     FindScenBranchByIndex(object, object->selectorValues[2]);
-        } else if (object->runtimeState < 4) {
-            p = object->scriptStart;
-            if (object->runtimeState == 1) {
-                if (slot->reentryOffset < slot->resumeOffset)
-                    p += slot->resumeOffset - 2;
-                else if (slot->reentryOffset < slot->waitOffset) {
-                    object->instructionPtr = p + slot->waitOffset;
-                    object->runtimeState = 5;
-                    return;
-                } else
-                    p += slot->reentryOffset;
-            }
-        } else
-            p = object->instructionPtr;
-    } else
-        p = object->instructionPtr;
-    if (object->u.runtimeFlagBytes[3] & 0x30U) {
-        if (object->u.runtimeFlagBytes[3] & 0x10U) {
-            int32_t index = 0;
-            while (index < 4 && g_scenHelpChoiceTokens[index] != object->selectorValues[0])
-                ++index;
-            object->selectorValues[0] = index < 4 ? ((int16_t)(index + 1)) : 0;
-        }
-        if ((object->u.runtimeFlagBytes[3] & 0x20U) && object->selectorValues[0])
-            object->selectorValues[0] = 1;
-        p += ((uint16_t)(object->selectorValues[0])) * 2U;
-        object->u.runtimeFlagBytes[3] &= 0xcfU;
-    }
-    stop = false;
-    while (!stop) {
-        uint8_t opcode;
-        SHEN_BYTE *const start = p;
-        opcode = ScenByte(p++);
-        if (opcode < 0x80) {
-            const uint32_t value = (opcode & 15U) * 256U + ScenByte(p++);
-            switch (opcode & 0xf0U) {
-                int32_t i;
-            case 0:
-                break;
-            case 0x10:
-                if (object->scriptSlot <= 300 && !(object->u.runtimeFlagBytes[3] & 0x40U) && !(object->u.runtimeFlagBytes[2] & 0xc0U)) {
-                    if (!object->subroutineReturn) {
-                        if (p == object->scriptStart + slot->selectedStateOffset) {
-                            if (slot->reentryOffset)
-                                p = object->scriptStart + slot->reentryOffset;
-                            if (p < object->scriptStart + slot->resumeOffset)
-                                p = object->scriptStart + slot->resumeOffset - 2;
-                            if (p < object->scriptStart + slot->waitOffset) {
-                                p = object->scriptStart + slot->waitOffset;
-                                object->runtimeState = 5;
-                                stop = true;
-                            }
-                        } else {
-                            slot->reentryOffset = ((uint16_t)(p - object->scriptStart));
-                            slot->resumeOffset = 0;
-                        }
-                    }
-                    if (!stop)
-                        slot->waitOffset = 0;
-                }
-                break;
-            case 0x20:
-                object->activeLineOrMarker = ((ScenLineEntry *)(object->lineTable + value * sizeof(ScenLineEntry)));
-                p = BuildScenConversationMarkers(object, start);
-                for (i = 1; g_scenDialogueTables.referencedCharacterIds[i]; ++i) {
-                    const uint32_t name = g_scenDialogueTables.referencedCharacterIds[i];
-                    if (name == object->name)
-                        IncrementScenTalkCount(object->scriptSlot);
-                    else {
-                        const uint32_t index = ResolveScenCharacterIndex(name, 0);
-                        if (index)
-                            IncrementScenTalkCount(index);
-                    }
-                }
-                object->u.runtimeFlagBytes[2] |= 0x0aU;
-                object->u.runtimeFlagBytes[3] |= 2U;
-                object->runtimeState = 4;
-                object->lastLine = nullptr;
-                work->u.flagBytes[2] &= 0xf7U;
-                g_scntFrameTimer = 15;
-                stop = true;
-                break;
-            case 0x30:
-                if (value == 16)
-                    g_bGlobalFlag = 1;
-                else {
-                    SCNF_LogStateChange(object, value);
-                    object->u.runtimeFlagBytes[1] |= 0x80U;
-                    object->waitPendingFrames = 0;
-                    work->u.flagBytes[3] &= 0xf7U;
-                    object->runtimeState = 7;
-                    stop = true;
-                }
-                break;
-            case 0x40:
-                if (g_scenConditionResult)
-                    break;
-                SHEN_ATTR(fallthrough);
-            case 0x50:
-                p += ScenRelative(value, 0x800);
-                break;
-            case 0x60:
-                SetScenarioGlobalFlag(value, 1);
-                break;
-            case 0x70:
-                SetScenarioGlobalFlag(value, 0);
-                break;
-            }
-        } else if (opcode < 0xe0) {
-            switch (opcode & 0xf0U) {
-            case 0x80: {
-                const unsigned int offset = (opcode & 15U) * 256U + ScenByte(p++);
-                object->subroutineReturn = p;
-                p += ScenRelative(offset, 0x800);
-                break;
-            }
-            case 0x90:
-                ++p;
-                if (!(object->u.runtimeFlagBytes[2] & 0xc0U) && !(object->u.runtimeFlagBytes[3] & 0x40U) && object->scriptSlot < 325) {
-                    slot->resumeOffset = ((uint16_t)(p - object->scriptStart));
-                    object->walkAwayReply = nullptr;
-                }
-                object->u.runtimeFlagBytes[1] |= 1U;
-                break;
-            case 0xc0: {
-                const uint8_t value = ScenByte(p++);
-                const unsigned int field = opcode & 15U;
-                if (field == 1)
-                    work->conversationSpeakerAlias = value;
-                else if (field == 2)
-                    work->conversationListenerAlias = value;
-                else if (field >= 3 && field <= 6)
-                    object->conversationCameraConfig[field - 3] = ((int8_t)(value));
-                else if (field == 7)
-                    object->conversationCameraMode = ((int8_t)(value));
-                break;
-            }
-            case 0xd0: {
-                const unsigned int offset = (opcode & 15U) * 65536U + ScenWord(p);
-                p += 2;
-                p += ScenRelative(offset, 0x80000);
-                break;
-            }
-            }
-        } else if (opcode < 0xf0) {
-            const uint8_t count = ScenByte(p++);
-            if (opcode == 0xe0) {
-                uint32_t branch = ((uint32_t)(RandomFloat() * ((float)(count))));
-                if (work->randomBranchCount < 3 && work->randomBranchValues[work->randomBranchCount] == ((int32_t)(branch))) {
-                    if (!branch)
-                        branch = count;
-                    --branch;
-                }
-                if (work->randomBranchCount < 3) {
-                    work->randomBranchValues[work->randomBranchCount++] = ((int32_t)(branch));
-                }
-                while (branch--)
-                    p += ((ScenByte(p) & 15U) * 256U + ScenByte(p + 1)) + 2U;
-            } else if (opcode == 0xe1) {
-                int16_t choices[4];
-                int i;
-                uint32_t rangeIndex;
-                object->selectorValues[1] = 600;
-                ++p;
-                for (rangeIndex = 0; rangeIndex < sizeof(g_scenHelpChoiceTokens) / sizeof((g_scenHelpChoiceTokens)[0]); ++rangeIndex) {
-                    (g_scenHelpChoiceTokens)[rangeIndex] = ((int16_t)(ScenWord(p)));
-                    p += 2;
-                }
-
-                for (i = 0; i < 4; ++i)
-                    choices[i] = g_scenHelpChoiceTokens[i];
-                UI_ICSpRequest(choices, object->selectorValues[1] ? object->selectorValues[1] : 0x7fff, -1, 0);
-                object->u.runtimeFlagBytes[3] |= 0x18U;
-                object->runtimeState = 6;
-                stop = true;
-            } else if (opcode == 0xe2) {
-                int16_t choices[] = {-1, 0, 1, -1};
-                UI_ICSpRequest(choices, 0x7fff, -1, 3);
-                object->u.runtimeFlagBytes[3] |= 0x28U;
-                object->runtimeState = 6;
-                stop = true;
-            } else if (opcode == 0xe3) {
-            } else if (opcode == 0xe4) {
-                const unsigned int id = object->participants ? ((const uint32_t *)(object->participants))[ScenWord(p) - 'A'] : 0U;
-                if (CHID_Find(work->scenarioTask, id)) {
-                    const int16_t index = ((int16_t)(ScenWord(p + 2)));
-                    const Vector3 *point = index < 0 ? nullptr : object->locations + index;
-                    uint32_t event[3];
-                    event[0] = object->name;
-                    event[1] = 20U;
-                    event[2] = ((uintptr_t)(point));
-                    EnqueueScenarioRelationData(work->scnaRelationHandle, event, sizeof(event));
-                }
-                p += count;
-                work->u.flagBytes[3] &= 0xf7U;
-                work->u.flagBytes[2] |= 4U;
-                object->u.runtimeFlagBytes[1] |= 0x80U;
-                object->waitPendingFrames = 0;
-                object->runtimeState = 7;
-                stop = true;
-            } else
-                p += count;
-        } else {
-            switch (opcode) {
-            case 0xf0:
-                p = DecodeScenExpression(p, object);
-                break;
-            case 0xf1:
-            case 0xf4:
-            case 0xfa:
-            case 0xfb:
-            case 0xfe:
-                break;
-            case 0xf2:
-                if ((ScenByte(start + 4) & 0xf0U) == 0x90) {
-                    p = start + 4;
-                    break;
-                }
-                if (!(object->u.runtimeFlagBytes[2] & 0xc0U) && !(object->u.runtimeFlagBytes[3] & 0x40U) && object->scriptSlot < 325)
-                    slot->waitOffset = ((uint16_t)(p - object->scriptStart));
-                if (g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y') && SCNF_GetConversationBusyFlags())
-                    g_bGlobalFlag = 1;
-                object->runtimeState = 5;
-                stop = true;
-                break;
-            case 0xf3:
-                if (SCEN_PlayerAllowsInteraction() && !(object->u.runtimeFlagBytes[3] & 4U)) {
-                    g_scnfConversationRunning = 1;
-                    if (g_areaIdCopy != SHEN_NAME4('M', 'F', 'S', 'Y'))
-                        g_bGlobalFlag = 1;
-                    BeginScenInteraction(object);
-                    object->u.runtimeFlagBytes[1] |= 2U;
-                    object->u.runtimeFlagBytes[3] |= 4U;
-                } else {
-                    object->runtimeState = 3;
-                    stop = true;
-                }
-                break;
-            case 0xf5: {
-                const unsigned int offset = ScenByte(p) * 65536U + ScenWord(p + 1);
-                p += 3;
-                object->walkAwayReply = p + ScenRelative(offset, 0x800000);
-                break;
-            }
-            case 0xf6:
-                if (object->scriptSlot < 325 && !(object->u.runtimeFlagBytes[2] & 4U)) {
-                    object->u.runtimeFlagBytes[2] |= 4U;
-                    SCNF_LogStateChange(object, -5);
-                    object->runtimeState = 3;
-                    p = object->scriptStart;
-                    object->instructionPtr = p;
-                } else {
-                    SCNF_LogStateChange(object, -3);
-                    object->runtimeState = 1;
-                }
-                object->u.runtimeFlagBytes[1] |= 1U;
-                object->u.runtimeFlagBytes[2] &= 0xbfU;
-                object->u.runtimeFlagBytes[3] &= 0xfeU;
-                stop = true;
-                break;
-            case 0xf7:
-                SCNF_LogStateChange(object, -4);
-                object->runtimeState = 2;
-                object->u.runtimeFlagBytes[2] &= 0xbfU;
-                object->u.runtimeFlagBytes[3] &= 0xfeU;
-                stop = true;
-                break;
-            case 0xf8:
-                SCNF_LogStateChange(object, -5);
-                object->runtimeState = 3;
-                object->u.runtimeFlagBytes[2] &= 0xbfU;
-                object->u.runtimeFlagBytes[3] &= 0xfeU;
-                p = object->scriptStart;
-                object->instructionPtr = p;
-                stop = true;
-                break;
-            case 0xf9:
-                if (object->u.runtimeFlagBytes[3] & 0x40U) {
-                    work->u.flagBytes[1] &= 0xbfU;
-                    object->u.runtimeFlagBytes[3] &= 0xbfU;
-                    p = ((SHEN_BYTE *)(object->savedInstructionPtr));
-                    object->savedInstructionPtr = nullptr;
-                    object->runtimeState = 5;
-                    object->u.runtimeFlagBytes[3] &= 0xfeU;
-                    stop = true;
-                } else if (object->u.runtimeFlagBytes[2] & 0x80U) {
-                    object->u.runtimeFlagBytes[2] &= 0x7fU;
-                    p = ((SHEN_BYTE *)(object->savedInstructionPtr));
-                    object->savedInstructionPtr = nullptr;
-                } else if (object->subroutineReturn) {
-                    p = object->subroutineReturn;
-                    object->subroutineReturn = nullptr;
-                } else {
-                    SCNF_LogStateChange(object, -3);
-                    object->runtimeState = 1;
-                    object->u.runtimeFlagBytes[2] &= 0xbfU;
-                    object->u.runtimeFlagBytes[3] &= 0xfeU;
-                    stop = true;
-                }
-                break;
-            case 0xfc:
-                work->u.flagBytes[3] &= 0xf7U;
-                object->u.runtimeFlagBytes[1] |= 0x80U;
-                object->waitPendingFrames = 0;
-                object->runtimeState = 6;
-                stop = true;
-                break;
-            case 0xfd:
-                object->u.runtimeFlagBytes[2] |= 2U;
-                object->lastLine = nullptr;
-                work->u.flagBytes[2] &= 0xf7U;
-                break;
-            case 0xff:
-                object->runtimeState = 3;
-                object->u.runtimeFlagBytes[2] &= 0xbfU;
-                object->u.runtimeFlagBytes[3] &= 0xfeU;
-                stop = true;
-                break;
-            }
-        }
-    }
-    object->instructionPtr = p;
-    if (object->runtimeState == 4) {
-        if (!(object->u.runtimeFlagBytes[2] & 4U)) {
-            object->u.runtimeFlagBytes[2] |= 4U;
-            if (!(object->u.runtimeFlagBytes[3] & 0x40U)) {
-                object->u.runtimeFlagBytes[1] |= 0x40U;
-                object->voicePendingFrames = 0;
-                SCNF_LogStateChange(object, -1);
-                work->u.flagBytes[1] |= 0x80U;
-                SCNF_CapturePadContext();
-            }
-        }
-        work->conversationState[0] = 0;
-        work->conversationState[1] = 0;
-    } else if (object->runtimeState == 5) {
-        if (object->u.runtimeFlagBytes[2] & 4U) {
-            object->u.runtimeFlagBytes[2] &= 0xfbU;
-            object->u.runtimeFlagBytes[1] |= 0x10U;
-            object->restorePendingFrames = 0;
-            SCNF_LogStateChange(object, -2);
-            SCNF_RestorePadContext();
-        }
-    } else if (object->runtimeState != 1 && object->runtimeState != 6 && object->runtimeState != 7 && object->runtimeState != 8 &&
-        (object->u.runtimeFlagBytes[2] & 4U)) {
-        object->u.runtimeFlagBytes[2] &= 0xfbU;
-        object->u.runtimeFlagBytes[1] |= 0x10U;
-        object->restorePendingFrames = 0;
-        SCNF_LogStateChange(object, -2);
-        object->u.runtimeFlagBytes[1] |= 0x20U;
-        object->exitPendingFrames = 0;
-        SCNF_LogStateChange(object, -8);
-        SCNF_EndPlayerConversation();
-        SCNF_RestorePadContext();
-    }
-}
-#endif

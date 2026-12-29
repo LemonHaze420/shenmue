@@ -81,7 +81,7 @@ void MOTN_ReadRootPositionAtStart(uint16_t animationId, int32_t rig, Vector3 *po
 void MOTN_ReadRootPositionAtStart3D(uint16_t animationId, int32_t rig, Vector3 *position);
 void MOTN_ReadRootPositionAtEnd(uint16_t animationId, int32_t rig, Vector3 *position);
 void MOTN_ReadRootPositionAtEnd3D(uint16_t animationId, int32_t rig, Vector3 *position);
-void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animationId, uint32_t rig, float frame, Vector3 *position);
+void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animationId, int32_t rig, float frame, Vector3 *position);
 void MOTN_ReadRootPositionAtFrame3D(uint16_t animationId, int32_t rig, float frame, Vector3 *position);
 #endif
 float MOTN_CalculateKeyframeForTime(MotnKeyframeChannel *channel, float time);

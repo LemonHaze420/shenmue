@@ -10,19 +10,19 @@
 #define COLD_STORAGE_ASSET_VALUE(name) name
 
 SHEN_ARRAY(BaseMotionFile, 32, g_baseMotionFiles) = SHEN_ZERO;
-BaseMotionFile *g_baseMotionFile = nullptr;
+BaseMotionFile *g_baseMotionFile;
 uint32_t g_registeredMotionFileBytes = 0;
 int32_t g_basePoseMotionFrames = 20;
 int32_t g_basePoseRootEndMarker = 0;
 int32_t g_motionSoundCommandsEnabled = 1;
-void *g_pFont = nullptr;
-void *g_pSCST = nullptr;
+void *g_pFont;
+void *g_pSCST;
 void *g_LCDM[2] = SHEN_ZERO;
-void *g_FMOT = nullptr;
-void *g_YKBE = nullptr;
-void *g_hndb = nullptr;
-void *g_BGDT = nullptr;
-void *g_shadowMeshData = nullptr;
+void *g_FMOT;
+void *g_YKBE;
+void *g_hndb;
+void *g_BGDT;
+void *g_shadowMeshData;
 int32_t g_actNumber = 0;
 
 void ReadMOTI() {
@@ -53,11 +53,13 @@ void ReadMOTI() {
     MOTN_GetFrameCountFromAnimId(201);
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void ReadDiscNumber() {
     void *const data = ReadFile("", "DISCNUM.BIN", SHEN_NAME4('D', 'I', 'S', 'C'));
     g_actNumber = *((const int32_t *)(data));
     HLib_FreeTaskDataDefault(((TaskData *)(data)));
 }
+#endif
 
 void AllocateScenarioTalkData() {
     g_pSCST = AllocateColdStorageAsset(COLD_STORAGE_ASSET_VALUE(ScenarioTalk), 0, ((shen_name)(SHEN_NAME4('S', 'C', 'S', 'T'))));

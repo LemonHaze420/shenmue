@@ -4,9 +4,8 @@
 #include "common/math_dc.h"
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-
-
 uint16_t Shenmue_ArcTanFixed(float value) {
     uint32_t index;
     float rounded;
@@ -84,4 +83,5 @@ uint16_t Shenmue_Atan2DirectFixed(float first, float direction) {
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
 const SHEN_ARRAY(float, 26, kFixedAtanFractionCoefficients) = {169.0f, 27.0f, 144.0f, 25.0f, 121.0f, 23.0f, 100.0f, 21.0f, 81.0f, 19.0f, 64.0f,
     17.0f, 49.0f, 15.0f, 36.0f, 13.0f, 25.0f, 11.0f, 16.0f, 9.0f, 9.0f, 7.0f, 4.0f, 5.0f, 1.0f, 3.0f};
+#endif
 #endif

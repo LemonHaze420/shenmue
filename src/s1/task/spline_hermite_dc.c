@@ -64,6 +64,7 @@ void SPLI_Alloc(GullSplinePayload *spline) {
     int32_t key;
     int32_t count;
     float *time;
+    const float *endTime;
     const float *length0;
     int32_t step;
     int32_t axis;
@@ -79,6 +80,7 @@ void SPLI_Alloc(GullSplinePayload *spline) {
     const float *yValues = spline->keyValues[1];
     const float *zValues = spline->keyValues[2];
     float *lengthCursor;
+    float *const firstLength = lengths;
 
     x0 = *xValues++;
     y0 = *yValues++;
@@ -109,12 +111,15 @@ void SPLI_Alloc(GullSplinePayload *spline) {
         }
         for (axis = 0; axis < 3; ++axis)
             AllocSPLI(spline->keySlopes[axis], keyCount, spline->keyTimes, spline->keyValues[axis], spline->endpointSlopes[axis]);
-        lengthCursor = lengths;
+        lengthCursor = firstLength;
         *lengthCursor = 0.0f;
         length = 0.0f;
+        time = spline->keyTimes;
+        endTime = spline->keyTimes + 1;
         for (key = 0; key < keyCount - 1; ++key) {
             segment = 0.0f;
-            span = spline->keyTimes[key + 1] - spline->keyTimes[key];
+            span = *endTime++ - *time;
+            ++time;
             for (step = 0; step < 40; ++step) {
                 const float t0 = (float)step * span / 40.0f + length;
                 const float t1 = (float)(step + 1) * span / 40.0f + length;
@@ -135,7 +140,7 @@ void SPLI_Alloc(GullSplinePayload *spline) {
         }
         converged = 1;
         time = spline->keyTimes;
-        length0 = lengths;
+        length0 = firstLength;
         for (count = keyCount; count != 0; --count) {
             const float delta = *time - *length0;
             *time = *length0++;

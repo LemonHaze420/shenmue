@@ -35,19 +35,23 @@ uint16_t g_helpRetryPromptRequested = 0;
 uint16_t g_helpAlphaStep = 0;
 
 void LoadRetrySprite(uint8_t sprite) {
-    int32_t index;
+    int8_t index;
     if (g_helpRetryId == sprite)
         return;
     g_helpRetryId = 14;
     g_helpRetryPromptRequested = 0;
+#if defined(SHENMUE_S1_SHC)
+    UI_HELPLoadTextureFile(GetLanguage() ? "TNRETRY1.SPR" : "TNRETRY0.SPR", HELP_FILE_COMMON, g_helpRetrySurfaces);
+#else
     UI_HELPLoadTextureFile(GetAreaJumpEnabled() ? "TNRETRY1.SPR" : "TNRETRY0.SPR", HELP_FILE_COMMON, g_helpRetrySurfaces);
+#endif
     for (index = 0; index < 3; ++index)
         g_helpIconSurfaces[index] = -1;
 }
 
-void shenLoadSprite(int8_t transition, uint8_t fadeTicks, uint8_t button) {
+void shenLoadSprite(int8_t transition, register uint8_t fadeTicks, uint8_t button) {
     char *filename;
-    int32_t index;
+    int8_t index;
     g_helpAlphaStep = fadeTicks ? ((uint16_t)(SignedDivide(256, fadeTicks))) : 256;
     g_helpButtonId = button;
     g_helpTransitionCommand = ((uint8_t)(transition));
@@ -62,7 +66,11 @@ void shenLoadSprite(int8_t transition, uint8_t fadeTicks, uint8_t button) {
     }
 
     filename = "TNPUSH_A.SPR";
+#if defined(SHENMUE_S1_SHC)
+    if (GetLanguage()) {
+#else
     if (GetAreaJumpEnabled()) {
+#endif
         if (button == 1)
             filename = "TNGMOV01.SPR";
         else if (button == 2)
@@ -78,6 +86,17 @@ void shenLoadSprite(int8_t transition, uint8_t fadeTicks, uint8_t button) {
             filename = "TNRANKIN.SPR";
     }
     UI_HELPLoadTextureFile(filename, HELP_FILE_COMMON, g_helpIconSurfaces);
+}
+
+static void UI_SetButtonHelp(uint8_t visible, uint8_t frames, uint8_t button, int16_t x, int16_t y) {
+    g_helpRetryFrames = x;
+    g_helpRetryChoice = y;
+    *(uint8_t *)&g_helpRetryPromptRequested = 1;
+    shenLoadSprite(visible ? 7 : 5, frames, button);
+}
+
+void SetFightResultHelp(uint8_t visible, uint8_t frames, int16_t x, int16_t y) {
+    UI_SetButtonHelp(visible, frames, 3, x, y);
 }
 
 #endif

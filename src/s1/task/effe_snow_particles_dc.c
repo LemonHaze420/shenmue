@@ -5,6 +5,159 @@
 
 #include <mathf.h>
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#pragma inline(SpawnSphereSnow)
+static void SpawnSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node, int32_t clipped) {
+    float radius;
+    float first, second;
+    int32_t yaw;
+    float random, radial, horizontal;
+    float factor;
+    int32_t pitch;
+    if (((WeatherSnowSphere *)node)->burstCount > 0) {
+        --((WeatherSnowSphere *)node)->burstCount;
+        radius = ((WeatherSnowSphere *)node)->radius;
+        factor = (radius - ((WeatherSnowSphere *)node)->previousRadius) / radius;
+        random = factor * RandomFloat();
+        random *= RandomFloat();
+        random *= RandomFloat();
+        radial = (((WeatherSnowSphere *)node)->radius - 0.04f) * (1.0f - random);
+    } else {
+        if (node->snow.pool.availableCount <= node->snow.pool.activeCount)
+            return;
+        radial = ((WeatherSnowSphere *)node)->radius - 0.04f;
+        random = RandomFloat();
+        random *= RandomFloat();
+        random *= RandomFloat();
+        radial *= 1.0f - random;
+    }
+    ++node->snow.pool.activeCount;
+    if (!clipped) {
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_UpdateSphereSnow;
+    }
+    first = RandomFloat();
+    second = RandomFloat();
+    yaw = (int32_t)SHEN_FMA(32767.0f, first * (second - 0.5f), 16384.0f);
+    if (clipped)
+        particle->position.y = CosFixed(yaw) * radial * 1.09999991f;
+    else
+        particle->position.y = CosFixed(yaw) * radial;
+    horizontal = SinFixed(yaw) * radial;
+    pitch = RandomInt() * 2;
+    particle->position.x = SinFixed(pitch) * horizontal;
+    particle->position.z = CosFixed(pitch) * horizontal;
+    particle->position.x += node->u.snowCenters.current.x;
+    particle->position.y += node->u.snowCenters.current.y;
+    particle->position.z += node->u.snowCenters.current.z;
+    if (clipped) {
+        particle->velocity.x = SHEN_FMA(RandomFloat(), node->snow.velocityRange.x, ((const WeatherClippedSnowSphere *)node)->velocityMinimum.x);
+        particle->velocity.y = SHEN_FMA(RandomFloat(), node->snow.velocityRange.y, ((const WeatherClippedSnowSphere *)node)->velocityMinimum.y);
+        particle->velocity.z = SHEN_FMA(RandomFloat(), node->snow.velocityRange.z, ((const WeatherClippedSnowSphere *)node)->velocityMinimum.z);
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_UpdateClippedSphereSnow;
+    } else {
+        particle->velocity.x = node->snow.velocityRange.x * RandomFloat() - node->snow.velocityRange.x * 0.5f + node->snow.velocity.x;
+        particle->velocity.y = node->snow.velocityRange.y * RandomFloat() - node->snow.velocityRange.y * 0.5f + node->snow.velocity.y;
+        particle->velocity.z = node->snow.velocityRange.z * RandomFloat() - node->snow.velocityRange.z * 0.5f + node->snow.velocity.z;
+    }
+}
+
+void EFFE_SpawnSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    SpawnSphereSnow(particle, node, false);
+}
+
+void EFFE_SpawnClippedSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    SpawnSphereSnow(particle, node, true);
+}
+
+void EFFE_UpdateSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    float dx, dy, dz;
+    float distance;
+    particle->flags = 0xc0000000U;
+    particle->position.x += particle->velocity.x + node->snow.cameraPush.x;
+    particle->position.y += particle->velocity.y;
+    particle->position.z += particle->velocity.z + node->snow.cameraPush.z;
+    dx = particle->position.x - node->u.snowCenters.current.x;
+    dy = particle->position.y - node->u.snowCenters.current.y;
+    dz = particle->position.z - node->u.snowCenters.current.z;
+    distance = dx * dx + dy * dy + dz * dz;
+    if (distance > ((WeatherSnowSphere *)node)->previousRadiusSquared) {
+        particle->position.x = node->u.snowCenters.reflection.x - particle->position.x + particle->velocity.x + node->snow.cameraPush.x;
+        particle->position.y = node->u.snowCenters.reflection.y - particle->position.y + particle->velocity.y;
+        particle->position.z = node->u.snowCenters.reflection.z - particle->position.z + particle->velocity.z + node->snow.cameraPush.z;
+        dx = particle->position.x - node->u.snowCenters.current.x;
+        dy = particle->position.y - node->u.snowCenters.current.y;
+        dz = particle->position.z - node->u.snowCenters.current.z;
+        distance = dx * dx + dy * dy + dz * dz;
+        if (!(((WeatherSnowSphere *)node)->radiusSquared > distance)) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnSphereSnow;
+            --node->snow.pool.activeCount;
+        }
+    } else if (((WeatherSnowSphere *)node)->previousRadiusSquared > ((WeatherSnowSphere *)node)->radiusSquared) {
+        if (!(((WeatherSnowSphere *)node)->radiusSquared > distance)) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnSphereSnow;
+            --node->snow.pool.activeCount;
+        }
+    }
+}
+
+#define SNOW_EDGE_INSIDE(p, clip, i) \
+    ((clip).edgePerpendicular[i].x * ((p)->position.x - (clip).cornerX[i]) - (clip).edgePerpendicular[i].y * ((p)->position.z - (clip).cornerZ[i]) < 0.0f)
+#define SNOW_INSIDE(p, clip) \
+    (!((p)->position.y > (clip).maximumY || (p)->position.y < (clip).minimumY) && \
+     SNOW_EDGE_INSIDE(p, clip, 0) && SNOW_EDGE_INSIDE(p, clip, 1) && SNOW_EDGE_INSIDE(p, clip, 2) && SNOW_EDGE_INSIDE(p, clip, 3))
+
+void EFFE_UpdateClippedSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    float dx, dy, dz;
+    float distance;
+    particle->position.x += particle->velocity.x + node->snow.cameraPush.x;
+    particle->position.y += particle->velocity.y;
+    particle->position.z += particle->velocity.z + node->snow.cameraPush.z;
+    dx = particle->position.x - node->u.snowCenters.current.x;
+    dy = particle->position.y - node->u.snowCenters.current.y;
+    dz = particle->position.z - node->u.snowCenters.current.z;
+    distance = dx * dx + dy * dy + dz * dz;
+    if (distance > ((WeatherSnowSphere *)node)->previousRadiusSquared) {
+        particle->position.x = node->u.snowCenters.reflection.x - particle->position.x + particle->velocity.x + node->snow.cameraPush.x;
+        particle->position.y = node->u.snowCenters.reflection.y - particle->position.y + particle->velocity.y;
+        particle->position.z = node->u.snowCenters.reflection.z - particle->position.z + particle->velocity.z + node->snow.cameraPush.z;
+        dx = particle->position.x - node->u.snowCenters.current.x;
+        dy = particle->position.y - node->u.snowCenters.current.y;
+        dz = particle->position.z - node->u.snowCenters.current.z;
+        distance = dx * dx + dy * dy + dz * dz;
+        if (!(((WeatherSnowSphere *)node)->radiusSquared > distance)) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnClippedSphereSnow;
+            --node->snow.pool.activeCount;
+            return;
+        }
+    } else if (((WeatherSnowSphere *)node)->previousRadiusSquared > ((WeatherSnowSphere *)node)->radiusSquared) {
+        if (!(((WeatherSnowSphere *)node)->radiusSquared > distance)) {
+            particle->flags = 0x40000000U;
+            particle->update = EFFE_SpawnClippedSphereSnow;
+            --node->snow.pool.activeCount;
+            return;
+        }
+    }
+    if (SNOW_INSIDE(particle, ((const WeatherClippedSnowSphere *)node)->clips[0])) {
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_UpdateClippedSphereSnow;
+        return;
+    }
+    if (SNOW_INSIDE(particle, ((const WeatherClippedSnowSphere *)node)->clips[1])) {
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_UpdateClippedSphereSnow;
+        return;
+    }
+    particle->flags = 0xc0000000U;
+}
+
+#undef SNOW_INSIDE
+#undef SNOW_EDGE_INSIDE
+#else
 static void RandomSnowVelocity(WeatherSnowParticle *particle, const WeatherSnowGroup *snow) {
     particle->velocity.x = snow->velocityRange.x * RandomFloat() - snow->velocityRange.x * 0.5f + snow->velocity.x;
     particle->velocity.y = snow->velocityRange.y * RandomFloat() - snow->velocityRange.y * 0.5f + snow->velocity.y;
@@ -160,6 +313,7 @@ void EFFE_UpdateSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node)
 void EFFE_UpdateClippedSphereSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
     UpdateSphereSnow(particle, node, true);
 }
+#endif
 
 void EFFE_SpawnVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
     if (node->snow.pool.availableCount <= 0)
@@ -171,9 +325,42 @@ void EFFE_SpawnVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node) 
     particle->position.x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionX, node->u.bounds.minimumX);
     particle->position.y = node->u.bounds.maximumY - node->snow.fallHeight * RandomFloat();
     particle->position.z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionZ, node->u.bounds.minimumZ);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    particle->velocity.x = node->snow.velocityRange.x * RandomFloat() - node->snow.velocityRange.x * 0.5f + node->snow.velocity.x;
+    particle->velocity.y = node->snow.velocityRange.y * RandomFloat() - node->snow.velocityRange.y * 0.5f + node->snow.velocity.y;
+    particle->velocity.z = node->snow.velocityRange.z * RandomFloat() - node->snow.velocityRange.z * 0.5f + node->snow.velocity.z;
+#else
     RandomSnowVelocity(particle, &node->snow);
+#endif
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_ResetVolumeSnow(WeatherSnowParticle *particle) {
+    particle->flags = 0x40000000U;
+    particle->update = EFFE_SpawnVolumeSnow;
+}
+
+void EFFE_UpdateVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    if (!(node->u.bounds.minimumY > particle->position.y)) {
+        particle->position.x += particle->velocity.x + node->snow.cameraPush.x;
+        particle->position.y += particle->velocity.y;
+        particle->position.z += particle->velocity.z + node->snow.cameraPush.z;
+        if (particle->position.x > node->u.bounds.maximumX) {
+            particle->position.x -= node->u.bounds.dimensionX;
+        } else if (particle->position.x < node->u.bounds.minimumX) {
+            particle->position.x += node->u.bounds.dimensionX;
+        } else if (particle->position.z > node->u.bounds.maximumZ) {
+            particle->position.z -= node->u.bounds.dimensionZ;
+        } else if (particle->position.z < node->u.bounds.minimumZ) {
+            particle->position.z += node->u.bounds.dimensionZ;
+        }
+    } else {
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_SpawnVolumeSnow;
+        --node->snow.pool.activeCount;
+    }
+}
+#else
 void EFFE_UpdateVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node) {
     if (particle->position.y < node->u.bounds.minimumY) {
         particle->flags = 0x40000000U;
@@ -197,6 +384,7 @@ void EFFE_UpdateVolumeSnow(WeatherSnowParticle *particle, WeatherNodeData *node)
     else if (particle->position.z < node->u.bounds.minimumZ)
         particle->position.z += node->u.bounds.dimensionZ;
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 

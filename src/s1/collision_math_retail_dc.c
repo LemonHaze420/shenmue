@@ -6,6 +6,7 @@
 #include <mathf.h>
 #include <private.h>
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 #if SHENMUE_IS_S1
 int32_t COLS_ReturnZero_0(void) {
     return 0;
@@ -499,61 +500,78 @@ int32_t COLS_TestParallelogramCircle(const void *first, const void *second) {
     y = ((circle->center.y - box->origin.y) - box->edgeA.y) - box->edgeB.y;
     return radiusSquared > SHEN_FMA(x, x, y * y);
 }
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+#define COLS_AXIS_NEAR_ZERO(v) (((v) < 0.0f ? -(v) : (v)) < 1.0e-9f)
+#else
+#define COLS_AXIS_NEAR_ZERO(v) (SHEN_FABS(v) < kCollisionDegenerateSegmentTolerance)
+#endif
 
 int32_t COLS_TestCapsulePoint(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestCirclePoint(&circle, second) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestCirclePoint(&circle, second) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestParallelogramPoint(&box, second);
 }
 
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+int32_t COLS_TestStripLineScalar(const void *first, const void *second);
+#endif
+
 int32_t COLS_TestCapsuleLine(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestCircleLine(&circle, second) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestCircleLine(&circle, second) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
-    return COLS_TestParallelogramLine(&box, second);
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    return COLS_TestStripLineScalar(capsule, second);
+#else
+    {
+        CollisionParallelogram box;
+        COLS_BuildStripParallelogram(capsule, &box);
+        return COLS_TestParallelogramLine(&box, second);
+    }
+#endif
 }
 
 int32_t COLS_TestCapsuleCircle(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestCircleCircle(&circle, second) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestCircleCircle(&circle, second) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestParallelogramCircle(&box, second);
 }
 
@@ -674,59 +692,59 @@ int32_t COLS_TestCapsulePolyline(const void *first, const void *second) {
 }
 
 int32_t COLS_TestCapsuleTriangle(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestTriangleCircle(second, &circle) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestTriangleCircle(second, &circle) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestParallelogramTriangle(&box, second);
 }
 
 int32_t COLS_TestCapsuleParallelogram(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestParallelogramCircle(second, &circle) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestParallelogramCircle(second, &circle) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestParallelogramParallelogram(&box, second);
 }
 
 int32_t COLS_TestCapsulePolygon(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestPolygonCircle(second, &circle) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestPolygonCircle(second, &circle) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestPolygonParallelogram(second, &box);
 }
 
@@ -738,40 +756,219 @@ int32_t COLS_TestStripStrip(const void *first, const void *second) {
     return COLS_TestParallelogramParallelogram(&a, &b);
 }
 
-int32_t COLS_TestCapsuleStrip(const void *first, const void *second) {
+int32_t COLS_TestCapsuleStrip(register const void *first, const void *second) {
     CollisionCircle circle;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule;
     CollisionParallelogram box;
     COLS_BuildStripParallelogram(((const CollisionQueryLine *)(second)), &box);
+    capsule = (const CollisionQueryLine *)first;
     circle.radius = capsule->width;
     circle.center = capsule->end;
     if (COLS_TestParallelogramCircle(&box, &circle) == 1)
         return 1;
-    if (SHEN_FABS(capsule->end.x - capsule->start.x) < kCollisionDegenerateSegmentTolerance &&
-        SHEN_FABS(capsule->end.y - capsule->start.y) < kCollisionDegenerateSegmentTolerance)
+    if (COLS_AXIS_NEAR_ZERO(capsule->end.x - capsule->start.x) &&
+        COLS_AXIS_NEAR_ZERO(capsule->end.y - capsule->start.y))
         return 0;
     circle.center = capsule->start;
     if (COLS_TestParallelogramCircle(&box, &circle) == 1)
         return 1;
-    return COLS_TestStripStrip(first, second);
+    return COLS_TestStripStrip(capsule, second);
 }
 
 int32_t COLS_TestCapsuleCapsule(const void *first, const void *second) {
-    CollisionParallelogram box;
-    const CollisionQueryLine *capsule = ((const CollisionQueryLine *)(first));
+    const CollisionQueryLine *capsule = (const CollisionQueryLine *)first;
     CollisionCircle circle;
-    circle.radius = capsule->width;
+    CollisionParallelogram box;
     circle.center = capsule->end;
+    circle.radius = capsule->width;
     if (COLS_TestCapsuleCircle(second, &circle) == 1)
         return 1;
     circle.center = capsule->start;
     if (COLS_TestCapsuleCircle(second, &circle) == 1)
         return 1;
 
-    COLS_BuildStripParallelogram(&(*capsule), &box);
+    COLS_BuildStripParallelogram(capsule, &box);
     return COLS_TestCapsuleParallelogram(second, &box);
 }
 
+#undef COLS_AXIS_NEAR_ZERO
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/collision_geometry_dc.h"
+
+int32_t COLS_TestParallelogramCircleScalar(const CollisionParallelogramEdges *box, const CollisionCircle *circle) {
+    Vector2 delta;
+    float distance;
+    float area;
+    float edgeDot;
+    float radiusSquared;
+    int32_t index;
+    int32_t outside;
+
+    radiusSquared = circle->radius * circle->radius;
+    delta.x = circle->center.x - box->origin.x;
+    delta.y = circle->center.y - box->origin.y;
+    area = box->edge[0].x * box->edge[1].y - box->edge[0].y * box->edge[1].x;
+    edgeDot = SHEN_FMA(box->edge[0].x, box->edge[1].x, box->edge[0].y * box->edge[1].y);
+    outside = 0;
+    for (index = 0; index < 2; ++index) {
+        float length;
+        float projection;
+        float side = box->edge[index].x * delta.y - box->edge[index].y * delta.x;
+        float bound = area;
+        if (bound < 0.0f) {
+            bound = -bound;
+            side = -side;
+        }
+        length = SHEN_FMA(box->edge[index].x, box->edge[index].x, box->edge[index].y * box->edge[index].y);
+        if (side < 0.0f) {
+            if (side * side > radiusSquared * length)
+                return 0;
+            projection = SHEN_FMA(box->edge[index].x, delta.x, box->edge[index].y * delta.y);
+            if (!(projection < 0.0f) && !(projection > length))
+                return 1;
+            outside = 1;
+        } else if (side > bound) {
+            if ((side - bound) * (side - bound) > radiusSquared * length)
+                return 0;
+            projection = SHEN_FMA(box->edge[index].x, delta.x, box->edge[index].y * delta.y);
+            if (!(projection - edgeDot < 0.0f) && !(projection - edgeDot > length))
+                return 1;
+            outside = 1;
+        }
+        area = -area;
+    }
+    if (!outside)
+        return 1;
+
+    delta.x = circle->center.x - box->origin.x;
+    delta.y = circle->center.y - box->origin.y;
+    distance = SHEN_FMA(delta.x, delta.x, delta.y * delta.y);
+    if (radiusSquared > distance)
+        return 1;
+    delta.x = box->origin.x + box->edge[0].x;
+    delta.y = box->origin.y + box->edge[0].y;
+    delta.x = circle->center.x - delta.x;
+    delta.y = circle->center.y - delta.y;
+    distance = SHEN_FMA(delta.x, delta.x, delta.y * delta.y);
+    if (radiusSquared > distance)
+        return 1;
+    delta.x = box->origin.x + box->edge[1].x;
+    delta.y = box->origin.y + box->edge[1].y;
+    delta.x = circle->center.x - delta.x;
+    delta.y = circle->center.y - delta.y;
+    distance = SHEN_FMA(delta.x, delta.x, delta.y * delta.y);
+    if (radiusSquared > distance)
+        return 1;
+    delta.x = box->edge[0].x + box->edge[1].x;
+    delta.y = box->edge[0].y + box->edge[1].y;
+    delta.x = box->origin.x + delta.x;
+    delta.y = box->origin.y + delta.y;
+    delta.x = circle->center.x - delta.x;
+    delta.y = circle->center.y - delta.y;
+    distance = SHEN_FMA(delta.x, delta.x, delta.y * delta.y);
+    if (radiusSquared > distance)
+        return 1;
+    return 0;
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(IsDegenerateArea)
+static int32_t IsDegenerateArea(float area) {
+    float absoluteArea = area + -0.0f;
+    if (absoluteArea < 0.0f)
+        absoluteArea = 0.0f - area;
+    return absoluteArea < kCollisionDegenerateAreaTolerance;
+}
+
+#pragma inline(FindOverlappingVertex)
+static int32_t FindOverlappingVertex(const Vector2 *origin, const Vector2 *direction, float area, const Vector2 *vertices, int32_t count, int32_t reverse) {
+    int32_t point;
+    for (point = 0; point < count; ++point) {
+        const float dx = vertices[point].x - origin->x;
+        const float dy = vertices[point].y - origin->y;
+        const float cross = reverse ? SHEN_FMA(dx, direction->y, -(direction->x * dy)) : direction->x * dy - direction->y * dx;
+        if (!(area * cross < 0.0f))
+            break;
+    }
+    return point;
+}
+
+#pragma inline(BuildTriangleEdges)
+static float BuildTriangleEdges(const Vector2 *source, Vector2 edges[3]) {
+    edges[0].x = source[1].x - source[0].x;
+    edges[0].y = source[1].y - source[0].y;
+    edges[1].x = source[2].x - source[1].x;
+    edges[1].y = source[2].y - source[1].y;
+    edges[2].x = source[0].x - source[2].x;
+    edges[2].y = source[0].y - source[2].y;
+    return SHEN_FMA(edges[2].x, edges[0].y, -(edges[0].x * edges[2].y));
+}
+
+int32_t COLS_TestTriangleTriangle(const void *first, const void *second) {
+    const Vector2 *a = (const Vector2 *)first;
+    const Vector2 *b = (const Vector2 *)second;
+    float area;
+    Vector2 edges[3];
+    area = BuildTriangleEdges(a, edges);
+    if (IsDegenerateArea(area))
+        return 0;
+    if (FindOverlappingVertex(&a[0], &edges[0], area, b, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&a[1], &edges[1], area, b, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&a[2], &edges[2], area, b, 3, 0) == 3)
+        return 0;
+    area = BuildTriangleEdges(b, edges);
+    if (IsDegenerateArea(area))
+        return 0;
+    if (FindOverlappingVertex(&b[0], &edges[0], area, a, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&b[1], &edges[1], area, a, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&b[2], &edges[2], area, a, 3, 0) == 3)
+        return 0;
+    return 1;
+}
+
+int32_t COLS_TestParallelogramTriangle(const void *first, const void *second) {
+    Vector2 corners[4];
+    Vector2 edges[3];
+    float area;
+    const CollisionParallelogram *box = ((const CollisionParallelogram *)(first));
+    const Vector2 *const triangle = ((const Vector2 *)(second));
+    area = box->edgeA.x * box->edgeB.y - box->edgeA.y * box->edgeB.x;
+    if (IsDegenerateArea(area))
+        return 0;
+
+    corners[0] = box->origin;
+    corners[1].x = box->origin.x + box->edgeA.x;
+    corners[1].y = box->origin.y + box->edgeA.y;
+    corners[2].x = (box->origin.x + box->edgeA.x) + box->edgeB.x;
+    corners[2].y = (box->origin.y + box->edgeA.y) + box->edgeB.y;
+    corners[3].x = box->origin.x + box->edgeB.x;
+    corners[3].y = box->origin.y + box->edgeB.y;
+    if (FindOverlappingVertex(&corners[0], &box->edgeA, area, triangle, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&corners[1], &box->edgeB, area, triangle, 3, 0) == 3)
+        return 0;
+    if (FindOverlappingVertex(&corners[2], &box->edgeA, area, triangle, 3, 1) == 3)
+        return 0;
+    if (FindOverlappingVertex(&corners[3], &box->edgeB, area, triangle, 3, 1) == 3)
+        return 0;
+    area = BuildTriangleEdges(triangle, edges);
+    if (IsDegenerateArea(area))
+        return 0;
+    if (FindOverlappingVertex(&triangle[0], &edges[0], area, corners, 4, 0) == 4)
+        return 0;
+    if (FindOverlappingVertex(&triangle[1], &edges[1], area, corners, 4, 0) == 4)
+        return 0;
+    if (FindOverlappingVertex(&triangle[2], &edges[2], area, corners, 4, 0) == 4)
+        return 0;
+    return 1;
+}
+#else
 int32_t COLS_TestTriangleTriangle(const void *first, const void *second) {
     int32_t phase;
     const Vector2 *source = ((const Vector2 *)(first));
@@ -878,6 +1075,7 @@ int32_t COLS_TestParallelogramTriangle(const void *first, const void *second) {
 }
 }
 }
+#endif
 
 int32_t COLS_TestStripTriangle(const void *first, const void *second) {
     CollisionParallelogram box;
@@ -885,6 +1083,59 @@ int32_t COLS_TestStripTriangle(const void *first, const void *second) {
     return COLS_TestParallelogramTriangle(&box, second);
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(ParallelogramAxisOverlaps)
+static int32_t ParallelogramAxisOverlaps(const CollisionParallelogram *owner, const CollisionParallelogram *other,
+    const Vector2 *direction, const Vector2 *adjacent) {
+    const Vector2 *edgeA = &other->edgeA;
+    const Vector2 *edgeB = &other->edgeB;
+    float firstProjection;
+    float secondProjection;
+    Vector2 corner;
+    if ((direction->x * edgeA->y - direction->y * edgeA->x) *
+        (direction->x * edgeB->y - direction->y * edgeB->x) < 0.0f) {
+        corner.x = other->origin.x - owner->origin.x;
+        corner.y = other->origin.y - owner->origin.y;
+        corner.x += edgeA->x;
+        corner.y += edgeA->y;
+        firstProjection = direction->x * corner.y - direction->y * corner.x;
+        corner.x = other->origin.x - owner->origin.x;
+        corner.y = other->origin.y - owner->origin.y;
+    } else {
+        corner.x = other->origin.x - owner->origin.x;
+        corner.y = other->origin.y - owner->origin.y;
+        firstProjection = direction->x * corner.y - direction->y * corner.x;
+        corner.x += edgeA->x;
+        corner.y += edgeA->y;
+    }
+    corner.x += edgeB->x;
+    corner.y += edgeB->y;
+    secondProjection = direction->x * corner.y - direction->y * corner.x;
+    if (firstProjection * secondProjection > 0.0f) {
+        float bound = direction->x * adjacent->y - direction->y * adjacent->x;
+        if (bound < 0.0f) {
+            firstProjection = -firstProjection;
+            secondProjection = -secondProjection;
+            bound = -bound;
+        }
+        if (firstProjection < 0.0f || (firstProjection > bound && secondProjection > bound))
+            return 0;
+    }
+    return 1;
+}
+
+int32_t COLS_TestParallelogramParallelogram(const void *first, const void *second) {
+    const CollisionParallelogram *a = (const CollisionParallelogram *)first;
+    const CollisionParallelogram *b = (const CollisionParallelogram *)second;
+    if (!ParallelogramAxisOverlaps(a, b, &a->edgeA, &a->edgeB))
+        return 0;
+    if (!ParallelogramAxisOverlaps(a, b, &a->edgeB, &a->edgeA))
+        return 0;
+    if (!ParallelogramAxisOverlaps(b, a, &b->edgeA, &b->edgeB))
+        return 0;
+    return ParallelogramAxisOverlaps(b, a, &b->edgeB, &b->edgeA);
+}
+#else
 int32_t COLS_TestParallelogramParallelogram(const void *first, const void *second) {
     int32_t axis;
     const CollisionParallelogram *a = ((const CollisionParallelogram *)(first));
@@ -933,6 +1184,7 @@ int32_t COLS_TestParallelogramParallelogram(const void *first, const void *secon
     }
     return 1;
 }
+#endif
 
 int32_t COLS_TestStripParallelogram(const void *first, const void *second) {
     CollisionParallelogram box;

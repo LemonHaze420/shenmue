@@ -34,11 +34,6 @@ extern const uint8_t lcdmBitmapMasks[8];
 void LCDM_Init();
 void LCDM_Callback(TaskData *taskData);
 extern const uint8_t lcdmBitmaps[2][194];
-SHEN_INLINE constexpr uint8_t lcdmVibrationStop[1] = {0xff};
-SHEN_INLINE constexpr uint8_t lcdmVibrationPulse[10] = {0xf0, 0xe0, 0x20, 0, 0, 0x20, 0xf0, 0xe0, 0x20, 0xff};
-SHEN_INLINE constexpr uint8_t lcdmVibrationRamp[25] = {
-    0xf0, 0xe0, 8, 0xf2, 0xe4, 8, 0xf4, 0xe8, 8, 0xf6, 0xec, 8, 0xf8, 0xf0, 8, 0xfa, 0xf4, 8, 0xfc, 0xf8, 8, 0xfe, 0xfc, 8, 0xff};
-SHEN_INLINE SHEN_CONSTEXPR const uint8_t *lcdmVibrationPatterns[3] = {lcdmVibrationStop, lcdmVibrationPulse, lcdmVibrationRamp};
 void LCDM_SetVibrationPattern(uintptr_t pattern);
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 struct LcdmTaskData {
@@ -95,14 +90,8 @@ struct LcdmArchiveEntry {
     int32_t dataOffset;
 };
 
-SHEN_INLINE char lcdmSmallDigitResourceName[9] = "BT_S?   ";
-SHEN_INLINE char lcdmLargeDigitResourceName[9] = "BT_L?   ";
 extern const int32_t kLcdmTextStartOffsets[5];
 extern const int32_t kLcdmTextRowY[3];
-SHEN_INLINE constexpr uint8_t lcdmVibrationStop[1] = {0xff};
-SHEN_INLINE constexpr uint8_t lcdmVibrationPulse[10] = {0xf0, 0xe0, 0x20, 0, 0, 0x20, 0xf0, 0xe0, 0x20, 0xff};
-SHEN_INLINE constexpr uint8_t lcdmVibrationRamp[25] = {
-    0xf0, 0xe0, 8, 0xf2, 0xe4, 8, 0xf4, 0xe8, 8, 0xf6, 0xec, 8, 0xf8, 0xf0, 8, 0xfa, 0xf4, 8, 0xfc, 0xf8, 8, 0xfe, 0xfc, 8, 0xff};
 const uint8_t *lcdmFindArchiveEntry(const LcdmArchiveHeader *archive, const char *name);
 void LCDM_SetVibrationPattern(uintptr_t pattern);
 void LCDM_Callback(TaskData *parameter);
@@ -111,7 +100,7 @@ void LCDM_ReleaseArchive();
 
 extern Task *g_lcdmTask;
 extern LcdmTaskData *g_lcdmTaskData;
-extern const uint8_t *const lcdmPackedBitmapTable[3];
+extern const uint8_t *lcdmPackedBitmapTable[3];
 extern uint8_t g_lcdmBlankBitmap[194];
 
 void LCDM_APICode();

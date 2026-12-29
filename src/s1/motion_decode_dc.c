@@ -43,7 +43,7 @@ void MOTN_InitializeRigNodes(int32_t count, MotionNodeRuntime *nodes, int32_t ri
 void MOTN_BindAnimationChannels(MotionNodeRuntime *nodes, SHEN_CONST MotnAnimationHeader *animation, int32_t rig, MotnKeyframeChannel *channels) {
     float targetHeight;
     float sourceHeight;
-    MotionRigData *sourceRig;
+    const MotionRigData *sourceRig;
     uint32_t index;
     const SHEN_BYTE *const bytes = ((const SHEN_BYTE *)(animation));
     g_motnDecodeFrameCount = animation->attribute & 0x7fffU;
@@ -56,9 +56,9 @@ void MOTN_BindAnimationChannels(MotionNodeRuntime *nodes, SHEN_CONST MotnAnimati
     g_motnDecodeBlock5 = ((const uint16_t *)(bytes + animation->block5Offset));
     targetHeight = kMotionRigData[rig].nodes[0].position.y;
     sourceHeight = kMotionRigData[animation->sourceRig].nodes[0].position.y;
-    MOTN_InitializeRigNodes(((int32_t)(kMotionRigData[rig].nodeCount)), nodes, rig, targetHeight / sourceHeight);
+    MOTN_InitializeRigNodes(*kMotionRigData[rig].nodeCount, nodes, rig, targetHeight / sourceHeight);
     sourceRig = &(kMotionRigData[animation->sourceRig]);
-    for (index = 0; index < sourceRig->nodeCount; ++index) {
+    for (index = 0; index < *sourceRig->nodeCount; ++index) {
         uint16_t instruction;
         if ((*g_motnDecodeInstructions >> 9U) != index)
             continue;
@@ -136,7 +136,7 @@ void MOTN_MirrorRigChannels(int32_t count, MotionNodeRuntime *nodes) {
 void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, uint16_t animationId) {
     uint16_t *masks;
     uint16_t sourceRig;
-    MotionRigData *rig;
+    const MotionRigData *rig;
     uint8_t slots[80];
     uint8_t next;
     uint32_t index;
@@ -153,7 +153,7 @@ void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, uint16_t animationId) 
     rig = &(kMotionRigData[sourceRig]);
 
     next = 3;
-    for (index = 0; index < rig->nodeCount; ++index) {
+    for (index = 0; index < *rig->nodeCount; ++index) {
         int8_t node;
         if (!(masks[index >> 4U] & (1U << (index % 16U)))) {
             slots[index] = 0;
@@ -168,7 +168,7 @@ for (; node->nodeId != -1; ++node) {
         node->keyframeSlot = 0;
         node->pairedKeyframeSlot = 0;
         { uint32_t index = 0;
-for (; index < rig->nodeCount; ++index) {
+for (; index < *rig->nodeCount; ++index) {
             if (rig->nodes[index].nodeId == node->nodeId) {
                 node->keyframeSlot = slots[index];
                 node->pairedKeyframeSlot = slots[index];

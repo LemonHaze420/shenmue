@@ -13,6 +13,9 @@
 #if SHENMUE_IS_S1
 #include "platform/dc/matrix_dc.h"
 #include "s1/hlib_dc.h"
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "platform/dc/sdk_dc.h"
+#endif
 #endif
 #include <stdio.h>
 
@@ -51,7 +54,7 @@ void DYNM_TransferRenderEnabledMask(bool apply) {
     if (apply) {
         uint32_t mask = g_dynamicMapLodSnapshot.renderEnabledMask;
         for (i = 0; i < 32; ++i) {
-            int32_t enabled;
+            uint32_t enabled;
             if (mask & 1)
                 enabled = 1;
             else
@@ -74,7 +77,7 @@ void DYNM_TransferClipCellsReadyMask(bool apply) {
     if (apply) {
         uint32_t mask = g_dynamicMapLodSnapshot.clipCellsReadyMask;
         for (i = 0; i < 32; ++i) {
-            int32_t enabled;
+            uint32_t enabled;
             if (mask & 1)
                 enabled = 1;
             else
@@ -253,12 +256,9 @@ void DYNM_ReleaseMapSlot(int32_t index) {
             HLib_FreeTaskDataDefault(((TaskData *)(DYNM_GetClipRecords(((int16_t)(index))))));
             HLib_FreeTaskDataDefault(((TaskData *)(DYNM_GetClipCellPointers(((int16_t)(index))))));
             HLib_FreeTaskDataDefault(((TaskData *)(DYNM_GetSceneObjectData(((int16_t)(index))))));
-            {
-            DynamicMapEntry *const slot = ((DynamicMapEntry *)(((SHEN_BYTE *)(g_dynamicMapSlots)) + offset));
-            HLib_FreeTaskDataDefault(((TaskData *)(slot->preparation)));
+            HLib_FreeTaskDataDefault(((TaskData *)(((DynamicMapEntry *)(((SHEN_BYTE *)(g_dynamicMapSlots)) + offset))->preparation)));
             DYNM_ReleaseAuxiliary(index);
-            DYNM_ResetSlot(slot);
-            }
+            DYNM_ResetSlot(((DynamicMapEntry *)(((SHEN_BYTE *)(g_dynamicMapSlots)) + offset)));
         }
     }
 }
@@ -335,14 +335,16 @@ void DYNM_LoadMapScene(int32_t scene, uint32_t area, void *mapInfo) {
             areaName.name[index] = overrideName[index];
     }
     sprintf(directory, "scene/%02d/%c%c%c%c", scene, areaName.name[0], areaName.name[1], areaName.name[2], areaName.name[3]);
-    if (alternate)
+    if (alternate) {
         LoadAlternateMapModels(directory);
-    else if (lastIndex >= 0) {
-        if (packed)
-            LoadPackedMapModels(lastIndex, directory);
-        else
-            LoadMapModels(lastIndex, directory);
+        return;
     }
+    if (lastIndex < 0)
+        return;
+    if (packed)
+        LoadPackedMapModels(lastIndex, directory);
+    else
+        LoadMapModels(lastIndex, directory);
 }
 
 Mt5Object *DYNM_GetMapModel(int16_t index) {
@@ -455,15 +457,17 @@ int32_t MAPINFO_ReadMapCount(const int32_t *chunk) {
 
 const char *MAPINFO_ReadAreaOverride(const char *chunk) {
     char *name;
+    char *result;
     if (!chunk)
         return nullptr;
     chunk += 8;
-    name = ((char *)(&g_mapAreaOverrideId));
-    name[0] = chunk[0];
+    name = (char *)&g_mapAreaOverrideId;
+    result = (char *)&g_mapAreaOverrideId;
+    result[0] = chunk[0];
     name[1] = chunk[1];
     name[2] = chunk[2];
     name[3] = chunk[3];
-    return name;
+    return result;
 }
 
 void DYNM_LoadMapBlockSize(SHEN_CONST MapInfoSubchunk *chunk) {
@@ -481,10 +485,15 @@ void DYNM_LoadMapBlockSize(SHEN_CONST MapInfoSubchunk *chunk) {
 int32_t MAPINFO_ReadAlternateMaps(const int32_t *chunk) {
     const int32_t *entry;
     int32_t index;
+    int32_t *output;
     if (!chunk)
         return 0;
-    for (index = 0; index < 32; ++index)
-        g_alternateMapIds[index] = -1;
+    output = g_alternateMapIds;
+    index = 0;
+    do {
+        output[index] = -1;
+        ++index;
+    } while (index < 32);
     entry = chunk + 2;
     for (;;) {
         if (((uint32_t)(*entry)) == g_entryPoint) {
@@ -714,7 +723,7 @@ void DYNM_PrepareMapLighting(int32_t index) {
     if (!g_dynamicMapSlots[(int16_t)(index)].preparation)
         g_dynamicMapSlots[(int16_t)(index)].preparation = hmdlAllocateAttachmentTables(root);
     DYNM_GetStaticTransformPosition(&position, ((int16_t)(index)));
-    yaw = g_dynamicMapStaticTransforms[(int16_t)(index)].yaw;
+    yaw = DYNM_GetStaticTransformYaw(index);
     Matrix4x4_Push(nullptr);
     TranslateVector(&position);
     Matrix4x4_RotateAroundY_Wrapper(yaw);
@@ -844,8 +853,7 @@ void MAPINFO_ApplyPreparation(const int32_t *chunk) {
     }
 }
 
-#if SHENMUE_IS_S1
-
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 void MAPINFO_InitializeSceneParameters(int32_t scene, uint32_t area, void *mapInfo) {
     DYNM_LoadMapBlockSize(((MapInfoSubchunk *)(MAPINFO_FindNativeChunk(&MAPINFO_BLKS, mapInfo))));
     DYNM_LoadMapScene(scene, area, mapInfo);
@@ -853,6 +861,16 @@ void MAPINFO_InitializeSceneParameters(int32_t scene, uint32_t area, void *mapIn
     MAPINFO_ApplyPreparation(((const int32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_PRER, mapInfo))));
     ReadSCRL(mapInfo);
     LoadSPR_0(MAPINFO_FindNativeChunk(&MAPINFO_SCLM, mapInfo));
+}
+#elif SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void NullTaskCallback(TaskData *taskData) {
+    (void)taskData;
+}
+
+void HLib_SetCurrentTaskToNULL(TaskData *taskData) {
+    (void)taskData;
+    njSetBackColor(0xff00af00, 0xffaf0000, 0xff0000af);
+    HLib_SetCurrentTaskMainCallback(NullTaskCallback);
 }
 
 #endif

@@ -40,7 +40,13 @@ typedef void (*SaveDisplayFlow)(SaveTaskData *);
 
 struct SaveTaskData {
     uint16_t initialState;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+
+    SHEN_BYTE retained002[0x334];
+    uint8_t promptText[0x242];
+#else
     SHEN_BYTE retained002[0x576];
+#endif
     SHEN_BYTE *spriteWork[3];
     int32_t surfaceSlots[16];
     int8_t transitionByte;
@@ -65,28 +71,6 @@ struct SaveTaskData {
     int32_t stateIndex;
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 extern Task *g_saveTask;
 extern SaveTaskData *g_saveTaskData;
 extern int32_t g_saveDisplayModuleState;
@@ -101,7 +85,6 @@ extern int32_t g_savePromptOffsetY;
 extern int32_t g_savePromptOffsetX;
 #define TASK_RESUME ((shen_name)(SHEN_NAME4('R', 'E', 'S', 'U')))
 #define TASK_SAVE ((shen_name)(SHEN_NAME4('S', 'A', 'V', 'E')))
-SHEN_INLINE char g_saveDiscChangeSprite[] = "DISCCHG?.SPR";
 void SAVE_Callback(TaskData *data);
 void SAVE_Callback_0(TaskData *data);
 void SAVE_IdleDisplayTask(SaveTaskData *data);
@@ -119,8 +102,16 @@ void SAVE_SetTemporarySceneInfo(int32_t scene, uint32_t area, uint32_t entry);
 void SAVE_SetScreenFlag(int32_t flag);
 int32_t SAVE_GetScreenFlag();
 
+#if defined(SHENMUE_S1_SHC)
+extern const char *g_systemSaveFilename;
+#else
 SHEN_INLINE constexpr char kSystemSaveFilename[] = "SHENMUE1_000";
-#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#define g_systemSaveFilename kSystemSaveFilename
+#endif
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#define SAVE_BOOKKEEPING_SIGNATURE ((shen_name)(SHEN_NAME4('S', 'H', 'E', 'E')))
+enum { kBookkeepingVersion = 0x10e };
+#elif SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 #define SAVE_BOOKKEEPING_SIGNATURE ((shen_name)(SHEN_NAME4('S', 'H', 'E', 'U')))
 enum { kBookkeepingVersion = 0xfa };
 #else
@@ -143,15 +134,6 @@ struct SaveBackupImageDescriptor {
     uint32_t bytes;
 };
 
-
-
-
-
-
-
-
-SHEN_INLINE constexpr char kVmuSaveShortDescription[18] = "US SHENMUE1 ";
-SHEN_INLINE constexpr char kVmuSaveLongDescription[34] = "US SHENMUE";
 extern const uint8_t kVmuSaveApplicationId[16];
 #if defined(SHENMUE_DC_HOST_ASSET_OFFSET)
 extern uint16_t g_vmuSavePalette[16];
@@ -170,9 +152,6 @@ struct BookkeepingStoredStats {
     SHEN_BYTE retained10[0x70];
 };
 
-
-
-
 struct SaveSlotDateTime {
     uint16_t year;
     uint8_t month;
@@ -181,6 +160,11 @@ struct SaveSlotDateTime {
     uint8_t minutes;
     uint8_t seconds;
     uint8_t dayOfWeek;
+};
+
+union SaveRtcTime {
+    SaveSlotDateTime time;
+    uint32_t words[3];
 };
 
 struct SaveSlotHeader {
@@ -215,12 +199,6 @@ struct SaveHomeSnapshot {
     GameDateTime temporaryDateTime;
     SHEN_BYTE retained2e[2];
 };
-
-
-
-
-
-
 
 #pragma pack(push, 1)
 struct SaveSlotPayload {
@@ -267,26 +245,6 @@ struct SaveSlotPayload {
 };
 #pragma pack(pop)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 struct SaveFileData {
     SHEN_BYTE backupHeader[0x680];
     BookkeepingStoredStats storedStats;
@@ -299,25 +257,6 @@ struct SaveFileData {
     uint32_t fastestProgressTicks;
     SHEN_BYTE retained7c08[0x23f8];
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 extern SaveFileData g_saveFileData;
 extern SaveFileData *g_activeSaveFile;

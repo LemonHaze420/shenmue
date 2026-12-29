@@ -43,16 +43,27 @@ struct PatrolControl {
     const PatrolPathNode *pathNodes;
     const PatrolMotionParameters *motionParameters;
     const uint16_t *turnMotions;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+
+    union {
+        struct {
+            Vector3 arcAnchor;
+            PatrolPoint recordedPoints[4];
+        } route;
+        struct {
+            float arcX;
+            PatrolPoint points[5];
+        } history;
+    } movement;
+#else
     Vector3 arcAnchor;
 #if SHENMUE_IS_S1
     PatrolPoint recordedPoints[4];
 #else
     PatrolPoint recordedPoints[2];
 #endif
+#endif
 };
-
-
-
 
 #if SHENMUE_IS_DEMO
 extern uint32_t g_patrolFlags;

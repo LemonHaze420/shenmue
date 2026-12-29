@@ -97,4 +97,202 @@ _RotateZSinCos:
     NOP
     RTS
     NOP
+
+    .EXPORT _Vector3_AddInPlace
+    .ALIGN 16
+_Vector3_AddInPlace:
+    FMOV @R4+,FR0
+    MOV #-8,R0
+    FMOV @R5+,FR4
+    FMOV @R4+,FR1
+    FMOV @R5+,FR5
+    FADD FR4,FR0
+    FMOV @R4,FR2
+    FMOV @R5,FR6
+    FADD FR5,FR1
+    FMOV FR0,@(R0,R4)
+    MOV #-4,R0
+    FADD FR6,FR2
+    FMOV FR1,@(R0,R4)
+    FMOV FR2,@R4
+    RTS
+    NOP
+
+    .EXPORT _Vector3_Sum
+    .ALIGN 16
+
+_Vector3_Sum:
+    FMOV @R5+,FR0
+    FMOV @R6+,FR4
+    FMOV @R5+,FR1
+    FMOV @R6+,FR5
+    FADD FR4,FR0
+    FMOV @R5,FR2
+    FMOV @R6,FR6
+    FADD FR5,FR1
+    FMOV FR0,@R4
+    ADD #4,R4
+    FADD FR6,FR2
+    FMOV FR1,@R4
+    ADD #4,R4
+    FMOV FR2,@R4
+    RTS
+    NOP
+
+    .EXPORT _Vector3_LinearCombine
+    .ALIGN 16
+_Vector3_LinearCombine:
+    FMOV FR5,FR0
+    FMOV @R4+,FR1
+    MOV #-4,R0
+    FMOV @R4+,FR2
+    FMOV @R4,FR3
+    FMUL FR4,FR1
+    FMOV @R5+,FR5
+    FMUL FR4,FR2
+    FMOV @R5+,FR6
+    FMUL FR4,FR3
+    FMOV @R5,FR7
+    FMAC FR0,FR5,FR1
+    ADD #4,R6
+    FMAC FR0,FR6,FR2
+    FMOV FR1,@(R0,R6)
+    FMAC FR0,FR7,FR3
+    FMOV FR2,@R6
+    ADD #4,R6
+    FMOV FR3,@R6
+    NOP
+    RTS
+    NOP
+
+    .EXPORT _Vector3_InnerProduct
+    .ALIGN 16
+_Vector3_InnerProduct:
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+    FMOV @R4+,FR2
+    FLDI0 FR3
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    FMOV @R5+,FR6
+    FLDI0 FR7
+    FIPR FV0,FV4
+    FMOV FR7,FR0
+    RTS
+    NOP
+
+    .EXPORT _Vector3_Distance
+    .ALIGN 16
+_Vector3_Distance:
+    FMOV @R4+,FR0
+    FMOV @R5+,FR4
+    FMOV @R4+,FR1
+    FMOV @R5+,FR5
+    FSUB FR4,FR0
+    FMOV @R4,FR2
+    FMOV @R5,FR6
+    FSUB FR5,FR1
+    FLDI0 FR3
+    FSUB FR6,FR2
+    FIPR FV0,FV0
+    FMOV FR3,FR0
+    FSQRT FR0
+    NOP
+    RTS
+    NOP
+
+    .EXPORT _Vector3_OuterProduct
+    .ALIGN 16
+_Vector3_OuterProduct:
+    FMOV @R4+,FR0
+    FMOV @R4+,FR5
+    FMOV @R4,FR6
+    FMOV @R5+,FR8
+    FMOV @R5+,FR9
+    FMOV @R5,FR10
+    ADD #12,R6
+    FMOV FR5,FR3
+    FMUL FR8,FR3
+    FMOV FR0,FR2
+    FMUL FR10,FR2
+    FMOV FR6,FR1
+    FMUL FR9,FR1
+    FNEG FR3
+    FMAC FR0,FR9,FR3
+    FNEG FR2
+    FMOV FR6,FR0
+    FMAC FR0,FR8,FR2
+    FNEG FR1
+    FMOV FR3,@-R6
+    FMOV FR5,FR0
+    FMAC FR0,FR10,FR1
+    FMOV FR2,@-R6
+    FMOV FR1,@-R6
+    RTS
+    NOP
+
+    .EXPORT _Vector3_ScaleInto
+    .ALIGN 16
+_Vector3_ScaleInto:
+    FMOV @R5+,FR0
+    MOV #-4,R0
+    FMOV @R5+,FR1
+    ADD #4,R4
+    FMOV @R5,FR2
+    FMUL FR4,FR0
+    FMUL FR4,FR1
+    FMUL FR4,FR2
+    FMOV FR0,@(R0,R4)
+    FMOV FR1,@R4
+    ADD #4,R4
+    FMOV FR2,@R4
+    RTS
+    NOP
+
+    .EXPORT _Vector3_Magnitude
+    .ALIGN 16
+_Vector3_Magnitude:
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+    FMOV @R4+,FR2
+    FLDI0 FR3
+    FIPR FV0,FV0
+    FMOV FR3,FR0
+    FSQRT FR0
+    NOP
+    RTS
+    NOP
+
+    .EXPORT _Vector3_MagnitudeSquared
+    .ALIGN 16
+_Vector3_MagnitudeSquared:
+    FMOV @R4+,FR0
+    FMOV @R4+,FR1
+    FMOV @R4+,FR2
+    FLDI0 FR3
+    FIPR FV0,FV0
+    FMOV FR3,FR0
+    RTS
+    NOP
+
+    .EXPORT _Vector3_Difference
+    .ALIGN 16
+_Vector3_Difference:
+    FMOV @R5+,FR0
+    FMOV @R6+,FR4
+    FMOV @R5+,FR1
+    FMOV @R6+,FR5
+    FSUB FR4,FR0
+    FMOV @R5,FR2
+    FMOV @R6,FR6
+    FSUB FR5,FR1
+    FMOV FR0,@R4
+    ADD #4,R4
+    FSUB FR6,FR2
+    FMOV FR1,@R4
+    ADD #4,R4
+    FMOV FR2,@R4
+    RTS
+    NOP
+
     .END

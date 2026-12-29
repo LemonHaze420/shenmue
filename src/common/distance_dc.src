@@ -1,0 +1,98 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _CalculatePlanarDistanceBetweenPoints
+    .EXPORT _CalculatePlanarMagnitude
+    .EXPORT _Vector3_CalcMagnitude
+    .EXPORT _CalculateMagnitude
+    .EXPORT _CalculateDistanceBetweenPoints
+    .EXPORT _CalculatePlanarDistanceSquaredBetweenPoints
+    .EXPORT _Vector3_CalcMagnitudeSquared
+    .EXPORT _CalculateDistanceSquaredBetweenPoints
+
+; R4 and R5 point to Vector3 values. Planar distances use only X and Z.
+_CalculatePlanarDistanceBetweenPoints:
+    FMOV @R4,FR4
+    ADD #8,R4
+    FMOV @R5,FR0
+    ADD #8,R5
+    FSUB FR0,FR4
+    FMOV @R4,FR5
+    FMOV @R5,FR0
+    FSUB FR0,FR5
+_CalculatePlanarMagnitude:
+    FMUL FR4,FR4
+    FMOV FR4,FR0
+    FMUL FR5,FR5
+    FADD FR5,FR0
+    RTS
+    FSQRT FR0
+
+; The scalar entry takes X, Y, Z directly in FR4, FR5, FR6.
+_Vector3_CalcMagnitude:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+_CalculateMagnitude:
+    FLDI0 FR7
+    FIPR FV4,FV4
+    FMOV FR7,FR0
+    RTS
+    FSQRT FR0
+
+_CalculateDistanceBetweenPoints:
+    FMOV @R4+,FR4
+    FMOV @R5+,FR8
+    FMOV @R4+,FR5
+    FMOV @R5+,FR9
+    FMOV @R4+,FR6
+    FMOV @R5+,FR10
+    FLDI0 FR7
+    FSUB FR8,FR4
+    FLDI0 FR11
+    FSUB FR9,FR5
+    FSUB FR10,FR6
+    FIPR FV4,FV4
+    FMOV FR7,FR0
+    RTS
+    FSQRT FR0
+
+    .ALIGN 4
+_CalculatePlanarDistanceSquaredBetweenPoints:
+    FMOV @R4,FR0
+    ADD #8,R4
+    FMOV @R5,FR1
+    ADD #8,R5
+    FSUB FR1,FR0
+    FMUL FR0,FR0
+    FMOV @R4,FR1
+    FMOV @R5,FR2
+    FSUB FR2,FR1
+    FMUL FR1,FR1
+    RTS
+    FADD FR1,FR0
+
+_Vector3_CalcMagnitudeSquared:
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FLDI0 FR7
+    FIPR FV4,FV4
+    RTS
+    FMOV FR7,FR0
+
+    .ALIGN 4
+_CalculateDistanceSquaredBetweenPoints:
+    FMOV @R4+,FR4
+    FMOV @R5+,FR8
+    FMOV @R4+,FR5
+    FMOV @R5+,FR9
+    FMOV @R4+,FR6
+    FMOV @R5+,FR10
+    FLDI0 FR7
+    FSUB FR8,FR4
+    FLDI0 FR11
+    FSUB FR9,FR5
+    FSUB FR10,FR6
+    FIPR FV4,FV4
+    RTS
+    FMOV FR7,FR0
+    .END

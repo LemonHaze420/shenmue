@@ -14,10 +14,10 @@ ParticleTextureSurface g_particleTextureSurfaces[16] = {0};
 KMSURFACEDESC g_particleTextureSurfaces[16] = {0};
 #endif
 
-void SpawnInactiveParticle(Particle *particle, ParticleChannel *channel) {
+static void SpawnParticle(Particle *particle, ParticleChannel *channel, uint32_t *seed, int32_t between) {
     float offsets[6];
-    g_particleSpawnSeed *= 0x41c64e6dU;
-    if (channel->spawnProbabilityQ15 <= (int32_t)((g_particleSpawnSeed >> 16) & 0x7fffU))
+    *seed *= 0x41c64e6dU;
+    if (channel->spawnProbabilityQ15 <= (int32_t)((*seed >> 16) & 0x7fffU))
         return;
     particle->update = (ParticleUpdate)(channel->callback);
 
@@ -25,27 +25,44 @@ void SpawnInactiveParticle(Particle *particle, ParticleChannel *channel) {
         int32_t axis;
         for (axis = 0; axis < 6; ++axis) {
             uint32_t sum;
-            g_particleSpawnSeed *= 0x41c64e6dU;
-            sum = (g_particleSpawnSeed >> 16) & 0x7fffU;
+            *seed *= 0x41c64e6dU;
+            sum = (*seed >> 16) & 0x7fffU;
             {
                 int32_t shift;
                 for (shift = 1; shift <= 5; ++shift)
-                    sum += (g_particleSpawnSeed >> shift) & 0x7fffU;
+                    sum += (*seed >> shift) & 0x7fffU;
             }
             offsets[axis] = (float)(sum)*
                             u32AsFloat(0x37fffffcU)
                             - 3.0f;
         }
     }
-    particle->position.x = SHEN_FMA(channel->range.x, offsets[0], channel->position.x);
-    particle->position.y = SHEN_FMA(channel->range.y, offsets[1], channel->position.y);
-    particle->position.z = SHEN_FMA(channel->range.z, offsets[2], channel->position.z);
+    if (between) {
+        particle->position.x = channel->position.x + (channel->range.x - channel->position.x) * offsets[0];
+        particle->position.y = channel->position.y + (channel->range.y - channel->position.y) * offsets[1];
+        particle->position.z = channel->position.z + (channel->range.z - channel->position.z) * offsets[2];
+    } else {
+        particle->position.x = SHEN_FMA(channel->range.x, offsets[0], channel->position.x);
+        particle->position.y = SHEN_FMA(channel->range.y, offsets[1], channel->position.y);
+        particle->position.z = SHEN_FMA(channel->range.z, offsets[2], channel->position.z);
+    }
     particle->velocity.x = SHEN_FMA(channel->velocityRange.x, offsets[3], channel->velocity.x);
     particle->velocity.y = SHEN_FMA(channel->velocityRange.y, offsets[4], channel->velocity.y);
     particle->velocity.z = SHEN_FMA(channel->velocityRange.z, offsets[5], channel->velocity.z);
     if (!(channel->flags & 0x20000000U))
         particle->colour = channel->colour;
 }
+
+void SpawnInactiveParticle(Particle *particle, ParticleChannel *channel) {
+    SpawnParticle(particle, channel, &g_particleSpawnSeed, 0);
+}
+
+#if defined(SHENMUE_S1_SHC)
+static void SpawnParticleBetweenEndpoints(Particle *particle, ParticleChannel *channel) {
+    static uint32_t seed = 1;
+    SpawnParticle(particle, channel, &seed, 1);
+}
+#endif
 
 #endif
 
@@ -100,6 +117,46 @@ void InitializeParticleChannelParticles(int32_t index, int32_t count, int32_t co
     channel->context.isp = (channel->context.isp & 0xfc3fffffU) | ((channel->context.flags & 15U) << 22);
 #endif
 }
+
+#if defined(SHENMUE_S1_SHC)
+static const Particle kEndpointParticle = {0, {0, 0, 0}, {0, 0, 0}, SpawnParticleBetweenEndpoints, 0, 0, 0, 0, 0, 0, 0xffffffffU, 1.0f};
+static const CompactParticle kEndpointCompactParticle = {0xffffffU, {0, 0, 0}, {0, 0, 0}, SpawnParticleBetweenEndpoints};
+
+void InitializeParticleChannelWithSpawnMode(int32_t index, int32_t count, int32_t compact, void *particles, int32_t mode) {
+    ParticleChannel *channel = (ParticleChannel *)((SHEN_BYTE *)g_particleChannels + (int16_t)((uint32_t)index * sizeof(ParticleChannel)));
+    ModelPolygonContext *context;
+    int32_t particle = 0;
+    channel->count = count;
+    channel->particles = particles;
+    if (compact == 1) {
+        CompactParticle *target = (CompactParticle *)particles;
+        channel->flags |= 0x20000000U;
+        channel->context.flags = 0xa0000002U;
+        if (mode == 0) {
+            for (; particle < count; ++particle)
+                *target++ = kDefaultCompactParticle;
+        } else if (mode == 1) {
+            for (; particle < count; ++particle)
+                *target++ = kEndpointCompactParticle;
+        }
+    } else {
+        Particle *target = (Particle *)particles;
+        channel->flags &= ~0x20000000U;
+        channel->context.flags = 0x80000002U;
+        if (mode == 0) {
+            for (; particle < count; ++particle)
+                *target++ = kDefaultParticle;
+        } else if (mode == 1) {
+            for (; particle < count; ++particle)
+                *target++ = kEndpointParticle;
+        }
+    }
+    channel = (ParticleChannel *)((SHEN_BYTE *)g_particleChannels + (int16_t)((uint32_t)index * sizeof(ParticleChannel)));
+    channel->context.isp = 0x8a000000U;
+    context = &channel->context;
+    context->isp = (context->isp & 0xfc3fffffU) | ((context->flags & 15U) << 22);
+}
+#endif
 
 int32_t SetParticleChannelTexture(int32_t index, int32_t width, int32_t height, uint32_t format, uint32_t *pixels) {
     uint32_t texture;

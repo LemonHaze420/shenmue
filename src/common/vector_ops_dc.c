@@ -2,6 +2,7 @@
 
 float Vector3_Magnitude(const Vector3 *value);
 
+#if !defined(SHENMUE_S1_SHC)
 void Vector3_LinearCombine(const Vector3 *first, const Vector3 *second, Vector3 *out, float firstScale, float secondScale) {
     out->x = first->x * firstScale + secondScale * second->x;
     out->y = first->y * firstScale + secondScale * second->y;
@@ -33,6 +34,7 @@ void Vector3_OuterProduct(const Vector3 *first, const Vector3 *second, Vector3 *
     out->y = y;
     out->x = x;
 }
+#endif
 
 float Vector3_ScaleToLength(Vector3 *out, const Vector3 *value, float length) {
     const float magnitude = Vector3_Magnitude(value);
@@ -43,6 +45,7 @@ float Vector3_ScaleToLength(Vector3 *out, const Vector3 *value, float length) {
     return magnitude;
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void Vector3_ScaleInto(Vector3 *out, const Vector3 *value, float scale) {
     out->x = value->x * scale;
     out->y = value->y * scale;
@@ -58,3 +61,4 @@ void Vector3_Difference(Vector3 *out, const Vector3 *first, const Vector3 *secon
     out->y = first->y - second->y;
     out->z = first->z - second->z;
 }
+#endif

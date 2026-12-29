@@ -62,6 +62,9 @@ struct HotPlugTaskData {
 extern Task *g_hotPlugTask;
 extern uint32_t g_currentSaveProgress;
 BookkeepingListenerNode *HPLG_RegisterBookkeepingListener(BookkeepingRefreshListener listener);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+char HPLG_GetStoredVideoMode(void);
+#endif
 void HPLG_UnregisterBookkeepingListener(BookkeepingListenerNode *node);
 void HPLG_NotifyBookkeepingListeners(HotPlugTaskData *data);
 void HPLG_RefreshBookkeepingCache(HotPlugTaskData *data);

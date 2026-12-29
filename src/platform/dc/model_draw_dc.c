@@ -49,7 +49,7 @@ static void PrepareEnvironmentMapVertices(const BuiltInModel *model, size_t stri
         for (index = 0; index < model->vertexCount; ++index) {
             Vector3 normal;
             normal = model->vertices[index].normal;
-            njCalcVector(0, &normal, &normal);
+            TransformCurrentVector(&normal, &normal);
             {
                 const float u = (normal.x + g_modelScale) * scale;
                 const float v = (normal.y + g_modelScale) * scale;
@@ -121,7 +121,7 @@ static void DrawModel(BuiltInModel *model) {
                 PrepareModelLight();
             if (g_reflectedLightingEnabled && g_modelLightingMode == Single) {
                 njTransposeMatrix(0);
-                njCalcVector(0, &g_reflectorWorldDirection, &g_reflectorViewDirection);
+                TransformCurrentVector(&g_reflectorWorldDirection, &g_reflectorViewDirection);
                 njTransposeMatrix(0);
             }
             if (model->flags & 0x20U) {
@@ -188,6 +188,13 @@ void DrawBuiltInModelAlpha(void *model, float opacity) {
     DrawModel((BuiltInModel *)(model));
     g_modelScale = 1.0f;
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void DrawBuiltInModelAlphaWithContext(void *model, void *context, float opacity) {
+    g_modelVertexColours = ((const uint32_t *)(context));
+    DrawBuiltInModelAlpha(model, opacity);
+}
+#endif
 
 void DrawLitModel(void *model) {
     g_modelAlphaEnabled = 0;

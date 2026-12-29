@@ -1,0 +1,485 @@
+    .SECTION P,CODE,ALIGN=4
+    .IMPORT _g_shcImageEnd
+    .AIF GNU_LD EQ 1
+    .IMPORT __dc_heap_size
+    .AENDI
+    .IMPORT _HLib_AllocationFailed
+    .EXPORT _HLib_KeepMemBlockOnReset
+    .EXPORT _HLib_ReleaseMemBlockOnReset
+    .EXPORT _HLib_SetRelocationCallback
+    .EXPORT _HLib_DisableRelocation
+    .EXPORT _HLib_EnableTokenCheck
+    .EXPORT _HLib_DisableTokenCheck
+    .EXPORT _HLib_GetBlockFlags
+    .EXPORT _HLib_ClearBlockFlags
+    .EXPORT _HLib_Init
+    .EXPORT _HLib_FreeUseSpaces
+    .EXPORT _HLib_NoOp_0
+    .EXPORT _HLib_AllocHeapMemBlock
+    .EXPORT _HLib_AllocMemBlock
+    .EXPORT _HLib_FreeTaskDataUnchecked
+    .EXPORT _HLib_FreeTaskDataDefault
+    .EXPORT _HLib_FreeTaskData
+    .EXPORT _HLib_ShrinkMemBlock
+    .EXPORT _g_pFirstTaskData
+    .EXPORT _g_pLastTaskData
+    .EXPORT _g_pFirstTaskData_0
+    .EXPORT _g_pLastTaskData_0
+
+; TaskData occupies the 32 bytes immediately preceding the payload.
+_HLib_KeepMemBlockOnReset:
+    TST R4,R4
+    BT LkeepDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #1,R1
+    OR R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LkeepDone:
+    RTS
+    NOP
+
+_HLib_ReleaseMemBlockOnReset:
+    TST R4,R4
+    BT LreleaseDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #-2,R1
+    AND R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LreleaseDone:
+    RTS
+    NOP
+
+_HLib_SetRelocationCallback:
+    TST R4,R4
+    BT LcallbackDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #2,R1
+    MOV.L R5,@(24,R4)
+    OR R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LcallbackDone:
+    RTS
+    NOP
+    .ALIGN 4
+
+_HLib_DisableRelocation:
+    TST R4,R4
+    BT LdisableDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #-3,R1
+    AND R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LdisableDone:
+    RTS
+    NOP
+
+_HLib_EnableTokenCheck:
+    TST R4,R4
+    BT LtokenDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #16,R1
+    OR R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LtokenDone:
+    RTS
+    NOP
+
+_HLib_DisableTokenCheck:
+    TST R4,R4
+    BT LclearTokenDone
+    ADD #-32,R4
+    MOV.L @(20,R4),R0
+    MOV #-17,R1
+    AND R1,R0
+    RTS
+    MOV.L R0,@(20,R4)
+LclearTokenDone:
+    RTS
+    NOP
+
+_HLib_GetBlockFlags:
+    TST R4,R4
+    BT LnoFlags
+    ADD #-32,R4
+    RTS
+    MOV.L @(20,R4),R0
+LnoFlags:
+    RTS
+    XOR R0,R0
+    .ALIGN 4
+
+_HLib_ClearBlockFlags:
+    TST R4,R4
+    BT LclearDone
+    ADD #-32,R4
+    XOR R0,R0
+    MOV.L R0,@(20,R4)
+    RTS
+    MOV.L R0,@(24,R4)
+LclearDone:
+    RTS
+    NOP
+    .ALIGN 4
+
+; R4 and R6 are sentinels. R5 is the first free block.
+_HLib_Init:
+    MOV.L R8,@-R15
+    MOV.L LfirstPtr,R0
+    MOV.L LlastPtr,R1
+    MOV.L Lheap,R4
+    MOV.L Lfirst,R5
+    MOV.L Llast,R6
+    MOV.L R5,@R0
+    MOV.L R6,@R1
+    MOV.L LinitFree,R0
+    MOV.L Lsize,R1
+    MOV.L LinitUsed,R2
+    XOR R3,R3
+    MOV.L Ltag,R7
+    MOV #-128,R8
+    MOV.L R2,@(16,R4)
+    MOV.L R3,@(4,R4)
+    MOV.L R8,@(20,R4)
+    MOV.L R3,@(8,R4)
+    MOV.L R5,@(12,R4)
+    MOV.L R7,@(0,R4)
+    MOV.L R0,@(16,R5)
+    MOV.L R1,@(4,R5)
+    MOV.L R3,@(20,R5)
+    MOV.L R4,@(8,R5)
+    MOV.L R6,@(12,R5)
+    MOV.L R0,@(0,R5)
+    MOV.L R2,@(16,R6)
+    MOV.L R3,@(4,R6)
+    MOV.L R8,@(20,R6)
+    MOV.L R5,@(8,R6)
+    MOV.L R3,@(12,R6)
+    MOV.L R7,@(0,R6)
+    RTS
+    MOV.L @R15+,R8
+LfirstPtr:
+    .DATA.L _g_pFirstTaskData
+LlastPtr:
+    .DATA.L _g_pLastTaskData
+Lheap:
+    .DATA.L _g_shcImageEnd
+Lfirst:
+    .DATA.L _g_shcImageEnd+32
+Llast:
+    .DATA.L H'0CED0000-32
+LinitFree:
+    .DATA.L H'65455266
+Lsize:
+    .AIF GNU_LD EQ 1
+    .DATA.L __dc_heap_size
+    .AENDI
+    .AIF GNU_LD EQ 0
+    .DATA.L H'0CED0000-64-_g_shcImageEnd
+    .AENDI
+LinitUsed:
+    .DATA.L H'20455355
+Ltag:
+    .DATA.L H'62694C48
+
+_HLib_FreeUseSpaces:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    STS.L PR,@-R15
+    MOV.L Lbounds,R11
+    MOV.L Lactive,R10
+    MOV.L @(4,R11),R9
+Lrestart:
+    MOV.L @(0,R11),R8
+Lcheck:
+    MOV.L @(16,R8),R0
+    CMP/EQ R10,R0
+    BF Lskip
+    MOV.L @(20,R8),R0
+    TST #1,R0
+    BF Lskip
+    MOV R8,R4
+    BSR _HLib_FreeTaskDataUnchecked
+    ADD #32,R4
+    BRA Lrestart
+    NOP
+Lskip:
+    MOV.L @(12,R8),R8
+    CMP/EQ R8,R9
+    BF Lcheck
+    LDS.L @R15+,PR
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+Lbounds:
+    .DATA.L _g_pFirstTaskData
+Lactive:
+    .DATA.L H'20455355
+
+_HLib_NoOp_0:
+    RTS
+    NOP
+
+; Split at the low end only when the remaining space exceeds a header.
+_HLib_AllocHeapMemBlock:
+    MOV #31,R2
+    MOV.L _g_pFirstTaskData,R1
+    ADD R2,R4
+    NOT R2,R3
+    MOV.L LlowFree,R2
+    ADD #32,R4
+    AND R3,R4
+LlowScan:
+    MOV.L @(16,R1),R3
+    MOV.L @(12,R1),R6
+    CMP/EQ R3,R2
+    BF LlowNext
+    MOV.L @(4,R1),R0
+    MOV R1,R7
+    CMP/HS R4,R0
+    BF LlowNext
+    CMP/EQ R4,R0
+    BT LlowFound
+    ADD #32,R4
+    CMP/HI R4,R0
+    BF/S LlowWhole
+    ADD #-32,R4
+    ADD R4,R7
+    SUB R4,R0
+    MOV.L R1,@(8,R7)
+    MOV.L R6,@(12,R7)
+    MOV.L R2,@(16,R7)
+    MOV.L R2,@(0,R7)
+    MOV.L R0,@(4,R7)
+    MOV.L R7,@(12,R1)
+    MOV.L R7,@(8,R6)
+LlowFound:
+    MOV.L LlowUsed,R0
+    MOV.L R5,@(0,R1)
+    MOV.L R0,@(16,R1)
+    MOV.L R4,@(4,R1)
+    XOR R0,R0
+    MOV.L R0,@(20,R1)
+    ADD #32,R1
+    RTS
+    MOV R1,R0
+LlowWhole:
+    BRA LlowFound
+    MOV R0,R4
+LlowNext:
+    TST R6,R6
+    BF/S LlowScan
+    MOV R6,R1
+    MOV.L LlowFailure,R0
+    STS.L PR,@-R15
+    JSR @R0
+    MOV R1,R6
+    LDS.L @R15+,PR
+    RTS
+    XOR R0,R0
+    .ALIGN 4
+LlowFree:
+    .DATA.L H'65455266
+LlowUsed:
+    .DATA.L H'20455355
+LlowFailure:
+    .DATA.L _HLib_AllocationFailed
+
+_HLib_AllocMemBlock:
+    MOV #31,R2
+    MOV.L _g_pLastTaskData,R1
+    ADD R2,R4
+    NOT R2,R3
+    MOV.L LhighFree,R2
+    ADD #32,R4
+    AND R3,R4
+LhighScan:
+    MOV.L @(16,R1),R3
+    MOV.L @(8,R1),R6
+    CMP/EQ R3,R2
+    BF LhighNext
+    MOV.L @(4,R1),R0
+    MOV R1,R7
+    CMP/HS R4,R0
+    BF LhighNext
+    CMP/EQ R4,R0
+    BT LhighFound
+    ADD #32,R4
+    CMP/HI R4,R0
+    BF/S LhighWhole
+    ADD #-32,R4
+    MOV.L @(12,R1),R6
+    MOV R1,R7
+    SUB R4,R0
+    ADD R0,R1
+    MOV.L R7,@(8,R1)
+    MOV.L R6,@(12,R1)
+    MOV.L R1,@(12,R7)
+    MOV.L R1,@(8,R6)
+    MOV.L R0,@(4,R7)
+LhighFound:
+    MOV.L LhighUsed,R0
+    MOV.L R5,@(0,R1)
+    MOV.L R0,@(16,R1)
+    MOV.L R4,@(4,R1)
+    MOV #4,R0
+    MOV.L R0,@(20,R1)
+    ADD #32,R1
+    RTS
+    MOV R1,R0
+LhighWhole:
+    BRA LhighFound
+    MOV R0,R4
+LhighNext:
+    TST R6,R6
+    BF/S LhighScan
+    MOV R6,R1
+    MOV.L LhighFailure,R0
+    STS.L PR,@-R15
+    JSR @R0
+    MOV R1,R6
+    LDS.L @R15+,PR
+    RTS
+    XOR R0,R0
+    .ALIGN 4
+LhighFree:
+    .DATA.L H'65455266
+LhighUsed:
+    .DATA.L H'20455355
+LhighFailure:
+    .DATA.L _HLib_AllocationFailed
+
+_HLib_FreeTaskDataUnchecked:
+    BRA _HLib_FreeTaskData
+    MOV #-1,R5
+_HLib_FreeTaskDataDefault:
+    XOR R5,R5
+_HLib_FreeTaskData:
+    TST R4,R4
+    BT Linvalid
+    MOV.L LfreeTag,R3
+    MOV.L LusedTag,R7
+    ADD #-32,R4
+    MOV.L @(16,R4),R0
+    MOV.L @(0,R4),R1
+    CMP/EQ R0,R7
+    MOV.L @(20,R4),R0
+    BF Linvalid
+    TST #16,R0
+    BT Lfree
+    AND R1,R5
+    CMP/EQ R1,R5
+    BF Linvalid
+Lfree:
+    MOV.L @(8,R4),R1
+    MOV.L @(12,R4),R2
+    MOV.L R3,@(16,R4)
+    MOV.L R3,@(0,R4)
+    MOV.L @(4,R4),R5
+    MOV.L @(16,R1),R0
+    MOV.L @(4,R1),R6
+    CMP/EQ R0,R3
+    BF Lnext
+    MOV R1,R4
+    ADD R6,R5
+    MOV.L R2,@(12,R4)
+Lnext:
+    MOV.L @(16,R2),R0
+    MOV.L R4,@(8,R2)
+    CMP/EQ R0,R3
+    BF LstoreSize
+    MOV.L @(12,R2),R0
+    MOV.L @(4,R2),R2
+    MOV.L R0,@(12,R4)
+    ADD R2,R5
+    MOV.L R4,@(8,R0)
+LstoreSize:
+    MOV.L R5,@(4,R4)
+    RTS
+    MOV #1,R0
+LfreeTag:
+    .DATA.L H'65455266
+LusedTag:
+    .DATA.L H'20455355
+Linvalid:
+    RTS
+    MOV #0,R0
+
+_HLib_ShrinkMemBlock:
+    MOV #31,R2
+    ADD R2,R5
+    NOT R2,R3
+    MOV.L LshrinkUsed,R0
+    MOV.L LshrinkFree,R2
+    ADD #32,R5
+    ADD #-32,R4
+    AND R3,R5
+    MOV.L @(16,R4),R3
+    MOV.L @(4,R4),R1
+    CMP/EQ R3,R0
+    BF Lfail
+    CMP/HI R1,R5
+    BT Lfail
+    ADD #32,R5
+    CMP/HI R5,R1
+    BF Lsuccess
+    ADD #-32,R5
+    MOV.L @(12,R4),R7
+    MOV R4,R6
+    ADD R5,R6
+    SUB R5,R1
+    MOV.L R2,@(0,R6)
+    MOV.L R2,@(16,R6)
+    MOV.L R4,@(8,R6)
+    MOV.L R6,@(12,R4)
+    MOV.L R5,@(4,R4)
+    MOV.L R7,@(12,R6)
+    MOV.L @(16,R7),R3
+    CMP/EQ R3,R0
+    BT Lsplit
+    MOV.L @(4,R7),R3
+    MOV.L @(12,R7),R7
+    ADD R3,R1
+    MOV.L R7,@(12,R6)
+Lsplit:
+    MOV.L R6,@(8,R7)
+    MOV.L R1,@(4,R6)
+Lsuccess:
+    RTS
+    MOV #1,R0
+Lfail:
+    RTS
+    MOV #0,R0
+    .ALIGN 4
+LshrinkUsed:
+    .DATA.L H'20455355
+LshrinkFree:
+    .DATA.L H'65455266
+
+LreturnNull:
+    RTS
+    XOR R0,R0
+
+_g_pFirstTaskData:
+    .DATA.L 0
+_g_pLastTaskData:
+    .DATA.L 0
+_g_pFirstTaskData_0:
+    .DATA.L 0
+_g_pLastTaskData_0:
+    .DATA.L 0
+    .END

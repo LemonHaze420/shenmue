@@ -10,6 +10,9 @@ void ReadColdStorage();
 #include "s1/font_dc.h"
 #include "s1/hlib_dc.h"
 #include <string.h>
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#include "s1/boot_dc.h"
+#endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 
@@ -59,5 +62,43 @@ void ReadColdStorage() {
     HLib_ReserveMemBlock(kColdStorageReservation, kColdStorageReservationBytes, TASK_COLD);
     shenLoadFile("MISC", "COLD.BIN", ((void *)(kColdStorageBuffer)), -1);
 }
+
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+int32_t syCfgInit(void *buffer);
+int32_t syCfgExit(void);
+int32_t syCfgGetLanguage(int32_t *language);
+
+static int32_t g_systemLanguage = kSystemJapanese;
+
+void ReadSystemLanguage(void) {
+    void *const buffer = HLib_AllocHeapMemBlock(0x4000, SHEN_NAME_VALUE(TASK_BOOT_ROM));
+    syCfgInit(buffer);
+    syCfgGetLanguage(&g_systemLanguage);
+    syCfgExit();
+    HLib_FreeTaskDataDefault((TaskData *)buffer);
+}
+
+int32_t GetMenuLanguage(void) {
+    int32_t language;
+    switch (g_systemLanguage) {
+    case kSystemGerman:
+        language = kMenuGerman;
+        break;
+    case kSystemFrench:
+        language = kMenuFrench;
+        break;
+    case kSystemSpanish:
+        language = kMenuSpanish;
+        break;
+    case kSystemJapanese:
+    case kSystemEnglish:
+    case kSystemItalian:
+    default:
+        language = kMenuEnglish;
+        break;
+    }
+    return language;
+}
+#endif
 
 #endif

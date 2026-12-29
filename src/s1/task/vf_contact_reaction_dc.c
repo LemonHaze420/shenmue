@@ -5,6 +5,7 @@
 #include "s1/task/vf_reaction_tables_dc.h"
 #include <string.h>
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 bool VFCL_AttackActive(const VFActor *actor) {
     uint16_t animation;
     enum { kGroundedContactAnimationA = 343U };
@@ -68,6 +69,8 @@ bool VFCL_CheckConnectionGraph(VFActor *attacker, VFActor *defender) {
     defender->fighterIdAlt3 = attacker->fighterRankId;
     return true;
 }
+
+#endif
 
 uint32_t g_vfHitActionContext = 0;
 

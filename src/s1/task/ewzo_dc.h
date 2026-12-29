@@ -6,21 +6,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupTrainingNames[4] = {"train moves equally", "Hand move", "Leg move", "Throw move"};
-SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupHandNames[19] = {"Tiger Knuckle", "Elbow Slam", "Twist Knuckle", "Elbow Assault", "Upper Knuckle",
-    "Sleeve Strike", "Rain Thrust", "Big Wheel", "TwinHandWaves", "Backfist Willow", "AvalancheLance", "KatanaMistSlash", "Mistral Flash", "Pit Blow",
-    "Double Blow", "Swallow Flip", "Rising Flash", "Twin Blades", "Stab Armor"};
-SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupLegNames[18] = {"Crescent Kick", "Trample Kick", "SideReaperKick", "AgainstCascade", "Surplice Slash",
-    "Thunder Kick", "HoldAgainstLeg", "Brutal Tiger", "Dark Moon", "Cyclone Kick", "Windmill", "Swallow Dive", "Tornado Kick", "Nothing Skill", "Crawl Cyclone",
-    "Mud Spider", "TwinSwallowLeap", "Shadow Reaper"};
-SHEN_INLINE SHEN_CONSTEXPR const char *kMovePopupThrowNames[14] = {"Overthrow", "Sweep Throw", "Vortex Throw", "Mist Reaper", "Demon Drop", "Shoulder Buster",
-    "Tengu Drop", "DarksideHazuki", "BackTwistDrop", "Shadow Step", "Arm Break Fire", "Tiger Storm", "Shadow Blade", "Cross Charge"};
-#endif
-
 enum { kEwzoUiElementIndex = 43 };
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 SHEN_INLINE SHEN_CONSTEXPR const char *kEwzoUiElementName = "UI_Game_Move_Learned";
 SHEN_INLINE SHEN_CONSTEXPR SHEN_ARRAY(const char *, 3, kEwzoUiLabelNames) = {"Text_Line_1", "Text_Line_2", "Text_Line_3"};
+#endif
 
 enum SHEN_ENUM_CLASS EwzoUiEvent SHEN_ENUM_BASE(uint32_t) { Activate = 0, BindLabels = 1, Close = 2 };
 

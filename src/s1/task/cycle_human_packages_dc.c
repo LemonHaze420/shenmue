@@ -20,25 +20,14 @@
 #include "s1/motion_dc.h"
 #endif
 
-HumansEntry *HumansIndexTable = nullptr;
-PackOwner *HUMANS_AFS_Ptr = nullptr;
-uint32_t g_scriptHumanCharacterId = 0;
+HumansEntry *HumansIndexTable;
+PackOwner *HUMANS_AFS_Ptr;
+uint32_t g_scriptHumanCharacterId;
 CyclePackName g_cyclePackName = {SHEN_ZERO, {'.', 'b', 'i', 'n', '\0'}};
 
-void ReleaseCycleFace(MobjCycle *cycle) {
-#if SHENMUE_IS_S1
-    Character *const character = cycle->obj;
-#else
-    Character *const character = cycle->object;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/task/cycle_release_face_dc.inc"
 #endif
-    FaceWork *face;
-    if (!character || !MOTM_HasComponent(character))
-        return;
-    if ((face = FACE_GetWork(character)) != nullptr) {
-        FACE_SetExpressionState(face, 0, 0, 0);
-        FACE_ReleaseCacheReference(face, 0, ((int8_t)(face->cacheIndex)));
-    }
-}
 
 void ReleaseCycleModel(MobjCycle *cycle) {
 #if SHENMUE_IS_S1
@@ -77,6 +66,234 @@ void ReleaseCycleModel(MobjCycle *cycle) {
 #endif
 }
 
+#if SHENMUE_IS_S1
+#include "s1/task/cycle_human_packages_dc.h"
+void ApplyOutsideRadiusFallbackNullsub(void);
+
+#endif
+#if SHENMUE_IS_S1
+
+uint32_t ReplayCycleCommand(MobjCycle *cycle, int32_t time, int32_t *commandState) {
+
+    uint32_t keepParsing;
+    uint32_t *command = (uint32_t *)cycle->cycleCommandPtr;
+    const int32_t opcode = (int32_t)*command;
+    if (!opcode || opcode >= 62) {
+        cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+        return 0;
+    } else {
+        cycle->currentOpcode = ((CycleOpcode)(opcode));
+        keepParsing = 1;
+        if (!ReplayMnrBCommand(cycle, time, &command, &keepParsing)) {
+            switch (opcode) {
+            case CycleOpcode_InitTimedPath:
+                keepParsing = RestoreTimedPath(cycle, command, time, commandState);
+                SHEN_ATTR(fallthrough);
+            case CycleOpcode_InitTimedPathIfAreaMatches:
+                command += 4;
+                break;
+            case CycleOpcode_WalkPath3D:
+            case CycleOpcode_WalkPath3DIfAreaMatches:
+                command += 3;
+                break;
+            case CycleOpcode_SetActiveAnimAndMotionVariant:
+                ApplyActiveAnimAndMotionVariant(cycle, (uint16_t)((const struct ReplayCommand *)command)->first, 0);
+#if !defined(SHENMUE_S1_SHC)
+                SHEN_ATTR(fallthrough);
+            case CycleOpcode_WaitSecondsIfAreaMatches:
+#endif
+                command += 2;
+                break;
+            case CycleOpcode_SetPositionAndHeading: {
+                const uint32_t *record = command;
+                Vector3 *pos = &cycle->pos;
+                pos->x = ((const float *)record)[1];
+                pos->y = ((const float *)record)[2];
+                pos->z = ((const float *)record)[3];
+                cycle->desiredPathYaw = ((int16_t)(record[4]));
+                command += 5;
+            }
+                break;
+            case CycleOpcode_ScheduleBoundary:
+                command += 2;
+                keepParsing = 0;
+                break;
+            case CycleOpcode_WaitSeconds:
+#if defined(SHENMUE_S1_SHC)
+                *commandState += ((const struct ReplayCommand *)command)->first;
+#else
+                *commandState = ((int32_t)(((uint32_t)(*commandState)) + command[1]));
+#endif
+                command += 2;
+                if (*commandState > time)
+                    keepParsing = 0;
+                break;
+#if defined(SHENMUE_S1_SHC)
+            case CycleOpcode_WaitSecondsIfAreaMatches:
+                command += 2;
+                break;
+#endif
+            case CycleOpcode_RideVehiclePath2D:
+                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                command += 6;
+                break;
+            case CycleOpcode_DriveForkliftPath2D:
+                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                command += 7;
+                break;
+            case CycleOpcode_SetAreaTag: {
+                const struct ReplayCommand *record = (const struct ReplayCommand *)command;
+                if (SHEN_NAME_VALUE(cycle->areaID) != record->first) {
+                    SHEN_NAME_VALUE(cycle->areaID) = record->first;
+                    cycle->pos.x = 10000.0f;
+                    cycle->pos.y = 10000.0f;
+                    cycle->pos.z = 10000.0f;
+                }
+                command += 2;
+                break;
+            }
+            case CycleOpcode_SetActionMode:
+                cycle->modeValue = ((const struct ReplayCommand *)command)->first;
+                command += 2;
+                break;
+            case CycleOpcode_SetCollisionSection:
+                cycle->proximityGroup = (uint8_t)((const struct ReplayCommand *)command)->first;
+                command += 2;
+                break;
+            case CycleOpcode_BeginTalkMoveToTaggedPosition:
+                command += 6;
+                break;
+            case CycleOpcode_WaitForTaggedCycleInRadius:
+            case CycleOpcode_WaitForTaggedTalkMoveInRadius:
+                command += 3;
+                break;
+            case CycleOpcode_SetTalkStatus:
+                cycle->scriptContextValue = (int32_t)((const struct ReplayCommand *)command)->first;
+                command += 2;
+                break;
+            case CycleOpcode_BeginObjectInteraction:
+                QueueObjectInteraction_MobjCycle(cycle, command);
+                command += 12;
+                break;
+            case CycleOpcode_EndObjectInteraction:
+                RemoveObjectInteraction(cycle, ((const struct ReplayCommand *)command)->first);
+                command += 2;
+                break;
+            case CycleOpcode_Transform:
+                TransformObjectInteraction(cycle, command);
+                command += 3;
+                break;
+            case CycleOpcode_WaitHold:
+                keepParsing = 0;
+                ++command;
+                break;
+            case CycleOpcode_RemoveCharacter:
+            case CycleOpcode_RequestNearestDoorTransition:
+            case CycleOpcode_WaitTurnAnimation:
+            case CycleOpcode_WaitOutsideRadius:
+            case CycleOpcode_FalseReturnMarker:
+                ++command;
+                break;
+            case CycleOpcode_PayloadYield:
+                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                command += 5;
+                break;
+            case CycleOpcode_StartLinkedCycle:
+                if (IsCurrentTimetableRow(command, time, *commandState)) {
+                    if (InitializeMoveObjContext_MobjCycle_int32_t(cycle, command, 1))
+                        keepParsing = 0;
+                } else if (InitializeMoveObjContext_MobjCycle_int32_t(cycle, command, 1)) {
+#if defined(SHENMUE_S1_SHC)
+                    EndMoveObjForHistory_MobjCycle_uint32_t(cycle, command, time);
+#else
+                    EndMoveObjForHistory_MobjCycle_uint32_t(cycle, command);
+#endif
+                }
+                command += ((const struct ReplayCommand *)command)->fourth;
+                break;
+            case CycleOpcode_PlayRootedAnim:
+                if (cycle->motnSteeringActive == 1)
+                    FreeIfDoorOpeningAnim_MobjCycle(cycle);
+                ApplySecondaryMotionCommand(cycle, command);
+                command += 6;
+                break;
+            case CycleOpcode_SetAuxiliaryAnim:
+                ApplyAuxiliaryMotionCommand(cycle, command);
+                command += 4;
+                break;
+            case CycleOpcode_SetAnimationState:
+                ApplyAnimationStateCommand(cycle, command);
+                command += 4;
+                break;
+            case CycleOpcode_FollowStairPath2D:
+                command += 5;
+                break;
+            case CycleOpcode_DriveVehiclePath2D:
+                command += 5;
+                break;
+            case CycleOpcode_ArmOutsideRadiusFallback:
+                ApplyOutsideRadiusFallbackNullsub();
+                command += 9;
+                break;
+            case CycleOpcode_SavePointerMarker:
+                ++command;
+                cycle->branchResumeCommandPtr = ((char *)(command));
+                break;
+            case CycleOpcode_SetVehicleActiveState:
+                BeginVehicleActiveState(cycle, command, 1);
+                command += 7;
+                break;
+            case CycleOpcode_SetShopShutterState:
+                DispatchCycleShutterCommand(cycle, command, *commandState);
+                command += 9;
+                break;
+            case CycleOpcode_GetOtherChara:
+                cycle->humansIdx = GetHumanIndex(((const struct ReplayCommand *)command)->first);
+                command += 2;
+                break;
+            case CycleOpcode_CreateCharacter:
+                InitializeCycleCharacter(cycle, command);
+                command += 5;
+                break;
+            case CycleOpcode_SetPositionAndHeadingImmediate:
+                cycle->pos.x = ((const float *)command)[1];
+                cycle->pos.y = ((const float *)command)[2];
+                cycle->pos.z = ((const float *)command)[3];
+                cycle->desiredPathYaw = (int16_t)((const struct ReplayCommand *)command)->fourth;
+                command += 5;
+                cycle->currentOpcode = CycleOpcode_AdvanceScript;
+                break;
+            case CycleOpcode_SetForcedMotionToken:
+                cycle->forcedMotionToken = ((const struct ReplayCommand *)command)->first;
+                command += 2;
+                break;
+            case CycleOpcode_SetSteeringProfile:
+                if (((const struct ReplayCommand *)command)->first)
+                    cycle->steeringProfile = 1;
+                else
+                    cycle->steeringProfile = 0;
+                RecomputeSteeringExtents(cycle);
+                command += 2;
+                break;
+            case CycleOpcode_Reserved3A:
+            case CycleOpcode_Reserved3B:
+                ++command;
+                break;
+            default:
+                RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+                break;
+            }
+        }
+        cycle->cycleCommandPtr = ((char *)(command));
+    }
+    return keepParsing;
+}
+
+#endif
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/cycle_release_face_dc.inc"
+#endif
+
 int32_t GetHumanIndex(uint32_t identifier) {
 #if SHENMUE_IS_S1
     int32_t index;
@@ -102,7 +319,7 @@ const char *MakePackName(uint32_t identifier) {
     return ((const char *)(&g_cyclePackName));
 }
 
-void InitializeCycleFace(MobjCycle *cycle) 
+void InitializeCycleFace(MobjCycle *cycle)
 #if SHENMUE_IS_S1
 {
     Character *character;
@@ -148,8 +365,13 @@ void ApplyCycleCharacterModel(MobjCycle *cycle) {
     if (MOTM_HasComponent(character)) {
         if (IMGM_GetBasePoseId(character) != previousPose)
             MOTM_Reinitialize(character);
+#if defined(SHENMUE_S1_SHC)
+        CLMD_RequestRebind(character);
+        OSAG_Refresh(character);
+#else
         CLMD_Flag(character);
         OSAG_Allocate(character);
+#endif
     }
 }
 
@@ -174,45 +396,13 @@ void SuspendCycleFace(MobjCycle *cycle) {
 }
 #endif
 
-#if SHENMUE_IS_S1
-
-PackSlot *ParseForScript_InternalForHuman(uint32_t identifier) {
-    MobjEntry **const sources[] = {&g_SimSetHead, &g_PromoteList, &g_MidQueue};
-    int32_t index;
-    for (index = 0; index < 3; ++index) {
-        MobjEntry **source = sources[index];
-        MobjEntry *entry;
-        for (entry = *source; entry; entry = entry->nextDormantProgram) {
-            MobjEntry *next;
-            MobjCycle *const cycle = entry->ctx;
-            if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) != identifier)
-                continue;
-            cycle->currentOpcode = CycleOpcode_RemoveCharacter;
-            next = entry->nextDormantProgram;
-            MoveQueueEntry(entry, &(next), source, &(g_RunningPrograms));
-            CHAR_SetMotionFlags(cycle->obj, 0, 1);
-            ResumeCycleFace(cycle);
-            return cycle->filename;
-        }
-    }
-    ParseForScript(identifier, 1);
-    return nullptr;
-}
-
-#endif
-
+#if SHENMUE_IS_DEMO
 PackSlot *SetCyclePtrByCharaID(uint32_t identifier) {
-#if SHENMUE_IS_S1
-    uint32_t index;
-    const MobjCycle *cycle;
     PackSlot *slot;
-    if (HUMANS_AFS_Ptr && !g_loadingActive && !PACK_HasValidPack()) {
-        cycle = FindCycleByIdentifier(identifier);
-        if (cycle)
-            index = cycle->humansIdx;
-        else
-            index = GetHumanIndex(identifier);
-        index += index;
+    if (!HUMANS_AFS_Ptr || g_loadingActive || PACK_HasValidPack())
+        return nullptr;
+    {
+        const uint32_t index = ((uint32_t)(GetHumanIndex(identifier))) * 2U;
         slot = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, index, index + 1U);
         if (slot) {
             g_loadingActive = 1;
@@ -220,66 +410,25 @@ PackSlot *SetCyclePtrByCharaID(uint32_t identifier) {
         }
         return slot;
     }
-    return nullptr;
-#else
-    PackSlot *slot;
-    if (!HUMANS_AFS_Ptr || g_loadingActive || PACK_HasValidPack())
-        return nullptr;
-    {
-const uint32_t index = ((uint32_t)(GetHumanIndex(identifier))) * 2U;
-    slot = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, index, index + 1U);
-    if (slot) {
-        g_loadingActive = 1;
-        g_scriptHumanCharacterId = identifier;
-    }
-    return slot;
-}
-#endif
 }
 
 int32_t GetNextTaskPointer(PackSlot *slot) {
-#if SHENMUE_IS_S1
-    const int32_t ready = PACK_IsValidSlot(slot);
-#else
     const int32_t ready = PACK_IsReady(slot);
-#endif
     if (ready) {
         MobjEntry *entry;
         g_loadingActive = 0;
         for (entry = g_RunningPrograms; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-            uint32_t name;
-#endif
-#if SHENMUE_IS_S1
-            uint32_t characterName;
-#endif
             const MapControlData *control;
-#if SHENMUE_IS_S1
-            MobjCycle *const cycle = entry->ctx;
-            name = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
-#else
             MobjCycle *const cycle = entry->cycle;
             const uint32_t name = cycle->moveConfig->identifier;
-#endif
             if (name != g_scriptHumanCharacterId)
                 continue;
-#if SHENMUE_IS_S1
-            cycle->filename = slot;
-            cycle->loadedBinHandle = LoadFileIntoHeapMem(slot, MakePackName(SHEN_NAME_VALUE(cycle->moveConfig->obj_id)), SHEN_NAME_VALUE(CYCLE_BINARY));
-            characterName = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
-#else
             cycle->pack = slot;
             cycle->loadedBinHandle = PACK_FindChunk(slot, MakePackName(cycle->moveConfig->identifier), PACK_BIN);
             MakePackName(cycle->moveConfig->identifier);
-#endif
             control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-#if SHENMUE_IS_S1
-            cycle->obj = CHID_Find(control->scenarioTask, characterName);
-            cycle->mot = MOTN_getMOTM(cycle->obj);
-#else
             cycle->object = CHID_Find(control->scenarioTask, cycle->moveConfig->identifier);
             cycle->motion = MOTN_getMOTM(cycle->object);
-#endif
             InitializeCycleFace(cycle);
             break;
         }
@@ -290,27 +439,16 @@ int32_t GetNextTaskPointer(PackSlot *slot) {
 void ReleaseHumanPack(PackSlot *slot) {
     MobjEntry *entry;
     for (entry = g_RunningPrograms; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        MobjCycle *const cycle = entry->ctx;
-        if (cycle->filename == slot) {
-            ReleaseCycleModel(cycle);
-            cycle->obj = nullptr;
-            cycle->mot = nullptr;
-#else
         MobjCycle *const cycle = entry->cycle;
         if (cycle->pack == slot) {
             ReleaseCycleModel(cycle);
             cycle->object = nullptr;
             cycle->motion = nullptr;
-#endif
             return;
         }
     }
-#if SHENMUE_IS_S1
-    PACK_LoadFile(slot);
-#else
     PACK_FreeSlot(slot);
-#endif
 }
+#endif
 
 #endif

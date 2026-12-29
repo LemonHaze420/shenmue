@@ -9,10 +9,12 @@ void Weather_RequestScheduleRead() {
     g_shouldReadWeatherForDateTime = 1;
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static void ReadSchedule(const GameDateTime *time) {
     Weather_ReadScheduleDateTime(
         g_weatherDateSchedule, ((int8_t)(time->year)), ((int8_t)(time->month)), ((int8_t)(time->day)), ((int8_t)(time->hours)), ((int8_t)(time->minutes)));
 }
+#endif
 
 void Weather_ApplyCurrentSchedule() {
     GameDateTime time;
@@ -35,21 +37,49 @@ void Weather_ApplyCurrentSchedule() {
     g_weatherLastMinute = ((int8_t)(time.minutes));
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+static void ApplyCloudSchedule(int32_t steps) {
+    Weather_ApplyWeatherEntry(g_cloudGameData, Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule), steps);
+}
+
+static void ApplyForecastSchedule(int32_t steps) {
+    Weather_ApplyWeatherEntry(g_fcasGameData, Weather_ReadScheduleForecastIntensity(g_weatherDateSchedule), steps);
+}
+#endif
+
 void Weather_ApplyScheduleSteps(int32_t steps) {
     GameDateTime time;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    int32_t offset;
+#else
     int32_t minutes;
     int32_t hours;
+#endif
     g_shouldReadWeatherForDateTime = 0;
     shenGetCurrentDateTime(&time);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    offset = steps / 240;
+    time.minutes = ((uint8_t)(time.minutes + offset % 60));
+    offset /= 60;
+    time.hours = ((uint8_t)(time.hours + offset % 24));
+    offset /= 24;
+    time.day = ((uint8_t)(time.day + offset));
+#else
     minutes = steps / 240;
     time.minutes = ((uint8_t)(time.minutes + minutes % 60));
     hours = minutes / 60;
     time.hours = ((uint8_t)(time.hours + hours % 24));
     time.day = ((uint8_t)(time.day + hours / 24));
+#endif
     Weather_ReadScheduleDateTime(
         g_weatherDateSchedule, ((int8_t)(time.year)), ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    ApplyCloudSchedule(steps);
+    ApplyForecastSchedule(steps);
+#else
     Weather_ApplyWeatherEntry(g_cloudGameData, Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule), steps);
     Weather_ApplyWeatherEntry(g_fcasGameData, Weather_ReadScheduleForecastIntensity(g_weatherDateSchedule), steps);
+#endif
     WEXE_ApplyRainGameData(Weather_ReadScheduleRainIntensity(g_weatherDateSchedule), steps);
     WEXE_ApplySnowGameData(Weather_ReadScheduleSnowIntensity(g_weatherDateSchedule), steps);
     if (g_weatherWindData) {
@@ -70,6 +100,25 @@ int32_t Weather_GetScheduleReadRequested() {
 #if SHENMUE_IS_S1
 
 int32_t Weather_GetCurrentWeatherEffectMode() {
+#if defined(SHENMUE_S1_SHC)
+    GameDateTime time;
+    WeatherDateSchedule *schedule;
+    int32_t mode;
+
+    shenGetCurrentDateTime(&time);
+    schedule = g_weatherDateSchedule;
+    Weather_ReadScheduleDateTime(
+        schedule, ((int8_t)(time.year)), ((int8_t)(time.month)), ((int8_t)(time.day)), ((int8_t)(time.hours)), ((int8_t)(time.minutes)));
+    if (Weather_ReadScheduleSnowIntensity(schedule) > 0.0f)
+        mode = 3;
+    else if (Weather_ReadScheduleRainIntensity(schedule) > 0.0f)
+        mode = 2;
+    else if (Weather_ReadScheduleCloudIntensity(schedule) > 0.0f)
+        mode = 1;
+    else
+        mode = 0;
+    return mode;
+#else
     GameDateTime time;
     shenGetCurrentDateTime(&time);
     ReadSchedule(&time);
@@ -78,6 +127,7 @@ int32_t Weather_GetCurrentWeatherEffectMode() {
     if (Weather_ReadScheduleRainIntensity(g_weatherDateSchedule) > 0.0f)
         return 2;
     return Weather_ReadScheduleCloudIntensity(g_weatherDateSchedule) > 0.0f;
+#endif
 }
 #endif
 

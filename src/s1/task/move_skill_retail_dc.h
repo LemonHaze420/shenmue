@@ -6,10 +6,6 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 
 extern const int8_t kMoveSkillBankCounts[4];
-SHEN_INLINE constexpr int16_t kHandMoveSkillGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 8, 13, 14, 15, 16};
-SHEN_INLINE constexpr int16_t kLegMoveSkillGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 2, 11, 6, 12, 13, 14, 15};
-SHEN_INLINE constexpr int16_t kThrowMoveSkillGroups[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13};
-SHEN_INLINE SHEN_CONSTEXPR const int16_t *kMoveSkillGroups[] = {kHandMoveSkillGroups, kLegMoveSkillGroups, kThrowMoveSkillGroups};
 
 struct MoveSkillMaskRecord {
     uint32_t skillBits;

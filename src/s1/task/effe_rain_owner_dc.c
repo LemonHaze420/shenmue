@@ -12,6 +12,16 @@ void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnVolumeRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnPrismRain(WeatherSnowParticle *, WeatherNodeData *);
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float Weather_GetInterpolationValue(WeatherDataEntry *entry);
+
+float NodeGetRainCount(WeatherNodeData *node) {
+    if (!node || !node->rain.pool.records)
+        return 0.0f;
+    return Weather_GetInterpolationValue(node->rain.pool.fade);
+}
+#endif
+
 void SetRainCount(WeatherNodeData *node, float intensity) {
     int32_t count;
     if (!node || !node->rain.pool.records)
@@ -32,6 +42,14 @@ void ApplyRainIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
     EFFE_SetRainCountMode(node, 0);
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float NodeGetSnowCount(WeatherNodeData *node) {
+    if (!node || !node->snow.pool.records)
+        return 0.0f;
+    return Weather_GetInterpolationValue(node->snow.pool.fade);
+}
+#endif
+
 void SetSnowCount(WeatherNodeData *node, float intensity) {
     int32_t count;
     if (!node || !node->snow.pool.records)
@@ -51,6 +69,14 @@ void ApplySnowIntensity(WeatherNodeData *node, float intensity, int32_t steps) {
     Weather_ApplyWeatherEntry(node->snow.pool.fade, ((float)(target)), steps);
     EFFE_SetSnowCountMode(node, 0);
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float NodeGetRippleCount(WeatherNodeData *node) {
+    if (!node || !node->ripple.pool.records)
+        return 0.0f;
+    return Weather_GetInterpolationValue(node->ripple.pool.fade);
+}
+#endif
 
 void SetSphereSnowCount(WeatherNodeData *node, float intensity) {
     if (node)
@@ -87,6 +113,16 @@ void NodeSetRainDimensions(WeatherNodeData *node, float width, float height) {
     }
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void NodeSetRainDamping(WeatherNodeData *node, float damping) {
+    node->rain.damping = damping;
+}
+
+float NodeGetRainDamping(WeatherNodeData *node) {
+    return node->rain.damping;
+}
+#endif
+
 int32_t NodeHasSnow(WeatherNodeData *node) {
     if (!node)
         return 0;
@@ -109,6 +145,16 @@ void NodeSetSnowSize(WeatherNodeData *node, float size) {
     if (node)
         node->snow.size = size;
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void NodeSetSnowDamping(WeatherNodeData *node, float damping) {
+    node->snow.damping = damping;
+}
+
+float NodeGetSnowDamping(WeatherNodeData *node) {
+    return node->snow.damping;
+}
+#endif
 
 int32_t NodeHasRipple(WeatherNodeData *node) {
     if (!node)
@@ -138,6 +184,7 @@ void NodeSetRippleSize(WeatherNodeData *node, float size) {
         node->ripple.size = size;
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 static void InitializeRainPool(WeatherNodeData *node, float intensity, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *)) {
     int32_t index;
     WeatherSnowParticle *particles;
@@ -233,7 +280,68 @@ WeatherSnowPrism *EFFE_AllocateWeatherPrism(const Vector2 *corners, float minimu
     return prism;
 }
 #endif
+#endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float WeatherCameraExtent(float depth, int32_t fieldOfView);
+WeatherNodeData *AllocateCameraVolume(const Vector3 *center, float extent, float volumeFactor, float depth);
+WeatherNodeData *AllocateClippedCameraVolume(const Vector3 *center, float extent, float volumeFactor, float depth);
+void SetCameraVolumeDepth(WeatherNodeData *node, float depth);
+
+void InitializeCameraRainPool(WeatherNodeData *node, float intensity);
+void InitializeClippedCameraRainPool(WeatherNodeData *node, float intensity);
+
+void EFFE_InitializeCameraRain(WeatherCaraData *camera, float intensity) {
+    Vector3 center;
+    float extent;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    extent = WeatherCameraExtent(2.8f, camera->fieldOfView);
+    if (!camera->rainPrimary)
+        camera->rainPrimary = AllocateCameraVolume(&center, extent, extent, extent);
+    InitializeCameraRainPool(camera->rainPrimary, intensity);
+    SetCameraVolumeDepth(camera->rainPrimary, 2.8f);
+    extent = WeatherCameraExtent(6.0f, camera->fieldOfView);
+    if (!camera->rainSecondary)
+        camera->rainSecondary = AllocateCameraVolume(&center, extent, extent, extent);
+    InitializeCameraRainPool(camera->rainSecondary, intensity * 0.47265625f);
+    SetCameraVolumeDepth(camera->rainSecondary, 6.0f);
+}
+
+void EFFE_InitializeClippedCameraRain(WeatherCaraData *camera, float intensity) {
+    Vector3 center;
+    float extent;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    extent = WeatherCameraExtent(2.8f, camera->fieldOfView);
+    if (!camera->rainPrimary)
+        camera->rainPrimary = AllocateClippedCameraVolume(&center, extent, extent, extent);
+    InitializeClippedCameraRainPool(camera->rainPrimary, intensity);
+    SetCameraVolumeDepth(camera->rainPrimary, 2.8f);
+    extent = WeatherCameraExtent(6.0f, camera->fieldOfView);
+    if (!camera->rainSecondary)
+        camera->rainSecondary = AllocateClippedCameraVolume(&center, extent, extent, extent);
+    InitializeClippedCameraRainPool(camera->rainSecondary, intensity * 0.47265625f);
+    SetCameraVolumeDepth(camera->rainSecondary, 6.0f);
+}
+
+void EFFE_InitializeCameraRipple(WeatherCaraData *camera, float intensity);
+void InitializeVolumeRipplePool(WeatherNodeData *node, float intensity);
+void InitializeClippedCameraRipplePool(WeatherNodeData *node, float intensity);
+
+void EFFE_InitializeClippedCameraRipple(WeatherCaraData *camera, float intensity) {
+    Vector3 center;
+    float extent;
+    center.x = center.y = center.z = 0.0f;
+    extent = WeatherCameraExtent(4.0f, camera->fieldOfView);
+    if (!camera->windSystem)
+        camera->windSystem = AllocateClippedCameraVolume(&center, extent, 1.0f, extent);
+    InitializeClippedCameraRipplePool(camera->windSystem, intensity);
+    SetCameraVolumeDepth(camera->windSystem, 4.0f);
+}
+#else
 void EFFE_InitializeCameraRain(WeatherCaraData *camera, float intensity) {
     InitializeCameraRain(camera, intensity, false);
 }
@@ -251,6 +359,28 @@ void EFFE_InitializePrismRain(WeatherNodeData *node, float intensity) {
 void EFFE_InitializeVolumeRain(WeatherNodeData *node, float intensity) {
     InitializeRainPool(node, intensity, EFFE_SpawnVolumeRain);
 }
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_InitializeSnowSystems(WeatherFixc *weather, float intensity) {
+    switch (weather->type) {
+    case 0:
+        EFFE_InitializeCameraSnow(weather->data, intensity);
+        break;
+    case 1:
+        EFFE_InitializeClippedCameraSnow(weather->data, intensity);
+        break;
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+        break;
+    case 6:
+        InitializeVolumeSnowPool(weather->data, intensity);
+        break;
+    }
+}
+#endif
 
 void EFFE_FreeSnowSystems(WeatherFixc *weather) {
     switch (weather->type) {
@@ -275,6 +405,26 @@ void EFFE_FreeSnowSystems(WeatherFixc *weather) {
         break;
     }
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_InitializeRippleSystems(WeatherFixc *weather, float intensity) {
+    switch (weather->type) {
+    case 0:
+        EFFE_InitializeCameraRipple(weather->data, intensity);
+        break;
+    case 1:
+        EFFE_InitializeClippedCameraRipple(weather->data, intensity);
+        break;
+    case 2:
+    case 3:
+    case 4:
+        break;
+    case 6:
+        InitializeVolumeRipplePool(weather->data, intensity);
+        break;
+    }
+}
+#endif
 
 void EFFE_FreeRippleSystems(WeatherFixc *weather) {
     switch (weather->type) {

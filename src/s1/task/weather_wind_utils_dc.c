@@ -7,9 +7,14 @@
 #include "s1/task/scen/scen_dc.h"
 #include "s1/task/scen/arguments_dc.h"
 #include <string.h>
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include <mathf.h>
+#endif
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 WeatherWindData *g_weatherWindData = nullptr;
-#if SHENMUE_IS_S1
+#endif
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 WeatherWindLink *g_weatherWindLinks = nullptr;
 ActiveWeatherNode *g_activeWeatherNodes = nullptr;
 #endif
@@ -136,6 +141,10 @@ int32_t WIND_IsRegistered(WeatherWindData *wind) {
     return 0;
 }
 
+WeatherWindData *WIND_GetWeatherData() {
+    return g_weatherWindData;
+}
+
 void RegisterWind(WeatherWindData *wind) {
     void *node;
     if (WIND_IsRegistered(wind))
@@ -189,5 +198,64 @@ void WIND_ReleaseWeatherData() {
         g_weatherWindData = nullptr;
     }
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static float WIND_WeibullDensity(float shape, float scale, float value);
+
+void WIND_BuildSakuraKernel(float *kernel, uint32_t count, float shape, float range) {
+    float index;
+    float length = (float)count;
+    for (index = 0.0f; index < length; index += 1.0f) {
+        float t;
+        if (SHEN_FABS(range) < 1.1920929e-07f)
+            t = 0.0f;
+        else {
+            t = index / length;
+            if (SHEN_FABS(t) < 1.1920929e-07f)
+                t = 0.0f;
+            else {
+                t *= range;
+                if (SHEN_FABS(t) < 1.1920929e-07f)
+                    t = 0.0f;
+            }
+        }
+        *kernel = WIND_WeibullDensity(shape, 1.0f, t);
+        ++kernel;
+    }
+}
+
+static float WIND_WeibullDensity(float shape, float scale, float value) {
+    float ratio;
+    float exponent;
+    float power;
+    float factor;
+    float falloff;
+    if (SHEN_FABS(shape) < 1.1920929e-07f || SHEN_FABS(scale) < 1.1920929e-07f || SHEN_FABS(value) < 1.1920929e-07f)
+        return 0.0f;
+    ratio = value / scale;
+    if (SHEN_FABS(ratio) < 1.1920929e-07f)
+        return 0.0f;
+    exponent = shape - 1.0f;
+    if (SHEN_FABS(exponent) < 1.1920929e-07f)
+        return 0.0f;
+    power = fast_powf_approx(ratio, exponent);
+    if (SHEN_FABS(power) < 1.1920929e-07f)
+        return 0.0f;
+    factor = shape / scale;
+    if (SHEN_FABS(factor) < 1.1920929e-07f)
+        return 0.0f;
+    factor *= power;
+    if (SHEN_FABS(factor) < 1.1920929e-07f)
+        return 0.0f;
+    power = -power;
+    ratio *= power;
+    if (SHEN_FABS(ratio) < 1.1920929e-07f)
+        return 0.0f;
+    falloff = fast_expf_approx(ratio);
+    if (SHEN_FABS(falloff) < 1.1920929e-07f)
+        return 0.0f;
+    return falloff * factor;
+}
+#endif
 
 #endif

@@ -11,6 +11,237 @@ void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnVolumeRain(WeatherSnowParticle *, WeatherNodeData *);
 void EFFE_SpawnPrismRain(WeatherSnowParticle *, WeatherNodeData *);
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/effe_material_dc.h"
+
+void EFFE_InitializeRainMaterial(WeatherNodeData *node, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *));
+
+void EFFE_SetRainDrawEnabled(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->rain.flags |= 0x80000000U;
+        else
+            node->rain.flags &= 0x7fffffffU;
+    }
+}
+
+void EFFE_SetRainCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->rain.flags &= ~kWeatherCallbacksSuppressed;
+        else
+            node->rain.flags |= kWeatherCallbacksSuppressed;
+    }
+}
+
+void EFFE_SetRainCountMode(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled)
+            node->rain.flags |= 1U;
+        else
+            node->rain.flags &= ~1U;
+    }
+}
+
+int32_t EFFE_GetRainCountMode(const WeatherNodeData *node) {
+    if (!node)
+        return 0;
+    return node->rain.flags & 1U;
+}
+
+void EFFE_SetRainBlending(WeatherNodeData *node, int32_t enabled) {
+    if (node) {
+        if (enabled) {
+            EnableWeatherBlend(&node->rain.material);
+            EnableWeatherAlpha(&node->rain.material);
+            SetWeatherBlendMode(&node->rain.material, 0x94000000U);
+            node->rain.flags |= 0x40000000U;
+        } else {
+            DisableWeatherBlend(&node->rain.material);
+            DisableWeatherAlpha(&node->rain.material);
+            SetWeatherBlendMode(&node->rain.material, 0x20000000U);
+            node->rain.flags &= ~0x40000000U;
+        }
+    }
+}
+
+void EFFE_InitializeVolumeRainMaterial(WeatherNodeData *node) {
+    EFFE_InitializeRainMaterial(node, EFFE_SpawnVolumeRain);
+}
+
+void EFFE_InitializeCameraRainMaterial(WeatherNodeData *node) {
+    EFFE_InitializeRainMaterial(node, EFFE_SpawnCameraRain);
+}
+
+void EFFE_InitializeClippedCameraRainMaterial(WeatherNodeData *node) {
+    EFFE_InitializeRainMaterial(node, EFFE_SpawnClippedCameraRain);
+}
+
+void EFFE_InitializeRainMaterial(WeatherNodeData *node, void (*spawn)(WeatherSnowParticle *, WeatherNodeData *)) {
+    int32_t index;
+    WeatherSnowParticle *particles;
+    node->rain.material.flags = 0x80000002U;
+    node->rain.material.isp = 0x8a000000U;
+    node->rain.material.isp = (node->rain.material.isp & 0xfc3fffffU) | ((node->rain.material.flags & 15U) << 22);
+    node->rain.material.tsp = 0x208000c0U;
+    node->rain.material.texture = 0;
+    node->rain.flags = 0x82000000U;
+    EFFE_SetRainBlending(node, 1);
+    particles = ((WeatherSnowParticle *)(node->rain.pool.records));
+    for (index = 0; index < node->rain.pool.capacity; ++index) {
+        particles[index].flags = 0x40000000U;
+        particles[index].update = spawn;
+        particles[index].position.x = 0.0f;
+        particles[index].position.y = 0.0f;
+        particles[index].position.z = 0.0f;
+        particles[index].velocity.x = 0.0f;
+        particles[index].velocity.y = 0.0f;
+        particles[index].velocity.z = 0.0f;
+    }
+}
+
+static void UpdateVolumeRain(WeatherSnowParticle *particle, WeatherNodeData *node);
+static void UpdateCameraRainCallback(WeatherSnowParticle *particle, WeatherNodeData *node);
+static void UpdateClippedCameraRainCallback(WeatherSnowParticle *particle, WeatherNodeData *node);
+void EFFE_ResetClippedCameraRain(WeatherSnowParticle *particle);
+
+void EFFE_SpawnVolumeRain(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    if (node->rain.pool.availableCount <= 0)
+        return;
+    --node->rain.pool.availableCount;
+    ++node->rain.pool.activeCount;
+    particle->flags = 0x80000000U;
+    particle->update = UpdateVolumeRain;
+    particle->position.x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionX, node->u.bounds.minimumX);
+    particle->position.y = node->u.bounds.maximumY - (node->rain.fallHeight * RandomFloat()) * 8.0f;
+    particle->position.z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionZ, node->u.bounds.minimumZ);
+    particle->velocity.x = node->rain.velocityRange.x * RandomFloat() - node->rain.velocityRange.x * 0.5f + node->rain.velocity.x;
+    particle->velocity.z = node->rain.velocityRange.z * RandomFloat() - node->rain.velocityRange.z * 0.5f + node->rain.velocity.z;
+}
+
+void EFFE_ResetVolumeRain(WeatherSnowParticle *particle) {
+    particle->flags = 0x40000000U;
+    particle->update = EFFE_SpawnVolumeRain;
+}
+
+static void UpdateVolumeRain(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    if (!(particle->position.y < node->u.bounds.minimumY)) {
+        particle->position.x += particle->velocity.x + node->rain.frameVelocity.x;
+        particle->position.y += node->rain.velocity.y;
+        particle->position.z += particle->velocity.z + node->rain.frameVelocity.z;
+        if (particle->position.x > node->u.bounds.maximumX)
+            particle->position.x -= node->u.bounds.dimensionX;
+        else if (particle->position.x < node->u.bounds.minimumX)
+            particle->position.x += node->u.bounds.dimensionX;
+        else if (particle->position.z > node->u.bounds.maximumZ)
+            particle->position.z -= node->u.bounds.dimensionZ;
+        else if (particle->position.z < node->u.bounds.minimumZ)
+            particle->position.z += node->u.bounds.dimensionZ;
+    } else {
+        EFFE_ResetVolumeRain(particle);
+        --node->rain.pool.activeCount;
+    }
+}
+
+void EFFE_SpawnCameraRain(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    if (node->rain.pool.availableCount <= 0)
+        return;
+    --node->rain.pool.availableCount;
+    ++node->rain.pool.activeCount;
+    particle->flags = 0x80000000U;
+    particle->update = UpdateCameraRainCallback;
+    particle->position.x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumX);
+    particle->position.y = node->u.bounds.maximumY - (node->rain.fallHeight * RandomFloat()) * 8.0f;
+    particle->position.z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumZ);
+    particle->velocity.x = node->rain.velocityRange.x * RandomFloat() - node->rain.velocityRange.x * 0.5f + node->rain.velocity.x;
+    particle->velocity.z = node->rain.velocityRange.z * RandomFloat() - node->rain.velocityRange.z * 0.5f + node->rain.velocity.z;
+}
+
+void EFFE_ResetCameraRain(WeatherSnowParticle *particle) {
+    particle->flags = 0x40000000U;
+    particle->update = EFFE_SpawnCameraRain;
+}
+
+static void UpdateCameraRainCallback(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    if (!(particle->position.y < node->u.bounds.minimumY)) {
+        particle->position.x += particle->velocity.x + node->rain.frameVelocity.x;
+        particle->position.y += node->rain.frameVelocity.y;
+        particle->position.z += particle->velocity.z + node->rain.frameVelocity.z;
+        if (particle->position.x > node->u.bounds.maximumX)
+            particle->position.x -= node->u.bounds.dimensionY;
+        else if (particle->position.x < node->u.bounds.minimumX)
+            particle->position.x += node->u.bounds.dimensionY;
+        else if (particle->position.z > node->u.bounds.maximumZ)
+            particle->position.z -= node->u.bounds.dimensionY;
+        else if (particle->position.z < node->u.bounds.minimumZ)
+            particle->position.z += node->u.bounds.dimensionY;
+    } else {
+        EFFE_ResetCameraRain(particle);
+        --node->rain.pool.activeCount;
+    }
+}
+
+#define RAIN_EDGE_INSIDE(p, edges, xs, zs, i) \
+    ((edges)[i].x * ((p)->position.x - (xs)[i]) - (edges)[i].y * ((p)->position.z - (zs)[i]) < 0.0f)
+#define RAIN_INSIDE(p, upper, lower, edges, xs, zs) \
+    (!((p)->position.y > (upper) || (p)->position.y < (lower)) && \
+     RAIN_EDGE_INSIDE(p, edges, xs, zs, 0) && RAIN_EDGE_INSIDE(p, edges, xs, zs, 1) && \
+     RAIN_EDGE_INSIDE(p, edges, xs, zs, 2) && RAIN_EDGE_INSIDE(p, edges, xs, zs, 3))
+#define RAIN_CLIPPED(p, upper, volume) \
+    (RAIN_INSIDE(p, upper, (volume)->clipMinimumY, (volume)->clipEdgePerpendicular, (volume)->clipCornerX, (volume)->clipCornerZ) || \
+     RAIN_INSIDE(p, (volume)->secondaryClip.maximumY, (volume)->secondaryClip.minimumY, \
+                 (volume)->secondaryClip.edgePerpendicular, (volume)->secondaryClip.cornerX, (volume)->secondaryClip.cornerZ))
+
+void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    WeatherClippedVolume *volume = (WeatherClippedVolume *)node;
+    if (volume->node.rain.pool.availableCount <= 0)
+        return;
+    --volume->node.rain.pool.availableCount;
+    ++volume->node.rain.pool.activeCount;
+    particle->update = UpdateClippedCameraRainCallback;
+    particle->position.x = SHEN_FMA(RandomFloat(), volume->node.u.bounds.dimensionY, volume->node.u.bounds.minimumX);
+    particle->position.y = volume->node.u.bounds.maximumY - (volume->node.rain.fallHeight * RandomFloat()) * 8.0f;
+    particle->position.z = SHEN_FMA(RandomFloat(), volume->node.u.bounds.dimensionY, volume->node.u.bounds.minimumZ);
+    particle->velocity.x = 0.0f;
+    particle->velocity.z = 0.0f;
+    if (RAIN_CLIPPED(particle, node->u.bounds.dimensionZ, volume)) {
+        particle->flags = 0x40000000U;
+        particle->update = EFFE_SpawnClippedCameraRain;
+    } else {
+        particle->flags = 0x80000000U;
+    }
+}
+
+void EFFE_ResetClippedCameraRain(WeatherSnowParticle *particle) {
+    particle->flags = 0x40000000U;
+    particle->update = EFFE_SpawnClippedCameraRain;
+}
+
+static void UpdateClippedCameraRainCallback(WeatherSnowParticle *particle, WeatherNodeData *node) {
+    const WeatherClippedVolume *volume = (const WeatherClippedVolume *)node;
+    if (!(particle->position.y < node->u.bounds.minimumY)) {
+        particle->position.x += node->rain.frameVelocity.x;
+        particle->position.y += node->rain.frameVelocity.y;
+        particle->position.z += node->rain.frameVelocity.z;
+        if (particle->position.x > node->u.bounds.maximumX)
+            particle->position.x -= node->u.bounds.dimensionY;
+        else if (particle->position.x < node->u.bounds.minimumX)
+            particle->position.x += node->u.bounds.dimensionY;
+        else if (particle->position.z > node->u.bounds.maximumZ)
+            particle->position.z -= node->u.bounds.dimensionY;
+        else if (particle->position.z < node->u.bounds.minimumZ)
+            particle->position.z += node->u.bounds.dimensionY;
+        particle->flags = RAIN_CLIPPED(particle, node->u.bounds.dimensionZ, volume) ? 0x40000000U : 0x80000000U;
+    } else {
+        EFFE_ResetClippedCameraRain(particle);
+        --node->rain.pool.activeCount;
+    }
+}
+
+#undef RAIN_CLIPPED
+#undef RAIN_INSIDE
+#undef RAIN_EDGE_INSIDE
+#else
 static bool RainInsideClip(WeatherNodeData *node, const Vector3 *position) {
     const WeatherClippedVolume *volume = ((WeatherClippedVolume *)(node));
 #if SHENMUE_IS_S1
@@ -214,6 +445,7 @@ void EFFE_SpawnVolumeRain(WeatherSnowParticle *particle, WeatherNodeData *node) 
 void EFFE_SpawnClippedCameraRain(WeatherSnowParticle *particle, WeatherNodeData *node) {
     SpawnCameraRain(particle, node, true);
 }
+#endif
 
 void EFFE_FreeCaraRain(WeatherCaraData *camera) {
     EFFE_FreeRainPool(camera->rainPrimary);
@@ -237,12 +469,14 @@ void EFFE_FreeCaraSnow(WeatherCaraData *camera) {
 #endif
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void EFFE_FreeCaraRipple(camera)
 WeatherCaraData *camera;
 {
     EFFE_FreeRipplePool(camera->windSystem);
     camera->windSystem = nullptr;
 }
+#endif
 
 void EFFE_SetCaraRainClip(camera, c0, c1, c2, c3, minimumY, maximumY)
 WeatherCaraData *camera; const Vector2 *c0; const Vector2 *c1; const Vector2 *c2; const Vector2 *c3; float minimumY; float maximumY;

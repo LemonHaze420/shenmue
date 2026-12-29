@@ -7,6 +7,7 @@
 #include "s1/motion_dc.h"
 #endif
 #include "s1/motion_primary_dc.h"
+#include "s1/motion_adjust_dc.h"
 #include "s1/motion_manager_dc.h"
 #include "s1/motion_keyframes_dc.h"
 #include "s1/motion_registry_dc.h"
@@ -17,14 +18,11 @@
 
 #define MOTQ_MATRIX(name) Matrix4x4_##name
 
-void MOTN_BlendPosition(float amount, Vector3 *output, const Vector3 *source, const Vector3 *active) {
-    const float inverse = 1.0f - amount;
-    output->x = SHEN_FMA(inverse, source->x, amount * active->x);
-    output->y = SHEN_FMA(inverse, source->y, amount * active->y);
-    output->z = SHEN_FMA(inverse, source->z, amount * active->z);
-}
-
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void MOTN_SetNodeInterpolation(MotionNodeRuntime *nodes, float amount) {
+#else
 void MOTN_SetNodeInterpolation(float amount, MotionNodeRuntime *nodes) {
+#endif
     if (!nodes)
         return;
     for (;;) {
@@ -35,29 +33,9 @@ void MOTN_SetNodeInterpolation(float amount, MotionNodeRuntime *nodes) {
     }
 }
 
-int32_t MOTM_GetLocalYaw(Character *character) {
-    const SHEN_BYTE *component;
-#if SHENMUE_IS_S1
-    const CharacterNode *node;
-#else
-    const CharacterNodePrefix *node;
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
+#include "s1/motion_local_yaw_dc.inc"
 #endif
-    uint32_t yaw;
-    component = ((const SHEN_BYTE *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
-    if (component) {
-#if SHENMUE_IS_S1
-        yaw = ((uint32_t)(((const MotionInformationWork *)(component + 0x14))->extractedYaw));
-        for (node = CHAR_GetTransformNode(character)->child; node; node = node->child)
-            yaw -= ((uint32_t)(node->rotation.y));
-#else
-        yaw = ((uint32_t)(((const MotionInformationPrefix *)(component + 0x14))->extractedYaw));
-        for (node = CHAR_GetTransformNode(character)->transformLink; node; node = node->transformLink)
-            yaw -= ((uint32_t)(node->localRotation.y));
-#endif
-        return ((int16_t)(yaw));
-    }
-    return CHAR_GetLocalYaw(character);
-}
 
 int32_t MOTN_SetNodeCachedPosition(int32_t nodeId, MotionNodeRuntime *nodes, const Vector3 *position) {
     MotionNodeRuntime *node;
@@ -96,73 +74,31 @@ const Matrix4x4 *MOTN_GetNodeTransform(int32_t nodeId, MotionNodeRuntime *nodes)
     return node->transform;
 }
 
-void MOTN_CaptureNodeEulerAngles(MotionNodeRuntime *nodes) {
-    int32_t index;
-    Matrix4x4_Push(nullptr);
-    for (index = 0; index < 11; ++index) {
-        MotionNodeRuntime *first;
-        MotionNodeRuntime *middle;
-        MotionNodeRuntime *last;
-        Matrix4x4 matrix;
-        int32_t rotation[3];
-        first = MOTN_FindNode(kMotionEulerNodeTriplets[index][0], nodes);
-        if (!first || !(first->MNR_U_U bindFlags & 2U))
-            continue;
-        middle = MOTN_FindNode(kMotionEulerNodeTriplets[index][1], nodes);
-        if (!middle || !(middle->MNR_U_U bindFlags & 2U))
-            continue;
-        last = MOTN_FindNode(kMotionEulerNodeTriplets[index][2], nodes);
-        if (!last || !(last->MNR_U_U bindFlags & 2U))
-            continue;
-        LoadMatrix(first->transform);
-        if (first->nodeId == 9)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, g_pMotion->rightHandTwistYaw);
-#else
-            Matrix4x4_RotateAroundX_Wrapper(g_pMotion->rightHandRotationAngle);
-#endif
-        if (first->nodeId == 15)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, g_pMotion->leftHandTwistYaw);
-#else
-            Matrix4x4_RotateAroundX_Wrapper(g_pMotion->leftHandRotationAngle);
-#endif
-        if (first->nodeId == 3)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, g_pMotion->headLookFinalAngle);
-#else
-            Matrix4x4_RotateAroundX_Wrapper(g_pMotion->spineTurnCompensationAngle);
-#endif
-        njInvertMatrix(nullptr);
-        MOTQ_MATRIX(Multiply)(last->transform);
-        if (last->nodeId == 2)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, -((int32_t)(g_pMotion->headLookFinalAngle)));
-#else
-            Matrix4x4_RotateAroundX_Wrapper(-((int32_t)(g_pMotion->spineTurnCompensationAngle)));
-#endif
-        if (last->nodeId == 9)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, g_pMotion->rightHandTwistYaw);
-#else
-            Matrix4x4_RotateAroundX_Wrapper(g_pMotion->rightHandRotationAngle);
-#endif
-        if (last->nodeId == 15)
-#if SHENMUE_IS_DEMO
-            njRotateX(nullptr, g_pMotion->leftHandTwistYaw);
-#else
-            Matrix4x4_RotateAroundX_Wrapper(g_pMotion->leftHandRotationAngle);
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/motion_capture_euler_dc.inc"
 #endif
 
-        GetMatrix(&matrix);
-
-        Matrix4x4_ExtractEulerAngles(&matrix, (Vector3i *)rotation);
-        middle->bindEuler.x = ((int16_t)(rotation[0]));
-        middle->bindEuler.y = ((int16_t)(rotation[1]));
-        middle->bindEuler.z = ((int16_t)(rotation[2]));
-    }
-    MOTQ_MATRIX(Pop)(1);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t MOTN_GetTrackedNodeCachedPosition(int32_t index, MotionNodeRuntime *nodes, Vector3 *position) {
+    const MotionNodeRuntime *node;
+    if ((node = MOTN_FindNode(kMotionTrackedNodeIds[index], nodes)) == nullptr)
+        return 0;
+    position->x = node->effectorPosition.x;
+    position->y = node->effectorPosition.y;
+    position->z = node->effectorPosition.z;
+    return 1;
 }
+
+int32_t MOTN_SetTrackedNodeCachedPosition(int32_t index, MotionNodeRuntime *nodes, const Vector3 *position) {
+    MotionNodeRuntime *node;
+    if ((node = MOTN_FindNode(kMotionTrackedNodeIds[index], nodes)) == nullptr)
+        return 0;
+    node->effectorPosition.x = position->x;
+    node->effectorPosition.y = position->y;
+    node->effectorPosition.z = position->z;
+    return 1;
+}
+#endif
 
 int32_t MOTM_GetWorldYaw(Character *character) {
     const SHEN_BYTE *const component = ((const SHEN_BYTE *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
@@ -176,6 +112,11 @@ int32_t MOTM_GetWorldYaw(Character *character) {
     return charaGetWorldYaw(character);
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/motion_local_yaw_dc.inc"
+#endif
+
+#if SHENMUE_IS_DEMO || !defined(SHENMUE_S1_SHC)
 #if SHENMUE_IS_DEMO
 int32_t MOTI_GetNodeYaw(int32_t nodeId, MotionInformationPrefix *motion) {
 #else
@@ -211,6 +152,7 @@ int32_t MOTI_GetNodeYaw(int32_t nodeId, MotionInformationWork *motion) {
     }
     return ((int32_t)(ArcTan2Fixed(facing.z, -facing.x)));
 }
+#endif
 
 #endif
 

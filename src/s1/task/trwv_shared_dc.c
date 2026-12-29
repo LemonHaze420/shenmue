@@ -88,7 +88,7 @@ void Script_MT5Loader_TRWV_TRWAVE(ScenarioContext *context, void *rawParams) {
         break;
     case 202:
     case 203:
-        TRWV_FreeBowSprayEmitters();
+        TRWV_FreeBowSprayEmitters(((const int32_t *)(rawParams))[1]);
         break;
     case 210:
         TRWV_SetBowSprayColour(((const int32_t *)(rawParams))[1], ((const uint32_t *)(rawParams))[2], ((const uint32_t *)(rawParams))[3], ((const uint32_t *)(rawParams))[4], ((const uint32_t *)(rawParams))[5]);
@@ -123,9 +123,11 @@ void Script_MT5Loader_TRWV_TRWAVE(ScenarioContext *context, void *rawParams) {
     case 1000: {
         Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[2]);
 #if SHENMUE_IS_S1
-        TRWV_AttachNode(((const int32_t *)(rawParams))[1], ((Mt5Object *)(character->model)));
+        void **const model = &character->model;
+        TRWV_AttachNode(((const int32_t *)(rawParams))[1], (Mt5Object *)*model);
 #else
-        TRWV_AttachNode(((const int32_t *)(rawParams))[1], ((Mt5Object *)(character->attachmentControl)));
+        CharacterAttachmentControl **const model = &character->attachmentControl;
+        TRWV_AttachNode(((const int32_t *)(rawParams))[1], (Mt5Object *)*model);
 #endif
         break;
     }

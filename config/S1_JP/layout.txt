@@ -1,7 +1,14 @@
-start	IP(8C008000),DSGLH,DSGLE(8C010000),PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32(8C038100),P,C,C32,D,D32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,DALIGN32,DALIGN32V,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(8C08C8C0)
+start	IP(0C008000),DSGLH,DSGLE(0C010000),PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32(0C038100),P,D,D32,DALIGN32,DALIGN32V,C,C32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(0C08C8C0)
 pre	PSG	sdk	cri_adxs.lib	adx_tlk	0
 pre	PSG	sdk	cri_adxs.lib	adx_fini	@8c038ee8
-pre	PSG	sdk	cri_adxs.lib	adx_fs	@8c038f80
+pre	PSG	sdk	cri_adxs.lib	adx_fs	0
+pre	PSG	r8	ninja.lib	kmsurfac_kamui_lib_	@8c039d40	32
+pre	PSG	r8	ninja.lib	kmvertex_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	kmvtxlst_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	kmvtxbuf_kamui_lib_	0	32
+pre	PSG	sdk	ninja.lib	kmcalbac_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	kmglobal_kamui_lib_	@8c03f540	32
+pre	PSG	r8	ninja.lib	kmtex_kamui_lib_	0
 pre	PSG	sdk	cri_adxs.lib	adx_amp	0
 pre	PSG	sdk	cri_adxs.lib	adx_crs	0
 pre	PSG	sdk	cri_adxs.lib	adx_dcd	0
@@ -10,112 +17,125 @@ pre	PSG	sdk	cri_adxs.lib	adx_rnas	0
 pre	PSG	sdk	cri_adxs.lib	adx_sjd	0
 pre	PSG	r9	cri_adxn.lib	adx_stmn	0
 pre	PSG	sdk	cri_adxs.lib	adx_tsvr	0
-pre	PSG	sdk	cri_adxs.lib	adx_fcch	@8c0430bc
-pre	PSG	r9	cri_adxn.lib	mw_rna	@8c0433c8
-pre	PSG	r9	sg_mw2.lib	sj_mem	@8c0448e4
-pre	PSG	r9	sg_mw2.lib	sj_rbf	@8c044bf8
-pre	PSG	r9	sg_mw2.lib	sj_uni	@8c045064
-pre	PSG	sdk	shinobi.lib	lcdasm_	@8c0502c8
-pre	PSG	sdk	cri_adxs.lib	adx_bsc	@8c050378
-pre	PSG	r9	sg_mw2.lib	mw_rnacs	@8c050b7c
-pre	PSG	r9	sg_mw2.lib	mw_rnaer	@8c050bb4
-pre	PSG	sdk	shinobi.lib	mpasm_	@8c051864
-pre	PSG	sdk	shinobi.lib	vmsasm_	@8c051878
-pre	PSG	sdk	cri_adxs.lib	adx_baif	@8c0518a8
-pre	PSG	sdk	cri_adxs.lib	adx_bau	@8c051f94
-pre	PSG	sdk	cri_adxs.lib	adx_bsps	@8c0526f8
-pre	PSG	sdk	cri_adxs.lib	adx_bwav	@8c0529c0
-pre	PSG	sdk	cri_adxs.lib	adx_xpnd	@8c053000
-pre	PSG	sdk	cri_adxs.lib	adx_dcd3	@8c05321c
-pre	PSG	sdk	ninja.lib	kmsurfac_kamui_lib_	0
-pre	PSG	r8	ninja.lib	kmvertex_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmvtxlst_kamui_lib_	0
-pre	PSG	r8	ninja.lib	kmvtxbuf_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmcalbac_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmdevice_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmglobal_kamui_lib_	0
-pre	PSG	r8	ninja.lib	kmtex_kamui_lib_	0
-pre	PSG	r8	ninja.lib	internal_kamui_lib_	0
-pre	PSG	r8	ninja.lib	fballoc_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmsrvice_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmasm_kamui_lib_	0
-pre	PSG	r8	ninja.lib	dma_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	hwinit_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	interupt_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	kmimem_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	bgplane_kamui_lib_	0
-pre	PSG	sdk	ninja.lib	tactrl_kamui_lib_	0
+pre	PSG	sdk	cri_adxs.lib	adx_fcch	0
+pre	PSG	r9	cri_adxn.lib	mw_rna	0
+pre	PSG	sdk	sg_mw.lib	sj_mem	0
+pre	PSG	sdk	sg_mw.lib	sj_rbf	0
+pre	PSG	r9	sg_mw2.lib	sj_uni	0
+pre	PSG	sdk	sg_mw.lib	sj_utl	0
+pre	PSG	r8	ninja.lib	internal_kamui_lib_	@8c045900	32
+pre	PSG	r8	ninja.lib	fballoc_kamui_lib_	0	32
+pre	PSG	sdk	ninja.lib	kmsrvice_kamui_lib_	@8c048480	32
+pre	PSG	sdk	ninja.lib	kmasm_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	dma_kamui_lib_	@8c04a9c0	32
+pre	PSG	sdk	ninja.lib	hwinit_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	interupt_kamui_lib_	@8c04c4e0	32
+pre	PSG	r8	ninja.lib	kmimem_kamui_lib_	0	32
+pre	PSG	r8	ninja.lib	bgplane_kamui_lib_	0	32
+pre	PSG	sdk	ninja.lib	tactrl_kamui_lib_	0	32
+pre	PSG	sdk	shinobi.lib	mpsmp_	0
+pre	PSG	sdk	shinobi.lib	lcdasm_	0
+pre	PSG	sdk	cri_adxs.lib	adx_bsc	0
+pre	PSG	r9	sg_mw2.lib	mw_rnacs	0
+pre	PSG	r9	sg_mw2.lib	mw_rnaer	0
+pre	PSG	r9	cri_adxn.lib	mw_sdnm	0	elf
+pre	PSG	sdk	shinobi.lib	mpasm_	0
+pre	PSG	sdk	shinobi.lib	vmsasm_	0
+pre	PSG	sdk	cri_adxs.lib	adx_baif	0
+pre	PSG	sdk	cri_adxs.lib	adx_bau	0
+pre	PSG	sdk	cri_adxs.lib	adx_bsps	0
+pre	PSG	sdk	cri_adxs.lib	adx_bwav	0
+pre	PSG	sdk	cri_adxs.lib	adx_xpnd	0
+pre	PSG	sdk	cri_adxs.lib	adx_dcd3	0
 post	P	compiler	sh4nlfzz.lib	__bfslu	@8c1da984
-post	P	compiler	sh4nlfzz.lib	__bfsws	@8c1da9bc
-post	P	compiler	sh4nlfzz.lib	__bfxlu	@8c1da9f4
-post	P	compiler	sh4nlfzz.lib	__bfxws	@8c1daa0c
-post	P	compiler	sh4nlfzz.lib	__divls	@8c1daa28
-post	P	compiler	sh4nlfzz.lib	__divlu	@8c1daadc
-post	P	compiler	sh4nlfzz.lib	__divws	@8c1dab84
-post	P	compiler	sh4nlfzz.lib	__modls	@8c1dabd4
-post	P	compiler	sh4nlfzz.lib	__modlu	@8c1dac9c
-post	P	compiler	sh4nlfzz.lib	__s_mvn	@8c1dae18
-post	P	compiler	sh4nlfzz.lib	__s_scpy	@8c1dae54
-post	P	compiler	sh4nlfzz.lib	__strcmp	@8c1daea4
-post	P	compiler	sh4nlfzz.lib	_fabsf	@8c1daf50
-post	P	compiler	sh4nlfzz.lib	abs	@8c1daf9c
-post	P	compiler	sh4nlfzz.lib	atoi	@8c1dafac
-post	P	compiler	sh4nlfzz.lib	frexp	@8c1dafb8
-post	P	compiler	sh4nlfzz.lib	memcmp	@8c1db030
-post	P	compiler	sh4nlfzz.lib	memcpy	@8c1db06c
-post	P	compiler	sh4nlfzz.lib	memmove	@8c1db0b8
-post	P	compiler	sh4nlfzz.lib	memset	@8c1db104
-post	P	compiler	sh4nlfzz.lib	sprintf	@8c1db11c
-post	P	compiler	sh4nlfzz.lib	strcat	@8c1db158
-post	P	compiler	sh4nlfzz.lib	strchr	@8c1db178
-post	P	compiler	sh4nlfzz.lib	strcpy	@8c1db19c
-post	P	compiler	sh4nlfzz.lib	strlen	@8c1db1b0
-post	P	compiler	sh4nlfzz.lib	strncpy	@8c1db20c
-post	P	compiler	sh4nlfzz.lib	strrchr	@8c1db240
-post	P	compiler	sh4nlfzz.lib	strstr	@8c1db284
-post	P	compiler	sh4nlfzz.lib	vsprintf	@8c1db308
+post	P	compiler	sh4nlfzz.lib	__bfsws	0
+post	P	compiler	sh4nlfzz.lib	__bfxlu	0
+post	P	compiler	sh4nlfzz.lib	__bfxws	0
+post	P	compiler	sh4nlfzz.lib	__divls	0
+post	P	compiler	sh4nlfzz.lib	__divlu	0
+post	P	compiler	sh4nlfzz.lib	__divws	0
+post	P	compiler	sh4nlfzz.lib	__modls	0
+post	P	compiler	sh4nlfzz.lib	__modlu	0
+post	P	compiler	sh4nlfzz.lib	__q_mvn	0
+post	P	compiler	sh4nlfzz.lib	__s_mvn	0
+post	P	compiler	sh4nlfzz.lib	__s_scpy	0
+post	P	compiler	sh4nlfzz.lib	__strcmp	0
+post	P	compiler	sh4nlfzz.lib	_fabsf	0
+post	P	compiler	sh4nlfzz.lib	abs	0
+post	P	compiler	sh4nlfzz.lib	atoi	0
+post	P	compiler	sh4nlfzz.lib	frexp	0
+post	P	compiler	sh4nlfzz.lib	memcmp	0
+post	P	compiler	sh4nlfzz.lib	memcpy	0
+post	P	compiler	sh4nlfzz.lib	memmove	0
+post	P	compiler	sh4nlfzz.lib	memset	0
+post	P	compiler	sh4nlfzz.lib	sprintf	0
+post	P	compiler	sh4nlfzz.lib	strcat	0
+post	P	compiler	sh4nlfzz.lib	strchr	0
+post	P	compiler	sh4nlfzz.lib	strcpy	0
+post	P	compiler	sh4nlfzz.lib	strlen	0
+post	P	compiler	sh4nlfzz.lib	strncmp	0
+post	P	compiler	sh4nlfzz.lib	strncpy	0
+post	P	compiler	sh4nlfzz.lib	strrchr	0
+post	P	compiler	sh4nlfzz.lib	strstr	0
+post	P	compiler	sh4nlfzz.lib	vsprintf	0
+post	PSG	sdk	shinobi.lib	gdc_lib_	0	archive
+post	PSG	sdk	shinobi.lib	gdDec_	0	archive
+post	PSG	sdk	shinobi.lib	gdctl_	0	archive
+post	PSG	sdk	shinobi.lib	mpapi_	0	archive
+post	PSG	sdk	shinobi.lib	mpdrv_	0	archive
+post	PSG	sdk	shinobi.lib	vms_rw_	0	archive
+post	PSG	sdk	shinobi.lib	vmscmd_	0	archive
+post	PSG	sdk	shinobi.lib	vmsphys_	0	archive
+post	PSG	sdk	shinobi.lib	kcfg_	0	archive
+post	PSG	sdk	shinobi.lib	sybtcfg_	0	archive
 post	P	compiler	sh4nlfzz.lib	__q_fmvn	@8c1e36d0
-post	P	compiler	sh4nlfzz.lib	__q_scpy	@8c1e3774
-post	P	compiler	sh4nlfzz.lib	_fmtout	@8c1e37dc
-post	P	compiler	sh4nlfzz.lib	strcmp	@8c1e4af8
-post	P	compiler	sh4nlfzz.lib	strtol	@8c1e4b0c
+post	P	compiler	sh4nlfzz.lib	__q_scpy	0
+post	P	compiler	sh4nlfzz.lib	_fmtout	0
+post	P	compiler	sh4nlfzz.lib	strcmp	0
+post	P	compiler	sh4nlfzz.lib	strtol	0
+post	PSG	sdk	shinobi.lib	vmsio_	0	archive
+post	PSG	sdk	shinobi.lib	vmsfib_	0	archive
+post	PSG	sdk	shinobi.lib	sybtfl_	0	archive
+post	PSG	sdk	shinobi.lib	fm_	0	archive
 post	P	compiler	sh4nlfzz.lib	_its	@8c1e74cc
-post	P	compiler	sh4nlfzz.lib	_strchek	@8c1e7604
-post	P	compiler	sh4nlfzz.lib	_xti	@8c1e7630
-post	P	compiler	sh4nlfzz.lib	cos	@8c1e78dc
-post	P	compiler	sh4nlfzz.lib	r_eqd	@8c1e7930
-post	P	compiler	sh4nlfzz.lib	r_ftod	@8c1e79c4
-post	P	compiler	sh4nlfzz.lib	_allzero	@8c1e7e98
-post	P	compiler	sh4nlfzz.lib	_calcnpw	@8c1e7eb8
-post	P	compiler	sh4nlfzz.lib	_in_coss	@8c1e7fb8
-post	P	compiler	sh4nlfzz.lib	_log10	@8c1e80c4
-post	P	compiler	sh4nlfzz.lib	_lsfts	@8c1e83dc
-post	P	compiler	sh4nlfzz.lib	_pow5	@8c1e8434
-post	P	compiler	sh4nlfzz.lib	_rsfts	@8c1e8458
-post	P	compiler	sh4nlfzz.lib	_sub	@8c1e84b8
-post	P	compiler	sh4nlfzz.lib	_umemcmp	@8c1e8538
-post	P	compiler	sh4nlfzz.lib	_unpack	@8c1e8574
-post	P	compiler	sh4nlfzz.lib	_a_coss	@8c1e8644
-post	P	compiler	sh4nlfzz.lib	_a_sins	@8c1e8664
-post	P	compiler	sh4nlfzz.lib	_div64	@8c1e8688
-post	P	compiler	sh4nlfzz.lib	_duchek	@8c1e8854
-post	P	compiler	sh4nlfzz.lib	_i_fmds	@8c1e8890
-post	P	compiler	sh4nlfzz.lib	_lsft	@8c1e89a0
-post	P	compiler	sh4nlfzz.lib	_mult64	@8c1e89f0
-post	P	compiler	sh4nlfzz.lib	_mvito4b	@8c1e8a60
-post	P	compiler	sh4nlfzz.lib	_power	@8c1e8a84
-post	P	compiler	sh4nlfzz.lib	_rnd	@8c1e8be0
-post	P	compiler	sh4nlfzz.lib	_setsbit	@8c1e8cd4
-post	P	compiler	sh4nlfzz.lib	longjmp	@8c1e8d5c
-post	P	compiler	sh4nlfzz.lib	r_addd	@8c1e8dd0
-post	P	compiler	sh4nlfzz.lib	r_dtoi	@8c1e9160
-post	P	compiler	sh4nlfzz.lib	r_itod	@8c1e91ec
-post	P	compiler	sh4nlfzz.lib	r_ltd	@8c1e9240
-post	P	compiler	sh4nlfzz.lib	r_muld	@8c1e92e8
-post	P	compiler	sh4nlfzz.lib	r_ned	@8c1e94fc
-post	P	compiler	sh4nlfzz.lib	setjmp	@8c1e9590
-post	P	compiler	sh4nlfzz.lib	_add	@8c1e95f8
-post	P	compiler	sh4nlfzz.lib	_mult	@8c1e963c
-post	P	compiler	sh4nlfzz.lib	_pow10	@8c1e9710
-post	P	compiler	sh4nlfzz.lib	_rsft	@8c1e97ac
-post	P	compiler	sh4nlfzz.lib	_mvsto2b	@8c1e97f4
+post	P	compiler	sh4nlfzz.lib	_strchek	0
+post	P	compiler	sh4nlfzz.lib	_xti	0
+post	P	compiler	sh4nlfzz.lib	cos	0
+post	P	compiler	sh4nlfzz.lib	r_eqd	0
+post	P	compiler	sh4nlfzz.lib	r_ftod	0
+post	PSG	sdk	shinobi.lib	rfiber_	0	archive
+post	PSG	sdk	shinobi.lib	fmcrc_	0	archive
+post	P	compiler	sh4nlfzz.lib	_allzero	0
+post	P	compiler	sh4nlfzz.lib	_calcnpw	0
+post	P	compiler	sh4nlfzz.lib	_in_coss	0
+post	P	compiler	sh4nlfzz.lib	_log10	0
+post	P	compiler	sh4nlfzz.lib	_lsfts	0
+post	P	compiler	sh4nlfzz.lib	_pow5	0
+post	P	compiler	sh4nlfzz.lib	_rsfts	0
+post	P	compiler	sh4nlfzz.lib	_sub	0
+post	P	compiler	sh4nlfzz.lib	_umemcmp	0
+post	P	compiler	sh4nlfzz.lib	_unpack	0
+post	P	compiler	sh4nlfzz.lib	_a_coss	0
+post	P	compiler	sh4nlfzz.lib	_a_sins	0
+post	P	compiler	sh4nlfzz.lib	_div64	0
+post	P	compiler	sh4nlfzz.lib	_duchek	0
+post	P	compiler	sh4nlfzz.lib	_i_fmds	0
+post	P	compiler	sh4nlfzz.lib	_lsft	0
+post	P	compiler	sh4nlfzz.lib	_mult64	0
+post	P	compiler	sh4nlfzz.lib	_mvito4b	0
+post	P	compiler	sh4nlfzz.lib	_power	0
+post	P	compiler	sh4nlfzz.lib	_rnd	0
+post	P	compiler	sh4nlfzz.lib	_setsbit	0
+post	P	compiler	sh4nlfzz.lib	longjmp	0
+post	P	compiler	sh4nlfzz.lib	r_addd	0
+post	P	compiler	sh4nlfzz.lib	r_dtoi	0
+post	P	compiler	sh4nlfzz.lib	r_itod	0
+post	P	compiler	sh4nlfzz.lib	r_ltd	0
+post	P	compiler	sh4nlfzz.lib	r_muld	0
+post	P	compiler	sh4nlfzz.lib	r_ned	0
+post	P	compiler	sh4nlfzz.lib	setjmp	0
+post	P	compiler	sh4nlfzz.lib	_add	0
+post	P	compiler	sh4nlfzz.lib	_mult	0
+post	P	compiler	sh4nlfzz.lib	_pow10	0
+post	P	compiler	sh4nlfzz.lib	_rsft	0
+post	P	compiler	sh4nlfzz.lib	_mvsto2b	0

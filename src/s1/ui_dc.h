@@ -73,11 +73,7 @@ struct IconNotificationWork {
 
 
 
-#if SHENMUE_IS_S1
-SHEN_INLINE constexpr uint16_t kNotificationSymbolSprites[5] = {264, 265, 268, 269, 8};
-#else
-SHEN_INLINE constexpr uint16_t kNotificationSymbolSprites[5] = {18, 19, 23, 24, 8};
-#endif
+extern const uint16_t kNotificationSymbolSprites[5];
 extern IconNotificationWork g_iconNotificationWork;
 extern const uint16_t kNotificationButtonCodes[4];
 extern const uint8_t kIconDirectionInputCodes[16];
@@ -114,7 +110,9 @@ struct HelpSelectorWork {
 };
 
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern HelpSelectorWork g_helpSelectorWork;
+#endif
 
 #endif
 
@@ -237,7 +235,11 @@ bool UI_InventoryAllowsClock();
 int32_t UI_ICSpBeginBinarySelector(int16_t first, int16_t second, int16_t third, int16_t fourth, uint16_t fifth);
 int32_t UI_ICSpBinarySelectorComplete();
 int16_t UI_ICSpGetSelectedHelpToken();
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void UI_ICSVRequest(uint8_t mode);
+#else
 void UI_ICSVRequest(int8_t mode);
+#endif
 int32_t UI_ICSVGetScriptResult();
 void UI_ICSVSetScriptResult(int8_t result);
 int32_t UI_ICSpRequest(int16_t first, int16_t second, int16_t third, int16_t fourth, uint16_t fifth);

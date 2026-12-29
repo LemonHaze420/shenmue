@@ -20,6 +20,18 @@ void EvaluatePathAtTime(const PathConstraintState *path, float time, Vector3 *ou
     output->z = z;
 }
 
+void ComputePathCurveNormal(const Vector2 *curve, const Vector3 *position, Vector3 *normal) {
+    float length;
+    float radius = sqrtf(position->x * position->x + position->z * position->z);
+    normal->y = 1.0f;
+    normal->x = -(curve->x * position->x) / radius;
+    normal->z = -(curve->x * position->z) / radius;
+    length = sqrtf(normal->x * normal->x + normal->y * normal->y + normal->z * normal->z);
+    normal->x /= length;
+    normal->y /= length;
+    normal->z /= length;
+}
+
 void ComputePathSphereNormal(const Vector3 *sphere, const Vector3 *position, Vector3 *normal) {
     Vector2 delta;
     float length;
@@ -34,6 +46,24 @@ void ComputePathSphereNormal(const Vector3 *sphere, const Vector3 *position, Vec
     normal->z /= length;
 }
 
+void ReflectPathVelocity(const Vector3 *normal, const Vector3 *velocity, float restitution, Vector3 *output) {
+    Vector3 projection;
+    Vector3 tangent;
+    float dot = normal->x * velocity->x + normal->y * velocity->y + normal->z * velocity->z;
+    projection.x = normal->x * dot;
+    projection.y = dot * normal->y;
+    projection.z = dot * normal->z;
+    tangent.x = velocity->x - projection.x;
+    tangent.y = velocity->y - projection.y;
+    tangent.z = velocity->z - projection.z;
+    projection.x = restitution * projection.x;
+    projection.y = restitution * projection.y;
+    projection.z = restitution * projection.z;
+    output->x = tangent.x - projection.x;
+    output->y = tangent.y - projection.y;
+    output->z = tangent.z - projection.z;
+}
+
 void ApplyPathCurveConstraint(PathConstraintState *path, const Vector2 *curve) {
     float permittedRadius;
     float radius = sqrtf(path->position.x * path->position.x + path->tangent.x * path->tangent.x);
@@ -43,6 +73,27 @@ void ApplyPathCurveConstraint(PathConstraintState *path, const Vector2 *curve) {
         correction += 0.0001f;
         path->position.y += correction;
     }
+}
+
+float SolvePathQuadratic(float a, float b, float c) {
+    float discriminant;
+    float result;
+    float doubledB = b * 2.0f;
+    if (a == 0.0f) {
+        if (b > 0.0f)
+            return -c / doubledB;
+    } else {
+        discriminant = b * b - a * c;
+        if (!(discriminant < 0.0f)) {
+            discriminant = sqrtf(discriminant);
+            result = (discriminant - b) / a;
+            doubledB += 2.0f * (a * result);
+            if (doubledB < 0.0f)
+                result = (-b - discriminant) / a;
+            return result;
+        }
+    }
+    return -1.0f;
 }
 
 int32_t IsPointOutsidePathSphere(const Vector3 *sphere, const PathConstraintState *path) {
@@ -88,6 +139,14 @@ void ProjectPointOutOfPathSphere(PathConstraintState *path, const Vector2 *curve
     path->tangent.x = position.z;
 }
 
+void ApplyPathSegmentConstraints(PathConstraintState *path, const Vector2 *curves, const Vector3 *spheres) {
+    int32_t index;
+    for (index = 0; index < 4; ++index)
+        ApplyPathCurveConstraint(path, &curves[index]);
+    for (index = 0; index < 4; ++index)
+        ProjectPointOutOfPathSphere(path, &curves[3], &spheres[index]);
+}
+
 float ComputeDistanceToPathCurve(const PathConstraintState *path, const Vector2 *curve) {
     float a;
     float b;
@@ -111,65 +170,6 @@ float ComputeDistanceToPathSphere(const PathConstraintState *path, const Vector3
     b = path->tangent.y * delta.x + path->velocity.y * delta.y;
     c = delta.x * delta.x + delta.y * delta.y - sphere->x * sphere->x;
     return SolvePathQuadratic(-a, -b, -c);
-}
-
-void ComputePathCurveNormal(const Vector2 *curve, const Vector3 *position, Vector3 *normal) {
-    float length;
-    float radius = sqrtf(position->x * position->x + position->z * position->z);
-    normal->y = 1.0f;
-    normal->x = -(curve->x * position->x) / radius;
-    normal->z = -(curve->x * position->z) / radius;
-    length = sqrtf(normal->x * normal->x + normal->y * normal->y + normal->z * normal->z);
-    normal->x /= length;
-    normal->y /= length;
-    normal->z /= length;
-}
-
-void ReflectPathVelocity(const Vector3 *normal, const Vector3 *velocity, float restitution, Vector3 *output) {
-    Vector3 projection;
-    Vector3 tangent;
-    float dot = normal->x * velocity->x + normal->y * velocity->y + normal->z * velocity->z;
-    projection.x = normal->x * dot;
-    projection.y = dot * normal->y;
-    projection.z = dot * normal->z;
-    tangent.x = velocity->x - projection.x;
-    tangent.y = velocity->y - projection.y;
-    tangent.z = velocity->z - projection.z;
-    projection.x = restitution * projection.x;
-    projection.y = restitution * projection.y;
-    projection.z = restitution * projection.z;
-    output->x = tangent.x - projection.x;
-    output->y = tangent.y - projection.y;
-    output->z = tangent.z - projection.z;
-}
-
-float SolvePathQuadratic(float a, float b, float c) {
-    float discriminant;
-    float result;
-    float doubledB = b * 2.0f;
-    if (a == 0.0f) {
-        if (b > 0.0f)
-            return -c / doubledB;
-    } else {
-        discriminant = b * b - a * c;
-        if (!(discriminant < 0.0f)) {
-            discriminant = sqrtf(discriminant);
-            result = (discriminant - b) / a;
-            doubledB += 2.0f * (a * result);
-            if (doubledB < 0.0f)
-                result = (-b - discriminant) / a;
-            return result;
-        }
-    }
-    return -1.0f;
-}
-
-void ApplyPathSegmentConstraints(PathConstraintState *path, const Vector2 *curves, const Vector3 *spheres) {
-    int32_t index;
-    for (index = 0; index < 4; ++index)
-        ApplyPathCurveConstraint(path, &curves[index]);
-    for (index = 0; index < 4; ++index)
-        ProjectPointOutOfPathSphere(path, &curves[3], &spheres[index]);
 }
 
 typedef struct PathConstraintVectors {
@@ -261,11 +261,8 @@ bool COLS_UpdatePathWithConstraints(PathConstraintState *path, int32_t *statusBi
 
 float CalculatePathHeight(const PathConstraintState *path, const Vector2 *curve) {
     float height;
-    float radius = path->tangent.x * path->tangent.x;
-    radius = __builtin_fmaf(path->position.x, path->position.x, radius);
-    radius = __builtin_sqrtf(radius);
-    height = curve->y;
-    height = __builtin_fmaf(radius, curve->x, height);
+    float radius = __builtin_sqrtf(__builtin_fmaf(path->position.x, path->position.x, path->tangent.x * path->tangent.x));
+    height = __builtin_fmaf(curve->x, radius, curve->y);
     return path->position.y - height;
 }
 

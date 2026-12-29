@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN
 #define kColdStorageReservation ((uintptr_t)(0x0c400000))
 enum { kColdStorageReservationBytes = 0x600000 };
 #define kColdStorageBuffer ((uintptr_t)(0x0c600000))
@@ -30,7 +30,7 @@ enum SHEN_ENUM_CLASS ColdStorageAsset SHEN_ENUM_BASE(uint32_t) {
     KanjiFont = 4,
     KanaFont = 5,
     RyoFont = 6,
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN
     MoveShadow = 7,
     HandDatabase = 8,
     YukawaFaceTable = 9,
@@ -62,7 +62,7 @@ struct FontStorage {
     void *kana;
     void *kanji;
     void *ryo;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US)
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN
     char kanjiName[16];
     char kanaName[16];
     char ryoName[16];

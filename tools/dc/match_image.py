@@ -2,6 +2,7 @@
 """Compare a complete Dreamcast executable and prepare its objdiff project."""
 
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ import struct
 import subprocess
 
 from build_disc import find_boot_file, read_extent, read_tracks
-from check_image import inspect, read_symbols, write_rows
+from check_image import CLASSES, inspect, read_symbols, write_rows
 
 
 ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
@@ -477,20 +478,62 @@ def score_pairs(placer, reference, base, names, output):
     write(output, "".join(lines))
 
 
+def compare_progress(baseline, output, result):
+    previous = json.loads((baseline / "image.json").read_text())
+    if previous["reference_sha256"] != result["reference_sha256"]:
+        raise ValueError("Baseline and current build use different references")
+    before, after = previous["compiled_game"], result["compiled_game"]
+    if before["total"] != after["total"]:
+        raise ValueError("Game function coverage changed. Regenerate the baseline with the current symbol sizes.")
+
+    def read(directory, filename):
+        with (directory / filename).open(newline="") as stream:
+            return {row["address"]: row for row in csv.DictReader(stream, delimiter="\t")}
+
+    rank = {state: score for score, state in enumerate(reversed(CLASSES))}
+    failures = {}
+    current = read(output, "functions.tsv")
+    previous_rows = read(baseline, "functions.tsv")
+    for address, old in previous_rows.items():
+        state = current.get(address, {}).get("class", "missing")
+        if rank.get(state, 0) < rank.get(old["class"], 0):
+            failures[address] = f"{old['name']} {old['class']} -> {state}"
+
+    def exact(row):
+        return row["compiled"] == row["size"] == row["matched"]
+
+    compiled = read(output, "compiled.tsv")
+    original = read(baseline, "compiled.tsv")
+    if not original or not current or not previous_rows:
+        raise ValueError("Incomplete progress reports")
+    for address, old in original.items():
+        new = compiled.get(address)
+        if not new or old["size"] != new["size"]:
+            raise ValueError(f"Game function boundary changed at {address}")
+        if exact(old) and not exact(new):
+            failures.setdefault(address, f"{old['name']} lost byte-exact match")
+
+    delta = after["matched"] - before["matched"]
+    print(f"[match] {delta:+d} matching game bytes, {len(failures)} regressed functions")
+    for address, reason in sorted(failures.items()):
+        print(f"[match] {address} {reason}")
+    return 1 if failures or delta < 0 else 0
+
+
 def match_listing(args, config, output):
     """Compare an SHC build, which has a link map and compiler listings in place of an ELF."""
-    from placement.shc_functions import Placer, tables
+    from placement.shc_functions import Placer, game_bytes, tables
     native, config_dir = config["reference"], args.config.parent
     reference = reference_bytes(args.reference, native)
     rows = read_symbols(config_dir / config["symbols"])
     placer = Placer(args.build_dir.resolve(), reference, *tables(rows))
     candidate, ours = placer.ours, placer.extents()
-    names = {row[0] for row in rows}
+    names = {row[0] for row in rows if row[3] == "func"}
     result = compare(reference, candidate, native["base"])
     result.update(reference_sha256=hashlib.sha256(reference).hexdigest(), candidate_sha256=hashlib.sha256(candidate).hexdigest(),
                   native_functions=len(names), paired_function_names=len(names.intersection(ours)),
                   objdiff_scope="none; the SHC link has no ELF")
-    report, classes = summarise(result, reference, candidate, config, config_dir, ours, placer.named(), str, output, placer.literals)
+    report, classes = summarise(result, reference, candidate, config, config_dir, ours, placer.named(rows), str, output, placer.literals)
     extents = {}
     for start, end, section, _ in placer.sections:
         extent = extents.setdefault(section, [start, end])
@@ -498,6 +541,12 @@ def match_listing(args, config, output):
     result["source_sections"] = [{"name": name, "start": f"0x{start:08x}", "size": end - start, "bss": name.startswith("B")}
                                 for name, (start, end) in extents.items()]
     result.update(checker=report, byte_classes=classes)
+    if args.progress:
+        progress, listing = game_bytes(placer, rows, native["game"])
+        result["compiled_game"] = progress
+        write(output / "compiled.tsv", listing)
+        print(f"[match] compiled game code: {progress['matched']}/{progress['total']} identical bytes "
+              f"({progress['percent']:.2f}%), {progress['exact_functions']} same-size exact functions", flush=True)
     write(output / "image.json", json.dumps(result, indent=2) + "\n")
     announce(result, reference, candidate)
     print(f"[match] {result['paired_function_names']}/{len(names)} native function names paired")
@@ -505,7 +554,9 @@ def match_listing(args, config, output):
     if args.score:
         wanted = ["_" + line.split("\t")[0] for line in args.score.read_text().splitlines() if line.strip()]
         score_pairs(placer, reference, native["base"], wanted, output / "scores.tsv")
-    return 0 if result["match"] else 1
+    if args.baseline:
+        return compare_progress(args.baseline, output, result)
+    return 0 if args.progress or result["match"] else 1
 
 
 def main():
@@ -515,6 +566,8 @@ def main():
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--elf", type=Path)
     parser.add_argument("--build-dir", type=Path, help="SHC build directory, in place of --candidate and --elf")
+    parser.add_argument("--baseline", type=Path, help="Previous SHC progress directory to compare against")
+    parser.add_argument("--progress", action="store_true", help="Report SHC game-code progress without requiring a complete image match")
     parser.add_argument("--score", type=Path, help="Names of our functions to rank original functions for (SHC builds)")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--objdiff", type=Path)
@@ -527,6 +580,10 @@ def main():
         config = yaml.safe_load(args.config.read_text())
         native = config["reference"]
         output = args.output_dir.resolve()
+        if args.progress and (config["options"]["compiler"] != "SHC" or args.prepare_reference):
+            raise ValueError("--progress requires an SHC comparison")
+        if args.baseline and (not args.progress or args.baseline.resolve() == output):
+            raise ValueError("--baseline requires --progress and a separate output directory")
         if args.prepare_reference:
             reference = reference_bytes(args.reference, native)
             if config.get("options", {}).get("compiler") == "SHC":

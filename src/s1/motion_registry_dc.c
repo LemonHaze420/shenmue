@@ -13,10 +13,23 @@
 
 #if SHENMUE_IS_S1
 float g_maxHandRotationBlend = 0.0f;
-#else
 #endif
 
 #if SHENMUE_IS_S1
+void MOTI_NoOp_0() {
+}
+
+BaseMotionFile *MOTN_AllocateFileNode() {
+    int32_t index;
+    for (index = 1; index < (int32_t)(sizeof(g_baseMotionFiles) / sizeof(g_baseMotionFiles[0])); ++index) {
+        if (g_baseMotionFiles[(int16_t)index].handle == 0xffffffffU)
+            break;
+    }
+    if (index == (int32_t)(sizeof(g_baseMotionFiles) / sizeof(g_baseMotionFiles[0])))
+        return nullptr;
+    return &g_baseMotionFiles[(int16_t)index];
+}
+
 void MOTN_FreeFileNode(BaseMotionFile *node) {
     int32_t index;
     for (index = 1; index < (int32_t)(sizeof(g_baseMotionFiles) / sizeof(g_baseMotionFiles[0])); ++index) {
@@ -60,13 +73,9 @@ void MOTN_InitializeMapState() {
 #endif
 }
 
-bool MOTN_IsAnimationUnavailable(uint16_t animationId) {
-    const MotnAnimationHeader *animation;
-    if (!animationId)
-        return false;
-    animation = MOTN_GetDataForAnimId(animationId);
-    return animation && animation->sourceRig == 0xffffU;
-}
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
+#include "s1/motion_animation_available_dc.inc"
+#endif
 
 int32_t MOTN_FindFileHandleForAnimId(uint16_t animationId) {
     MotnFileNode *node = g_baseMotionFile;

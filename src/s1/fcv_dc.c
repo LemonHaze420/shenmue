@@ -78,6 +78,7 @@ for (; row >= 0; --row)
 
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 int32_t HermiteSpline_InterpolateFCVKey(float *output, float time, int32_t count, const float *times, const float *values, const float *coefficients) {
     int32_t index;
     float toEnd;
@@ -118,6 +119,7 @@ int32_t HermiteSpline_InterpolateFCVKey(float *output, float time, int32_t count
     *output = value / denominator;
     return index;
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 

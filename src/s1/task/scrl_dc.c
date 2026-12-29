@@ -22,7 +22,26 @@
 #include <string.h>
 #include <mathf.h>
 
+const SHEN_ARRAY(Vector2, 4, kSkySegmentCentres) = {
+    SHEN_ARRAY_BEGIN{-1440.0f, 60.0f}, {-480.0f, 60.0f}, {480.0f, 60.0f}, {1440.0f, 60.0f} SHEN_ARRAY_END};
+
+const SHEN_ARRAY(Vector2, 4, kSkyQuadCorners) = {
+    SHEN_ARRAY_BEGIN{-480.0f, -240.0f}, {480.0f, -240.0f}, {-480.0f, 240.0f}, {480.0f, 240.0f} SHEN_ARRAY_END};
+
 #if SHENMUE_IS_DEMO
+static const SHEN_ARRAY(Vector2, 4, kSkyUpperCentres) = {
+    SHEN_ARRAY_BEGIN{-1440.0f, -676.0f}, {-480.0f, -676.0f}, {480.0f, -676.0f}, {1440.0f, -676.0f} SHEN_ARRAY_END};
+static const SHEN_ARRAY(Vector2, 4, kSkyUpperCorners) = {
+    SHEN_ARRAY_BEGIN{-480.0f, -496.0f}, {480.0f, -496.0f}, {-480.0f, 496.0f}, {480.0f, 496.0f} SHEN_ARRAY_END};
+#else
+static const SHEN_ARRAY(Vector2, 4, kSkyUpperCentres) = {
+    SHEN_ARRAY_BEGIN{-1440.0f, -807.75f}, {-480.0f, -807.75f}, {480.0f, -807.75f}, {1440.0f, -807.75f} SHEN_ARRAY_END};
+static const SHEN_ARRAY(Vector2, 4, kSkyUpperCorners) = {
+    SHEN_ARRAY_BEGIN{-480.0f, -627.75f}, {480.0f, -627.75f}, {-480.0f, 627.75f}, {480.0f, 627.75f} SHEN_ARRAY_END};
+#endif
+
+#if SHENMUE_IS_DEMO
+static const float kSkyVerticalProjection = 8523.0f;
 SHEN_ARRAY(SkyTextureRecord, 2, g_skyTextures) = SHEN_ZERO;
 SHEN_ARRAY(int32_t, 3, g_skySpriteLoaded) = SHEN_ZERO;
 SHEN_ARRAY(TaskData *, 3, g_skySpriteData) = SHEN_ZERO;
@@ -34,24 +53,8 @@ SHEN_ARRAY(OriginalStrip, 4, g_skyUpperPackets) = SHEN_ZERO;
 SHEN_ARRAY(OriginalStrip, 4, g_skyIncomingPackets) = SHEN_ZERO;
 SHEN_ARRAY(OriginalStrip, 4, g_skyIncomingUpperPackets) = SHEN_ZERO;
 SHEN_ARRAY(OriginalStrip, 4, g_skyCloudPackets) = SHEN_ZERO;
-float g_skyScrollX = 0.0f;
-float g_skyScrollY = 0.0f;
+SkyScrollState g_skyScroll = SHEN_ZERO;
 #if SHENMUE_IS_DEMO
-uint32_t g_cloudXY[4] = SHEN_ZERO;
-int32_t g_bSkyEnabled = 0;
-int32_t g_skyTextureLoaded = 0;
-uint32_t g_shouldOverrideClearColour = 0;
-uint32_t g_overrideClearColour = 0;
-uint32_t g_SkyClearColour = 0;
-int32_t g_bShowSkyTexture = 0;
-int32_t g_skyMode = 0;
-int32_t g_skyFadeFrames = 0;
-int32_t g_skyFadeSlot = 0;
-int32_t g_skyFadeFreesSlot = 0;
-int32_t g_shouldAdjustSky = 0;
-uint32_t g_skyCorner = 0;
-int32_t g_spriteVerticalOffset = 0;
-int32_t g_spriteHorizontalOffset = 0;
 char g_scrollRequestPath[kSkyNameCapacity] = SHEN_ZERO;
 char g_scrollRequestFile[kSkyNameCapacity] = SHEN_ZERO;
 int32_t g_scrollRequestFadeFrames = 0;
@@ -74,24 +77,24 @@ void ResetSkyPacket(OriginalStrip *strip) {
 void InitSky() {
     int32_t slot;
     int32_t letter;
-    g_skyScrollX = 0.0f;
-    g_skyScrollY = 0.0f;
-    g_cloudXY[0] = 0;
-    g_cloudXY[1] = 0;
-    g_cloudXY[2] = 0;
-    g_cloudXY[3] = 0;
-    g_bSkyEnabled = 0;
-    g_skyTextureLoaded = 0;
-    g_shouldOverrideClearColour = 0;
-    g_overrideClearColour = 0;
-    g_SkyClearColour = 0;
-    g_bShowSkyTexture = 1;
-    g_skyMode = 0;
-    g_skyFadeFrames = 0;
-    g_skyFadeSlot = 0;
-    g_skyFadeFreesSlot = 0;
-    g_spriteVerticalOffset = 0;
-    g_spriteHorizontalOffset = 0;
+    g_skyScroll.x = 0.0f;
+    g_skyScroll.y = 0.0f;
+    g_skyScroll.cloudColours[0] = 0;
+    g_skyScroll.cloudColours[1] = 0;
+    g_skyScroll.cloudColours[2] = 0;
+    g_skyScroll.cloudColours[3] = 0;
+    g_skyScroll.enabled = 0;
+    g_skyScroll.textureLoaded = 0;
+    g_skyScroll.shouldOverrideClearColour = 0;
+    g_skyScroll.overrideClearColour = 0;
+    g_skyScroll.clearColour = 0;
+    g_skyScroll.showSkyTexture = 1;
+    g_skyScroll.mode = 0;
+    g_skyScroll.fadeFrames = 0;
+    g_skyScroll.fadeSlot = 0;
+    g_skyScroll.fadeFreesSlot = 0;
+    g_skyScroll.verticalOffset = 0;
+    g_skyScroll.horizontalOffset = 0;
     for (slot = 0; slot < 3; ++slot) {
         g_skySpriteLoaded[slot] = 0;
         g_skySpriteData[slot] = nullptr;
@@ -120,7 +123,7 @@ void SCRL_ReadSprite(const char *path, const char *file) {
     char filename[16];
     int32_t found;
     void *data;
-    if (g_skyMode)
+    if (g_skyScroll.mode)
         RefreshAndFreeCurrentSkyScroll();
 
     strcpy(directory, path);
@@ -148,14 +151,19 @@ void SCRL_ReadSpriteSlot(const char *path, const char *file, int32_t slot) {
 }
 
 void SCRL_SetVerticalOffset(int32_t offset) {
-    g_spriteVerticalOffset = ((int16_t)(offset));
+    g_skyScroll.verticalOffset = ((int16_t)(offset));
+}
+
+int32_t GetSpriteVerticalOffset() {
+    return g_skyScroll.verticalOffset;
 }
 
 void SCRL_SetHorizontalOffset(int32_t offset) {
-    g_spriteHorizontalOffset = ((int16_t)(offset));
+    g_skyScroll.horizontalOffset = ((int16_t)(offset));
 }
 #endif
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void UpdateClearColourForSky() {
     float shown;
     float incoming;
@@ -168,7 +176,7 @@ void UpdateClearColourForSky() {
         ==
 #endif
         0.0f) {
-        g_SkyClearColour = g_skyTextures[0].clearColour;
+        g_skyScroll.clearColour = g_skyTextures[0].clearColour;
         return;
     }
     shown = g_skyTextures[0].alpha / 255.0f;
@@ -180,8 +188,9 @@ void UpdateClearColourForSky() {
         value = __builtin_fmaf(incoming, channel, value);
         colour |= (((uint32_t)(((int32_t)(value)))) & 255U) << shift;
     }
-    g_SkyClearColour = colour;
+    g_skyScroll.clearColour = colour;
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -206,7 +215,7 @@ void SetShouldLoadWeatherSprites(int32_t shouldLoad) {
     g_weatherCloudEnabled = shouldLoad;
     if (shouldLoad)
         return;
-    if (g_skyMode)
+    if (g_skyScroll.mode)
         RefreshAndFreeCurrentSkyScroll();
     if (g_scrollFlag == 1 && g_scrollCurrentInfo && !PACK_IsReady(((PackSlot *)(g_scrollCurrentInfo)))) {
         int32_t index;
@@ -224,7 +233,13 @@ void SetShouldLoadWeatherSprites(int32_t shouldLoad) {
 #endif
 
 int32_t SCRL_ReadSkyNumber(const int32_t *chunk) {
-    return !chunk ? -1 : chunk[2] < -1 ? 0 : chunk[2];
+    int32_t sky;
+    if (!chunk)
+        return -1;
+    sky = chunk[2];
+    if (sky < -1)
+        sky = 0;
+    return sky;
 }
 
 uint32_t SCRL_ReadVerticalOffset(const float *chunk) {
@@ -235,10 +250,18 @@ uint32_t SCRL_ReadHorizontalOffset(const float *chunk) {
     return chunk ? ((uint32_t)(((int32_t)(chunk[2] * 8192.0f / 45.0f)))) & 0xffffU : 0;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#define SKY_QUAD_CORNER (*corners)
+#define SKY_UPPER_CORNER (*corners)
+#define ScrlMultiplyAdd(first, second, sum) ((first) * (second) + (sum))
+#else
+#define SKY_QUAD_CORNER kSkyQuadCorners[corner]
+#define SKY_UPPER_CORNER kSkyUpperCorners[corner]
 static float ScrlMultiplyAdd(float first, float second, float sum) {
     sum = __builtin_fmaf(first, second, sum);
     return sum;
 }
+#endif
 
 #if !SHENMUE_IS_S1
 static void SkyPlaceCorner(float *x, float *y, float horizontalScale, float verticalScale) {
@@ -256,23 +279,31 @@ static void SkyRotateCorner(float *x, float *y, float sine, float cosine) {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static void SkyWriteCorner(OriginalStrip *strip, size_t corner, float x, float y, uint32_t colour) {
     (&strip->x0)[corner * 2] = x;
     (&strip->y0)[corner * 2] = y;
     (&strip->corner0)[corner] = colour;
 }
+#endif
 
 void SCRL_Callback_0(TaskData *unused0) {
     uint32_t colour;
+    const SkyScrollState *scroll;
     SCRL_PollBackgroundRead();
-    if (g_skyMode == 1)
+    scroll = &g_skyScroll;
+    if (scroll->mode == 1)
         SCRL_AdvanceFade();
     UpdateClearColourForSky();
-    if (g_bSkyEnabled && g_bShowSkyTexture
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    if (g_bShouldDraw && scroll->enabled && scroll->showSkyTexture) {
+#else
+    if (scroll->enabled && scroll->showSkyTexture
 #if SHENMUE_IS_S1
         && g_bShouldDraw
 #endif
     ) {
+#endif
         Sky_BuildQuadsAndUVs();
 #if SHENMUE_IS_S1
         SubmitRenderCallback(Sky_DrawQuads, nullptr);
@@ -280,13 +311,19 @@ void SCRL_Callback_0(TaskData *unused0) {
         Sky_DrawQuads(nullptr);
 #endif
     }
-    colour = g_shouldOverrideClearColour ? g_overrideClearColour : g_SkyClearColour;
+    colour = scroll->shouldOverrideClearColour ? scroll->overrideClearColour : scroll->clearColour;
     njSetBackColor(colour, colour, colour);
-    if (g_shouldAdjustSky)
+    if (scroll->screenTintEnabled)
         Sky_PresentScreenQuad();
 }
 
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC)
+static inline int32_t CAME_GetVerticalFieldOfView(void) {
+    return g_cameState.verticalFieldOfView;
+}
+#endif
+
 void Sky_BuildQuadsAndUVs() {
     Vector3 direction;
     Vector3 eye;
@@ -303,13 +340,21 @@ void Sky_BuildQuadsAndUVs() {
     int32_t segment;
     int32_t corner;
     int32_t opaque;
-    const int16_t yaw = ((int16_t)(ReturnCurrentFixed16Angle() + g_spriteHorizontalOffset));
+#if defined(SHENMUE_S1_SHC)
+    OriginalStrip *shown;
+    OriginalStrip *incoming;
+    OriginalStrip *cloud;
+    const Vector2 *centres;
+    const Vector2 *quadCorners;
+#endif
+    const int32_t angle = ReturnCurrentFixed16Angle();
+    const int32_t yaw = angle + g_skyScroll.horizontalOffset;
     const float horizontalScale = 10922.0f / ((float)(CAME_GetFieldOfView()));
-    g_skyScrollX = -(((float)(yaw)) * 0.058597327f);
-    while (g_skyScrollX > 960.0f)
-        g_skyScrollX -= 960.0f;
-    while (g_skyScrollX < -960.0f)
-        g_skyScrollX += 960.0f;
+    g_skyScroll.x = -(((float)((int16_t)yaw)) * 0.058597327f);
+    while (g_skyScroll.x > 960.0f)
+        g_skyScroll.x -= 960.0f;
+    while (g_skyScroll.x < -960.0f)
+        g_skyScroll.x += 960.0f;
 
     CAME_GetEyePosition(&eye);
     CAME_GetTargetPosition(&target);
@@ -317,13 +362,13 @@ void Sky_BuildQuadsAndUVs() {
     direction.y = target.y - eye.y;
     direction.z = target.z - eye.z;
     verticalScale = ((float)(((int32_t)((((((float)(((int32_t)(ArcTanFixed(tanf(0.52355135f) * 0.75f))))) / 10430.378f) * 360.0f) / 3.1415f) *
-                                         8192.0f / 45.0f)) & 0xffff)) / ((float)(g_cameState.verticalFieldOfView));
+                                         8192.0f / 45.0f)) & 0xffff)) / ((float)(CAME_GetVerticalFieldOfView()));
     horizontalDistance = SHEN_SQRT(ScrlMultiplyAdd(direction.x, direction.x, direction.z * direction.z));
     if (SHEN_FABS(direction.y) >= 0.001f || SHEN_FABS(horizontalDistance) >= 0.001f)
         cameraPitch = ((int16_t)(ArcTan2Fixed(direction.y, horizontalDistance)));
     else
         cameraPitch = 0;
-    g_skyScrollY = ((float)(((int16_t)(cameraPitch + g_spriteVerticalOffset)))) *
+    g_skyScroll.y = ((float)(((int16_t)(cameraPitch + g_skyScroll.verticalOffset)))) *
         (65536.0f / ((float)(((int32_t)((((((float)(((int32_t)(ArcTanFixed(tanf(0.52355135f) * 0.75f))))) / 10430.378f) * 360.0f) / 3.1415f) *
                                        8192.0f / 45.0f)) & 0xffff))) *
         0.0073242188f;
@@ -332,26 +377,44 @@ void Sky_BuildQuadsAndUVs() {
     cosine = CalculateFixedCosine(((uint32_t)(roll)));
 
     colour = (((uint32_t)(((int32_t)(g_skyTextures[0].alpha)))) << 24) | 0xffffffU;
-    mode = g_skyMode;
+    mode = g_skyScroll.mode;
     if (mode)
         incomingColour = (((uint32_t)(((int32_t)(g_skyTextures[1].alpha)))) << 24) | 0xffffffU;
+#if defined(SHENMUE_S1_SHC)
+    shown = g_skyPackets;
+    incoming = g_skyIncomingPackets;
+    cloud = g_skyCloudPackets;
+    centres = kSkySegmentCentres;
+    quadCorners = kSkyQuadCorners;
+    segment = 4;
+    while (segment--) {
+        const float centreX = g_skyScroll.x + centres->x;
+        const float centreY = g_skyScroll.y + centres->y;
+        const Vector2 *corners = quadCorners;
+        Vector2 *shownXY = (Vector2 *)&shown->x0;
+        Vector2 *incomingXY = (Vector2 *)&incoming->x0;
+        Vector2 *cloudXY = (Vector2 *)&cloud->x0;
+        uint32_t *shownColours = &shown->corner0;
+        uint32_t *incomingColours = &incoming->corner0;
+        uint32_t *cloudColours = &cloud->corner0;
+#else
     for (segment = 0; segment < 4; ++segment) {
-        const float centreX = g_skyScrollX + kSkySegmentCentres[segment].x;
-        const float centreY = g_skyScrollY + kSkySegmentCentres[segment].y;
+        const float centreX = g_skyScroll.x + kSkySegmentCentres[segment].x;
+        const float centreY = g_skyScroll.y + kSkySegmentCentres[segment].y;
+#endif
         for (corner = 0; corner < 4; ++corner) {
             float cloudX;
             float cloudY;
-            float x = kSkyQuadCorners[corner].x + centreX;
+            float x = SKY_QUAD_CORNER.x + centreX;
             float y;
             if (horizontalScale != 1.0f)
                 x = ScrlMultiplyAdd(horizontalScale, x - 320.0f, 320.0f);
-            y = centreY + kSkyQuadCorners[corner].y;
+            y = centreY + SKY_QUAD_CORNER.y;
             if (verticalScale != 1.0f)
                 y = ScrlMultiplyAdd(verticalScale, y - 240.0f, 240.0f);
             if (corner >= 2) {
                 cloudX = x;
-                cloudY = y;
-                if (cloudY < 620.0f)
+                if ((cloudY = y) < 620.0f)
                     cloudY = 620.0f;
             }
             if (roll) {
@@ -366,12 +429,41 @@ void Sky_BuildQuadsAndUVs() {
                     cloudY = ScrlMultiplyAdd(cloudCentredX, sine, cosine * cloudCentredY) + 240.0f;
                 }
             }
+#if defined(SHENMUE_S1_SHC)
+            shownXY->x = x;
+            shownXY->y = y;
+            *shownColours = colour;
+            if (mode) {
+                incomingXY->x = x;
+                incomingXY->y = y;
+                *incomingColours = incomingColour;
+            }
+            if (corner >= 2) {
+                cloudXY->x = cloudX;
+                cloudXY->y = cloudY;
+                *cloudColours = g_skyScroll.cloudColours[corner];
+            }
+            ++shownXY;
+            ++incomingXY;
+            ++cloudXY;
+            ++shownColours;
+            ++incomingColours;
+            ++cloudColours;
+            ++corners;
+#else
             SkyWriteCorner(&(g_skyPackets[segment]), corner, x, y, colour);
             if (mode)
                 SkyWriteCorner(&(g_skyIncomingPackets[segment]), corner, x, y, incomingColour);
             if (corner >= 2)
-                SkyWriteCorner(&(g_skyCloudPackets[segment]), corner, cloudX, cloudY, g_cloudXY[corner]);
+                SkyWriteCorner(&(g_skyCloudPackets[segment]), corner, cloudX, cloudY, g_skyScroll.cloudColours[corner]);
+#endif
         }
+#if defined(SHENMUE_S1_SHC)
+        ++shown;
+        ++incoming;
+        ++cloud;
+        ++centres;
+#endif
     }
     if (g_skyTextures[0].hasUpper)
         colour = (((uint32_t)(((int32_t)(g_skyTextures[0].alpha)))) << 24) | 0xffffffU;
@@ -383,15 +475,34 @@ void Sky_BuildQuadsAndUVs() {
         else
             incomingColour = (((uint32_t)(((int32_t)(g_skyTextures[1].alpha)))) << 24) | g_skyTextures[1].upperColour;
     }
+#if defined(SHENMUE_S1_SHC)
+    shown = g_skyUpperPackets;
+    incoming = g_skyIncomingUpperPackets;
+    cloud = g_skyCloudPackets;
+    centres = kSkyUpperCentres;
+    quadCorners = kSkyUpperCorners;
+    segment = 4;
+    while (segment) {
+        const float centreX = g_skyScroll.x + centres->x;
+        const float centreY = g_skyScroll.y + centres->y;
+        const Vector2 *corners = quadCorners;
+        Vector2 *shownXY = (Vector2 *)&shown->x0;
+        Vector2 *incomingXY = (Vector2 *)&incoming->x0;
+        Vector2 *cloudXY = (Vector2 *)&cloud->x0;
+        uint32_t *shownColours = &shown->corner0;
+        uint32_t *incomingColours = &incoming->corner0;
+        uint32_t *cloudColours = &cloud->corner0;
+#else
     for (segment = 0; segment < 4; ++segment) {
-        const float centreX = g_skyScrollX + kSkyUpperCentres[segment].x;
-        const float centreY = g_skyScrollY + kSkyUpperCentres[segment].y;
+        const float centreX = g_skyScroll.x + kSkyUpperCentres[segment].x;
+        const float centreY = g_skyScroll.y + kSkyUpperCentres[segment].y;
+#endif
         for (corner = 0; corner < 4; ++corner) {
-            float x = kSkyUpperCorners[corner].x + centreX;
+            float x = SKY_UPPER_CORNER.x + centreX;
             float y;
             if (horizontalScale != 1.0f)
                 x = ScrlMultiplyAdd(horizontalScale, x - 320.0f, 320.0f);
-            y = kSkyUpperCorners[corner].y + centreY;
+            y = SKY_UPPER_CORNER.y + centreY;
             if (verticalScale != 1.0f)
                 y = ScrlMultiplyAdd(verticalScale, y - 240.0f, 240.0f);
             if (roll) {
@@ -400,14 +511,50 @@ void Sky_BuildQuadsAndUVs() {
                 x = (cosine * centredX - sine * centredY) + 320.0f;
                 y = ScrlMultiplyAdd(centredX, sine, cosine * centredY) + 240.0f;
             }
+#if defined(SHENMUE_S1_SHC)
+            shownXY->x = x;
+            shownXY->y = y;
+            *shownColours = colour;
+            if (corner < 2) {
+                cloudXY->x = x;
+                cloudXY->y = y;
+                *cloudColours = g_skyScroll.cloudColours[corner];
+            }
+            if (mode) {
+                incomingXY->x = x;
+                incomingXY->y = y;
+                *incomingColours = incomingColour;
+            }
+            ++shownXY;
+            ++incomingXY;
+            ++cloudXY;
+            ++shownColours;
+            ++incomingColours;
+            ++cloudColours;
+            ++corners;
+#else
             SkyWriteCorner(&(g_skyUpperPackets[segment]), corner, x, y, colour);
             if (corner < 2)
-                SkyWriteCorner(&(g_skyCloudPackets[segment]), corner, x, y, g_cloudXY[corner]);
+                SkyWriteCorner(&(g_skyCloudPackets[segment]), corner, x, y, g_skyScroll.cloudColours[corner]);
             if (mode)
                 SkyWriteCorner(&(g_skyIncomingUpperPackets[segment]), corner, x, y, incomingColour);
+#endif
         }
+#if defined(SHENMUE_S1_SHC)
+        --segment;
+        ++shown;
+        ++incoming;
+        ++cloud;
+        ++centres;
+#endif
     }
+#if defined(SHENMUE_S1_SHC)
+    opaque = 0;
+    if (g_skyTextures[0].alpha == 255.0f)
+        opaque = 1;
+#else
     opaque = g_skyTextures[0].alpha == 255.0f;
+#endif
     if (opaque) {
         for (segment = 0; segment < 4; ++segment)
             g_skyPackets[segment].flags &= ~0x400U;
@@ -436,14 +583,14 @@ void Sky_BuildQuadsAndUVs() {
     size_t segment;
     uint32_t shownUpperColour;
     uint32_t incomingUpperColour;
-    const int16_t yaw = ((int16_t)(ReturnCurrentFixed16Angle() + g_spriteHorizontalOffset));
+    const int16_t yaw = ((int16_t)(ReturnCurrentFixed16Angle() + g_skyScroll.horizontalOffset));
     const float horizontalScale = 10922.0f / ((float)(CAME_GetFieldOfView()));
     uint32_t rangeIndex;
-    g_skyScrollX = -(((float)(yaw)) * 0.058597326f);
-    while (g_skyScrollX > 960.0f)
-        g_skyScrollX -= 960.0f;
-    while (g_skyScrollX < -960.0f)
-        g_skyScrollX += 960.0f;
+    g_skyScroll.x = -(((float)(yaw)) * 0.058597326f);
+    while (g_skyScroll.x > 960.0f)
+        g_skyScroll.x -= 960.0f;
+    while (g_skyScroll.x < -960.0f)
+        g_skyScroll.x += 960.0f;
 
     CAME_GetEyePosition(&eye);
     CAME_GetTargetPosition(&target);
@@ -457,21 +604,21 @@ void Sky_BuildQuadsAndUVs() {
     horizontalDistance = SHEN_SQRT(ScrlMultiplyAdd(direction.x, direction.x, direction.z * direction.z));
     cameraPitch = 0;
         cameraPitch = ((int16_t)(Shenmue_Atan2Fixed(direction.y, horizontalDistance)));
-    pitch = ((int16_t)(cameraPitch + g_spriteVerticalOffset));
-    g_skyScrollY = ((65536.0f / kSkyVerticalProjection) * ((float)(pitch))) * 0.0073242188f;
+    pitch = ((int16_t)(cameraPitch + g_skyScroll.verticalOffset));
+    g_skyScroll.y = ((65536.0f / kSkyVerticalProjection) * ((float)(pitch))) * 0.0073242188f;
     roll = CAME_GetRollAngle();
     sine = CalculateFixedSine(((uint32_t)(roll)));
     cosine = CalculateFixedCosine(((uint32_t)(roll)));
 
-    memcpy(cloudColours, g_cloudXY, sizeof(cloudColours));
+    memcpy(cloudColours, g_skyScroll.cloudColours, sizeof(cloudColours));
     shown = &(g_skyTextures[0]);
     incoming = &(g_skyTextures[1]);
     shownAlpha = ((uint32_t)(((int32_t)(shown->alpha)))) << 24;
     incomingAlpha = ((uint32_t)(((int32_t)(incoming->alpha)))) << 24;
     for (segment = 0; segment < 4; ++segment) {
         size_t corner;
-        const float centreX = g_skyScrollX + kSkySegmentCentres[segment].x;
-        const float centreY = g_skyScrollY + kSkySegmentCentres[segment].y;
+        const float centreX = g_skyScroll.x + kSkySegmentCentres[segment].x;
+        const float centreY = g_skyScroll.y + kSkySegmentCentres[segment].y;
         for (corner = 0; corner < 4; ++corner) {
             float cloudX;
             float cloudY;
@@ -481,7 +628,7 @@ void Sky_BuildQuadsAndUVs() {
             cloudX = x;
             cloudY = y;
             if (corner < 2) {
-                cloudY = (cloudY - g_skyScrollY) - 40.0f;
+                cloudY = (cloudY - g_skyScroll.y) - 40.0f;
                 if (cloudY > 0.0f)
                     cloudY = 0.0f;
             } else if (cloudY < 480.0f) {
@@ -492,7 +639,7 @@ void Sky_BuildQuadsAndUVs() {
                 SkyRotateCorner(&cloudX, &cloudY, sine, cosine);
             }
             SkyWriteCorner(&(g_skyPackets[segment]), corner, x, y, shownAlpha | 0xffffffU);
-            if (g_skyMode)
+            if (g_skyScroll.mode)
                 SkyWriteCorner(&(g_skyIncomingPackets[segment]), corner, x, y, incomingAlpha | 0xffffffU);
                 SkyWriteCorner(&(g_skyCloudPackets[segment]), corner, cloudX, cloudY, cloudColours[corner]);
         }
@@ -501,8 +648,8 @@ void Sky_BuildQuadsAndUVs() {
     incomingUpperColour = incomingAlpha | (incoming->hasUpper ? 0xffffffU : incoming->upperColour);
     for (segment = 0; segment < 4; ++segment) {
         size_t corner;
-        const float centreX = g_skyScrollX + kSkyUpperCentres[segment].x;
-        const float centreY = g_skyScrollY + kSkyUpperCentres[segment].y;
+        const float centreX = g_skyScroll.x + kSkyUpperCentres[segment].x;
+        const float centreY = g_skyScroll.y + kSkyUpperCentres[segment].y;
         for (corner = 0; corner < 4; ++corner) {
             float x = kSkyUpperCorners[corner].x + centreX;
             float y = kSkyUpperCorners[corner].y + centreY;
@@ -510,7 +657,7 @@ void Sky_BuildQuadsAndUVs() {
             if (roll)
                 SkyRotateCorner(&x, &y, sine, cosine);
             SkyWriteCorner(&(g_skyUpperPackets[segment]), corner, x, y, shownUpperColour);
-            if (g_skyMode)
+            if (g_skyScroll.mode)
                 SkyWriteCorner(&(g_skyIncomingUpperPackets[segment]), corner, x, y, incomingUpperColour);
         }
     }
@@ -524,8 +671,80 @@ void Sky_BuildQuadsAndUVs() {
 #endif
 
 void Sky_DrawQuads(void *unused0) {
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    SkyTextureRecord *shown;
+    SkyTextureRecord *incoming;
+    int32_t mode;
+    int32_t drawClouds;
+    int32_t segment;
+    OriginalStrip *sky;
+    OriginalStrip *upper;
+    OriginalStrip *cloud;
+    OriginalStrip *fade;
+    OriginalStrip *fadeUpper;
+    int32_t hasUpper;
+    int32_t fadeHasUpper;
+    if (!g_framePresentationPermission)
+        return;
+
+    drawClouds = 0;
+    if (((const uint8_t *)g_skyScroll.cloudColours)[3] || ((const uint8_t *)g_skyScroll.cloudColours)[11])
+        drawClouds = 1;
+    sky = g_skyPackets;
+    upper = g_skyUpperPackets;
+    cloud = g_skyCloudPackets;
+    mode = g_skyScroll.mode;
+    hasUpper = g_skyTextures[0].hasUpper;
+    if (mode) {
+        fadeHasUpper = g_skyTextures[1].hasUpper;
+        fade = g_skyIncomingPackets;
+        fadeUpper = g_skyIncomingUpperPackets;
+    }
+    shown = &g_skyTextures[0];
+    incoming = shown + 1;
+    for (segment = 0; segment < 4; ++segment) {
+        const Vector2 *point = (const Vector2 *)&cloud->x0;
+        float minimum = point[0].x;
+        float maximum;
+        if (minimum > point[1].x)
+            minimum = point[1].x;
+        if (minimum > point[2].x)
+            minimum = point[2].x;
+        if (minimum > point[3].x)
+            minimum = point[3].x;
+        maximum = point[0].x;
+        if (maximum < point[1].x)
+            maximum = point[1].x;
+        if (maximum < point[2].x)
+            maximum = point[2].x;
+        if (maximum < point[3].x)
+            maximum = point[3].x;
+        if (!((minimum < 0.0f && maximum < 0.0f) || (minimum > 640.0f && maximum > 640.0f))) {
+            SetRenderFlags_UnmapAndDraw_0(sky, shown->surface, -10000.0f);
+            if (hasUpper)
+                SetRenderFlags_UnmapAndDraw_0(upper, shown->upperSurface, -10000.0f);
+            else
+                DrawOriginalStrip(upper, -10000.0f);
+            if (mode) {
+                SetRenderFlags_UnmapAndDraw_0(fade, incoming->surface, -9999.0f);
+                if (fadeHasUpper)
+                    SetRenderFlags_UnmapAndDraw_0(fadeUpper, incoming->upperSurface, -9999.0f);
+                else
+                    DrawOriginalStrip(fadeUpper, -9999.0f);
+            }
+            if (drawClouds)
+                DrawOriginalStrip(cloud, -9998.0f);
+        }
+        ++sky;
+        ++upper;
+        ++cloud;
+        if (mode) {
+            ++fade;
+            ++fadeUpper;
+        }
+    }
 #else
+#if !SHENMUE_IS_S1
     bool drawClouds;
 #endif
     uint32_t cloudColours[4];
@@ -541,7 +760,7 @@ void Sky_DrawQuads(void *unused0) {
         return;
 #endif
 
-    memcpy(cloudColours, g_cloudXY, sizeof(cloudColours));
+    memcpy(cloudColours, g_skyScroll.cloudColours, sizeof(cloudColours));
 #if SHENMUE_IS_S1
     drawClouds = (cloudColours[0] | cloudColours[2]) & 0xff000000U;
 #else
@@ -549,7 +768,7 @@ void Sky_DrawQuads(void *unused0) {
 #endif
     shown = &(g_skyTextures[0]);
     incoming = &(g_skyTextures[1]);
-    mode = g_skyMode;
+    mode = g_skyScroll.mode;
     for (segment = 0; segment < 4; ++segment) {
         size_t corner;
         const OriginalStrip *cloud = &(g_skyCloudPackets[segment]);
@@ -579,6 +798,36 @@ void Sky_DrawQuads(void *unused0) {
         if (drawClouds)
             DrawOriginalStrip(&g_skyCloudPackets[segment], -9998.0f);
     }
+#endif
+}
+
+void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner) {
+    g_skyScroll.cloudColours[corner] = colour;
+}
+
+uint32_t SCRL_GetCloudCornerColour(int32_t corner) {
+    return g_skyScroll.cloudColours[corner];
+}
+
+void SCRL_SetOverrideClearColour(uint32_t colour) {
+    g_skyScroll.shouldOverrideClearColour = 1;
+    g_skyScroll.overrideClearColour = colour;
+}
+
+uint32_t SCRL_GetOverrideClearColour() {
+    return g_skyScroll.overrideClearColour;
+}
+
+void SCRL_SetShouldOverrideClearColour(uint32_t enabled) {
+    g_skyScroll.shouldOverrideClearColour = enabled;
+}
+
+uint32_t SCRL_GetShouldOverrideClearColour() {
+    return g_skyScroll.shouldOverrideClearColour;
+}
+
+void SCRL_SetSkyEnabled(int32_t enabled) {
+    g_skyScroll.enabled = enabled;
 }
 
 void Sky_PresentScreenQuad() {
@@ -589,14 +838,14 @@ void Sky_PresentScreenQuad() {
 #endif
 
     strip.flags = 0;
-    strip.corner0 = g_skyCorner;
+    strip.corner0 = g_skyScroll.screenTint;
     strip.vertexCount = 0;
     strip.normalizedY1 = 0.0f;
     strip.normalizedX2 = 0.0f;
     strip.normalizedY2 = 1.0f;
     strip.normalizedX3 = 1.0f;
     strip.normalizedY3 = 0.0f;
-    AdjustAspectRatioMatrix(&strip, 5, 320, 240, 640, 480, 0);
+    PlaceScreenQuad(&strip, 5, 320, 240, 640, 480);
     strip.flags |= 0x400U;
     DrawOriginalStrip(&strip, 5.0f);
 }
@@ -606,10 +855,10 @@ void Sky_PresentScreenQuad() {
 void ReadSCRL(int32_t sky, uint32_t vertical, uint32_t horizontal, int32_t unused0) {
     int32_t segment;
     InitSky();
-    g_spriteVerticalOffset = ((int32_t)(vertical));
-    g_spriteHorizontalOffset = ((int32_t)(horizontal));
+    g_skyScroll.verticalOffset = ((int32_t)(vertical));
+    g_skyScroll.horizontalOffset = ((int32_t)(horizontal));
     if (sky == -1) {
-        g_bShowSkyTexture = 0;
+        g_skyScroll.showSkyTexture = 0;
     } else {
         char directory[20];
         char filename[16];
@@ -617,7 +866,7 @@ void ReadSCRL(int32_t sky, uint32_t vertical, uint32_t horizontal, int32_t unuse
         sprintf(filename, "SCROLL%02d.SPR", sky);
         SCRL_ReadSprite(directory, filename);
     }
-    g_bSkyEnabled = 1;
+    g_skyScroll.enabled = 1;
     for (segment = 0; segment < 4; ++segment) {
         g_skyPackets[segment].flags = 0;
         ResetSkyPacket(&g_skyPackets[segment]);
@@ -658,13 +907,56 @@ void LoadSPR_0(const void *chunk) {
 #else
     sprintf(directory, "scroll");
 #endif
+#if defined(SHENMUE_S1_SHC)
+    for (index = 0; index < 3; ++index, ++entry) {
+        char filename[kSkyNameCapacity];
+        const int32_t slot = *entry;
+        if (slot == -1)
+            break;
+        sprintf(filename, "SCROLL%02d.SPR", *++entry);
+        if (slot < 3)
+            SCRL_ReadSpriteSlot(directory, filename, slot);
+    }
+#else
     for (index = 0; index < 3 && entry[0] != -1; ++index, entry += 2) {
         char filename[kSkyNameCapacity];
         sprintf(filename, "SCROLL%02d.SPR", entry[1]);
         if (entry[0] < 3)
             SCRL_ReadSpriteSlot(directory, filename, entry[0]);
     }
+#endif
 }
+
+#if SHENMUE_IS_DEMO
+int32_t SCRL_ReturnZero_0() {
+    return 0;
+}
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void UpdateClearColourForSky() {
+    if (g_skyTextures[1].alpha > 0.0f) {
+        const SkyTextureRecord *texture = &g_skyTextures[0];
+        enum { blueByte = sizeof(texture->hasUpper) + sizeof(texture->upperColour), greenByte, redByte };
+        uint32_t packed;
+        float weight = g_skyTextures[0].alpha / 255.0f;
+        float red = ((const uint8_t *)texture)[redByte] * weight;
+        float green = ((const uint8_t *)texture)[greenByte] * weight;
+        float blue = ((const uint8_t *)texture)[blueByte] * weight;
+        ++texture;
+        weight = texture->alpha / 255.0f;
+        red = __builtin_fmaf(weight, ((const uint8_t *)texture)[redByte], red);
+        green = __builtin_fmaf(weight, ((const uint8_t *)texture)[greenByte], green);
+        blue = __builtin_fmaf(weight, ((const uint8_t *)texture)[blueByte], blue);
+        packed = ((int32_t)red & 255) << 16;
+        packed |= ((int32_t)green & 255) << 8;
+        packed |= (int32_t)blue & 255;
+        g_skyScroll.clearColour = packed;
+    } else {
+        g_skyScroll.clearColour = g_skyTextures[0].clearColour;
+    }
+}
+#endif
 
 Task *SCRL_Init(int16_t queue) {
     Task *const task = HLib_EnqueueTaskWithParameter(SCRL_Callback_0, queue, 6, sizeof(ScrollTaskData));
@@ -674,9 +966,3 @@ Task *SCRL_Init(int16_t queue) {
 }
 
 #endif
-
-const SHEN_ARRAY(Vector2, 4, kSkySegmentCentres) = {
-    SHEN_ARRAY_BEGIN{-1440.0f, 60.0f}, {-480.0f, 60.0f}, {480.0f, 60.0f}, {1440.0f, 60.0f} SHEN_ARRAY_END};
-
-const SHEN_ARRAY(Vector2, 4, kSkyQuadCorners) = {
-    SHEN_ARRAY_BEGIN{-480.0f, -240.0f}, {480.0f, -240.0f}, {-480.0f, 240.0f}, {480.0f, 240.0f} SHEN_ARRAY_END};

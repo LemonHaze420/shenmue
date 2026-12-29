@@ -45,6 +45,7 @@ struct SYGHDrawState {
     uint16_t reservedState;
 };
 
+#if !defined(SHENMUE_S1_SHC)
 SHEN_INLINE constexpr SYGHDrawState kSyghInitialDrawState = {
     {320.0f, 264.0f, 0.0f, 0.0f, 8.0f, 0x7f000000, 256, 176},
     {0.0f, 215.0f, 0.0f, 0.0f, 2.0f, 0x1f0000ff, 48, 379},
@@ -66,6 +67,7 @@ SHEN_INLINE constexpr SYGHDrawState kSyghInitialDrawState = {
     0,
     90,
     1.0f};
+#endif
 
 extern SYGHDrawState g_syghDrawState;
 extern uint8_t g_moveHelpPopupState;
@@ -85,7 +87,7 @@ struct SYGHOverlayState {
 };
 
 void InitializeMovesScreenRuntimeData();
-Task *EnqueueSYGH();
+void EnqueueSYGH();
 void CtrlTrainingHelp_SYGH_Callback(TaskData *taskData);
 void SYGH_Destroy();
 void SYGH_SetMoveSkill(uint16_t animationSet, uint16_t moveId, uint16_t value);

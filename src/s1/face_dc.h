@@ -52,10 +52,6 @@ struct FaceClipControllerState {
     FaceVertexRecord *channelVertices;
 };
 
-
-
-
-
 struct FtblChannelRigRecord {
     Vector3 restPosition;
     uint32_t solverKind;
@@ -79,8 +75,6 @@ struct FmotChannelKey {
     uint16_t value;
 };
 
-
-
 struct FtblBlendHeader {
     int32_t *counts;
     int32_t *indices;
@@ -92,7 +86,6 @@ struct FaceVertexRecord {
     Vector3 normal;
 };
 
-
 struct FaceBlinkControl {
     uint8_t state;
     uint8_t dirty;
@@ -102,9 +95,6 @@ struct FaceBlinkControl {
     int16_t duration;
     int16_t interval;
 };
-
-
-
 
 struct FaceWork {
     char faceName[0x10];
@@ -181,13 +171,6 @@ struct FaceWork {
     Vector3 *deltas;
 };
 
-
-
-
-
-
-
-
 struct FmotProgramHeader {
     int32_t eyeChannelTableOffset;
     int32_t mouthChannelTableOffset;
@@ -218,9 +201,6 @@ struct FaceCalcContext {
 
 extern FaceBlendState g_faceBlendStates[8];
 
-
-
-
 SHEN_INLINE constexpr shen_name MAPINFO_HGML = SHEN_NAME4('H', 'G', 'M', 'L');
 #define TASK_FMOT ((shen_name)(SHEN_NAME4('F', 'M', 'O', 'T')))
 #define TASK_FF80 ((shen_name)(SHEN_NAME4('F', 'F', '8', '0')))
@@ -242,9 +222,15 @@ extern int32_t g_clipperGlobalFlag;
 extern uint8_t g_faceLookLimitFlag;
 void FACE_Allocate(Character *character, const char *faceName);
 void FACE_Callback(Character *character, void *payload);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void FACE_Calc(int32_t eyeFrame, int32_t mouthFrame, FtblChannelRigRecord **rigs, const FaceCalcContext *context, const Vector3 *restPositions, Vector3 *eyePass);
+void FACE_PrecomputeBlendDeltasForVariant(FtblChannelRigRecord **rigs, FaceBlinkControl *blink, FaceClipControllerState *clip, FaceBlendState *blend);
+uint8_t FACE_AccumulateOrFinalizeBlends(FtblChannelRigRecord **rigs, const FaceBlinkControl *blink, const FaceClipControllerState *clip, FaceBlendState *blend);
+#else
 void FACE_Calc(int32_t eyeFrame, int32_t mouthFrame, FaceWork *face, const FaceCalcContext *context, const Vector3 *restPositions);
 void FACE_PrecomputeBlendDeltasForVariant(FaceWork *face, FaceClipControllerState *clip, int8_t commandCount);
 uint8_t FACE_AccumulateOrFinalizeBlends(const FaceWork *face, const FaceClipControllerState *clip, FaceBlendState *blend);
+#endif
 
 void FACE_InitializeWork(FaceWork *face);
 void FACE_ApplyScriptMorph(Character *character, int16_t channel, int16_t morph, int32_t timing);
@@ -299,19 +285,95 @@ FaceWork *FACE_GetWork(Character *character);
 void FACE_UpdateExpression(Character *character, int32_t mode, int32_t pattern, int32_t frames);
 void FACE_SetLcgState(Character *character, int32_t mode, int32_t interval, int32_t flags);
 uint8_t facemot(FaceWork *face);
-uint8_t FACE_FindCacheSlotByModelName(const char *filename);
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "common/math_dc.h"
 #include <stdbool.h>
 #include <stdint.h>
 FaceWork *FACE_GetWork(Character *character);
 uint8_t facemot(FaceWork *face);
-uint8_t FACE_FindCacheSlotByModelName(const char *filename);
 FaceClipControllerState *CLIP_GetWork(Character *character);
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+#if defined(SHENMUE_S1_SHC)
+uint8_t FACE_FindCacheSlotByModelName(const char *filename, int32_t reserved);
+#else
+uint8_t FACE_FindCacheSlotByModelName(const char *filename);
+#endif
 #endif
 
 void FACE_ConfigureClip(FaceClipControllerState *clip, int8_t mode, uint8_t automatic);
 void CLIP_BeginRotationTween(FaceClipControllerState *clip, uint32_t target, int32_t duration);
 void CLIP_StopRotationTween(FaceClipControllerState *clip);
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct FaceLookState {
+    FaceBlinkControl blink;
+    int16_t retained0a;
+    int16_t retained0c;
+    uint8_t lookFlags;
+    SHEN_BYTE retained0f;
+    Vector3 lookTarget;
+    Mt5Object *leftEye;
+    Mt5Object *rightEye;
+    SHEN_BYTE retained24[4];
+    int32_t leftEyeYaw;
+    int32_t leftEyeRoll;
+    SHEN_BYTE retained30[4];
+    int32_t rightEyeYaw;
+    int32_t rightEyeRoll;
+    SHEN_BYTE retained3c[4];
+    int32_t leftEyeTargetYaw;
+    int32_t leftEyeTargetRoll;
+    SHEN_BYTE retained48[4];
+    int32_t rightEyeTargetYaw;
+    int32_t rightEyeTargetRoll;
+    SHEN_BYTE retained54[4];
+    int32_t leftEyeYawStep;
+    int32_t leftEyeRollStep;
+    SHEN_BYTE retained60[4];
+    int32_t rightEyeYawStep;
+    int32_t rightEyeRollStep;
+    int32_t pitchLimits[2];
+    int32_t leftYawMaximum;
+    int32_t leftYawMinimum;
+    int32_t rightYawMaximum;
+    int32_t rightYawMinimum;
+    int16_t lookBlendFrames;
+    int16_t lookBlendFrame;
+} FaceLookState;
+
+typedef struct FaceEyeBlock {
+    SHEN_BYTE retained00[28];
+    Mt5Object *leftEye;
+    Mt5Object *rightEye;
+    SHEN_BYTE retained24[28];
+    int32_t leftEyeTargetYaw;
+    int32_t leftEyeTargetRoll;
+    SHEN_BYTE retained48[4];
+    int32_t rightEyeTargetYaw;
+    int32_t rightEyeTargetRoll;
+    SHEN_BYTE retained54[24];
+    int32_t pitchMaximum;
+    int32_t pitchMinimum;
+    int32_t leftYawMaximum;
+    int32_t leftYawMinimum;
+    int32_t rightYawMaximum;
+    int32_t rightYawMinimum;
+} FaceEyeBlock;
+
+typedef struct FaceGeometryBlock {
+    FtblChannelRigRecord *channelRigs;
+    FtblBlendHeader *blendHeader;
+    int32_t vertexCount;
+    SHEN_BYTE retained0c[4];
+    uint32_t geometryState;
+    SHEN_BYTE retained14[4];
+    uint8_t *eyeVertexFlags;
+    FaceVertexRecord *vertices;
+    Vector3 *targets;
+    Vector3 *deltas;
+} FaceGeometryBlock;
+#endif
 
 #endif

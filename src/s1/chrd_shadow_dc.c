@@ -1,5 +1,7 @@
 #include "shenmue_dc.h"
+#define SHENMUE_CHRD_SHADOW_OWNER
 #include "s1/chrd_dc.h"
+#undef SHENMUE_CHRD_SHADOW_OWNER
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
@@ -100,7 +102,7 @@ void *CHRD_LoadShadowModel(const char *name) {
     char filename[sizeof(((ShadowModelCacheEntry *)0)->name)];
     shen_name area;
     void *model;
-    void *cached;
+    void *cached = nullptr;
     int32_t offset;
     int32_t index;
     const char *stem;
@@ -123,8 +125,6 @@ void *CHRD_LoadShadowModel(const char *name) {
     } else {
         if (g_shadowModelCacheCount)
             cached = CHRD_FindCachedShadowModel(filename);
-        else
-            cached = nullptr;
         if (!cached) {
             model = PAKF_CreateModelFromChunk(((PakChunkHeader *)(ReadFile(directory, filename, ((int32_t)((((uint32_t)(((uint8_t)(stem[2])))) << 16) | (((uint32_t)(((uint8_t)(stem[1])))) << 8) | ((uint32_t)(((uint8_t)(stem[0])))) | 0x53000000U))))), nullptr);
             if (g_shadowModelCacheCount < 10) {

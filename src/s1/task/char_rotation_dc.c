@@ -7,6 +7,7 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void Matrix4x4_ExtractEulerAngles(const Matrix4x4 *matrix, Vector3i *rotation) {
     const float sine = -matrix->rows[0].z;
     int32_t x;
@@ -56,7 +57,9 @@ void Matrix4x4_ExtractEulerAngles(const Matrix4x4 *matrix, Vector3i *rotation) {
     rotation->y = y;
     rotation->z = z;
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 #if SHENMUE_IS_DEMO
 void GetEulerAnglesForEntity(const CharacterNodePrefix *node, Vector3i *rotation) {
     Matrix4x4 composed;
@@ -78,5 +81,6 @@ void GetEulerAnglesForEntity_Vector3i(const CharacterNode *node, Vector3i *rotat
     g_characterTransformScratch = composed;
     Matrix4x4_ExtractEulerAngles(&g_characterTransformScratch, rotation);
 }
+#endif
 
 #endif

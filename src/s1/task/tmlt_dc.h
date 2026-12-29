@@ -52,11 +52,20 @@ void TMLT_Draw(void *parameter);
 extern int32_t g_curr_time_left;
 
 void InitTMLT(int16_t texturesInitialised);
+#if !defined(SHENMUE_TMLT_SCRIPT_ONLY)
 SHEN_INLINE constexpr SHEN_ARRAY(int16_t, 11, kTimeLimitBeepIntervals) = {2, 2, 5, 7, 9, 13, 17, 21, 24, 27, 30};
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "\xbb\xc4\xa4\xea";
+#else
 SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "TIME";
+#endif
 SHEN_INLINE constexpr char kTimeLimitSeparatorCaption[] = "\xa1\xa7";
+#endif
 void TMLT_SetTimeLeft(int32_t seconds);
 void TMLT_Disable();
+#if defined(SHENMUE_S1_SHC)
+void TMLT_Toggle();
+#endif
 int32_t TMLT_GetTimeLeft();
 void TMLT_Draw(void *parameter);
 #endif

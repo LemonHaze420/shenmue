@@ -4,57 +4,58 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/player_stats_dc.h"
 #include "s1/task/move_skill_retail_dc.h"
+#include "s1/task/wzog_dc.h"
 #include <string.h>
 
-uint16_t g_wzogTransitionFlags = 0;
-MovesListState g_wzogList = SHEN_ZERO;
-PadCaptureEntry *g_wzogPreviousInput = nullptr;
-PadCaptureEntry *g_wzogInput = nullptr;
+uint16_t g_wzogTransitionFlags;
+MovesListState g_wzogList;
+PadCaptureEntry *g_wzogPreviousInput;
+PadCaptureEntry *g_wzogInput;
 ScreenSpaceParams g_wzogListText = SHEN_ZERO;
-ScreenSpaceParams g_wzogListCommand = SHEN_ZERO;
-ScreenSpaceParams g_wzogListArrow = SHEN_ZERO;
-Task *g_wzogTask = nullptr;
-Task *g_wzogPopupTask = nullptr;
-int16_t g_wzogMoveIds[64] = SHEN_ZERO;
-int16_t g_wzogMoveIndices[64] = SHEN_ZERO;
+ScreenSpaceParams g_wzogListCommand;
+ScreenSpaceParams g_wzogListArrow;
+Task *g_wzogTask;
+Task *g_wzogPopupTask;
+int16_t g_wzogMoveIds[64];
+int16_t g_wzogMoveIndices[64];
 const uint8_t *g_wzogMoveState[64] = SHEN_ZERO;
 int32_t g_wzogSurfaces[23] = SHEN_ZERO;
-MovesTrainingState g_wzogTraining = SHEN_ZERO;
-ScreenSpaceParams g_wzogCategorySprite = SHEN_ZERO;
-ScreenSpaceParams g_wzogChoiceSprites[2] = SHEN_ZERO;
-ScreenSpaceParams g_wzogPopupTextSprite = SHEN_ZERO;
-ScreenSpaceParams g_wzogBackgroundSprite = SHEN_ZERO;
-ScreenSpaceFillParams g_wzogSelectionBar = SHEN_ZERO;
-MovesHelpRectangle g_wzogHelpRectangle = SHEN_ZERO;
-ScreenSpaceFillParams g_wzogUnderline = SHEN_ZERO;
-ScreenSpaceFillParams g_wzogFooter = SHEN_ZERO;
+MovesTrainingState g_wzogTraining;
+ScreenSpaceParams g_wzogCategorySprite;
+ScreenSpaceParams g_wzogChoiceSprites[2];
+ScreenSpaceParams g_wzogPopupTextSprite;
+ScreenSpaceParams g_wzogBackgroundSprite;
+ScreenSpaceFillParams g_wzogSelectionBar;
+MovesHelpRectangle g_wzogHelpRectangle;
+ScreenSpaceFillParams g_wzogUnderline;
+ScreenSpaceFillParams g_wzogFooter;
 ScreenSpaceParams g_wzogMarker = SHEN_ZERO;
-int16_t g_wzogPopupSurfaces[3] = SHEN_ZERO;
-int16_t g_wzogTrainingExtraSurface = 0;
-int16_t g_wzogTrainingCaptions[2] = SHEN_ZERO;
-int16_t g_wzogCategorySurfaces[4] = SHEN_ZERO;
-int16_t g_wzogSavedHelpToken = 0;
-uint16_t g_wzogRefreshState = 0;
-uint16_t g_wzogPopupSavedSicnState = 0;
-uint16_t g_wzogPendingPopupMoveId = 0;
-uint16_t g_wzogPendingPopupAnimationSet = 0;
+WzogSurfaceId g_wzogPopupSurfaces[3];
+WzogSurfaceId g_wzogTrainingExtraSurface;
+WzogSurfaceId g_wzogTrainingCaptions[2];
+int16_t g_wzogCategorySurfaces[4];
+int16_t g_wzogSavedHelpToken;
+uint16_t g_wzogRefreshState;
+uint16_t g_wzogPopupSavedSicnState;
+uint16_t g_wzogPendingPopupMoveId;
+uint16_t g_wzogPendingPopupAnimationSet;
 uint16_t g_wzogMoveList[64] = SHEN_ZERO;
-int16_t g_wzogMoveUsageDelta[64] = SHEN_ZERO;
+int16_t g_wzogMoveUsageDelta[64];
 uint16_t g_wzogUsageCounts[3][20] = SHEN_ZERO;
-uint32_t g_wzogPackedStyle = 0;
-uint32_t g_wzogPackedLayout = 0;
-uint16_t g_wzogPopupSelection = 0;
-uint16_t g_wzogPopupItemCount = 0;
-MovesPreviewState g_wzogPreview = SHEN_ZERO;
-uint8_t g_wzogAnimationSet = 0;
-uint8_t g_wzogAnimationMode = 0;
-int8_t g_wzogPopupSoundFrames = 0;
-int8_t g_wzogRepeatFrames[2] = SHEN_ZERO;
-int16_t g_wzogHelpSurfaces[7] = SHEN_ZERO;
-ScreenSpaceParams g_wzogHelpTextSprite = SHEN_ZERO;
-int32_t g_wzogSavedCameraState = 0;
-Vector3 g_wzogSavedEye = SHEN_ZERO;
-Vector3 g_wzogSavedTarget = SHEN_ZERO;
+uint32_t g_wzogPackedStyle;
+uint32_t g_wzogPackedLayout;
+uint16_t g_wzogPopupSelection;
+uint16_t g_wzogPopupItemCount;
+MovesPreviewState g_wzogPreview;
+uint8_t g_wzogAnimationSet;
+uint8_t g_wzogAnimationMode;
+int8_t g_wzogPopupSoundFrames;
+int8_t g_wzogRepeatFrames[2];
+int16_t g_wzogHelpSurfaces[7];
+ScreenSpaceParams g_wzogHelpTextSprite;
+int32_t g_wzogSavedCameraState;
+Vector3 g_wzogSavedEye;
+Vector3 g_wzogSavedTarget;
 
 static const int8_t kDefaultMoveSetCounts[4] = {0, 13, 11, 9};
 static const int8_t kDefaultMoveProgress0[13] = {28, 22, 23, 36, 20, 8, 5, 21, 20, 18, 19, 20, 19};
@@ -132,7 +133,7 @@ void ResetMoveUsageCounts() {
 
 int32_t UpdateMoveSkill(uint8_t operation, uint8_t animationSet, int16_t move, int16_t value) {
     MoveSetRuntimeState *moves;
-    const int16_t *groups;
+    const MovesMenuEntry *entries;
     int32_t exact;
     int32_t group;
     int32_t previous;
@@ -143,34 +144,34 @@ int32_t UpdateMoveSkill(uint8_t operation, uint8_t animationSet, int16_t move, i
     moves = nullptr;
     if (animationSet == 1) {
         moves = &g_playerStats.moveSets[0];
-        groups = kHandMoveSkillGroups;
+        entries = kMovesMenuHand;
     } else if (animationSet == 2) {
         moves = &g_playerStats.moveSets[1];
-        groups = kLegMoveSkillGroups;
+        entries = kMovesMenuLeg;
     } else if (animationSet == 3) {
         moves = &g_playerStats.moveSets[2];
-        groups = kThrowMoveSkillGroups;
+        entries = kMovesMenuThrow;
     }
-    if (!moves || *(&move) >= kMoveSkillBankCounts[animationSet])
+    if (!moves || move >= kMoveSkillBankCounts[animationSet])
         return 1;
     exact = -1;
     group = -1;
     previous = 0;
     index = 0;
     replaceExact = 0;
-    moveGroup = groups[move];
+    moveGroup = entries[move].command;
     for (; index < (int8_t)moves->count; ++index) {
         if ((int16_t)moves->moveValue[index] == move) {
             previous = (int16_t)moves->learnValue[index];
             exact = index;
         }
         if (value >= 12) {
-            if (moveGroup == groups[(int16_t)moves->moveValue[index]] && group == -1) {
+            if (moveGroup == entries[(int16_t)moves->moveValue[index]].command && group == -1) {
                 group = index;
                 if (exact != index)
                     replaceExact = 1;
             }
-            if (animationSet == 2 && groups[(int16_t)moves->moveValue[index]] == 3 && moveGroup == 11) {
+            if (animationSet == 2 && entries[(int16_t)moves->moveValue[index]].command == 3 && moveGroup == 11) {
                 group = index;
                 if (exact != index)
                     replaceExact = 1;

@@ -2,9 +2,14 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/file_loader_dc.h"
+#include "s1/gzip_decode_dc.h"
 #include "s1/hlib_dc.h"
+#include "s1/input_dc.h"
 #include "platform/dc/sdk_dc.h"
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include <machine.h>
+#endif
 #include <sg_gd.h>
 #include <string.h>
 
@@ -26,9 +31,12 @@ SHEN_ARRAY(DiscFileLocation, kDiscFileLocationCount, g_discFileLocations) = SHEN
     int32_t
     gdFsSearchName(const char *filename, GDFS_DIRREC directory, int32_t mode);
 
-void decompress(void *, void *, int32_t, int32_t, uint32_t, int32_t, uint32_t);
 void CheckDiscTray();
-    uint32_t shenmue_dc_loader_sentinel;
+#if defined(SHENMUE_DC_ASM_STARTUP)
+extern uint32_t shenmue_dc_loader_sentinel;
+#else
+uint32_t shenmue_dc_loader_sentinel;
+#endif
 
 #if SHENMUE_IS_S1
 uint32_t GetDiscFileReadBytes(const FileState *file) {
@@ -40,6 +48,11 @@ uint32_t GetDiscFileSize(const FileState *file) {
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+static void *g_discWork = (void *)kDiscWorkBegin;
+static SHEN_BYTE g_discDirectories[2 * GDFS_DIRREC_SIZE(300) + 3];
+static SHEN_BYTE g_discSectorStorage[4 * GDD_FS_SCTSIZE + 31];
+#else
 #pragma section ALIGN32
 static SHEN_BYTE g_discSectorBuffers[4][GDD_FS_SCTSIZE] = SHEN_ZERO;
 #if SHENMUE_IS_DEMO
@@ -51,6 +64,7 @@ static SHEN_BYTE g_discDirectoryCacheStorage[GDFS_DIRREC_SIZE(300)] = SHEN_ZERO;
 #endif
 static SHEN_BYTE g_discWork[GDFS_WORK_SIZE(12)] = SHEN_ZERO;
 #pragma section
+#endif
 #if !SHENMUE_IS_DEMO
 static SHEN_ARRAY(DiscDirectoryCache *, 16, g_discDirectoryCaches) = SHEN_ZERO;
 static GDFS_DIRREC g_defaultDiscDirectory = nullptr;
@@ -59,6 +73,7 @@ static char g_discChangedDirectoryPath[128] = SHEN_ZERO;
 static GDFS_DIRREC g_discDirectory = nullptr;
 static char g_discDirectoryPath[128] = SHEN_ZERO;
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static const GDFS_DIRREC_ENT *FindDiscFile(const char *directory, const char *filename) {
     char name[20];
     uint32_t index;
@@ -79,7 +94,21 @@ static const GDFS_DIRREC_ENT *FindDiscFile(const char *directory, const char *fi
     }
     return nullptr;
 }
+#endif
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#pragma inline(ExitDiscSystem)
+static void ExitDiscSystem(void) {
+    syRtcFinish();
+    gdFsFinish();
+    (*((void (**)(int32_t))0x8c0000e0))(1);
+}
+
+void FileLoader_CheckDriveStatus(void) {
+    if (gdFsGetDrvStat() == 6)
+        ExitDiscSystem();
+}
+#else
 static void NormalizeDiscFilename(char *destination, const char *filename) {
     char *extension;
     strcpy(destination, filename);
@@ -87,18 +116,21 @@ static void NormalizeDiscFilename(char *destination, const char *filename) {
     if (extension)
         strcpy(extension, ".MT5");
 }
+#endif
 
 #if SHENMUE_IS_S1
-static void ResetDiscDirectoryCaches() {
-    int32_t index;
-    for (index = 0; index < 16; ++index)
-        g_discDirectoryCaches[index] = nullptr;
-}
+static void ResetDiscDirectoryCaches(void);
 #endif
 
 void InitializeDiscFileSystem() {
     int32_t attempts;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    int32_t index;
+    SHEN_BYTE *sector;
+    SHEN_BYTE *directory = (SHEN_BYTE *)(((uintptr_t)g_discDirectories + 3U) & ~3U);
+#else
     uint32_t index;
+#endif
 #if SHENMUE_IS_DEMO
     g_simmRoots[0] = (&g_simmStartupData[0]);
     *((uint32_t *)((&g_simmStartupData[0]))) = 0;
@@ -106,16 +138,34 @@ void InitializeDiscFileSystem() {
 #endif
     attempts = 8;
     do {
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+        g_discFileResult = gdFsInitOvl(12, g_discWork, 300, directory);
+#elif SHENMUE_IS_S1
         g_discFileResult = gdFsInitOvl(12, g_discWork, 300, g_discDirectoryStorage);
 #else
         g_discFileResult = gdFsInit(12, g_discWork, SHENMUE_IS_DEMO ? 512 : 300, g_discDirectoryStorage);
 #endif
-        if (g_discFileResult == GDD_ERR_TRAYOPEND || g_discFileResult == GDD_ERR_UNITATTENT)
+        if (g_discFileResult == GDD_ERR_TRAYOPEND || g_discFileResult == GDD_ERR_UNITATTENT) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            ExitDiscSystem();
+#else
             syBtExit();
-        else if (!g_discFileResult)
+#endif
+        } else if (!g_discFileResult)
             break;
     } while (--attempts > 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    set_imask(0);
+    if (!attempts)
+        ExitDiscSystem();
+    sector = (SHEN_BYTE *)(((uintptr_t)g_discSectorStorage + 31U) & ~31U);
+    for (index = 0; index < 4; ++index) {
+        g_files[(int8_t)index].flags = 0;
+        g_files[(int8_t)index].sectorBuffer = sector;
+        sector += GDD_FS_SCTSIZE;
+    }
+    g_defaultDiscDirectory = gdFsCreateDirhn(directory + GDFS_DIRREC_SIZE(300), 300);
+#else
     if (!attempts)
         syBtExit();
     for (index = 0; index < (sizeof(g_files) / sizeof((g_files)[0])); ++index) {
@@ -125,6 +175,9 @@ void InitializeDiscFileSystem() {
     g_discDirectory = gdFsCreateDirhn(g_discDirectoryCacheStorage, SHENMUE_IS_DEMO ? 512 : 300);
 #if SHENMUE_IS_S1
     g_defaultDiscDirectory = g_discDirectory;
+#endif
+#endif
+#if SHENMUE_IS_S1
     ResetDiscDirectoryCaches();
     CloseAllFiles();
 #else
@@ -136,7 +189,7 @@ void InitializeDiscFileSystem() {
 
         if ((*file).flags)
             CloseFile(&(*file));
-    
+
     }
 }
     g_simmCompressedFileActive = 0;
@@ -165,6 +218,14 @@ void CloseAllFiles() {
     g_discDirectoryError = 0;
 }
 
+#if SHENMUE_IS_S1
+static void ResetDiscDirectoryCaches(void) {
+    int32_t index;
+    for (index = 0; index < 16; ++index)
+        g_discDirectoryCaches[index] = nullptr;
+}
+#endif
+
 static void NormalizeDiscDirectory(const char *path, char *output) {
     *output++ = '/';
     if (path) {
@@ -182,6 +243,14 @@ static void NormalizeDiscDirectory(const char *path, char *output) {
     }
     *output = 0;
 }
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+uint32_t GetDiscFileLocationSize(const DiscFileLocation *location) {
+    if (location->kind & 2U)
+        return location->memorySize;
+    return location->source.fileSize;
+}
+#endif
 
 DiscFileLocation *FindDiscFileLocation(const char *directory, const char *filename) {
     int32_t length;
@@ -214,23 +283,23 @@ DiscFileLocation *FindDiscFileLocation(const char *directory, const char *filena
     if (shenmue_dc_loader_sentinel == 1)
 #endif
         for (rootIndex = 0; rootIndex < (sizeof(g_simmRoots) / sizeof((g_simmRoots)[0])); ++rootIndex) {
-            if (g_simmRoots[rootIndex]) {
-                type = SIMM_GetEntrySize(g_simmRoots[rootIndex], path, name, &size);
-                if (type == 2) {
-                    location->kind = 3;
-                    location->sectorOrCompression = 0;
-                    location->source.memoryData = SIMM_GetEntryData(g_simmRoots[rootIndex], path, name);
-                    location->memorySize = size;
-                    strcpy(location->filename, name);
-                    return location;
-                } else if (type == 3) {
-                    location->kind = 3;
-                    location->sectorOrCompression = 1;
-                    location->source.memoryData = SIMM_GetEntryData(g_simmRoots[rootIndex], path, name);
-                    location->memorySize = size;
-                    strcpy(location->filename, name);
-                    return location;
-                }
+            if (!g_simmRoots[rootIndex])
+                continue;
+            type = SIMM_GetEntrySize(g_simmRoots[rootIndex], path, name, &size);
+            if (type == 2) {
+                location->kind = 3;
+                location->sectorOrCompression = 0;
+                location->source.memoryData = SIMM_GetEntryData(g_simmRoots[rootIndex], path, name);
+                location->memorySize = size;
+                strcpy(location->filename, name);
+                return location;
+            } else if (type == 3) {
+                location->kind = 3;
+                location->sectorOrCompression = 1;
+                location->source.memoryData = SIMM_GetEntryData(g_simmRoots[rootIndex], path, name);
+                location->memorySize = size;
+                strcpy(location->filename, name);
+                return location;
             }
         }
     if (SelectDiscDirectory(path, 0)) {
@@ -263,7 +332,7 @@ int32_t OpenDiscFileLocation(FileState *file, DiscFileLocation *location, uint32
             file->flags |= DiscFileInUse | DiscFileMemory | DiscFileCompressed;
             file->size = size;
             file->remaining = size;
-            decompress(((SHEN_BYTE *)(location->source.memoryData)), ((SHEN_BYTE *)(0x0dc04000)), 0x0dc00000, 0x0dc04000, location->memorySize + 4U, 0, 0);
+            GZIP_DECOMPRESS(((SHEN_BYTE *)(location->source.memoryData)), ((SHEN_BYTE *)(0x0dc04000)), 0x0dc00000, 0x0dc04000, location->memorySize + 4U, 0);
             file->handle = ((SHEN_BYTE *)(0x0dc04000)) + sector * 2048U;
         } else {
             file->flags |= DiscFileInUse | DiscFileMemory;
@@ -327,15 +396,14 @@ const SHEN_BYTE *source = SIMM_GetEntryData(root, directory, filename);
             {
 const SimmEntry *const entry = SIMM_ResolveFile(SIMM_GetRoot(root), directory, filename);
             SHEN_BYTE *const output = ((SHEN_BYTE *)(0x0dc04000));
-            decompress(((SHEN_BYTE *)(source)), output, 0, 0, size, 0, entry->size);
+            GZIP_DECOMPRESS(((SHEN_BYTE *)(source)), output, 0, 0, size, entry->size);
             source = output;
-        
+
 }
 }
         file->handle = ((SHEN_BYTE *)(source));
         return 1;
-    
-    
+
 }
 }
 }
@@ -356,8 +424,7 @@ const GDFS_DIRREC_ENT *const entry = FindDiscFile(directory, filename);
     return 1;
 #endif
 
-#if SHENMUE_IS_S1
-#else
+#if SHENMUE_IS_DEMO
 }
 #endif
 }
@@ -421,6 +488,28 @@ int32_t IsDiscReadComplete(const FileState *file) {
     return (file->flags & DiscFileReading) ? 0 : 1;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+uint32_t shenOpenFile(const char *directory, const char *filename) {
+    DiscFileLocation *location;
+    uint32_t size;
+    if (shenmue_dc_loader_sentinel == 1) {
+        size_t index;
+        for (index = 0; index < sizeof(g_simmRoots) / sizeof(g_simmRoots[0]); ++index) {
+            if (g_simmRoots[index]) {
+                int32_t type = SIMM_GetEntrySize(g_simmRoots[index], directory, filename, &size);
+                if (type == 2 || type == 3)
+                    return size;
+            }
+        }
+    }
+    location = FindDiscFileLocation(directory, filename);
+    if (!location)
+        return 0;
+    size = GetDiscFileLocationSize(location);
+    location->kind = 0;
+    return size;
+}
+#else
 uint32_t shenOpenFile(const char *directory, const char *filename) {
     const GDFS_DIRREC_ENT *entry;
     size_t rootIndex;
@@ -438,6 +527,7 @@ uint32_t shenOpenFile(const char *directory, const char *filename) {
     entry = FindDiscFile(directory, filename);
     return entry ? entry->fsize : 0;
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 void SHEN_NoOp_2() {
@@ -466,105 +556,9 @@ int32_t FileLoader_ReturnZero_0() {
 #endif
 
 #endif
-int32_t shenLoadFile(const char *directory, const char *filename, void *destination, int32_t size) {
-#if SHENMUE_IS_S1
-    char normalized[16];
-    char *name;
-    char *extension;
-    FileState *const file = Archive_GetNextUnusedFileState();
-    if (!file)
-        return 0;
-    name = normalized;
-    strcpy(name, filename);
-    extension = strstr(name, ".MT3");
-    if (extension)
-        strcpy(extension, ".MT5");
-    if (FileLoader_LookupResidentFile(((int32_t)(destination)), size, directory, filename, 0xd24e494cU))
-        return 1;
-    if (!PrepareDirectoryPathForFile(file, directory, name))
-        return 0;
-#else
-    char normalized[20];
-    FileState *const file = Archive_GetNextUnusedFileState();
-    if (!file)
-        return 0;
-
-    NormalizeDiscFilename(normalized, filename);
-    if (!PrepareDirectoryPathForFile(file, directory, normalized))
-        return 0;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/file_reads_retail_dc.inc"
 #endif
-    OpenFile(file, destination, size);
-    FileStatAndProcessIfExists(file);
-    CloseFile(file);
-    return 1;
-}
-
-#if SHENMUE_IS_S1
-void *ReadFile(const char *directory, const char *filename, int32_t token) {
-    void *data;
-    FileState *file;
-    uint32_t size;
-    char normalized[16];
-    data = FileLoader_LookupResidentFile(0, -1, directory, filename, 0x524e494cU);
-    if (data)
-        return data;
-    size = ((uint32_t)(shenOpenFile(directory, filename)));
-    if (!size)
-        return data;
-    data = HLib_AllocHeapMemBlock(size, token);
-    if (!data)
-        return data;
-    file = Archive_GetNextUnusedFileState();
-    if (file) {
-        NormalizeDiscFilename(normalized, filename);
-        if (PrepareDirectoryPathForFile(file, directory, normalized)) {
-            OpenFile(file, data, size);
-            FileStatAndProcessIfExists(file);
-            CloseFile(file);
-            return data;
-        }
-    }
-    HLib_FreeTaskDataDefault(((TaskData *)(data)));
-    return nullptr;
-}
-#else
-void *ReadFile(const char *directory, const char *filename, int32_t token) {
-    void *data;
-    FileState *file;
-    uint32_t size;
-    char normalized[20];
-    NormalizeDiscFilename(normalized, filename);
-    size = ((uint32_t)(shenOpenFile(directory, normalized)));
-    if (!size)
-        return nullptr;
-    data = HLib_AllocHeapMemBlock(size, token);
-    if (!data)
-        return nullptr;
-    file = Archive_GetNextUnusedFileState();
-    if (file && PrepareDirectoryPathForFile(file, directory, normalized)) {
-        OpenFile(file, data, size);
-        FileStatAndProcessIfExists(file);
-        CloseFile(file);
-        return data;
-    }
-    HLib_FreeTaskDataDefault(((TaskData *)(data)));
-    return nullptr;
-}
-#endif
-
-void *ReadLooseFile(const char *directory, const char *filename, int32_t token) {
-    void *data;
-    const uint32_t bytes = ((uint32_t)(shenOpenFile(directory, filename)));
-    if (!bytes)
-        return nullptr;
-    data = HLib_AllocMemBlock(bytes, token);
-    if (!data)
-        return nullptr;
-    if (shenLoadFile(directory, filename, data, bytes))
-        return data;
-    HLib_FreeTaskDataDefault(((TaskData *)(data)));
-    return nullptr;
-}
 
 #if SHENMUE_IS_DEMO
 
@@ -610,7 +604,7 @@ int32_t SelectDiscDirectory(const char *directory, int32_t mode) {
 #else
 
 int32_t LookupDirectoryEntry(const char *path, int32_t persistent, int32_t allocateFromEnd) {
-    int32_t slot;
+    register int32_t slot;
     int32_t capacityIndex;
     int32_t result;
     char normalized[64];

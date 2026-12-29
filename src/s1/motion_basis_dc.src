@@ -1,0 +1,111 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _MOTN_InterpolateMatrices
+    .EXPORT _kMotionInterpolationEpsilon
+
+; Form the first two basis vectors with complementary weights in FR1 and FR7.
+    .MACRO BlendComponent offset,dst
+    MOV #\offset,R0
+    FMOV @(R0,R5),\dst
+    FMUL FR1,\dst
+    FMOV @(R0,R6),FR0
+    FMAC FR0,FR7,\dst
+    .ENDM
+    .MACRO CrossComponent dst,a,b,c,d
+    FMOV \a,\dst
+    FMUL \b,\dst
+    FMOV \c,FR11
+    FMUL \d,FR11
+    FSUB FR11,\dst
+    .ENDM
+    .MACRO TestLength vector,length,epsilon
+    FLDI0 \length
+    FIPR \vector,\vector
+    FSQRT \length
+    FMOV \length,FR5
+    FABS FR5
+    MOV.L \epsilon,R0
+    FMOV @R0,FR6
+    FCMP/GT FR6,FR5
+    .ENDM
+    .MACRO NormalizeComponent offset,component,length
+    MOV #\offset,R0
+    FDIV \length,\component
+    FMOV \component,@(R0,R7)
+    .ENDM
+    .MACRO NormalizeStored offset
+    MOV #\offset,R0
+    FMOV @(R0,R7),FR4
+    FDIV FR7,FR4
+    FMOV FR4,@(R0,R7)
+    .ENDM
+
+_MOTN_InterpolateMatrices:
+    MOV R4,R7
+    FMOV FR4,FR7
+    FLDI1 FR1
+    FSUB FR4,FR1
+    BlendComponent 0,FR4
+    FMOV FR4,@(R0,R7)
+    BlendComponent 16,FR5
+    FMOV FR5,@(R0,R7)
+    BlendComponent 32,FR6
+    FMOV FR6,@(R0,R7)
+    BlendComponent 4,FR8
+    BlendComponent 20,FR9
+    BlendComponent 36,FR10
+; Z = X cross Y, then rebuild Y = Z cross X before normalizing.
+    CrossComponent FR0,FR5,FR10,FR6,FR9
+    CrossComponent FR1,FR6,FR8,FR4,FR10
+    CrossComponent FR2,FR4,FR9,FR5,FR8
+    CrossComponent FR8,FR1,FR6,FR2,FR5
+    CrossComponent FR9,FR2,FR4,FR0,FR6
+    CrossComponent FR10,FR0,FR5,FR1,FR4
+    TestLength FV4,FR7,LfirstEpsilon
+    BF Lnormal
+    NormalizeStored 0
+    NormalizeStored 16
+    NormalizeStored 32
+Lnormal:
+    TestLength FV8,FR11,LfirstEpsilon
+    BT LstoreNormal
+    RTS
+    XOR R0,R0
+    .ALIGN 4
+LfirstEpsilon:
+    .DATA.L _kMotionInterpolationEpsilon
+LstoreNormal:
+    NormalizeComponent 4,FR8,FR11
+    NormalizeComponent 20,FR9,FR11
+    NormalizeComponent 36,FR10,FR11
+    TestLength FV0,FR3,LcrossEpsilon
+    BT LstoreCross
+    RTS
+    XOR R0,R0
+LcrossEpsilon:
+    .DATA.L _kMotionInterpolationEpsilon
+LstoreCross:
+    NormalizeComponent 8,FR0,FR3
+    NormalizeComponent 24,FR1,FR3
+    NormalizeComponent 40,FR2,FR3
+    FLDI0 FR0
+    MOV #12,R0
+    FMOV FR0,@(R0,R7)
+    MOV #28,R0
+    FMOV FR0,@(R0,R7)
+    MOV #44,R0
+    FMOV FR0,@(R0,R7)
+    MOV #48,R0
+    FMOV FR0,@(R0,R7)
+    MOV #52,R0
+    FMOV FR0,@(R0,R7)
+    MOV #56,R0
+    FMOV FR0,@(R0,R7)
+    FLDI1 FR0
+    MOV #60,R0
+    FMOV FR0,@(R0,R7)
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+_kMotionInterpolationEpsilon:
+    .DATA.L H'34000000 ; FLT_EPSILON shared with the keyframe samplers
+    .END

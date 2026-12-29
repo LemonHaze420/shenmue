@@ -42,7 +42,13 @@ struct ScriptAuthorCameraChannel {
 };
 struct ScriptAuthorCameraSequence {
     uint32_t flags;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    ScriptAuthorCameraChannel eyeX, eyeY, eyeZ;
+    ScriptAuthorCameraChannel targetX, targetY, targetZ;
+    ScriptAuthorCameraChannel roll, fov;
+#else
     ScriptAuthorCameraChannel channels[8];
+#endif
 };
 
 

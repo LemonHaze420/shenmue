@@ -29,7 +29,6 @@ struct FogTableBackgroundChunk {
     uint32_t scrollTextureReference;
 };
 
-
 void Weather_ProcessFogMode(const SHEN_BYTE *entry);
 void SetFogMode(int32_t mode);
 
@@ -72,13 +71,9 @@ struct WeatherDateSchedule {
 #endif
 };
 
-SHEN_INLINE constexpr uint8_t kWeatherWindDays[90] = {0x09, 0x07, 0x07, 0x07, 0x08, 0x08, 0x07, 0x05, 0xb8, 0x0a, 0x09, 0xf9, 0xf9, 0x15, 0xf4, 0xa7, 0xbc,
-    0x06, 0x08, 0x18, 0x15, 0x07, 0xab, 0xac, 0x0a, 0x07, 0x54, 0x53, 0xb7, 0x16, 0x19, 0x08, 0xf7, 0xe7, 0x09, 0x04, 0x54, 0x04, 0x06, 0x04, 0x75, 0xbc, 0xad,
-    0x35, 0xa9, 0x06, 0x08, 0x15, 0x08, 0x09, 0x07, 0x16, 0x07, 0xf5, 0xaa, 0xbc, 0xb9, 0xb8, 0x06, 0xf9, 0x07, 0xa4, 0xba, 0xb7, 0xbb, 0x09, 0x08, 0x0b, 0x0e,
-    0x08, 0x45, 0xf5, 0xa9, 0x08, 0x06, 0x06, 0x0a, 0x34, 0x08, 0x46, 0x04, 0x05, 0xac, 0xad, 0x08, 0x87, 0x56, 0x07, 0x9a, 0x0b};
-SHEN_INLINE constexpr WeatherWindMonth kWeatherWindMonths[12] = {{kWeatherWindDays, 31}, {kWeatherWindDays + 31, 28}, {kWeatherWindDays + 59, 31},
-    {kWeatherWindDays, 31}, {kWeatherWindDays + 59, 31}, {kWeatherWindDays, 31}, {kWeatherWindDays + 59, 31}, {kWeatherWindDays, 31},
-    {kWeatherWindDays + 59, 31}, {kWeatherWindDays, 31}, {kWeatherWindDays + 59, 31}, {kWeatherWindDays, 31}};
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/task/weather_wind_dc.inc"
+#endif
 extern const WeatherWindYear kWeatherWindYears[3];
 #define WEATHER_WDAT ((shen_name)(SHEN_NAME4('W', 'D', 'A', 'T')))
 #define WEATHER_WIT1 ((shen_name)(SHEN_NAME4('W', 'I', 'T', '1')))
@@ -94,9 +89,6 @@ struct WeatherDataEntry {
     int32_t currentStep;
     int32_t maxStepCount;
 };
-
-
-
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #define TASK_LFLT ((shen_name)(SHEN_NAME4('L', 'F', 'L', 'T')))
@@ -124,23 +116,29 @@ extern void *g_forecastNode;
 extern int32_t g_forecastCount;
 extern int32_t g_weatherForecastValue;
 extern int32_t g_disableWeather;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/weather_state_dc.h"
+#else
 extern int32_t g_shouldReadWeatherForDateTime;
+#endif
 extern uint32_t g_weatherPreviousOperand;
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern Task *g_weatherExecuteTask;
 extern WeatherDataEntry *g_cloudGameData;
 extern WeatherDataEntry *g_fcasGameData;
 extern WeatherDataEntry *g_activeRainEntry;
 extern WeatherDataEntry *g_activeSnowEntry;
 extern WeatherDataEntry *g_activeWindEntry;
+#endif
 extern float g_rainSpawnScale;
 extern float g_rainVisualBlend;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 extern int32_t g_activeWeatherOverrides;
-extern int32_t g_pendingWeatherOverrides;
-extern int32_t g_pendingWeatherClearOverrides;
 extern int32_t g_allowWeatherOverrideValues;
 extern float g_overrideCloudIntensity;
 extern float g_overrideRainIntensity;
 extern float g_overrideSnowIntensity;
+#endif
 
 struct WeatherCameraState {
     Vector3 previousEye;
@@ -150,8 +148,6 @@ struct WeatherCameraState {
     Vector3 target;
     Vector3 direction;
 };
-
-
 
 extern WeatherCameraState *g_weatherCameraState;
 WeatherCameraState *ICAR();
@@ -188,9 +184,30 @@ struct WeatherOverrideInterpolation {
     float target;
 };
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+
+struct WeatherOverrideState {
+    int32_t pending;
+    int32_t pendingClear;
+    WeatherOverrideInterpolation cloud;
+    WeatherOverrideInterpolation rain;
+    WeatherOverrideInterpolation snow;
+};
+
+extern struct WeatherOverrideState g_weatherOverrides;
+void Weather_AllowScheduleOverrides(int32_t allow);
+#define g_pendingWeatherOverrides g_weatherOverrides.pending
+#define g_pendingWeatherClearOverrides g_weatherOverrides.pendingClear
+#define g_cloudOverrideInterpolation g_weatherOverrides.cloud
+#define g_rainOverrideInterpolation g_weatherOverrides.rain
+#define g_snowOverrideInterpolation g_weatherOverrides.snow
+#else
+extern int32_t g_pendingWeatherOverrides;
+extern int32_t g_pendingWeatherClearOverrides;
 extern WeatherOverrideInterpolation g_cloudOverrideInterpolation;
 extern WeatherOverrideInterpolation g_rainOverrideInterpolation;
 extern WeatherOverrideInterpolation g_snowOverrideInterpolation;
+#endif
 
 enum { kWeatherOverrideCloud = 1 };
 enum { kWeatherOverrideRain = 2 };
@@ -206,7 +223,6 @@ extern float g_fogG;
 extern float g_fogB;
 extern uint32_t g_fogColour;
 extern int32_t g_bFogEnabled;
-extern uint32_t g_cloudXY[4];
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 extern float g_fogIntensityTable[128];
 void FOG_InitFog();

@@ -21,11 +21,11 @@ void UpdateModuleInputBookkeeping() {
         g_moduleInputActivityFlags |= 1U;
     else
         g_moduleInputActivityFlags &= ~1U;
-    if (input->held & 0x40U)
+    if ((int16_t)input->held & 0x40)
         g_moduleInputActivityFlags |= 2U;
     else
         g_moduleInputActivityFlags &= ~2U;
-    if (input->held & 0x80U)
+    if ((int16_t)input->held & 0x80)
         g_moduleInputActivityFlags |= 4U;
     else
         g_moduleInputActivityFlags &= ~4U;
@@ -46,8 +46,7 @@ void UpdateModuleInputBookkeeping() {
 }
 
 void SuppressModuleInput() {
-    g_moduleInputSuppressFrames = ((int32_t)(((uint32_t)(g_moduleInputSuppressFrames)) - 1U));
-    if (g_moduleInputSuppressFrames < 0) {
+    if ((g_moduleInputSuppressFrames = ((int32_t)(((uint32_t)(g_moduleInputSuppressFrames)) - 1U))) < 0) {
         g_moduleInputSuppressFrames = 0;
     } else {
         InputSlot *input = &(g_inputState.slots[0]);
@@ -65,23 +64,9 @@ void SuppressModuleInput() {
 
 void MarkTaskForDestruction(Task *task);
 
-void MarkTaskChildrenForDestruction(Task *task) {
-    if (task) {
-        task->mainTaskCallbackFnPtr = ((TaskCallback)(&HLib_DestroyCurrentTask));
-        if (task->child)
-            MarkTaskForDestruction(task->child);
-        if (task->nextSibling)
-            MarkTaskForDestruction(task->nextSibling);
-    }
-}
-
-void MarkTaskForDestruction(Task *task) {
-    if (task) {
-        task->mainTaskCallbackFnPtr = ((TaskCallback)(&HLib_DestroyCurrentTask));
-        if (task->child)
-            MarkTaskChildrenForDestruction(task->child);
-    }
-}
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/hlib_task_destroy_dc.inc"
+#endif
 
 void MODU_Callback(TaskData *unused0) {
     SuppressModuleInput();

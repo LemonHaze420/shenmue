@@ -1,5 +1,7 @@
 #include "shenmue_dc.h"
+#define SHENMUE_CHRD_OWNER
 #include "s1/chrd_dc.h"
+#undef SHENMUE_CHRD_OWNER
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
@@ -18,7 +20,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-
 
 #if SHENMUE_IS_DEMO
 typedef CharacterNodePrefix SceneTransform;
@@ -125,6 +126,7 @@ void CHRD_ApplyCharacterFlags(Character *character, const SceneTokenArgument *ar
     }
 }
 
+#pragma inline(CHRD_SetPosition)
 static void CHRD_SetPosition(SceneTransform *t, Vector3 p) {
 #if SHENMUE_IS_DEMO
     t->localPosition = p;
@@ -145,6 +147,19 @@ void CHRD_EnableMapEventsFromFlags(Character *character, const SceneTokenArgumen
 }
 
 #endif
+#pragma inline(CHRD_SetRotation)
+static void CHRD_SetRotation(SceneTransform *t, const Vector3i *r) {
+#if SHENMUE_IS_DEMO
+    t->localRotation.x = r->x;
+    t->localRotation.y = r->y;
+    t->localRotation.z = r->z;
+#else
+    t->node.rotation.x = r->x;
+    t->node.rotation.y = r->y;
+    t->node.rotation.z = r->z;
+#endif
+}
+
 void CHRD_ApplyCharacterDefinition(Character *character, const uint32_t *data, uint32_t words, uint32_t entry, shen_name group) {
     const uint32_t *cursor;
     const uint32_t *end;
@@ -168,7 +183,10 @@ void CHRD_ApplyCharacterDefinition(Character *character, const uint32_t *data, u
 #else
     base.transform.node.child = nullptr;
     base.transform.node.position.x = base.transform.node.position.y = base.transform.node.position.z = 0.0f;
-    base.transform.node.rotation.x = base.transform.node.rotation.y = base.transform.node.rotation.z = 0;
+    {
+        Vector3i *const angles = &base.transform.node.rotation;
+        angles->x = angles->y = angles->z = 0;
+    }
     base.transform.layer = 0;
     base.transform.collisionData = nullptr;
 #endif
@@ -223,16 +241,11 @@ void CHRD_ApplyCharacterDefinition(Character *character, const uint32_t *data, u
     if (selected.flags & 2U) {
         Vector3i rotation;
 #if SHENMUE_IS_DEMO
-        rotation.x = selected.transform.localRotation.x;
-        rotation.y = selected.transform.localRotation.y;
-        rotation.z = selected.transform.localRotation.z;
-        destination->localRotation = rotation;
+        rotation = selected.transform.localRotation;
 #else
-        rotation.x = selected.transform.node.rotation.x;
-        rotation.y = selected.transform.node.rotation.y;
-        rotation.z = selected.transform.node.rotation.z;
-        destination->node.rotation = rotation;
+        rotation = selected.transform.node.rotation;
 #endif
+        CHRD_SetRotation(destination, &rotation);
     }
     if (selected.flags & 4U)
         destination->layer = selected.transform.layer;
@@ -332,7 +345,10 @@ void CHRD_ApplyCharacterDefinition(Character *character, const uint32_t *data, u
                 CPAM_Allocate(character);
             }
 #if SHENMUE_IS_S1
-            character->flags.value |= 0x400U;
+            {
+                CharacterFlags *flags = &character->flags;
+                flags->value |= 0x400U;
+            }
 #endif
         } else if (definitions[6].record) {
             FIXO_Allocate(character);
@@ -385,10 +401,15 @@ void CHRD_ApplyCharacterDefinition(Character *character, const uint32_t *data, u
         if (definitions[8].record)
             FACE_Allocate(character, definitions[8].arguments[0].value.string);
         if (definitions[9].record) {
-            int32_t handFlags = 0;
+            int32_t handFlags;
             if (definitions[9].count == 3)
                 handFlags = (int32_t)definitions[9].arguments[2].value.number;
+            else
+                handFlags = 0;
             HND_Allocate(character, definitions[9].arguments[0].value.string, definitions[9].arguments[1].value.string, handFlags);
+        }
+        if (definitions[10].record) {
+
         }
         if (definitions[11].record)
             CHAR_SetClipAngle(character, definitions[11].arguments[0].value.number);
@@ -528,7 +549,11 @@ void CHRT_Parse(void *data, uint32_t entry, shen_name token) {
             preload = CHRD_DecodeToken(&command, kCharacterDocumentTokens, preload);
             if (command.index == 1) {
                 const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+#if defined(SHENMUE_S1_SHC)
+                MDLM_ParseDefinition(control->modelLoaderTask, command.arguments, command.count, entry);
+#else
                 MDLM_ParseDefinition(control->modelLoaderTask, command.arguments, entry);
+#endif
             }
         }
         MDLM_FinishModelPreload();
@@ -543,7 +568,11 @@ void CHRT_Parse(void *data, uint32_t entry, shen_name token) {
 #if SHENMUE_IS_S1
             if (PACK_IsCharacterParseActive()) {
                 const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+#if defined(SHENMUE_S1_SHC)
+                MDLM_ParseDefinition(control->modelLoaderTask, command.arguments, command.count, entry);
+#else
                 MDLM_ParseDefinition(control->modelLoaderTask, command.arguments, entry);
+#endif
             }
 #else
             const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));

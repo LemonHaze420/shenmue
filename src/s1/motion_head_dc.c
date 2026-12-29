@@ -7,6 +7,17 @@
 #include <umachine.h>
 #include "platform/dc/matrix_dc.h"
 
+static const int16_t kMotionHeadYawLimits[4] = {9102, 10012, 10922, 11832};
+static const float kMotionHeadRigScales[44] = {
+    1.19999994f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.84f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+    0.59999997f, 1.5f, 0.84f, 1.0f, 0.84f, 1.0f, 0.7f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+    1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+    1.0f, 1.0f};
+static const float kMotionHeadAccelerationScales[12] = {
+    1.19999994f, 1.28f, 1.19999994f, 1.07999993f, 1.14f, 1.09999991f, 1.06f, 1.09999991f, 1.09999991f, 1.05f, 1.1f, 1.05f};
+static const int16_t kMotionHeadAccelerationLimits[12] = {640, 1024, 336, 384, 768, 256, 336, 640, 117, 256, 256, 80};
+static const float kMotionHeadCurveBias[3] = {0.089999997f, 0.099999995f, 0.08f};
+
 static int16_t WrapS16(int32_t value) {
     return ((int16_t)(((uint16_t)(value))));
 }
@@ -389,16 +400,6 @@ const int32_t command = motion->headLookAngleCommand & 0x7fffU;
 }
 }
 
-void Matrix4x4_StoreCurrent(Matrix4x4 *memory) {
-    st_ext((float (*)[4])memory);
-}
-
-void Matrix4x4_StoreCurrentPairs(Matrix4x4 *memory) {
-    st_ext((float (*)[4])memory);
-}
-
-void Matrix4x4_LoadCurrentPairs(const Matrix4x4 *memory) {
-    ld_ext((float (*)[4])memory);
-}
+#include "s1/matrix_xmtrx_dc.inc"
 
 #endif

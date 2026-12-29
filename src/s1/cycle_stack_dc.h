@@ -13,4 +13,12 @@ void Script_IncrementQTEMinigameRand16(ScenarioContext *context, void *rawParams
 
 void Script_StartNozomiBikeSeq(ScenarioContext *context, void *rawParams);
 
+#if defined(SHENMUE_S1_SHC)
+typedef union {
+    uint32_t operation;
+    uint32_t seed;
+    float limit;
+} QteArgument;
+#endif
+
 #endif

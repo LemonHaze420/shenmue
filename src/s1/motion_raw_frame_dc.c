@@ -2,6 +2,7 @@
 #include "s1/motion_raw_dc.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+#include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include "s1/dynamic_map_dc.h"
 #include "s1/motion_fcv_dc.h"
@@ -10,28 +11,30 @@
 #include "s1/motion_raw_records_dc.h"
 
 void MOTN_ReadRawRootPosition(MotionInformationPrefix *motion, MotionRawFrameContext *context) {
-    Vector3 reference;
-    Vector3 root;
-    root.x = SHEN_FMA(F16ToF32(context->nextRecord[0]) - F16ToF32(context->currentRecord[0]), context->fraction, F16ToF32(context->currentRecord[0]));
-    root.y = SHEN_FMA(F16ToF32(context->nextRecord[1]) - F16ToF32(context->currentRecord[1]), context->fraction, F16ToF32(context->currentRecord[1]));
-    root.z = SHEN_FMA(F16ToF32(context->nextRecord[2]) - F16ToF32(context->currentRecord[2]), context->fraction, F16ToF32(context->currentRecord[2]));
+    float root[3];
+    float reference[3];
+    root[0] = SHEN_FMA(F16ToF32(context->nextRecord[0]) - F16ToF32(context->currentRecord[0]), context->fraction, F16ToF32(context->currentRecord[0]));
+    root[1] = SHEN_FMA(F16ToF32(context->nextRecord[1]) - F16ToF32(context->currentRecord[1]), context->fraction, F16ToF32(context->currentRecord[1]));
+    root[2] = SHEN_FMA(F16ToF32(context->nextRecord[2]) - F16ToF32(context->currentRecord[2]), context->fraction, F16ToF32(context->currentRecord[2]));
     if (motion->previousMotionRate < 0.0f) {
-        reference.x = 0.0f;
-        reference.y = 0.0f;
-        reference.z = 0.0f;
+        reference[0] = 0.0f;
+        reference[1] = 0.0f;
+        reference[2] = 0.0f;
     } else {
-        reference.x = SHEN_FMA(F16ToF32(context->referenceNextRecord[0]) - F16ToF32(context->referenceRecord[0]), context->referenceFraction,
+        reference[0] = SHEN_FMA(F16ToF32(context->referenceNextRecord[0]) - F16ToF32(context->referenceRecord[0]), context->referenceFraction,
             F16ToF32(context->referenceRecord[0]));
-        reference.y = SHEN_FMA(F16ToF32(context->referenceNextRecord[1]) - F16ToF32(context->referenceRecord[1]), context->referenceFraction,
+        reference[1] = SHEN_FMA(F16ToF32(context->referenceNextRecord[1]) - F16ToF32(context->referenceRecord[1]), context->referenceFraction,
             F16ToF32(context->referenceRecord[1]));
-        reference.z = SHEN_FMA(F16ToF32(context->referenceNextRecord[2]) - F16ToF32(context->referenceRecord[2]), context->referenceFraction,
+        reference[2] = SHEN_FMA(F16ToF32(context->referenceNextRecord[2]) - F16ToF32(context->referenceRecord[2]), context->referenceFraction,
             F16ToF32(context->referenceRecord[2]));
     }
-    context->rootPosition.x = root.x - reference.x;
-    context->rootPosition.y = root.y;
-    context->rootPosition.z = root.z - reference.z;
-    if (g_motnMirror)
-        context->rootPosition.x = -context->rootPosition.x;
+    context->rootPosition.x = root[0] - reference[0];
+    context->rootPosition.y = root[1];
+    context->rootPosition.z = root[2] - reference[2];
+    if (g_motnMirror) {
+        Vector3 *position = &context->rootPosition;
+        position->x = -position->x;
+    }
     if (motion->motionFlags & 8U) {
         context->rootPosition.x = 0.0f;
         context->rootPosition.z = 0.0f;
@@ -58,6 +61,9 @@ void MOTN_NoOp_7(void) {
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC)
+#include "s1/motion_raw_root_transform_dc.inc"
+#else
 void MOTN_ApplyRawRootTransform(MotionInformationPrefix *motion, SHEN_CONST MotionRawFrameContext *context, MotionNodeRuntime *node) {
     njUnitMatrix(nullptr);
     njTranslate(nullptr, motion->rootReferencePosition.x, motion->rootReferencePosition.y, motion->rootReferencePosition.z);
@@ -73,5 +79,6 @@ const int16_t *const words = context->currentWords[0];
 
 }
 }
+#endif
 
 #endif

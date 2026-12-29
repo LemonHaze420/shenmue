@@ -370,10 +370,17 @@ extern float g_maxHandRotationBlend;
 void MOTN_ReadVfRootPosition(MotionInformationWork *motion, float frame, Vector3 *position);
 void motCalcDeltaXZFromAnimTime(MotionInformationWork *motion, float frame, Vector3 *position);
 const SHEN_BYTE *MOTN_FindFrameMarker(uint16_t animation, float first, float last, int32_t occurrence);
+#if defined(SHENMUE_S1_SHC)
+int32_t MOTN_HasMirrorRecord(uint16_t animationId);
+#endif
 void MOTI_ApplyPositionOffset(MotionInformationWork *motion, float x, float y, float z);
 uint16_t Shenmue_ArcTanFixed(float value);
 uint16_t Shenmue_Atan2DirectFixed(float first, float direction);
+#if defined(SHENMUE_S1_SHC)
+int32_t Shenmue_Atan2NegatedFixed(float first, float direction);
+#else
 uint16_t Shenmue_Atan2NegatedFixed(float first, float direction);
+#endif
 int32_t Shenmue_Atan2Fixed(float first, float direction);
 
 #endif

@@ -1,9 +1,10 @@
-start	IP(8C008000),DSGLH,DSGLE(8C010000),PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32(8C038100),P,C,C32,D,D32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,DALIGN32,DALIGN32V,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(8C089588)
+start	IP(0C008000),DSGLH,DSGLE(0C010000),PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32(0C038100),P,D,D32,DALIGN32,DALIGN32V,C,C32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(0C089588)
 pre	PSG	r9	cri_adxs.lib	adx_tlk2	0
 pre	PSG	r9	cri_adxs.lib	adx_tlk	48
 pre	PSG	r9	cri_adxs.lib	adx_fini	0
 pre	PSG	r9	cri_adxs.lib	adx_fs	0
 pre	PSG	r8	ninja.lib	kmvertex_kamui_lib_	@8c03bb40	32
+pre	PSG	sdk	ninja.lib	kmvtxlst_kamui_lib_	@8c03d120	32
 pre	PSG	r8	ninja.lib	kmvtxbuf_kamui_lib_	@8c03d3e0	32
 pre	PSG	sdk	ninja.lib	kmglobal_kamui_lib_	@8c03edc0	32
 pre	PSG	r8	ninja.lib	kmtex_kamui_lib_	@8c03f500	32
@@ -16,15 +17,17 @@ pre	PSG	r9	cri_adxs.lib	adx_tsvr	0
 pre	PSG	r9	cri_adxs.lib	adx_fcch	0
 pre	PSG	r9	cri_adxs.lib	sj_mem	5600
 pre	PSG	r9	cri_adxs.lib	sj_rbf	0
+pre	PSG	sdk	ninja.lib	kmcalbac_kamui_lib_	@8c044560	32
 pre	PSG	sdk	ninja.lib	kmdevice_kamui_lib_	@8c044b60	32
 pre	PSG	r8	ninja.lib	fballoc_kamui_lib_	@8c0453a0	32
 pre	PSG	sdk	ninja.lib	kmsrvice_kamui_lib_	@8c047e80	32
 pre	PSG	sdk	ninja.lib	kmasm_kamui_lib_	@8c0482e0	32
 pre	PSG	sdk	ninja.lib	hwinit_kamui_lib_	@8c048980	32
-pre	PSG	sdk	ninja.lib	kmimem_kamui_lib_	@8c048d40	32
-pre	PSG	sdk	ninja.lib	bgplane_kamui_lib_	@8c048fc0	32
-pre	PSG	sdk	ninja.lib	tactrl_kamui_lib_	@8c04aee0	32
-pre	PSG	sdk	shinobi.lib	lcdasm_	4260
+pre	PSG	sdk	ninja.lib	interupt_kamui_lib_	@8c048d80	32
+pre	PSG	sdk	ninja.lib	kmimem_kamui_lib_	@8c049e40	32
+pre	PSG	sdk	ninja.lib	bgplane_kamui_lib_	@8c04a0c0	32
+pre	PSG	r8	ninja.lib	tactrl_kamui_lib_	@8c04bfe0	32
+pre	PSG	sdk	shinobi.lib	lcdasm_	@8c04cbc4
 pre	PSG	r9	cri_adxs.lib	adx_bsc	0
 pre	PSG	r9	cri_adxs.lib	mw_rnaer	0
 pre	PSG	r9	cri_adxs.lib	sj_utl	2960

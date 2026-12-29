@@ -10,8 +10,8 @@ reference:
   end: 0x8c270404
   game: {start: 0x8c089588, end: 0x8c1a221c}
   sections:
-    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1b22c0}
-    - {name: .data, kind: data, start: 0x8c1b22c0, end: 0x8c270404}
+    - {name: .text, kind: code, start: 0x8c010000, end: 0x8c1b2390}
+    - {name: .data, kind: data, start: 0x8c1b2390, end: 0x8c270404}
 objects: objects.txt
 file_options: fileopts.tsv
 symbols: symbols.txt

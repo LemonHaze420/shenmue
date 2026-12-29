@@ -273,20 +273,17 @@ int32_t EFFE_InitializeParticleTestParameters(ParticleTestParameters *parameters
             return 1;
         break;
     case 2:
-        switch (index) {
-        case 0:
+        if (index == 0) {
             (parameters->position).x = 22.65999984741211;
             (parameters->position).y = -0.22999998927116394;
             (parameters->position).z = -16.26999855041504;
             fVar1 = 0.07999999821186066;
-            break;
-        case 1:
+        } else if (index == 1) {
             (parameters->position).x = -22.65999984741211;
             (parameters->position).y = -0.22999998927116394;
             (parameters->position).z = -16.26999855041504;
             fVar1 = -0.07999999821186066;
-            break;
-        default:
+        } else {
             return 1;
         }
         (parameters->velocity).x = fVar1;
@@ -339,9 +336,13 @@ int32_t EFFE_InitializeParticleTest(int32_t count, int32_t kind) {
             break;
         }
         parameters->count = count;
-        parameters->particles = HLib_AllocHeapMemBlock(((uint32_t)(count)) << 6, SHEN_NAME_VALUE(kParticleTestAllocationToken));
+        parameters->particles = HLib_AllocHeapMemBlock(parameters->count * sizeof(Particle), SHEN_NAME_VALUE(kParticleTestAllocationToken));
         parameters->channel = EFFE_AllocateEffectRegistry(0, -1, UpdateParticleTest, parameters, kParticleTestAllocationToken);
+#if defined(SHENMUE_S1_SHC)
+        InitializeParticleChannelWithSpawnMode(parameters->channel, parameters->count, 0, parameters->particles, 0);
+#else
         InitializeParticleChannelParticles(parameters->channel, parameters->count, 0, parameters->particles);
+#endif
         SetParticleChannelCallback(parameters->channel, ParticleTestSpawn);
         SetParticleChannelSpawnProbability(parameters->channel, parameters->probability);
         SetParticleChannelSize(parameters->channel, parameters->width, parameters->height);
@@ -377,29 +378,41 @@ void EFFE_SetEfptFloor(int32_t index, float floor) {
         particles[particle].attribute = ((uintptr_t)(&instance->floor));
 }
 
+#define ADVANCE_EFPT_FALL(p) \
+    do { \
+        const float floor = *(const float *)(p)->attribute; \
+        if (floor > (p)->position.y) { \
+            (p)->flags = 0; \
+            (p)->update = SpawnInactiveParticle; \
+        } else { \
+            (p)->position.y += (p)->velocity.y; \
+            (p)->position.x += (p)->velocity.x; \
+            (p)->position.z += (p)->velocity.z; \
+            (p)->velocity.y = -0.005f + (p)->velocity.y; \
+        } \
+    } while (0)
+
 static void EfptFall(Particle *particle, ParticleChannel *unused0) {
-    const float floor = *((float *)(particle->attribute));
-    if (floor > particle->position.y) {
-        RetireEmitterParticle(particle);
-        return;
+    ADVANCE_EFPT_FALL(particle);
+}
+
+static void EfptFallFade(Particle *particle, ParticleChannel *unused0) {
+    ADVANCE_EFPT_FALL(particle);
+    if (particle->scale > 0.00099999994f) {
+        if (0.099999995f < particle->scale)
+            particle->scale -= 0.01f;
+        else
+            particle->scale -= 0.00099999994f;
     }
-    particle->position.y += particle->velocity.y;
-    particle->position.x += particle->velocity.x;
-    particle->position.z += particle->velocity.z;
-    particle->velocity.y += -0.005f;
 }
 
-static void EfptFallFade(Particle *particle, ParticleChannel *channel) {
-    EfptFall(particle, channel);
-    if (particle->scale > 0.0009999999f)
-        particle->scale -= particle->scale > 0.099999994f ? 0.01f : 0.0009999999f;
-}
-
-static void EfptFallShrink(Particle *particle, ParticleChannel *channel) {
-    EfptFall(particle, channel);
-    if (particle->scale > 0.19999999f)
+static void EfptFallShrink(Particle *particle, ParticleChannel *unused0) {
+    ADVANCE_EFPT_FALL(particle);
+    if (0.19999999f < particle->scale)
         particle->scale -= 0.005f;
 }
+
+#undef ADVANCE_EFPT_FALL
 
 static void EfptSpawnFall(Particle *particle, ParticleChannel *unused0) {
     particle->flags = 0x80000000U;
@@ -416,8 +429,8 @@ static void EfptSpawnRing(Particle *particle, ParticleChannel *unused0) {
     particle->flags = 0x80000000U;
     particle->update = EfptFallFade;
     angle = RandomInt() * 2U;
-    particle->position.x = SHEN_FMA(particle->velocity.x, CosFixed(angle), particle->position.x);
-    particle->position.z = SHEN_FMA(particle->velocity.x, SinFixed(angle), particle->position.z);
+    particle->position.x += CosFixed(angle) * particle->velocity.x;
+    particle->position.z += SinFixed(angle) * particle->velocity.x;
     particle->velocity.x = CosFixed(angle) * particle->velocity.z;
     particle->velocity.z = SinFixed(angle) * particle->velocity.z;
     particle->phaseStep1 = 0;
@@ -429,6 +442,45 @@ static void EfptSpawnShrink(Particle *particle, ParticleChannel *unused0) {
 }
 
 static void EfptTune(void *argument) {
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    InputSlot *first;
+    InputSlot *second;
+    float scale;
+    float bias;
+    uint32_t red, green, blue, alpha;
+    int32_t index;
+    EffeInstance *instance = ((EffeInstance *)(argument));
+    if (!(instance->flags & 1U))
+        return;
+    bias = -0.099999995f;
+    scale = 0.19999999f;
+    first = &(g_inputState.slots[1]);
+    instance->velocity.x = SHEN_FMA(scale, first->triggers[0] / 255.0f, bias);
+    instance->velocity.y = SHEN_FMA(scale, first->triggers[1] / 255.0f, bias);
+    instance->velocity.z = SHEN_FMA(scale, first->leftStickX / 255.0f, bias);
+    second = &(g_inputState.slots[2]);
+    instance->velocityRange.x = SHEN_FMA(scale, second->leftStickY / 255.0f, bias);
+    instance->velocityRange.y = SHEN_FMA(scale, second->rightStickX / 255.0f, bias);
+    instance->velocityRange.z = SHEN_FMA(scale, second->rightStickY / 255.0f, bias);
+    SetParticleChannelVelocityRange(instance->channel, instance->velocity.x, instance->velocity.y, instance->velocity.z, instance->velocityRange.x,
+        instance->velocityRange.y, instance->velocityRange.z);
+    if (first->held & 0x800U) {
+        instance->probability = (g_inputState.slots[1].leftStickY / 255.0f) * 0.099999995f;
+        SetParticleChannelSpawnProbability(instance->channel, instance->probability);
+    }
+    first = &(g_inputState.slots[1]);
+    instance->width = (first->rightStickX / 255.0f) * 0.099999995f;
+    instance->height = instance->width;
+    SetParticleChannelSize(instance->channel, instance->width, instance->height);
+    red = g_inputState.slots[2].triggers[0];
+    green = g_inputState.slots[2].triggers[1];
+    blue = g_inputState.slots[2].leftStickX;
+    alpha = first->rightStickY;
+    g_particleChannels[instance->channel].colour = (((uint32_t)alpha << 24) & 0xff000000U)
+        | (((uint32_t)red << 16) & 0xff0000U) | (((uint32_t)green << 8) & 0xff00U) | blue;
+    for (index = 0; index < instance->count; ++index)
+        ((Particle *)instance->data)[index].colour = g_particleChannels[instance->channel].colour;
+#else
     InputSlot *first;
     InputSlot *second;
     float scale;
@@ -442,7 +494,7 @@ static void EfptTune(void *argument) {
     first = &(g_inputState.slots[1]);
     second = &(g_inputState.slots[2]);
     scale = 0.19999999f;
-    bias = -0.099999994f;
+    bias = -0.099999995f;
     instance->velocity.x = SHEN_FMA(scale, first->triggers[0] / 255.0f, bias);
     instance->velocity.y = SHEN_FMA(scale, first->triggers[1] / 255.0f, bias);
     instance->velocity.z = SHEN_FMA(scale, first->leftStickX / 255.0f, bias);
@@ -452,10 +504,10 @@ static void EfptTune(void *argument) {
     SetParticleChannelVelocityRange(instance->channel, instance->velocity.x, instance->velocity.y, instance->velocity.z, instance->velocityRange.x,
         instance->velocityRange.y, instance->velocityRange.z);
     if (first->held & 0x800U) {
-        instance->probability = (first->leftStickY / 255.0f) * 0.099999994f;
+        instance->probability = (first->leftStickY / 255.0f) * 0.099999995f;
         SetParticleChannelSpawnProbability(instance->channel, instance->probability);
     }
-    instance->width = (first->rightStickX / 255.0f) * 0.099999994f;
+    instance->width = (first->rightStickX / 255.0f) * 0.099999995f;
     instance->height = instance->width;
     SetParticleChannelSize(instance->channel, instance->width, instance->height);
     channel = &(g_particleChannels[instance->channel]);
@@ -464,17 +516,18 @@ static void EfptTune(void *argument) {
     particles = ((Particle *)(instance->data));
     for (index = 0; index < instance->count; ++index)
         particles[index].colour = channel->colour;
+#endif
 }
 
 int32_t EFFE_CreateEfptInstance(
-    const Vector3 *position, const Vector3 *range, int32_t count, float probability, uint32_t flags, float floor, const char *root, const char *filename) {
+    register const Vector3 *position, const Vector3 *range, int32_t count, float probability, uint32_t flags, float floor, const char *root, const char *filename) {
     Vector3 velocity;
     Vector3 velocityRange;
     int32_t token;
     EffeInstance *instance;
     int32_t index;
     int32_t particle;
-    SHEN_BYTE *file;
+    register SHEN_BYTE *file;
     velocity = kEfptInitialVelocity;
     velocityRange = kEfptInitialVelocityRange;
     index = 0;
@@ -545,18 +598,26 @@ int32_t EFFE_CreateEfptInstance(
 void SakuraTuneScene() {
     int32_t index;
     const InputSlot *first = &(g_inputState.slots[1]);
-    const InputSlot *third = &(g_inputState.slots[3]);
+    const InputSlot *third;
     g_effeTerrainInstances[0]->probability = (((float)(first->triggers[0])) * 1.0f) / 255.0f;
     g_effeTerrainInstances[1]->probability = (((float)(first->triggers[1])) * 1.0f) / 255.0f;
     g_effeTerrainInstances[2]->probability = (((float)(first->leftStickX)) * 1.0f) / 255.0f;
     g_effeTerrainInstances[3]->probability = (((float)(first->leftStickY)) * 1.0f) / 255.0f;
     g_effeTerrainInstances[4]->probability = (((float)(first->rightStickX)) * 1.0f) / 255.0f;
     g_effeTerrainInstances[5]->probability = (((float)(first->rightStickY)) * 1.0f) / 255.0f;
+    third = &(g_inputState.slots[3]);
     g_effeTerrainInstances[6]->probability = (((float)(third->triggers[0])) * 1.0f) / 255.0f;
     g_effeTerrainInstances[7]->probability = (((float)(third->triggers[1])) * 1.0f) / 255.0f;
     g_sakuraEffectState.rotationScale = (third->leftStickX * 0.001f) / 255.0f;
-    for (index = 0; index < 8; ++index)
+    for (index = 0; index < 8; ++index) {
+#if defined(SHENMUE_S1_SHC)
+        EffeInstance *instance = g_effeTerrainInstances[index];
+        SetParticleChannelSpawnProbability(instance->channel, (third->leftStickY * 0.005f) / 255.0f);
+#else
         SetParticleChannelSpawnProbability(g_effeTerrainInstances[index]->channel, (third->leftStickY * 0.005f) / 255.0f);
+#endif
+    }
+    third = &(g_inputState.slots[3]);
     g_sakuraEffectState.rotationBase = ((third->rightStickX - 128) * 0.00049999997f) / 255.0f;
     g_sakuraEffectState.strengthShift = ((int32_t)(((float)(10 * third->rightStickY)) / 255.0f));
     if (g_bDebugLog) {
@@ -597,7 +658,7 @@ void SakuraTune(void *argument) {
             instance->velocityRange.y, instance->velocityRange.z);
         scale = 1.0f;
         instance->particleScale = (third->rightStickY / 255.0f) * scale;
-        instance->probability = (first->leftStickY / 255.0f) * 0.0009999999f;
+        instance->probability = (first->leftStickY / 255.0f) * 0.00099999994f;
         SetParticleChannelSpawnProbability(instance->channel, instance->probability);
     }
 #if SHENMUE_IS_S1
@@ -689,7 +750,7 @@ int32_t EFFE_CreateSakuraInstance(const Vector3 *position, const Vector3 *range,
     instance->width = 0.03f;
     instance->height = 0.04f;
 #else
-    instance->width = 0.099999994f;
+    instance->width = 0.099999995f;
     instance->height = 0.06f;
 #endif
     instance->probability = probability;
@@ -863,33 +924,25 @@ void EFFE_GenericCurveParticle(Particle *particle, ParticleChannel *unused1) {
 float g_genericParticleFloor = 0.0f;
 Vector3 g_genericParticleAnchors[3] = SHEN_ZERO;
 
-static void RetireGenericParticle(Particle *particle) {
-    particle->flags = 0;
-    particle->update = SpawnInactiveParticle;
-}
-
-static void AdvanceGenericPhases(Particle *particle) {
-    particle->phase1 = ((uint32_t)(particle->phase1)) + particle->phaseStep0;
-    particle->phase2 = ((uint32_t)(particle->phase2)) + particle->phaseStep1;
-}
-
-static void InitializeGenericPhases(Particle *particle) {
-    particle->phase0 = RandomInt() * 2;
-    particle->phase1 = RandomInt() * 2;
-    particle->phase2 = RandomInt() * 2;
-}
+#if defined(SHENMUE_S1_SHC)
+#define GENERIC_PARTICLE_ABS(v) (0.0f > (v) ? -(v) : (v))
+#else
+#define GENERIC_PARTICLE_ABS(v) SHEN_FABS(v)
+#endif
 
 static void GenericDrift(Particle *particle, ParticleChannel *particleChannel) {
     float drop;
-    AdvanceGenericPhases(particle);
+    particle->phase1 = ((uint32_t)particle->phase1) + particle->phaseStep0;
+    particle->phase2 = ((uint32_t)particle->phase2) + particle->phaseStep1;
     if (g_genericParticleFloor > particle->position.y) {
-        RetireGenericParticle(particle);
+        particle->flags = 0;
+        particle->update = SpawnInactiveParticle;
         return;
     }
     drop = SinFixed(particle->phase1) * particle->velocity.y;
     if (drop > 0.0f)
         drop = -drop;
-    if (0.015999999f > SHEN_FABS(particle->velocity.x) + SHEN_FABS(particle->velocity.z)) {
+    if (0.015999999f > GENERIC_PARTICLE_ABS(particle->velocity.x) + GENERIC_PARTICLE_ABS(particle->velocity.z)) {
         if (drop > -0.015999999f)
             drop = -0.015999999f;
         particle->phase2 = ((uint32_t)(particle->phase2)) + (((uint32_t)(particle->phaseStep1)) << 3);
@@ -900,34 +953,36 @@ static void GenericDrift(Particle *particle, ParticleChannel *particleChannel) {
 }
 
 static void GenericFall(Particle *particle, ParticleChannel *particleChannel) {
-    float cosine;
     float x;
     float z;
-    AdvanceGenericPhases(particle);
+    particle->phase1 = ((uint32_t)particle->phase1) + particle->phaseStep0;
+    particle->phase2 = ((uint32_t)particle->phase2) + particle->phaseStep1;
     if (g_genericParticleFloor > particle->position.y) {
-        RetireGenericParticle(particle);
+        particle->flags = 0;
+        particle->update = SpawnInactiveParticle;
         return;
     }
-    cosine = SHEN_FABS(CosFixed(particle->phase1) * 0.015f);
-    particle->position.y += (particle->velocity.y - cosine) + -0.015999999f;
+    particle->position.y += (-GENERIC_PARTICLE_ABS(CosFixed(particle->phase1) * 0.015f) + particle->velocity.y) + -0.015999999f;
     particle->position.x += SHEN_FMA(0.01f, SinFixed(particle->phase1), particle->velocity.x);
     particle->position.z += SHEN_FMA(0.01f, SinFixed(particle->phase1), particle->velocity.z);
     x = particle->position.x - g_genericParticleAnchors[0].x;
     z = particle->position.z - g_genericParticleAnchors[0].z;
-    if (SHEN_FMA(x, x, z * z) > 64.0f)
-        RetireGenericParticle(particle);
+    if (SHEN_FMA(x, x, z * z) > 64.0f) {
+        particle->flags = 0;
+        particle->update = SpawnInactiveParticle;
+    }
 }
 
 static void GenericAttract(Particle *particle, ParticleChannel *particleChannel) {
     float x;
     float z;
     float distance;
-    float cosine;
     float inward;
     float tangent;
     float friction;
     if (particle->position.y < -0.5f || particle->position.y > 8.0f) {
-        RetireGenericParticle(particle);
+        particle->flags = 0;
+        particle->update = SpawnInactiveParticle;
         return;
     }
     x = g_genericParticleAnchors[2].x - particle->position.x;
@@ -936,8 +991,7 @@ static void GenericAttract(Particle *particle, ParticleChannel *particleChannel)
     if (0.01f > distance)
         distance = 0.01f;
     particle->position.x += SHEN_FMA(0.01f, SinFixed(particle->phase1), particle->velocity.x);
-    cosine = SHEN_FABS(CosFixed(particle->phase1) * 0.015f);
-    particle->position.y += (particle->velocity.y - cosine) + -0.015999999f;
+    particle->position.y += (-GENERIC_PARTICLE_ABS(CosFixed(particle->phase1) * 0.015f) + particle->velocity.y) + -0.015999999f;
     particle->position.z += SHEN_FMA(0.01f, SinFixed(particle->phase1), particle->velocity.z);
     x /= distance;
     z /= distance;
@@ -945,17 +999,27 @@ static void GenericAttract(Particle *particle, ParticleChannel *particleChannel)
     tangent = 0.001960784f;
     friction = 0.97843134f;
     particle->velocity.x += (x * inward) - (z * tangent);
-    particle->velocity.y = (SHEN_FABS(SinFixed(particle->phase1)) / distance) * 0.07725489f;
+    particle->velocity.y = (GENERIC_PARTICLE_ABS(SinFixed(particle->phase1)) / distance) * 0.07725489f;
     particle->velocity.z += SHEN_FMA(inward, z, x * tangent);
     particle->velocity.x *= friction;
     particle->velocity.z *= friction;
-    AdvanceGenericPhases(particle);
+    particle->phase1 = ((uint32_t)particle->phase1) + particle->phaseStep0;
+    particle->phase2 = ((uint32_t)particle->phase2) + particle->phaseStep1;
 }
+
+#undef GENERIC_PARTICLE_ABS
+
+#define INIT_GENERIC_PHASES(p) \
+    do { \
+        (p)->phase0 = RandomInt() * 2; \
+        (p)->phase1 = RandomInt() * 2; \
+        (p)->phase2 = RandomInt() * 2; \
+    } while (0)
 
 static void GenericSpawnDrift(Particle *particle, ParticleChannel *particleChannel) {
     particle->flags = 0x90000000U;
     particle->update = GenericDrift;
-    InitializeGenericPhases(particle);
+    INIT_GENERIC_PHASES(particle);
     particle->phaseStep0 = 512;
     particle->phaseStep1 = 512;
 }
@@ -963,7 +1027,7 @@ static void GenericSpawnDrift(Particle *particle, ParticleChannel *particleChann
 static void GenericSpawnFall(Particle *particle, ParticleChannel *particleChannel) {
     particle->flags = 0x90000000U;
     particle->update = GenericFall;
-    InitializeGenericPhases(particle);
+    INIT_GENERIC_PHASES(particle);
     particle->phaseStep0 = (RandomInt() >> 4) + 256;
     particle->phaseStep1 = 512;
 }
@@ -971,7 +1035,7 @@ static void GenericSpawnFall(Particle *particle, ParticleChannel *particleChanne
 static void GenericSpawnCurve(Particle *particle, ParticleChannel *particleChannel) {
     particle->flags = 0x90000000U;
     particle->update = EFFE_GenericCurveParticle;
-    InitializeGenericPhases(particle);
+    INIT_GENERIC_PHASES(particle);
     particle->phaseStep0 = (RandomInt() >> 5) + 256;
     particle->phaseStep1 = 512;
     particle->velocity.y = 0.0f;
@@ -980,10 +1044,12 @@ static void GenericSpawnCurve(Particle *particle, ParticleChannel *particleChann
 static void GenericSpawnAttract(Particle *particle, ParticleChannel *particleChannel) {
     particle->flags = 0x90000000U;
     particle->update = GenericAttract;
-    InitializeGenericPhases(particle);
+    INIT_GENERIC_PHASES(particle);
     particle->phaseStep0 = (RandomInt() >> 5) + 512;
     particle->phaseStep1 = 512;
 }
+
+#undef INIT_GENERIC_PHASES
 
 int32_t EFFE_CreateGenericInstance(
     const Vector3 *position, const Vector3 *range, int32_t count, float probability, uint32_t flags, float floor, const char *root, const char *filename) {
@@ -993,7 +1059,7 @@ int32_t EFFE_CreateGenericInstance(
     Vector3 *anchor;
     int32_t token;
     EffeInstance *instance;
-    int32_t particle;
+    register int32_t particle;
     int32_t index;
     index = 0;
     while (g_effeTextureInstances[index] && index < 16)
@@ -1067,24 +1133,24 @@ int32_t EFFE_CreateGenericInstance(
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const Vector3 kSakuraInitialVelocity = {0.0f, -0.007999999f, 0.0f};
+const Vector3 kSakuraInitialVelocity = {0.0f, -0.0079999995f, 0.0f};
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const Vector3 kSakuraInitialVelocityRange = {0.0019999999f, 0.0009999999f, 0.0019999999f};
+const Vector3 kSakuraInitialVelocityRange = {0.0019999999f, 0.00099999994f, 0.0019999999f};
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const Vector3 kEfptInitialVelocity = {0.0009999999f, 0.099999994f, 0.0009999999f};
+const Vector3 kEfptInitialVelocity = {0.00099999994f, 0.099999995f, 0.00099999994f};
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const Vector3 kEfptInitialVelocityRange = {0.0009999999f, 0.0009999999f, 0.0009999999f};
+const Vector3 kEfptInitialVelocityRange = {0.00099999994f, 0.00099999994f, 0.00099999994f};
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
 const Vector3 kSakuraSceneOrigins[7] = {{2.9285f, 8.2785f, -2.2399998f}, {0.048499998f, 6.9385f, -3.2399998f},
-    {-3.1114998f, 4.6784997f, -1.2399999f}, {-1.6515f, 4.9585f, 0.73999995f}, {1.4684999f, 4.9385f, 2.6799998f}, {3.1285f, 4.3184996f, 3.02f},
+    {-3.1114998f, 4.6784997f, -1.2399999f}, {-1.6515f, 4.9585f, 0.73999995f}, {1.4684999f, 4.9385f, 2.67999984f}, {3.1285f, 4.3184996f, 3.02f},
     {4.3285f, 6.5985f, -0.06f}};
 #endif
 
@@ -1093,6 +1159,6 @@ const Vector3 kSakuraSceneRange = {0.7f, 0.7f, 0.7f};
 #endif
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const Vector4 kGenericParticleCurve[7] = {{0.0f, 0.0f, 0.0f, 0.19999999f}, {0.0f, 1.5f, 0.0f, 0.59999996f}, {-1.5f, 1.5f, 0.0f, 0.79999995f},
-    {-1.5f, 2.0f, -1.5f, 0.79999995f}, {-1.5f, 2.5f, -3.0f, 0.79999995f}, {1.0f, 2.5f, -3.0f, 0.79999995f}, {1.0f, 5.0f, -2.5f, 2.0f}};
+const Vector4 kGenericParticleCurve[7] = {{0.0f, 0.0f, 0.0f, 0.19999999f}, {0.0f, 1.5f, 0.0f, 0.59999997f}, {-1.5f, 1.5f, 0.0f, 0.79999996f},
+    {-1.5f, 2.0f, -1.5f, 0.79999996f}, {-1.5f, 2.5f, -3.0f, 0.79999996f}, {1.0f, 2.5f, -3.0f, 0.79999996f}, {1.0f, 5.0f, -2.5f, 2.0f}};
 #endif

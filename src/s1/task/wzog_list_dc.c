@@ -27,6 +27,32 @@
 #include <stdio.h>
 #include <string.h>
 #include <mathf.h>
+#include "s1/initialization_dc.h"
+#include "s1/player_stats_dc.h"
+#include "platform/dc/sdk_dc.h"
+
+static const uint16_t kMovesGlyphIds[8] = {268, 264, 272, 0x8110, 296, 265, 269, 303};
+static const uint32_t kMovesGlyphColours[8] = {0xffbfac00U, 0xffe04343U, 0xff9f9f9fU, 0xff9f9f9fU, 0xff333333U, 0xff3a6aadU, 0xff48cd1fU, 0xff333333U};
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+static const int16_t kMoveBarSprites[2][3] = {{3, 4, 3}, {6, 5, 6}};
+static const int16_t kTrainingBarSprites[2][3] = {{9, 10, 9}, {12, 11, 12}};
+static const int16_t kMovesBarFlags[3][3] = {{0, 0, 0x100}, {0, 0, 0x100}, {0x200, 0, 0x100}};
+#elif defined(SHENMUE_S1_SHC)
+static const int16_t kMoveTrackSprites[3] = {5, 6, 5};
+static const int16_t kMoveThumbSprites[3] = {8, 7, 8};
+static const int16_t kTrainingTrackSprites[3] = {11, 12, 11};
+static const int16_t kTrainingThumbSprites[3] = {14, 13, 14};
+static const int16_t kMoveTrackFlags[3] = {0, 0, 0x100};
+static const int16_t kMoveThumbFlags[3] = {0, 0, 0x100};
+static const int16_t kMoveEndFlags[3] = {0x200, 0, 0x100};
+#else
+static const int16_t kMovesBarSprites[2][2][3] = {{{5, 6, 5}, {8, 7, 8}}, {{11, 12, 11}, {14, 13, 14}}};
+static const int16_t kMovesBarFlags[3][3] = {{0, 0, 0x100}, {0, 0, 0x100}, {0x200, 0, 0x100}};
+#endif
+static const int16_t kMovesBarX[3] = {56, 320, 584};
+static const int16_t kMovesBarUnused[4] = {0x80, 0x140, 0x200, 0};
+static const float kMovesBarScale[3] = {1.0f, 32.0f, 1.0f};
+
 #if !MATCHING
 int32_t LoadSpriteTextureList(void *data, uint32_t size, int32_t *surfaces);
 #endif
@@ -106,7 +132,11 @@ static bool InitializeMovesList() {
     CAME_GetEyePosition(&g_wzogSavedEye);
     CAME_GetTargetPosition(&g_wzogSavedTarget);
     SetNewAuthorGameState(9);
+#if SHENMUE_DC_HOST
     yaw = MAPCTRL_GetDirection();
+#else
+    yaw = navGetPlayerLocalYaw();
+#endif
     control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
 
     CHAR_GetPosition(control->ryo, &eye);
@@ -141,10 +171,14 @@ static bool InitializeMovesList() {
     else
         UI_SetDefaultHelp(51, 0);
     bytes = ((uint32_t)(shenOpenFile("model/item", "WAZAHYOU.SPR")));
-    file = ReadFile("model/item", "WAZAHYOU.SPR", SHEN_NAME4('W', 'A', 'Z', '1'));
+    file = UI_LoadFile("model/item", "WAZAHYOU.SPR", SHEN_NAME4('W', 'A', 'Z', '1'), 0x20000);
     if (!file)
         return false;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    LoadSpriteTextureListSized(file, bytes, g_wzogSurfaces);
+#else
     LoadSpriteTextureList(file, bytes, g_wzogSurfaces);
+#endif
     HLib_FreeTaskDataDefault(((TaskData *)(file)));
     for (index = 0; index < 13; ++index)
         if (g_wzogSurfaces[index] == -1)
@@ -294,12 +328,7 @@ static bool BuildSlidingMoveRow() {
     ordinal = 1;
     bank = 1;
     do {
-        if (bank == 1)
-            count = (int8_t)g_playerStats.moveSets[0].count;
-        else if (bank == 2)
-            count = (int8_t)g_playerStats.moveSets[1].count;
-        else if (bank == 3)
-            count = (int8_t)g_playerStats.moveSets[2].count;
+        count = (int8_t)g_playerStats.moveSets[bank - 1].count;
         for (index = 0; index < count; ++index, ++ordinal) {
             if (ordinal == added) {
                 if (!WZOG_CreateListRow(bank, added, index, 0))
@@ -347,12 +376,12 @@ bool WZOG_RebuildList(uint8_t mode) {
         else if (bank == 3)
             count = (int8_t)g_playerStats.moveSets[2].count;
         for (index = 0; index < count && visible < 15; ++index, ++ordinal) {
-            if (ordinal >= first) {
-                if (!WZOG_CreateListRow(bank, destination, index, mode))
-                    return false;
-                ++visible;
-                ++destination;
-            }
+            if (ordinal < first)
+                continue;
+            if (!WZOG_CreateListRow(bank, destination, index, mode))
+                return false;
+            ++visible;
+            ++destination;
         }
     }
     return true;
@@ -371,21 +400,21 @@ bool WZOG_CreateListRow(int16_t bankId, int16_t ordinal, int16_t index, int16_t 
         set = &g_playerStats.moveSets[0];
         entries = kMovesMenuHand;
         usage = g_wzogUsageCounts[0][index];
-        command = entries[(int16_t)set->moveValue[index]].command;
+        command = entries[(int16_t)g_playerStats.moveSets[0].moveValue[index]].command;
         buttons = kMovesMenuHandCommands[command];
         sprintf(text, "%s", kMovesMenuHandCommandText[command]);
     } else if (bankId == 2) {
         set = &g_playerStats.moveSets[1];
         entries = kMovesMenuLeg;
         usage = g_wzogUsageCounts[1][index];
-        command = entries[(int16_t)set->moveValue[index]].command;
+        command = entries[(int16_t)g_playerStats.moveSets[1].moveValue[index]].command;
         buttons = kMovesMenuLegCommands[command];
         sprintf(text, "%s", kMovesMenuLegCommandText[command]);
     } else if (bankId == 3) {
         set = &g_playerStats.moveSets[2];
         entries = kMovesMenuThrow;
         usage = g_wzogUsageCounts[2][index];
-        command = entries[(int16_t)set->moveValue[index]].command;
+        command = entries[(int16_t)g_playerStats.moveSets[2].moveValue[index]].command;
         buttons = kMovesMenuThrowCommands[command];
         sprintf(text, "%s", kMovesMenuThrowCommandText[command]);
     }
@@ -427,7 +456,7 @@ bool WZOG_CreateListRow(int16_t bankId, int16_t ordinal, int16_t index, int16_t 
         return false;
     if (g_wzogMoveIndices[ordinal] != -1)
         ReleaseSpriteTexture(g_wzogMoveIndices[ordinal]);
-    WZOG_PadText(text, 6, false);
+    WZOG_PadText(text, 6);
     slot = &g_wzogMoveIndices[ordinal];
     *slot = WIND_CreateVerticalTextSurface(((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask, text, 256, 0xffff, 0xf000);
     g_wzogMoveState[ordinal] = buttons;
@@ -449,30 +478,32 @@ int16_t CreateMoveName(const MovesMenuEntry *entry, int16_t progress) {
         foreground = 0xf543;
     if (g_wzogAnimationSet) {
         sprintf(text, "%s", entry->englishName);
-        WZOG_PadText(text, 18, true);
+        WZOG_PadAsciiText(text, 18);
         return WIND_CreateCenteredTextSurface(((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask, text, 256, foreground, background, 0);
     }
     sprintf(text, "%s", entry->name);
-    WZOG_PadText(text, 6, false);
+    WZOG_PadText(text, 6);
     return WIND_CreateVerticalTextSurface(((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask, text, 256, foreground, background);
 }
 
+uint16_t GetMovePreviewAnimation(uint8_t animationSet, uint8_t move);
 int32_t SetMoveShortcut(int16_t animationSet, int16_t move);
 
 uint32_t WZOG_InitMoves(int16_t index, int16_t mode, int16_t bankId) {
-    uint32_t result = 0;
+    register uint32_t result = 0;
     int16_t move;
     int16_t progress;
     const uint8_t *command;
     const MoveSetRuntimeState *const set0 = &g_playerStats.moveSets[0];
     const MoveSetRuntimeState *const set1 = &g_playerStats.moveSets[1];
+    const MoveSetRuntimeState *const set2 = &g_playerStats.moveSets[2];
     if (!bankId) {
         if (index < (int8_t)set0->count)
             bankId = 1;
         else if (index < (int8_t)set0->count + (int8_t)set1->count) {
             index -= (int8_t)set0->count;
             bankId = 2;
-        } else if (index < (int8_t)set0->count + (int8_t)set1->count + (int8_t)g_playerStats.moveSets[2].count) {
+        } else if (index < (int8_t)set0->count + (int8_t)set1->count + (int8_t)set2->count) {
             index -= (int8_t)set0->count + (int8_t)set1->count;
             bankId = 3;
         }
@@ -488,8 +519,8 @@ uint32_t WZOG_InitMoves(int16_t index, int16_t mode, int16_t bankId) {
         progress = set1->learnValue[index];
         command = kMovesMenuLegCommands[kMovesMenuLeg[move].command];
     } else {
-        move = g_playerStats.moveSets[2].moveValue[index];
-        progress = g_playerStats.moveSets[2].learnValue[index];
+        move = set2->moveValue[index];
+        progress = set2->learnValue[index];
         command = kMovesMenuThrowCommands[kMovesMenuThrow[move].command];
     }
     if (move == -1)
@@ -500,6 +531,10 @@ uint32_t WZOG_InitMoves(int16_t index, int16_t mode, int16_t bankId) {
             lcdmInit(0);
             g_wzogPreview.previewAnimation = 1327;
         } else {
+#if defined(SHENMUE_S1_SHC)
+            lcdmRenderButtonGlyphs(command);
+            g_wzogPreview.previewAnimation = GetMovePreviewAnimation(bankId, move);
+#else
             const uint16_t *record;
             int32_t value;
             int16_t usage;
@@ -510,6 +545,7 @@ uint32_t WZOG_InitMoves(int16_t index, int16_t mode, int16_t bankId) {
             if (usage > 0)
                 value += usage;
             g_wzogPreview.previewAnimation = value > 55 && record[3] ? record[3] : record[2];
+#endif
         }
         if (g_wzogPreview.previewCharacter) {
             MOTI_SetPendingAnimation(MOTN_getMOTM(g_wzogPreview.previewCharacter), g_wzogPreview.previewAnimation);
@@ -541,9 +577,13 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
     int32_t first;
     int32_t maximum;
     int32_t last;
-    uint8_t category;
-    if (mode) {
+    int32_t category;
+    if ((uint8_t)mode) {
+#if defined(SHENMUE_S1_SHC)
+        category = (int8_t)g_wzogTraining.category;
+#else
         category = g_wzogTraining.category;
+#endif
         maximum = (int8_t)g_wzogTraining.trainingMoveCounts[category] - 1;
         first = (int32_t)((g_wzogList.listX + -320.0f) / 40.0f);
     } else {
@@ -556,7 +596,7 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
         last = maximum;
     if (g_wzogList.listTargetX == g_wzogList.listX) {
         if (buttons & 0x8000U) {
-            if ((g_wzogTraining.u.trainingSelections[category] & 0x3f) > 0) {
+            if (((int8_t)g_wzogTraining.u.trainingSelections[category] & 0x3f) > 0) {
                 --g_wzogTraining.u.trainingSelections[category];
                 SOND_ExecuteAICACommand(0x108ab, 0, 0);
                 WZOG_InitMoves((int8_t)g_wzogTraining.u.trainingSelections[category], 0, category);
@@ -564,12 +604,12 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
                 if ((int8_t)g_wzogTraining.u.trainingSelections[category] < first) {
                     g_wzogList.listTargetX = g_wzogList.listX + -40.0f;
                     g_wzogList.listScrollDirection = 0;
-                    if (!mode)
+                    if (!(uint8_t)mode)
                         BuildSlidingMoveRow();
                 }
             }
         } else if (buttons & 0x4000U) {
-            if ((g_wzogTraining.u.trainingSelections[category] & 0x3f) < maximum) {
+            if (((int8_t)g_wzogTraining.u.trainingSelections[category] & 0x3f) < maximum) {
                 ++g_wzogTraining.u.trainingSelections[category];
                 SOND_ExecuteAICACommand(0x108ab, 0, 0);
                 WZOG_InitMoves((int8_t)g_wzogTraining.u.trainingSelections[category], 0, category);
@@ -577,7 +617,7 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
                 if ((int8_t)g_wzogTraining.u.trainingSelections[category] > last) {
                     g_wzogList.listTargetX = g_wzogList.listX + 40.0f;
                     g_wzogList.listScrollDirection = 1;
-                    if (!mode)
+                    if (!(uint8_t)mode)
                         BuildSlidingMoveRow();
                 }
             }
@@ -587,7 +627,7 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
         if (g_wzogList.listScrollDirection) {
             g_wzogList.listScrollDirection = 0;
             g_wzogList.listX = g_wzogList.listTargetX;
-            g_wzogList.listMarkerX -= g_wzogList.listMarkerStep;
+            g_wzogList.listMarkerX = g_wzogList.listMarkerX - g_wzogList.listMarkerStep;
             if (g_wzogList.listQueuedScroll > 0) {
                 --g_wzogList.listQueuedScroll;
                 g_wzogList.listScrollDirection = 1;
@@ -597,24 +637,437 @@ void WZOG_UpdateListInput(int8_t mode, uint16_t buttons) {
             g_wzogList.listQueuedScroll = 0;
             g_wzogList.listScrollDirection = 0;
             g_wzogList.listX = g_wzogList.listTargetX;
-            g_wzogList.listMarkerX += g_wzogList.listMarkerStep;
+            g_wzogList.listMarkerX = g_wzogList.listMarkerX + g_wzogList.listMarkerStep;
         }
     }
 }
 
-bool WZOG_HasTextureSpace(int32_t width, int32_t height) {
-    KMUINT32 total;
-    KMUINT32 largest;
-    kmGetFreeTextureMem(&total, &largest);
-    return ((int32_t)(total)) > 0 && ((int32_t)(largest)) - width * height * 2 > 0;
+#if !defined(SHENMUE_S1_SHC)
+void DrawMovesProgress(const ScreenSpaceFillParams *packet);
+#endif
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+#define WZOG_JAPANESE_LABELS 1
+#else
+#define WZOG_JAPANESE_LABELS 0
+#endif
+
+static void DrawMovesPacket(const ScreenSpaceParams *packet, uint32_t alpha, int32_t filtered);
+
+void WZOG_DrawMovesList(void *parameter) {
+    const int16_t training = ((int16_t)((uintptr_t)(parameter)));
+#if !WZOG_JAPANESE_LABELS
+    int16_t labels[6] = {2, 3, 0, 1, 9, 10};
+    int16_t trainingLabels[6] = {4, 5, 2, 3, 15, 16};
+#endif
+    int32_t first;
+    int32_t end;
+#if !WZOG_JAPANESE_LABELS
+    const int16_t *bank;
+#endif
+    float barWidth;
+    float markerScale;
+    float halfMarker;
+    float footerY;
+    int32_t index;
+    int32_t row;
+    float selectedX;
+    float shortcutX;
+    float focusX;
+    int32_t flags;
+    int8_t shortcutSet;
+    int8_t shortcutMove;
+    int8_t focusSet;
+    int8_t focusMove;
+    int8_t category;
+#if defined(SHENMUE_S1_SHC)
+    int32_t focusFlags;
+#else
+    int8_t focusFlags;
+#endif
+    int32_t count0;
+    int32_t base;
+#if !WZOG_JAPANESE_LABELS
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    g_wzogBackgroundSprite.depthOrScale = g_wzogTraining.transitionOffset;
+    DrawMovesPacket(&g_wzogBackgroundSprite, 0, true);
+    if (!(g_wzogTransitionFlags & 0xf0U) && (int8_t)g_wzogTraining.menuState != 8)
+        return;
+    first = ((int32_t)((g_wzogList.listX + -320.0f) / 40.0f + ((float)(!training))));
+    if (g_wzogList.listScrollDirection)
+        ++first;
+    end = first + 14;
+    if (training) {
+        if (end >= (int8_t)g_wzogTraining.trainingMoveCounts[(int8_t)g_wzogTraining.category])
+            end = (int8_t)g_wzogTraining.trainingMoveCounts[(int8_t)g_wzogTraining.category];
+#if !WZOG_JAPANESE_LABELS
+        bank = &trainingLabels[4];
+#endif
+    } else {
+#if defined(SHENMUE_S1_SHC) && !WZOG_JAPANESE_LABELS
+        bank = &labels[4];
+#endif
+        if (end >= (int8_t)g_wzogTraining.trainingMoveCounts[0])
+            end = (int8_t)g_wzogTraining.trainingMoveCounts[0];
+#if !defined(SHENMUE_S1_SHC)
+        bank = &labels[4];
+#endif
+    }
+    g_wzogFooter.maxExtent = g_wzogTraining.transitionOffset + 4.0f;
+    g_wzogFooter.halfScreenY = 403.0f;
+    g_wzogFooter.colour = 0x7f0000ff;
+    DrawScreenSpaceFill(&g_wzogFooter);
+    g_wzogFooter.halfScreenY = 365.0f;
+    g_wzogFooter.colour = 0x7f0000ff;
+    DrawScreenSpaceFill(&g_wzogFooter);
+    g_wzogMarker.depthOrScale = g_wzogTraining.transitionOffset + 5.0f;
+    g_wzogMarker.halfScreenX = 616.0f;
+    g_wzogMarker.halfScreenY = g_wzogFooter.halfScreenY;
+#if WZOG_JAPANESE_LABELS
+    g_wzogMarker.pvrSurfaceIndex = (int16_t)(training ? g_wzogSurfaces[13] : g_wzogSurfaces[7]);
+#else
+    g_wzogMarker.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[(uint16_t)(bank[g_wzogAnimationSet])]));
+    bank -= 2;
+#endif
+    DrawScreenSpaceSprite(&g_wzogMarker);
+    footerY = g_wzogFooter.halfScreenY;
+    g_wzogFooter.halfScreenY = footerY - (footerY + -99.0f) / 2.0f;
+    g_wzogFooter.colour = 0x7fff0000;
+    DrawScreenSpaceFill(&g_wzogFooter);
+    g_wzogMarker.halfScreenY = g_wzogFooter.halfScreenY;
+#if WZOG_JAPANESE_LABELS
+    g_wzogMarker.pvrSurfaceIndex = (int16_t)(training ? g_wzogSurfaces[2] : g_wzogSurfaces[0]);
+#else
+    g_wzogMarker.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[(uint16_t)(bank[g_wzogAnimationSet])]));
+    bank -= 2;
+#endif
+    DrawScreenSpaceSprite(&g_wzogMarker);
+    g_wzogFooter.halfScreenY = 99.0f;
+    g_wzogFooter.colour = 0x7fff0000;
+    DrawScreenSpaceFill(&g_wzogFooter);
+    g_wzogMarker.halfScreenY = g_wzogFooter.halfScreenY;
+#if WZOG_JAPANESE_LABELS
+    g_wzogMarker.pvrSurfaceIndex = (int16_t)(training ? g_wzogSurfaces[3] : g_wzogSurfaces[1]);
+#else
+    g_wzogMarker.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[(uint16_t)(bank[g_wzogAnimationSet])]));
+#endif
+    DrawScreenSpaceSprite(&g_wzogMarker);
+    barWidth = (float)(kMovesBarX[2] - kMovesBarX[0]) / 16.0f;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    markerScale = barWidth;
+    markerScale /= (float)((int16_t)g_wzogList.listPageCount + 1);
+#else
+    markerScale = barWidth / (float)((int16_t)g_wzogList.listPageCount + 1);
+#endif
+    halfMarker = markerScale * 16.0f / 2.0f;
+    for (index = 0; index < 3; ++index) {
+#if WZOG_JAPANESE_LABELS
+        if (training)
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kTrainingBarSprites[0][index]]));
+        else
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMoveBarSprites[0][index]]));
+        g_wzogListArrow.flags14 = kMovesBarFlags[0][index];
+#elif defined(SHENMUE_S1_SHC)
+        if (training)
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kTrainingTrackSprites[index]]));
+        else
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMoveTrackSprites[index]]));
+        g_wzogListArrow.flags14 = kMoveTrackFlags[index];
+#else
+        if (training)
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMovesBarSprites[1][0][index]]));
+        else
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMovesBarSprites[0][0][index]]));
+        g_wzogListArrow.flags14 = kMovesBarFlags[0][index];
+#endif
+        g_wzogListArrow.halfScreenX = kMovesBarX[index];
+        if (index == 1)
+            g_wzogListArrow.positionScaleX = barWidth;
+        else
+            g_wzogListArrow.positionScaleX = 1.0f;
+        g_wzogListArrow.positionScaleX = kMovesBarScale[index];
+        g_wzogListArrow.depthOrScale = g_wzogTraining.transitionOffset + 2.0f;
+        DrawScreenSpaceSprite(&g_wzogListArrow);
+#if WZOG_JAPANESE_LABELS
+        g_wzogListArrow.pvrSurfaceIndex = (int16_t)g_wzogSurfaces[(training ? kTrainingBarSprites[1] : kMoveBarSprites[1])[index]];
+        g_wzogListArrow.flags14 = kMovesBarFlags[1][index];
+#elif defined(SHENMUE_S1_SHC)
+        g_wzogListArrow.pvrSurfaceIndex = (int16_t)g_wzogSurfaces[training ? kTrainingThumbSprites[index] : kMoveThumbSprites[index]];
+        g_wzogListArrow.flags14 = kMoveThumbFlags[index];
+#else
+        if (training)
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMovesBarSprites[1][1][index]]));
+        else
+            g_wzogListArrow.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[kMovesBarSprites[0][1][index]]));
+        g_wzogListArrow.flags14 = kMovesBarFlags[1][index];
+#endif
+        g_wzogListArrow.depthOrScale = g_wzogTraining.transitionOffset + 4.0f;
+        if (index == 0) {
+            g_wzogListArrow.halfScreenX = g_wzogList.listMarkerX - halfMarker;
+        } else if (index == 2) {
+            g_wzogListArrow.halfScreenX = g_wzogList.listMarkerX + halfMarker;
+        } else {
+            g_wzogListArrow.halfScreenX = g_wzogList.listMarkerX;
+            g_wzogListArrow.positionScaleX = markerScale;
+            g_wzogListArrow.depthOrScale = g_wzogTraining.transitionOffset + 3.0f;
+        }
+        DrawScreenSpaceSprite(&g_wzogListArrow);
+    }
+    for (row = first; row < end; ++row) {
+        const float step = ((float)(row)) * 40.0f;
+        float underlineX;
+        if (training) {
+            g_wzogListText.halfScreenX = (g_wzogList.listX - step) + 256.0f;
+            underlineX = 252.0f;
+        } else {
+            g_wzogListText.halfScreenX = (g_wzogList.listX - step) + 296.0f;
+            underlineX = 292.0f;
+        }
+        g_wzogUnderline.halfScreenX = (g_wzogList.listX - step) + underlineX;
+        if (g_wzogMoveIds[row] != -1) {
+            g_wzogListText.pvrSurfaceIndex = g_wzogMoveIds[row];
+            g_wzogListText.depthOrScale = g_wzogTraining.transitionOffset + 4.0f;
+#if !WZOG_JAPANESE_LABELS
+            if (g_wzogAnimationSet) {
+                g_wzogListText.angle = 0x4000;
+                g_wzogListText.scaledWidth = 256;
+                g_wzogListText.scaledHeight = 32;
+                g_wzogListText.halfScreenY = 162.0f;
+            }
+#endif
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+            if (!g_wzogAnimationMode)
+#endif
+                DrawScreenSpaceSprite(&g_wzogListText);
+#if !WZOG_JAPANESE_LABELS
+            if (g_wzogAnimationSet) {
+                g_wzogListText.angle = 0;
+                g_wzogListText.scaledWidth = 32;
+                g_wzogListText.scaledHeight = 512;
+                g_wzogListText.halfScreenY = 152.0f;
+            }
+#endif
+        }
+        if (g_wzogMoveIndices[row] != -1) {
+            g_wzogListCommand.depthOrScale = g_wzogTraining.transitionOffset + 4.0f;
+#if !WZOG_JAPANESE_LABELS
+            g_wzogListCommand.angle = 0;
+#endif
+            if (g_wzogAnimationSet && g_wzogMoveState[row]) {
+                float y = 0.0f;
+                int32_t glyph;
+                g_wzogListCommand.halfScreenX = g_wzogListText.halfScreenX + -4.0f;
+                for (glyph = 0; glyph < ((int8_t)(g_wzogMoveState[row][0])); ++glyph) {
+                    const uint8_t code = g_wzogMoveState[row][glyph + 1];
+                    g_wzogListCommand.pvrSurfaceIndex = kMovesGlyphIds[code] & 0x7fffU;
+                    g_wzogListCommand.halfScreenY = y + 280.0f;
+                    if (code == 2)
+                        g_wzogListCommand.angle = 0x4000;
+                    else if (code == 3)
+                        g_wzogListCommand.angle = 0xc000;
+                    g_wzogListCommand.scaledWidth = 32;
+                    g_wzogListCommand.scaledHeight = 32;
+                    if (code == 4) {
+                        g_wzogListCommand.positionScaleX = 1.0f;
+                        g_wzogListCommand.positionScaleY = 1.0f;
+                    } else {
+                        g_wzogListCommand.positionScaleX = 0.8f;
+                        g_wzogListCommand.positionScaleY = 0.8f;
+                    }
+                    AdjustScreenSpaceWithParams(&g_wzogListCommand, kMovesGlyphColours[code], 0);
+                    g_wzogListCommand.flags14 = 0;
+                    g_wzogListCommand.angle = 0;
+                    if (kMovesGlyphIds[code] == 303)
+                        y += 26.0f;
+                    else if (glyph + 1 < ((int8_t)(g_wzogMoveState[row][0])))
+                        y += kMovesGlyphIds[g_wzogMoveState[row][glyph + 2]] == 303 ? 25.0f : 32.0f;
+                    else
+                        y += 32.0f;
+                }
+            } else {
+                g_wzogListCommand.pvrSurfaceIndex = g_wzogMoveIndices[row];
+                g_wzogListCommand.halfScreenX = g_wzogListText.halfScreenX;
+                g_wzogListCommand.halfScreenY = 360.0f;
+                g_wzogListCommand.scaledWidth = 32;
+                g_wzogListCommand.scaledHeight = 512;
+#if WZOG_JAPANESE_LABELS
+                g_wzogListCommand.positionScaleX = 1.0f;
+                g_wzogListCommand.positionScaleY = 1.0f;
+                DrawScreenSpaceSprite(&g_wzogListCommand);
+#elif defined(SHENMUE_S1_SHC)
+                g_wzogListCommand.positionScaleX = 1.0f;
+                g_wzogListCommand.positionScaleY = 1.0f;
+                g_wzogListCommand.angle = 0;
+                if (!g_wzogMoveState[row] && g_wzogAnimationSet) {
+                    g_wzogListCommand.angle = 0x4000;
+                    g_wzogListCommand.scaledWidth = 256;
+                    g_wzogListCommand.scaledHeight = 32;
+                    g_wzogListCommand.halfScreenY = 320.0f;
+                }
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+                if (((uint16_t)(g_wzogListCommand.pvrSurfaceIndex)) != 0xffff && !g_wzogAnimationMode)
+#else
+                if (((uint16_t)(g_wzogListCommand.pvrSurfaceIndex)) != 0xffff)
+#endif
+                    DrawScreenSpaceSprite(&g_wzogListCommand);
+#else
+                g_wzogListCommand.angle = 0;
+                if (!g_wzogMoveState[row] && g_wzogAnimationSet) {
+                    g_wzogListCommand.angle = 0x4000;
+                    g_wzogListCommand.scaledWidth = 256;
+                    g_wzogListCommand.scaledHeight = 32;
+                    g_wzogListCommand.halfScreenY = 320.0f;
+                }
+                g_wzogListCommand.positionScaleX = 1.0f;
+                g_wzogListCommand.positionScaleY = 1.0f;
+                if (((uint16_t)(g_wzogListCommand.pvrSurfaceIndex)) != 0xffff)
+                    DrawScreenSpaceSprite(&g_wzogListCommand);
+#endif
+            }
+            if (g_wzogMoveIndices[row] != -1) {
+                g_wzogUnderline.maxExtent = g_wzogTraining.transitionOffset + 2.0f;
+                g_wzogUnderline.scaledHeight = 1;
+                g_wzogUnderline.halfScreenY = 404.0f;
+                g_wzogUnderline.positionScaleY = -(((float)(((int16_t)(g_wzogMoveList[row])))) / 100.0f * 304.0f);
+                if (((int16_t)(g_wzogMoveList[row])) >= 12)
+                    g_wzogUnderline.colour = 0x7fffaa54U;
+                else
+                    g_wzogUnderline.colour = 0x7f507daeU;
+#if defined(SHENMUE_S1_SHC)
+                DrawScaledScreenSpaceFill(&g_wzogUnderline);
+#else
+                DrawMovesProgress(&g_wzogUnderline);
+#endif
+                g_wzogUnderline.maxExtent = g_wzogTraining.transitionOffset + 3.0f;
+                g_wzogUnderline.halfScreenY += g_wzogUnderline.positionScaleY;
+                g_wzogUnderline.positionScaleY = -(((float)(g_wzogMoveUsageDelta[row])) / 100.0f * 304.0f);
+                g_wzogUnderline.colour = 0x7f7777ffU;
+                if (g_wzogMoveUsageDelta[row] < 0)
+                    g_wzogUnderline.colour = 0x7f333377U;
+#if defined(SHENMUE_S1_SHC)
+                DrawScaledScreenSpaceFill(&g_wzogUnderline);
+#else
+                DrawMovesProgress(&g_wzogUnderline);
+#endif
+            }
+        }
+    }
+    selectedX = (g_wzogList.listX - ((float)(((int8_t)(g_wzogTraining.u.trainingSelections[training ? g_wzogTraining.category : 0])))) * 40.0f) +
+                252.0f;
+    shortcutX = selectedX;
+    focusX = selectedX;
+    g_wzogSelectionBar.maxExtent = g_wzogTraining.transitionOffset + 1.0f;
+    g_wzogSelectionBar.halfScreenX = shortcutX;
+    g_wzogSelectionBar.scaledWidth = 48;
+    g_wzogSelectionBar.colour = g_wzogPackedStyle;
+    DrawBorderedRectangle(g_wzogSelectionBar.halfScreenX, g_wzogSelectionBar.halfScreenY, g_wzogSelectionBar.maxExtent, g_wzogSelectionBar.colour,
+        0xbf0000ffU, g_wzogSelectionBar.scaledWidth, g_wzogSelectionBar.scaledHeight);
+    shortcutSet = (int8_t)g_wzogTraining.shortcutSet;
+    flags = 0;
+    shortcutMove = (int8_t)g_wzogTraining.shortcutMove;
+    focusSet = (int8_t)g_wzogTraining.selectedTrainingSet;
+    focusMove = (int8_t)g_wzogTraining.trainingFocusMoveIndex;
+    if (training) {
+        category = (int8_t)g_wzogTraining.category;
+        if (shortcutSet == category && first <= shortcutMove && shortcutMove < end) {
+            flags = 1;
+            shortcutX = (g_wzogList.listX - ((float)(shortcutMove)) * 40.0f) + 252.0f;
+        }
+        if (focusSet == category) {
+            focusFlags = (int8_t)g_wzogTraining.trainingFocusFlags[focusSet];
+            if ((focusFlags & 0x80) && first <= focusMove && focusMove < end) {
+                focusX = (g_wzogList.listX - ((float)(focusMove)) * 40.0f) + 252.0f;
+                flags |= 2;
+            }
+        }
+    } else {
+        count0 = (int8_t)g_playerStats.moveSets[0].count;
+        base = 0;
+        if (shortcutSet == 2)
+            base = count0;
+        else if (shortcutSet == 3)
+            base = (int8_t)g_playerStats.moveSets[1].count + count0;
+        if (first <= shortcutMove + base + 1 && shortcutMove + base + 1 < end) {
+            flags = 1;
+            shortcutX = (g_wzogList.listX - ((float)(shortcutMove + base)) * 40.0f) + 252.0f;
+        }
+        focusFlags = (int8_t)g_wzogTraining.trainingFocusFlags[focusSet];
+        if (focusFlags & 0x80) {
+            base = 0;
+            if (focusSet == 2)
+                base = count0;
+            else if (focusSet == 3)
+                base = (int8_t)g_playerStats.moveSets[1].count + count0;
+            if (first <= focusMove + base + 1 && focusMove + base + 1 < end) {
+                flags |= 2;
+                focusX = (g_wzogList.listX - ((float)(focusMove + base)) * 40.0f) + 252.0f;
+            }
+        }
+    }
+    if (flags & 1) {
+        if (selectedX != shortcutX) {
+            g_wzogSelectionBar.halfScreenX = shortcutX;
+            g_wzogSelectionBar.scaledWidth = 32;
+            g_wzogSelectionBar.colour = 0x1f00ff00U;
+            DrawBorderedRectangle(g_wzogSelectionBar.halfScreenX, g_wzogSelectionBar.halfScreenY, g_wzogSelectionBar.maxExtent,
+                g_wzogSelectionBar.colour, 0xbf00ff00U, g_wzogSelectionBar.scaledWidth, g_wzogSelectionBar.scaledHeight);
+        }
+        g_wzogMarker.halfScreenX = shortcutX;
+        g_wzogMarker.halfScreenY = g_wzogSelectionBar.halfScreenY + 18.0f;
+        g_wzogMarker.scaledHeight = 32;
+#if WZOG_JAPANESE_LABELS
+        if (training)
+            g_wzogMarker.pvrSurfaceIndex = (int16_t)g_wzogSurfaces[17];
+        else
+            g_wzogMarker.pvrSurfaceIndex = (int16_t)g_wzogSurfaces[9];
+#else
+        if (training)
+            g_wzogMarker.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[20]));
+        else
+            g_wzogMarker.pvrSurfaceIndex = ((int16_t)(g_wzogSurfaces[12]));
+#endif
+        DrawMovesPacket(&g_wzogMarker, ((uint32_t)(g_wzogPopupSelection)) << 24, false);
+        g_wzogMarker.scaledHeight = 64;
+    }
+    if ((flags & 2) && selectedX != focusX && focusFlags) {
+        g_wzogSelectionBar.halfScreenX = focusX;
+        g_wzogSelectionBar.scaledWidth = 32;
+        g_wzogSelectionBar.colour = 0x1fff0000U;
+        DrawBorderedRectangle(g_wzogSelectionBar.halfScreenX, g_wzogSelectionBar.halfScreenY, g_wzogSelectionBar.maxExtent,
+            g_wzogSelectionBar.colour, 0xbfff0000U, g_wzogSelectionBar.scaledWidth, g_wzogSelectionBar.scaledHeight);
+    }
 }
 
-void WZOG_PadText(char *text, int16_t columns, bool ascii) {
-    int32_t index;
-    const int32_t count = ((int32_t)(strlen(text))) / (ascii ? 1 : 2);
-    for (index = count; index < columns; ++index)
-        strcat(text, ascii ? " " : "\xa1\xa1");
+static void DrawMovesPacket(const ScreenSpaceParams *packet, uint32_t alpha, int32_t mode) {
+    OriginalStrip strip;
+    uint32_t filtered;
+#if !WZOG_JAPANESE_LABELS
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    filtered = ((uint16_t)(mode));
+    if (filtered == 1)
+        njTextureFilterMode(1);
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedY1 = (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY2 = (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    if (!filtered)
+        (&strip)->corner0 = alpha | 0xffffffU;
+    UILayout_BuildQuad(&strip, packet->alignmentType, ((int32_t)(packet->halfScreenX)), ((int32_t)(packet->halfScreenY)), packet->scaledWidth, packet->scaledHeight,
+        packet->positionScaleX, packet->positionScaleY, packet->angle);
+    (&strip)->flags |= packet->flags14 | 0x400U;
+    SetRenderFlags_UnmapAndDraw_0(&strip, packet->pvrSurfaceIndex, packet->depthOrScale);
+    if (filtered == 1)
+        njTextureFilterMode(0);
 }
+
+#undef WZOG_JAPANESE_LABELS
+
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
@@ -645,14 +1098,16 @@ uint16_t g_trainingFocusRequest = 0;
 
 void AdjustScaledScreenSpaceWithRenderFlags(const ScreenSpaceFillParams *params) {
     OriginalStrip strip;
-    strip.flags = 0;
-    strip.corner0 = params->colour;
-    strip.vertexCount = 0;
-    strip.normalizedY1 = strip.normalizedX2 = strip.normalizedY3 = 0.0f;
-    strip.normalizedY2 = strip.normalizedX3 = 1.0f;
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedY1 = (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY2 = (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    (&strip)->corner0 = params->colour;
     UILayout_BuildQuad(&strip, params->alignmentType, ((int32_t)(params->halfScreenX)), ((int32_t)(params->halfScreenY)), params->scaledWidth,
         params->scaledHeight, params->positionScaleX, params->positionScaleY, params->angle);
-    strip.flags |= 0x400U;
+    (&strip)->flags |= 0x400U;
     DrawOriginalStrip(&strip, params->maxExtent);
 }
 
@@ -878,39 +1333,39 @@ void WZOG_DrawList(void *unused) {
     ScreenSpaceParams *category = &(g_movesListCategory);
     ScreenSpaceParams *arrow = &(g_movesListArrow);
     MovesListPosition *position = &(g_movesListPosition);
-    AdjustScreenSpaceWithParams_0(&g_movesMenuBackground, 0);
+    DrawScreenSpaceSprite(&g_movesMenuBackground);
     rule->halfScreenY = 395.0f;
     rule->colour = 0x7f0000ffU;
-    AdjustScreenSpaceWithRenderFlags(&(*rule), 0);
+    DrawScreenSpaceFill(&(*rule));
     rule->halfScreenY = 319.0f;
     rule->colour = 0x7f0000ffU;
-    AdjustScreenSpaceWithRenderFlags(&(*rule), 0);
+    DrawScreenSpaceFill(&(*rule));
     category->halfScreenY = rule->halfScreenY;
     category->pvrSurfaceIndex = ((int16_t)(g_movesMenuSprites[7]));
-    AdjustScreenSpaceWithParams_0(&(*category), 0);
+    DrawScreenSpaceSprite(&(*category));
     rule->halfScreenY -= (rule->halfScreenY - 91.0f) / 2.0f;
     rule->colour = 0x7fff0000U;
-    AdjustScreenSpaceWithRenderFlags(&(*rule), 0);
+    DrawScreenSpaceFill(&(*rule));
     category->halfScreenY = rule->halfScreenY;
     category->pvrSurfaceIndex = ((int16_t)(g_movesMenuSprites[0]));
-    AdjustScreenSpaceWithParams_0(&(*category), 0);
+    DrawScreenSpaceSprite(&(*category));
     rule->halfScreenY = 91.0f;
     rule->colour = 0x7fff0000U;
-    AdjustScreenSpaceWithRenderFlags(&(*rule), 0);
+    DrawScreenSpaceFill(&(*rule));
     category->halfScreenY = rule->halfScreenY;
     category->pvrSurfaceIndex = ((int16_t)(g_movesMenuSprites[2]));
-    AdjustScreenSpaceWithParams_0(&(*category), 0);
+    DrawScreenSpaceSprite(&(*category));
     position->blinkFrames = (position->blinkFrames + 1) & 0x1f;
     if (!(position->blinkFrames & 0x10)) {
         if (position->page > 0) {
             arrow->halfScreenX = 608.0f;
             arrow->flags14 = 0x100;
-            AdjustScreenSpaceWithParams_0(&(*arrow), 0);
+            DrawScreenSpaceSprite(&(*arrow));
         }
         if (position->page < position->pageCount - 1) {
             arrow->halfScreenX = 32.0f;
             arrow->flags14 = 0;
-            AdjustScreenSpaceWithParams_0(&(*arrow), 0);
+            DrawScreenSpaceSprite(&(*arrow));
         }
     }
     first = ((int16_t)(((int32_t)((position->x - 256.0f) / 40.0f))));
@@ -924,13 +1379,13 @@ void WZOG_DrawList(void *unused) {
         text->halfScreenY = 144.0f;
         text->positionScaleX = 1.19999995f;
         text->positionScaleY = 1.19999995f;
-        AdjustScreenSpaceWithParams_0(&(*text), 0);
+        DrawScreenSpaceSprite(&(*text));
         text->pvrSurfaceIndex = g_movesListCommands[index];
         text->halfScreenX = (position->x - offset) + 296.0f;
         text->halfScreenY = 352.0f;
         text->positionScaleX = 1.0f;
         text->positionScaleY = 1.0f;
-        AdjustScreenSpaceWithParams_0(&(*text), 0);
+        DrawScreenSpaceSprite(&(*text));
         progress = &(g_movesListProgressBar);
         progress->halfScreenX = (position->x - offset) + 292.0f;
         progress->positionScaleY = -(g_movesListProgress[index] * 304.0f);
@@ -969,23 +1424,8 @@ const MoveSkillTables kMoveSkillTables = {
     {nullptr, kMoveSkillTables.hand, kMoveSkillTables.leg, kMoveSkillTables.throws}, {0, 0, 0x20, 0x40},
     {80, 0, 0, 0, 80, 30, 0, 50, 20, 0, 0, 0, 0, 0, 0, 0, 2, 4, 4, 4, 8, 8, 8, 8, 8, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 32, 32, 32, 32, 32,
         32}};
-#endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const uint8_t kMovesMenuHandCommands[17][7] = {{1, 0, 0, 0, 0, 0, 0}, {2, 2, 0, 0, 0, 0, 0}, {2, 3, 0, 0, 0, 0, 0}, {3, 2, 2, 0, 0, 0, 0},
-    {3, 3, 3, 0, 0, 0, 0}, {3, 2, 3, 0, 0, 0, 0}, {3, 3, 2, 0, 0, 0, 0}, {3, 0, 7, 1, 0, 0, 0}, {4, 2, 0, 7, 1, 0, 0}, {4, 3, 0, 7, 1, 0, 0},
-    {5, 2, 2, 0, 7, 1, 0}, {5, 3, 3, 0, 7, 1, 0}, {2, 4, 0, 0, 0, 0, 0}, {3, 3, 0, 1, 0, 0, 0}, {4, 2, 3, 3, 0, 0, 0}, {4, 3, 2, 2, 0, 0, 0},
-    {6, 2, 3, 3, 0, 7, 1}};
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const uint8_t kMovesMenuLegCommands[16][7] = {{1, 1, 0, 0, 0, 0, 0}, {2, 2, 1, 0, 0, 0, 0}, {2, 3, 1, 0, 0, 0, 0}, {3, 2, 2, 1, 0, 0, 0},
-    {3, 3, 3, 1, 0, 0, 0}, {3, 2, 3, 1, 0, 0, 0}, {3, 3, 2, 1, 0, 0, 0}, {5, 2, 3, 0, 7, 1, 0}, {5, 3, 2, 0, 7, 1, 0}, {2, 4, 1, 0, 0, 0, 0},
-    {4, 4, 0, 7, 1, 0, 0}, {4, 2, 2, 1, 1, 0, 0}, {4, 2, 3, 3, 1, 0, 0}, {4, 3, 2, 2, 1, 0, 0}, {6, 3, 2, 2, 0, 7, 1}, {4, 4, 6, 7, 1, 0, 0}};
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const uint8_t kMovesMenuThrowCommands[14][7] = {{1, 5, 0, 0, 0, 0, 0}, {2, 2, 5, 0, 0, 0, 0}, {2, 3, 5, 0, 0, 0, 0}, {3, 2, 2, 5, 0, 0, 0},
-    {3, 3, 3, 5, 0, 0, 0}, {3, 2, 3, 5, 0, 0, 0}, {3, 3, 2, 5, 0, 0, 0}, {1, 5, 0, 0, 0, 0, 0}, {1, 5, 0, 0, 0, 0, 0}, {4, 2, 6, 7, 5, 0, 0},
-    {4, 2, 3, 3, 5, 0, 0}, {5, 3, 2, 2, 5, 5, 0}, {5, 2, 6, 7, 5, 0, 0}, {5, 2, 2, 6, 7, 5, 0}};
+#define SHENMUE_WZOG_LIST_OWNER
+#include "s1/task/wzog_menu_tables_dc.inc"
+#undef SHENMUE_WZOG_LIST_OWNER
 #endif

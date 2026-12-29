@@ -57,8 +57,29 @@ typedef struct TimedTransitionCondition {
 #define SLEEP_AREA_YDB1 ((shen_name)(SHEN_NAME4('Y', 'D', 'B', '1')))
 #define SLEEP_AREA_JU00 ((shen_name)(SHEN_NAME4('J', 'U', '0', '0')))
 #define SLEEP_AREA_JD00 ((shen_name)(SHEN_NAME4('J', 'D', '0', '0')))
+#if defined(SHENMUE_S1_SHC)
+struct PlayerSleepSchedule {
+    uint8_t flags;
+    int16_t promptStartMinutes;
+    int16_t promptEndMinutes;
+    int16_t transitionStartMinutes;
+    int16_t transitionEndMinutes;
+    shen_name area;
+    int32_t scene;
+    uint32_t entry;
+};
+
+extern PlayerSleepSchedule g_playerSleepSchedule;
+#define g_shouldSleep (g_playerSleepSchedule.flags)
+#define g_sleepPromptWindowStartMinutes (g_playerSleepSchedule.promptStartMinutes)
+#define g_sleepPromptWindowEndMinutes (g_playerSleepSchedule.promptEndMinutes)
+#define g_forcedSleepWindowStartMinutes (g_playerSleepSchedule.transitionStartMinutes)
+#define g_forcedSleepWindowEndMinutes (g_playerSleepSchedule.transitionEndMinutes)
+#define g_homeAreaId (g_playerSleepSchedule.area)
+#define g_homeSceneId (g_playerSleepSchedule.scene)
+#define g_requestedEntryPoint (g_playerSleepSchedule.entry)
+#else
 extern uint8_t g_shouldSleep;
-uint8_t DetermineActNum() noexcept;
 extern int16_t g_sleepPromptWindowStartMinutes;
 extern int16_t g_sleepPromptWindowEndMinutes;
 extern int16_t g_forcedSleepWindowStartMinutes;
@@ -66,6 +87,8 @@ extern int16_t g_forcedSleepWindowEndMinutes;
 extern shen_name g_homeAreaId;
 extern int32_t g_homeSceneId;
 extern uint32_t g_requestedEntryPoint;
+#endif
+uint8_t DetermineActNum() noexcept;
 extern int32_t g_needsDestroyForSleepPrompt;
 extern int8_t g_timedTransitionUpcoming;
 extern GameDateTime g_timedTransitionUpcomingTime;

@@ -10,28 +10,9 @@
 #define RIG_AIM_MATRIX(name) Matrix4x4_##name
 #define RIG_AIM_OUT(value) &(value)
 
-void MOTN_ApplyRotationAim(MotionNodeRuntime *node, const Vector3 *target) {
-    Matrix4x4 frame;
-    Vector3 local;
-    RIG_AIM_MATRIX(SetViewMatrixFromEuler)(node->bindEuler.x, node->bindEuler.y, node->bindEuler.z);
-    GetMatrix(node->transform);
-
-    GetMatrix(&frame);
-    local = *target;
-    WorldToMatrixLocalPoint(&frame, &local);
-    RIG_AIM_MATRIX(RotateZY)(&local);
-}
-
-void MOTN_ApplyBindRotationAim(MotionNodeRuntime *node, const Vector3 *target) {
-    Matrix4x4 frame;
-    Vector3 local;
-    RIG_AIM_MATRIX(SetViewMatrixFromEuler)(node->bindEulerSource->x, node->bindEulerSource->y, node->bindEulerSource->z);
-
-    GetMatrix(&frame);
-    local = *target;
-    WorldToMatrixLocalPoint(&frame, &local);
-    RIG_AIM_MATRIX(RotateZY)(&local);
-}
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
+#include "s1/motion_rig_aim_dc.inc"
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -71,61 +52,10 @@ void MOTN_ConstrainAnkleTarget(const Matrix4x4 *frame, const Vector3 *input, Vec
 
 #endif
 
-void MOTN_AimChildNode(MotionNodeRuntime *node) {
-    MotionNodeRuntime *const child = node->children[0];
-    MotionNodeRuntime *const grandchild = child->children[0];
-    if (!grandchild->translationKeys) {
-        MOTN_TranslateRotateNode(child);
-    } else {
-        Matrix4x4 frame;
-        Vector3 target;
-        njTranslate(nullptr, child->bindPosition->x, child->bindPosition->y, child->bindPosition->z);
-
-        GetMatrix(&frame);
-        target = grandchild->effectorPosition;
-        WorldToMatrixLocalPoint(&frame, &target);
-        RIG_AIM_MATRIX(RotateZY)(&target);
-    }
-    MOTN_ApplyHalfUpperBodyTurn();
-    GetMatrix(child->transform);
-}
-
-void MOTN_AimChestNode(MotionNodeRuntime *node) {
-    MotionNodeRuntime *const child = node->children[0];
-    MotionNodeRuntime *const grandchild = child->children[0];
-    if (!grandchild->translationKeys) {
-        MOTN_TranslateRotateNode(child);
-    } else {
-        Matrix4x4 frame;
-        Vector3 target;
-        njTranslate(nullptr, child->bindPosition->x, child->bindPosition->y, child->bindPosition->z);
-
-        GetMatrix(&frame);
-        target = grandchild->effectorPosition;
-        WorldToMatrixLocalPoint(&frame, &target);
-        RIG_AIM_MATRIX(RotateZY)(&target);
-    }
-    MOTN_ApplyUpperBodyTurn();
-    GetMatrix(child->transform);
-}
-
-void MOTN_AimHeadChild(MotionNodeRuntime *node, const Vector3 *target) {
-    MotionNodeRuntime *const child = node->children[0];
-    MotionNodeRuntime *const grandchild = child->children[0];
-    if (!grandchild->translationKeys) {
-        MOTN_TranslateRotateNode(child);
-    } else {
-        Matrix4x4 frame;
-        Vector3 local;
-        local = *target;
-        njTranslate(nullptr, child->bindPosition->x, child->bindPosition->y, child->bindPosition->z);
-
-        GetMatrix(&frame);
-        WorldToMatrixLocalPoint(&frame, &local);
-        RIG_AIM_MATRIX(RotateZY)(&local);
-    }
-    GetMatrix(child->transform);
-}
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
+#define MOTN_STORE_RIG_MATRIX GetMatrix
+#include "s1/motion_rig_children_dc.inc"
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -160,7 +90,7 @@ MotionNodeRuntime *const grandchild = node->children[0]->children[0];
         GetMatrix(&animated);
         RIG_AIM_MATRIX(Pop)(1);
         Matrix4x4_Push(nullptr);
-        njInvertMatrix(nullptr);
+        Matrix4x4_Invert(nullptr);
         Matrix4x4_Push(nullptr);
         RIG_AIM_MATRIX(Multiply)(&base);
         GetMatrix(&base);

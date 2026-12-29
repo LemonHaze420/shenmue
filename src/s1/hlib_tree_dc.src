@@ -1,0 +1,102 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _HLib_InsertTreeNode
+    .EXPORT _HLib_RemoveTreeNode
+    .EXPORT _HLib_FindTreeNode
+
+; R4 points to the incoming link. Children are ordered greater, less.
+_HLib_InsertTreeNode:
+    XOR R0,R0
+    MOV.L R0,@(0,R5)
+    MOV.L R0,@(4,R5)
+    BRA LtestLink
+    MOV.L @(8,R5),R1
+Ldescend:
+    MOV.L @(8,R2),R0
+    CMP/EQ R0,R1
+    BT/S Lduplicate
+    CMP/GT R0,R1
+    BT/S LtestLink
+    MOV R2,R4
+    ADD #4,R4
+LtestLink:
+    MOV.L @R4,R2
+    TST R2,R2
+    BF Ldescend
+    MOV.L R5,@R4
+    RTS
+    MOV #1,R0
+Lduplicate:
+    RTS
+    XOR R0,R0
+
+_HLib_RemoveTreeNode:
+    MOV.L @(8,R5),R1
+Lsearch:
+    MOV.L @R4,R2
+    CMP/EQ R2,R5
+    BT/S Lremove
+    MOV.L @(8,R2),R0
+    CMP/EQ R0,R1
+    BT/S LwrongNode
+    CMP/GT R0,R1
+    BT/S Lsearch
+    MOV R2,R4
+    BRA Lsearch
+    ADD #4,R4
+LwrongNode:
+    RTS
+    XOR R0,R0
+Lremove:
+    MOV.L @R5,R0
+    TST R0,R0
+    BF/S LhasGreater
+    MOV.L @(4,R5),R1
+    BRA Lremoved
+    MOV.L R1,@R4
+LhasGreater:
+    TST R1,R1
+    BF Lboth
+    BRA Lremoved
+    MOV.L R0,@R4
+Lboth:
+    MOV R5,R0
+    ADD #4,R0
+Lpredecessor:
+    MOV.L @R0,R1
+    MOV.L @R1,R2
+    TST R2,R2
+    BT Lreplace
+    BRA Lpredecessor
+    MOV R1,R0
+Lreplace:
+    MOV.L @(4,R1),R2
+    MOV.L R2,@R0
+    MOV.L @(4,R5),R2
+    MOV.L R2,@(4,R1)
+    MOV.L @R5,R2
+    MOV.L R2,@R1
+    MOV.L R1,@R4
+Lremoved:
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+_HLib_FindTreeNode:
+    MOV R4,R0
+Lfind:
+    TST R0,R0
+    BT Lend
+    MOV.L @(8,R0),R1
+    CMP/EQ R1,R5
+    BT Lend
+    CMP/GT R1,R5
+    BF Lless
+    BRA Lfind
+    MOV.L @R0,R0
+Lless:
+    BRA Lfind
+    MOV.L @(4,R0),R0
+Lend:
+    RTS
+    NOP
+    .END

@@ -1,6 +1,6 @@
 #include "shenmue.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_S2)
 
     .section .text.dc_disc_start,"ax"
     .global _dc_disc_start
@@ -74,7 +74,7 @@ _dc_disc_start:
 .Lmon_14c:
     .long	0xefffffff
 .Lmon_150:
-#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
+#if SHENMUE_IS_S1 || SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
     .long	0x00100000
 #else
     .long	0x00000000
@@ -1838,7 +1838,7 @@ _dc_disc_start:
     fmov	fr2,@-r0
     fmov	fr0,@-r0
     add	#-8,r0
-#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
+#if SHENMUE_IS_S1 || SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
     frchg
     fmov	fr14,@-r0
     fmov	fr12,@-r0
@@ -1952,7 +1952,7 @@ _dc_disc_start:
     ldc.l	@r0+,r6_bank
     ldc.l	@r0+,r7_bank
     add	#32,r0
-#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
+#if SHENMUE_IS_S1 || SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
     fmov	@r0+,fr0
     fmov	@r0+,fr2
     fmov	@r0+,fr4
@@ -1973,7 +1973,7 @@ _dc_disc_start:
     fmov	@r0+,fr15
 #endif
     add	#8,r0
-#if SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
+#if SHENMUE_IS_S1 || SHENMUE_KIND == SHENMUE_KIND_GAMEJAM
     frchg
 #else
 #endif

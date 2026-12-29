@@ -1,0 +1,351 @@
+    .SECTION P,CODE,ALIGN=4
+    .IMPORT _Matrix4x4_SetViewMatrixFromEuler
+    .IMPORT _Matrix4x4_ExtractEulerAngles
+    .IMPORT _g_characterTransformScratch
+    .EXPORT _TransformCharacterHierarchyZYX
+    .EXPORT _RotateCharacterHierarchyXYZ
+    .EXPORT _GetPositionForEntity_Vector3
+    .EXPORT _SetPositionForEntity
+    .EXPORT _LocalToEntityWorldPoint
+    .EXPORT _WorldToEntityLocalPoint
+    .EXPORT _WorldToEntityLocalVector
+    .EXPORT _GetEulerAnglesForEntity_Vector3i
+
+; R0 is one past the matrix. Save the active XMTRX using paired stores.
+    .MACRO SaveMatrix
+    FSCHG
+    FMOV XD14,@-R0
+    FMOV XD12,@-R0
+    PREF @R0
+    FMOV XD10,@-R0
+    FMOV XD8,@-R0
+    PREF @R0
+    FMOV XD6,@-R0
+    FMOV XD4,@-R0
+    PREF @R0
+    FMOV XD2,@-R0
+    FMOV XD0,@-R0
+    PREF @R0
+    FSCHG
+    .ENDM
+
+    .MACRO RestoreMatrix
+    FSCHG
+    PREF @R0
+    FMOV @R0+,XD0
+    FMOV @R0+,XD2
+    PREF @R0
+    FMOV @R0+,XD4
+    FMOV @R0+,XD6
+    PREF @R0
+    FMOV @R0+,XD8
+    FMOV @R0+,XD10
+    PREF @R0
+    FMOV @R0+,XD12
+    FMOV @R0+,XD14
+    FSCHG
+    .ENDM
+
+    .MACRO UnitMatrix
+    FSCHG
+    FLDI0 FR0
+    FLDI0 FR1
+    FLDI1 FR2
+    FLDI0 FR3
+    FLDI0 FR4
+    FLDI1 FR5
+    FMOV DR2,XD0
+    FMOV DR0,XD2
+    FMOV DR4,XD4
+    FMOV DR0,XD6
+    FMOV DR0,XD8
+    FMOV DR2,XD10
+    FMOV DR0,XD12
+    FMOV DR4,XD14
+    FSCHG
+    .ENDM
+
+; Preserve caller registers before making the composed matrix visible in FR0..15.
+    .MACRO ExposeMatrix
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    FRCHG
+    .ENDM
+
+; Subtract translation and multiply by the transpose of the rotation.
+    .MACRO LocalPoint
+    FMOV @R5+,FR15
+    FNEG FR12
+    FADD FR15,FR12
+    FMOV @R5+,FR15
+    FNEG FR13
+    FADD FR15,FR13
+    FMOV @R5+,FR15
+    FNEG FR14
+    FADD FR15,FR14
+    FLDI0 FR15
+    .ENDM
+
+; Each node starts with a link, then three floats and three integer angles.
+_TransformCharacterHierarchyZYX:
+    MOV.L @R4+,R0
+    TST R0,R0
+    BT Ltranslate
+    STS.L PR,@-R15
+    MOV.L R4,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV R0,R4
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+Ltranslate:
+    FMOV @R4+,FR0
+    FLDI1 FR3
+    FMOV @R4+,FR1
+    FMOV @R4+,FR2
+    FTRV XMTRX,FV0
+    FSCHG
+    FMOV DR0,XD12
+    FMOV DR2,XD14
+    FSCHG
+    MOV.L @(8,R4),R6
+    MOV.L @(4,R4),R5
+    MOV.L LrotateNode,R0
+    JMP @R0
+    MOV.L @(0,R4),R4
+    .ALIGN 4
+LrotateNode:
+    .DATA.L _Matrix4x4_SetViewMatrixFromEuler
+
+_RotateCharacterHierarchyXYZ:
+    MOV.L @R4+,R0
+    TST R0,R0
+    BT/S Lrotate
+    ADD #12,R4
+    STS.L PR,@-R15
+    MOV.L R4,@-R15
+    BSR _RotateCharacterHierarchyXYZ
+    MOV R0,R4
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+Lrotate:
+    MOV.L @(8,R4),R6
+    MOV.L @(4,R4),R5
+    MOV.L LrotateOnly,R0
+    JMP @R0
+    MOV.L @(0,R4),R4
+    .ALIGN 4
+LrotateOnly:
+    .DATA.L _Matrix4x4_SetViewMatrixFromEuler
+
+_GetPositionForEntity_Vector3:
+    MOV.L @(0,R4),R0
+    TST R0,R0
+    BF/S LgetWorld
+    ADD #12,R5
+    MOV.L @(12,R4),R0
+    MOV.L R0,@-R5
+    MOV.L @(8,R4),R0
+    MOV.L R0,@-R5
+    MOV.L @(4,R4),R0
+    RTS
+    MOV.L R0,@-R5
+LgetWorld:
+    MOV.L LgetTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    FSCHG
+    FMOV XD12,DR0
+    FMOV XD14,DR2
+    FSCHG
+    MOV.L LgetBase,R0
+    RestoreMatrix
+    FMOV FR2,@-R5
+    FMOV FR1,@-R5
+    RTS
+    FMOV FR0,@-R5
+    .ALIGN 4
+LgetTop:
+    .DATA.L _g_characterTransformScratch+64
+LgetBase:
+    .DATA.L _g_characterTransformScratch
+
+_SetPositionForEntity:
+    MOV.L @(0,R4),R0
+    TST R0,R0
+    BF LsetWorld
+    MOV.L @(0,R5),R0
+    MOV.L R0,@(4,R4)
+    MOV.L @(4,R5),R0
+    MOV.L R0,@(8,R4)
+    MOV.L @(8,R5),R0
+    RTS
+    MOV.L R0,@(12,R4)
+LsetWorld:
+    MOV.L R4,@-R15
+    MOV R0,R4
+    MOV.L LSetTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    MOV.L @R15+,R4
+    ExposeMatrix
+    MOV.L LSetBase,R0
+    RestoreMatrix
+    LocalPoint
+    ADD #16,R4
+    FIPR FV12,FV8
+    FMOV FR11,@-R4
+    FIPR FV12,FV4
+    FMOV FR7,@-R4
+    FIPR FV12,FV0
+    FMOV @R15+,FR15
+    FMOV FR3,@-R4
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .ALIGN 4
+LSetTop:
+    .DATA.L _g_characterTransformScratch+64
+LSetBase:
+    .DATA.L _g_characterTransformScratch
+
+_LocalToEntityWorldPoint:
+    MOV.L LWorldTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    FMOV @R5+,FR0
+    FMOV @R5+,FR1
+    FMOV @R5+,FR2
+    FLDI1 FR3
+    FTRV XMTRX,FV0
+    MOV.L LWorldBase,R0
+    RestoreMatrix
+    FMOV FR2,@-R5
+    FMOV FR1,@-R5
+    RTS
+    FMOV FR0,@-R5
+    .ALIGN 4
+LWorldTop:
+    .DATA.L _g_characterTransformScratch+64
+LWorldBase:
+    .DATA.L _g_characterTransformScratch
+
+_WorldToEntityLocalPoint:
+    MOV.L LLocalTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    ExposeMatrix
+    MOV.L LLocalBase,R0
+    RestoreMatrix
+    LocalPoint
+    FIPR FV12,FV8
+    FMOV FR11,@-R5
+    FIPR FV12,FV4
+    FMOV FR7,@-R5
+    FIPR FV12,FV0
+    FMOV @R15+,FR15
+    FMOV FR3,@-R5
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .ALIGN 4
+LLocalTop:
+    .DATA.L _g_characterTransformScratch+64
+LLocalBase:
+    .DATA.L _g_characterTransformScratch
+
+_WorldToEntityLocalVector:
+    MOV.L LVectorTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _RotateCharacterHierarchyXYZ
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    ExposeMatrix
+    MOV.L LVectorBase,R0
+    RestoreMatrix
+    LocalPoint
+    FIPR FV12,FV8
+    FMOV FR11,@-R5
+    FIPR FV12,FV4
+    FMOV FR7,@-R5
+    FIPR FV12,FV0
+    FMOV @R15+,FR15
+    FMOV FR3,@-R5
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .ALIGN 4
+LVectorTop:
+    .DATA.L _g_characterTransformScratch+64
+LVectorBase:
+    .DATA.L _g_characterTransformScratch
+
+_GetEulerAnglesForEntity_Vector3i:
+    MOV.L @(0,R4),R0
+    TST R0,R0
+    BF LgetAngles
+    MOV.L @(16,R4),R0
+    MOV.L R0,@(0,R5)
+    MOV.L @(20,R4),R0
+    MOV.L R0,@(4,R5)
+    MOV.L @(24,R4),R0
+    RTS
+    MOV.L R0,@(8,R5)
+LgetAngles:
+    MOV.L LEulerTop,R0
+    SaveMatrix
+    UnitMatrix
+    STS.L PR,@-R15
+    BSR _TransformCharacterHierarchyZYX
+    MOV.L R5,@-R15
+    MOV.L @R15+,R5
+    LDS.L @R15+,PR
+    ExposeMatrix
+    MOV.L LEulerBase,R0
+    RestoreMatrix
+    FRCHG
+    MOV.L LEulerTop,R0
+    SaveMatrix
+    MOV.L Lextract,R0
+    MOV.L LEulerBase,R4
+    FRCHG
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    JMP @R0
+    FMOV @R15+,FR12
+    .ALIGN 4
+LEulerTop:
+    .DATA.L _g_characterTransformScratch+64
+LEulerBase:
+    .DATA.L _g_characterTransformScratch
+Lextract:
+    .DATA.L _Matrix4x4_ExtractEulerAngles
+    .END

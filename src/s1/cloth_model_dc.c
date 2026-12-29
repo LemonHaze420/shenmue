@@ -31,7 +31,6 @@ ClothModelWork *work;
 #endif
 }
 
-#if SHENMUE_IS_S1
 float CLMD_GetMinimumSphereRadius(ClothModelWork *owner) {
     float current;
     float radius = 10.0f;
@@ -43,7 +42,6 @@ float CLMD_GetMinimumSphereRadius(ClothModelWork *owner) {
     }
     return radius;
 }
-#endif
 
 void CLMD_UpdateCollisionSpheres(ClothModelWork *work, const ClothSphereSource *source) {
     uint8_t index;

@@ -103,13 +103,32 @@ void AdjustScaledScreenSpaceWithRenderFlags(const ScreenSpaceFillParams *params)
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 void DrawBorderedRectangle(float x, float y, float depth, uint32_t fillColour, uint32_t borderColour, int32_t width, int32_t height);
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void AdjustAspectRatioMatrix(
+    OriginalStrip *strip, int32_t alignmentType, int32_t horizontalPosition, int32_t verticalPosition, int32_t width, int32_t height);
+#define PlaceScreenQuad AdjustAspectRatioMatrix
+#else
 void AdjustAspectRatioMatrix(
     OriginalStrip *strip, int32_t alignmentType, int32_t horizontalPosition, int32_t verticalPosition, int32_t width, int32_t height, int32_t screenMode);
+#define PlaceScreenQuad(strip, alignment, x, y, width, height) AdjustAspectRatioMatrix(strip, alignment, x, y, width, height, 0)
+#endif
 void aspect_ratio_2(OriginalStrip *strip, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t screenMode);
 void UILayout_BuildQuad(OriginalStrip *strip, int32_t alignmentType, int32_t halfWidth, int32_t halfHeight, int32_t scaledWidth, int32_t scaledHeight,
     float positionScaleX, float positionScaleY, uint32_t angle);
 void AdjustScreenSpaceWithParams_0(const ScreenSpaceParams *params, int32_t screenMode);
+#if defined(SHENMUE_S1_SHC)
+void DrawScreenSpaceSprite(const ScreenSpaceParams *params);
+#else
+#define DrawScreenSpaceSprite(params) AdjustScreenSpaceWithParams_0(params, 0)
+#endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void DrawScreenSpaceFill(const ScreenSpaceFillParams *params);
+void DrawScaledScreenSpaceFill(const ScreenSpaceFillParams *packet);
+#else
 void AdjustScreenSpaceWithRenderFlags(const ScreenSpaceFillParams *params, int32_t screenMode);
+#define DrawScreenSpaceFill(params) AdjustScreenSpaceWithRenderFlags(params, 0)
+#define DrawScaledScreenSpaceFill(params) AdjustScreenSpaceWithRenderFlags(params, 1)
+#endif
 void AdjustDefaultScreenSpace(const ScreenSpaceParams *params);
 void AdjustScreenSpaceWithParams(const ScreenSpaceParams *params, uint32_t flags, int32_t screenMode);
 void AdjustScreenSpaceWithAlpha(const ScreenSpaceParams *params, uint32_t colour);

@@ -25,6 +25,49 @@
 #include "s1/input_dc.h"
 #endif
 
+#if defined(SHENMUE_TARGET_S1_DC_EU) && defined(SHENMUE_S1_SHC)
+#define PATW_APPLY_STEP_VELOCITY(w, angle) \
+    do { \
+        float speed; \
+        if (g_framePresentationPermission == 2) \
+            speed = (w)->speed * 0.0625f; \
+        else if (g_framePresentationPermission < 0) \
+            speed = (w)->speed; \
+        else \
+            speed = (w)->speed * 1.1875f; \
+        (w)->velocity.x = PATW_NegativeSine(angle) * speed; \
+        (w)->velocity.z = PATW_NegativeCosine(angle) * speed; \
+    } while (0)
+#else
+#define PATW_APPLY_STEP_VELOCITY(w, angle) \
+    do { \
+        (w)->velocity.x = PATW_NegativeSine(angle) * (w)->speed; \
+        (w)->velocity.z = PATW_NegativeCosine(angle) * (w)->speed; \
+    } while (0)
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#define PATW_ROUTE(work) (&(work)->movement.route)
+#else
+#define PATW_ROUTE(work) (work)
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+float FightingStyle_NegativeSine(uint32_t angle);
+float FightingStyle_NegativeCosine(uint32_t angle);
+#define PATW_NegativeSine FightingStyle_NegativeSine
+#define PATW_NegativeCosine FightingStyle_NegativeCosine
+#if SHENMUE_IS_S1
+#define PATW_Heading Shenmue_Atan2NegatedFixed
+#else
+#define PATW_Heading Shenmue_Atan2Fixed
+#endif
+#else
+#define PATW_NegativeSine(angle) (-CalculateFixedSine(angle))
+#define PATW_NegativeCosine(angle) (-CalculateFixedCosine(angle))
+#define PATW_Heading(x, z) ArcTan2Fixed(-(x), -(z))
+#endif
+
 #if SHENMUE_IS_DEMO
 
 void PATW_AdvancePathNode(PatrolControl *work) {
@@ -60,116 +103,34 @@ void PATW_AdvancePathNode(PatrolControl *work) {
 }
 #endif
 
-void PATW_CheckPathNode(Character *character, PatrolControl *work) {
-    PatrolPoint owner;
-    int32_t query;
-    Vector3 position;
-    const PatrolPoint *target;
-    CHAR_GetLocalPosition(character, &position);
-    owner.x = position.x;
-    owner.z = position.z;
-    target = &work->pathNodes[work->pathNodeIndex].point;
-    query = PATW_Query(&owner, target, 0.19999999f);
-#if SHENMUE_IS_S1
-    if (query) {
-#else
-    if (((int8_t)(query))) {
-#endif
-        ++work->pathNodeIndex;
-        if (work->pathNodeIndex >= work->pathNodeCount)
-            work->pathNodeIndex = 0;
-        work->pathEdgeIndex = work->pathNodes[work->pathNodeIndex].nextIndex;
-        PATW_ProbeForward(character, work);
-    } else {
-        work->pendingState = ENUM_VALUE(PatrolState, MoveToPathNode);
-        PATW_QueueMove(character, work, target);
-    }
-}
-
-void PATW_Linger(Character *character, PatrolControl *work) {
-    if (work->timer == 0) {
-        work->timer = 255;
-        PATW_RequestMotion(character, work, 1);
-    } else if (work->timer != 255) {
-        --work->timer;
-        PATW_RequestMotion(character, work, 2);
-        return;
-    }
-    if (work->flags & PF_TargetBlocked) {
-        work->recordedPointCount = 1;
-        work->recordedPointCursor = 0;
-        work->state = ENUM_VALUE(PatrolState, FollowPoints);
-        work->recordedPoints[1] = work->recordedPoints[0];
-    } else if (1.5f > work->distanceToTarget) {
-        work->result = 1;
-    } else {
-        Vector3 position;
-        CHAR_SetLocalYaw(character, work->desiredFacing);
-        work->velocity.x = -CalculateFixedSine(work->desiredFacing) * work->speed;
-        work->velocity.z = -CalculateFixedCosine(work->desiredFacing) * work->speed;
-
-        CHAR_GetLocalPosition(character, &position);
-        position.x = position.x + work->velocity.x;
-        position.z = position.z + work->velocity.z;
-        CHAR_SetLocalPosition(character, &position);
-    }
-}
-
-void PATW_MoveToPathNode(Character *character, PatrolControl *work) {
-    float x;
-    float z;
-    float distance;
-    Vector3 position;
-    const PatrolPoint *target;
-    CHAR_GetLocalPosition(character, &position);
-    target = &work->pathNodes[work->pathNodeIndex].point;
-    x = target->x - position.x;
-    z = target->z - position.z;
-    distance = SHEN_SQRT(SHEN_FMA(x, x, z * z));
-    if (work->speed > distance) {
-        work->velocity.x = x;
-        work->velocity.z = z;
-#if SHENMUE_IS_S1
-        work->flags &= ~PF_RejoinLock;
-        work->pathNodeIndex = work->pathNodes[work->pathNodeIndex].nextIndex;
-#else
-        PATW_AdvancePathNode(work);
-#endif
-        work->timer = 0;
-        PATW_EnterArc(character, work);
-        PATW_RequestMotion(character, work, 2);
-    } else {
-        const int32_t yaw = ArcTan2Fixed(-x, -z);
-        CHAR_SetLocalYaw(character, yaw);
-        work->velocity.x = -CalculateFixedSine(yaw) * work->speed;
-        work->velocity.z = -CalculateFixedCosine(yaw) * work->speed;
-    }
-    position.x = position.x + work->velocity.x;
-    position.z = position.z + work->velocity.z;
-    CHAR_SetLocalPosition(character, &position);
-}
-
 #if SHENMUE_IS_S1
 void PATW_RequestMotion(Character *character, PatrolControl *work, int32_t slot) {
-#if SHENMUE_IS_S1
     MotionInformationWork *const motion = MOTN_getMOTM(character);
-#else
-    MotionInformationPrefix *const motion = MOTN_getMOTM(character);
-#endif
     if (!motion)
         return;
-    if (((uint32_t)(slot)) < 3U) {
-        const uint16_t animation = work->motionParameters->motionIds[slot];
-        if (animation) {
-            MOTI_SetPendingAnimation(motion, animation);
+    switch (slot) {
+    case 0:
+    case 1:
+    case 2:
+        if (work->motionParameters->motionIds[slot]) {
+            MOTI_SetPendingAnimation(motion, work->motionParameters->motionIds[slot]);
             motion->playbackRate = 1.0f;
         }
-    } else if (((uint32_t)(slot)) < 10U && work->turnMotions) {
-        const uint16_t animation = work->turnMotions[slot - 3];
-        if (animation) {
-            MOTI_SetPendingAnimation(motion, animation);
+        break;
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        if (!work->turnMotions)
+            break;
+        if (work->turnMotions[slot - 3]) {
+            MOTI_SetPendingAnimation(motion, work->turnMotions[slot - 3]);
             motion->playbackRate = work->pendingState == ENUM_VALUE(PatrolState, Linger) ? 2.0f : 1.0f;
         }
+        break;
     }
 }
 #endif
@@ -198,41 +159,24 @@ int32_t PATW_Query(const PatrolPoint *start, const PatrolPoint *end, float radiu
 
 #if SHENMUE_IS_S1
 void PATW_ProbeForward(Character *character, PatrolControl *work) {
+    Vector3 position;
     PatrolPoint owner;
     int32_t yaw;
     PatrolPoint end;
-    int32_t result;
-    Vector3 position;
-#if !SHENMUE_IS_S1
-    const uint8_t *mask;
-    CollisionLineQuery query;
-#endif
     CHAR_GetLocalPosition(character, &position);
     owner.x = position.x;
     owner.z = position.z;
     yaw = CHAR_GetLocalYaw(character);
-    end.x = SHEN_FMA(1.5f, -CalculateFixedSine(yaw), owner.x);
-    end.z = SHEN_FMA(1.5f, -CalculateFixedCosine(yaw), owner.z);
-#if SHENMUE_IS_S1
-    result = COLS_TestMapSegment((const Vector2 *)&owner, (const Vector2 *)&end, MAPCTRL_GetCollisionMask());
-    if (!result) {
-#else
-    mask = MAPCTRL_GetCollisionMask();
-    query.mode = CQ_Line;
-    query.end.x = owner.x;
-    query.end.y = owner.z;
-    query.start.x = end.x;
-    query.start.y = end.z;
-    result = ExecuteMathFnWrapper(&query, mask);
-    if (!((int8_t)(result))) {
-#endif
-        work->velocity.x = -CalculateFixedSine(yaw) * work->speed;
-        work->velocity.z = -CalculateFixedCosine(yaw) * work->speed;
+    end.x = SHEN_FMA(1.5f, PATW_NegativeSine(yaw), owner.x);
+    end.z = SHEN_FMA(1.5f, PATW_NegativeCosine(yaw), owner.z);
+    if (!COLS_TestMapSegment((const Vector2 *)&owner, (const Vector2 *)&end, MAPCTRL_GetCollisionMask())) {
+        PATW_APPLY_STEP_VELOCITY(work, yaw);
         position.x = position.x + work->velocity.x;
         position.z = position.z + work->velocity.z;
         CHAR_SetLocalPosition(character, &position);
     } else {
-        CHAR_SetLocalYaw(character, yaw + 4187);
+        yaw += 4187;
+        CHAR_SetLocalYaw(character, yaw);
     }
 }
 #endif
@@ -240,21 +184,28 @@ void PATW_ProbeForward(Character *character, PatrolControl *work) {
 #if SHENMUE_IS_S1
 void PATW_QueueMove(Character *character, PatrolControl *work, const PatrolPoint *target) {
     Vector3 position;
+    int32_t yaw;
+    float x;
+    float z;
     CHAR_GetLocalPosition(character, &position);
-    work->desiredFacing = ArcTan2Fixed(-(target->x - position.x), -(target->z - position.z));
+    x = target->x - position.x;
+    z = target->z - position.z;
+    yaw = PATW_Heading(x, z);
+    work->desiredFacing = yaw;
     if (!work->turnMotions || (work->flags & PF_SkipTurn)) {
         work->state = work->pendingState;
         CHAR_SetLocalYaw(character, work->desiredFacing);
     } else {
-        uint32_t turn;
         work->state = ENUM_VALUE(PatrolState, ResolveTransition);
-        turn = ((uint16_t)(work->desiredFacing - CHAR_GetLocalYaw(character) + 0x1000U)) >> 13U;
-        if (turn) {
-            PATW_RequestMotion(character, work, ((int32_t)(turn + 2)));
-        } else {
+        yaw -= CHAR_GetLocalYaw(character);
+        yaw += 0x1000U;
+        yaw = ((uint16_t)yaw / 0x2000) & 7;
+        if (yaw == 0) {
             work->state = work->pendingState;
             CHAR_SetLocalYaw(character, work->desiredFacing);
             PATW_RequestMotion(character, work, 0);
+        } else {
+            PATW_RequestMotion(character, work, yaw + 2);
         }
     }
 }
@@ -298,6 +249,110 @@ void PATW_ResolveTransition(Character *character, PatrolControl *work) {
     }
 }
 
+void PATW_MoveToPathNode(Character *character, PatrolControl *work) {
+    int32_t yaw;
+    float x;
+    float z;
+#if !defined(SHENMUE_S1_SHC)
+    float distance;
+#endif
+    Vector3 position;
+    const PatrolPoint *target;
+    CHAR_GetLocalPosition(character, &position);
+    target = &work->pathNodes[work->pathNodeIndex].point;
+    x = target->x - position.x;
+    z = target->z - position.z;
+#if defined(SHENMUE_S1_SHC)
+    if (work->speed > CalculatePlanarMagnitude(x, z)) {
+#else
+    distance = SHEN_SQRT(SHEN_FMA(x, x, z * z));
+    if (work->speed > distance) {
+#endif
+        work->velocity.x = x;
+        work->velocity.z = z;
+#if SHENMUE_IS_S1
+        work->flags &= ~PF_RejoinLock;
+        work->pathNodeIndex = work->pathNodes[work->pathNodeIndex].nextIndex;
+#else
+        PATW_AdvancePathNode(work);
+#endif
+        work->timer = 0;
+        PATW_EnterArc(character, work);
+        PATW_RequestMotion(character, work, 2);
+    } else {
+        yaw = PATW_Heading(x, z);
+        CHAR_SetLocalYaw(character, yaw);
+        PATW_APPLY_STEP_VELOCITY(work, yaw);
+    }
+    position.x = position.x + work->velocity.x;
+    position.z = position.z + work->velocity.z;
+    CHAR_SetLocalPosition(character, &position);
+}
+
+void PATW_Linger(Character *character, PatrolControl *work) {
+    switch (work->timer) {
+    case 0:
+        work->timer = 255;
+        PATW_RequestMotion(character, work, 1);
+        break;
+    case 255:
+        break;
+    default:
+        --work->timer;
+        PATW_RequestMotion(character, work, 2);
+        return;
+    }
+    if (work->flags & PF_TargetBlocked) {
+        work->recordedPointCount = 1;
+        work->recordedPointCursor = 0;
+        work->state = ENUM_VALUE(PatrolState, FollowPoints);
+#if defined(SHENMUE_S1_SHC)
+        PATW_ROUTE(work)->recordedPoints[1].x = PATW_ROUTE(work)->recordedPoints[0].x;
+        PATW_ROUTE(work)->recordedPoints[1].z = PATW_ROUTE(work)->recordedPoints[0].z;
+#else
+        PATW_ROUTE(work)->recordedPoints[1] = PATW_ROUTE(work)->recordedPoints[0];
+#endif
+    } else if (1.5f > work->distanceToTarget) {
+        work->result = 1;
+    } else {
+        Vector3 position;
+        CHAR_SetLocalYaw(character, work->desiredFacing);
+        PATW_APPLY_STEP_VELOCITY(work, work->desiredFacing);
+
+        CHAR_GetLocalPosition(character, &position);
+        position.x = position.x + work->velocity.x;
+        position.z = position.z + work->velocity.z;
+        CHAR_SetLocalPosition(character, &position);
+    }
+}
+
+void PATW_CheckPathNode(Character *character, PatrolControl *work) {
+    Vector3 position;
+    PatrolPoint owner;
+    const PatrolPoint *target;
+    CHAR_GetLocalPosition(character, &position);
+    owner.x = position.x;
+    owner.z = position.z;
+    target = &work->pathNodes[work->pathNodeIndex].point;
+#if SHENMUE_IS_S1
+    if (PATW_Query(&owner, target, 0.19999999f) != 0) {
+#else
+    if ((int8_t)PATW_Query(&owner, target, 0.19999999f)) {
+#endif
+        ++work->pathNodeIndex;
+        if (work->pathNodeIndex >= work->pathNodeCount)
+            work->pathNodeIndex = 0;
+        work->pathEdgeIndex = work->pathNodes[work->pathNodeIndex].nextIndex;
+        PATW_ProbeForward(character, work);
+    } else {
+        work->pendingState = ENUM_VALUE(PatrolState, MoveToPathNode);
+#if defined(SHENMUE_S1_SHC)
+        target = &work->pathNodes[work->pathNodeIndex].point;
+#endif
+        PATW_QueueMove(character, work, target);
+    }
+}
+
 void PATW_Arc(Character *character, PatrolControl *work) {
     Vector3 position;
 #if SHENMUE_IS_S1
@@ -308,9 +363,9 @@ void PATW_Arc(Character *character, PatrolControl *work) {
 
     CHAR_GetLocalPosition(character, &position);
 #if SHENMUE_IS_S1
-    MOTM_GetModelNodePosition(character, 5, &work->arcAnchor);
+    MOTM_GetModelNodePosition(character, 5, &PATW_ROUTE(work)->arcAnchor);
 #else
-    CHAR_GetModelNodeWorldPosition(character, 5, &work->arcAnchor);
+    CHAR_GetModelNodeWorldPosition(character, 5, &PATW_ROUTE(work)->arcAnchor);
 #endif
     --work->timer;
     switch (work->phase) {
@@ -336,57 +391,54 @@ void PATW_Arc(Character *character, PatrolControl *work) {
         }
         break;
     }
-    work->arcAnchor.x = -CalculateFixedSine(work->arcFacing) + position.x;
-    work->arcAnchor.z = -CalculateFixedCosine(work->arcFacing) + position.z;
-    motion->worldTargets[2] = &work->arcAnchor;
+    PATW_ROUTE(work)->arcAnchor.x = PATW_NegativeSine(work->arcFacing) + position.x;
+    PATW_ROUTE(work)->arcAnchor.z = PATW_NegativeCosine(work->arcFacing) + position.z;
+    motion->worldTargets[2] = &PATW_ROUTE(work)->arcAnchor;
 }
 
 void PATW_FollowPoints(Character *character, PatrolControl *work) {
 #if SHENMUE_IS_S1
     Vector3 position;
-#endif
-#if SHENMUE_IS_S1
     float x;
-#endif
-#if SHENMUE_IS_S1
     float z;
-#endif
-#if SHENMUE_IS_S1
     int32_t yaw;
-#endif
-#if SHENMUE_IS_S1
     PatrolPoint owner;
-#endif
-#if SHENMUE_IS_S1
-    float dx;
-#endif
-#if SHENMUE_IS_S1
-    float dz;
-#endif
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    const PatrolPoint *target;
+    if ((int8_t)work->recordedPointCount < 4) {
+        const PatrolPoint *const points = work->movement.history.points;
+        int8_t next = (int8_t)work->recordedPointCount;
+        const int32_t result = PATW_Query(&points[next + 1], &points[next], 0.3f);
+        if (result)
+            ++work->recordedPointCount;
+    }
+#else
     float distance;
-#endif
-#if SHENMUE_IS_S1
     const int32_t count = ((int8_t)(work->recordedPointCount));
     const PatrolPoint *target;
     if (count < 4) {
         PatrolPoint previous;
         if (count) {
-            previous = work->recordedPoints[count - 1];
+            previous = PATW_ROUTE(work)->recordedPoints[count - 1];
         } else {
-            previous.x = work->arcAnchor.y;
-            previous.z = work->arcAnchor.z;
+            previous.x = PATW_ROUTE(work)->arcAnchor.y;
+            previous.z = PATW_ROUTE(work)->arcAnchor.z;
         }
-        if (PATW_Query(&work->recordedPoints[count], &previous, 0.29999998f))
+        if (PATW_Query(&PATW_ROUTE(work)->recordedPoints[count], &previous, 0.29999998f))
             ++work->recordedPointCount;
     }
+#endif
 
     CHAR_GetLocalPosition(character, &position);
-    target = &work->recordedPoints[((int8_t)(work->recordedPointCursor))];
+    target = &PATW_ROUTE(work)->recordedPoints[((int8_t)(work->recordedPointCursor))];
     x = target->x - position.x;
     z = target->z - position.z;
-    yaw = ArcTan2Fixed(-x, -z);
+    yaw = PATW_Heading(x, z);
     CHAR_SetLocalYaw(character, yaw);
+#if defined(SHENMUE_S1_SHC)
+    owner.x = position.x;
+    owner.z = position.z;
+#endif
     if (work->distanceToTarget < 5.0f && (work->flags & PF_TargetBlocked) && (work->flags & PF_RejoinOnObstruction)) {
         work->timer = 128;
         work->speed = work->motionParameters->moveSpeed;
@@ -395,12 +447,15 @@ void PATW_FollowPoints(Character *character, PatrolControl *work) {
         work->flags |= PF_RejoinLock;
         return;
     }
+#if defined(SHENMUE_S1_SHC)
+    target = &PATW_ROUTE(work)->recordedPoints[(int8_t)work->recordedPointCursor];
+    if (work->speed > PATW_GetDistance(&owner, target)) {
+#else
     owner.x = position.x;
     owner.z = position.z;
-    dx = owner.x - target->x;
-    dz = owner.z - target->z;
-    distance = SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
+    distance = PATW_GetDistance(&owner, target);
     if (work->speed > distance) {
+#endif
         if (((int8_t)(work->recordedPointCount)) - ((int8_t)(work->recordedPointCursor)) > 2) {
             work->timer = 128;
             work->speed = work->motionParameters->moveSpeed;
@@ -427,8 +482,7 @@ void PATW_FollowPoints(Character *character, PatrolControl *work) {
             }
         }
     } else {
-        work->velocity.x = -CalculateFixedSine(yaw) * work->speed;
-        work->velocity.z = -CalculateFixedCosine(yaw) * work->speed;
+        PATW_APPLY_STEP_VELOCITY(work, yaw);
         position.x += work->velocity.x;
         position.z += work->velocity.z;
         CHAR_SetLocalPosition(character, &position);
@@ -438,22 +492,22 @@ void PATW_FollowPoints(Character *character, PatrolControl *work) {
         const int32_t count = work->recordedPointCount;
         PatrolPoint previous;
         if (count)
-            previous = work->recordedPoints[count - 1];
+            previous = PATW_ROUTE(work)->recordedPoints[count - 1];
         else {
-            previous.x = work->arcAnchor.y;
-            previous.z = work->arcAnchor.z;
+            previous.x = PATW_ROUTE(work)->arcAnchor.y;
+            previous.z = PATW_ROUTE(work)->arcAnchor.z;
         }
-        if (((int8_t)(PATW_Query(&work->recordedPoints[count], &previous, 0.29999998f))))
+        if (((int8_t)(PATW_Query(&PATW_ROUTE(work)->recordedPoints[count], &previous, 0.29999998f))))
             ++work->recordedPointCount;
     }
     {
 Vector3 position;
     CHAR_GetLocalPosition(character, &position);
     {
-const PatrolPoint *const target = &work->recordedPoints[work->recordedPointCursor];
+const PatrolPoint *const target = &PATW_ROUTE(work)->recordedPoints[work->recordedPointCursor];
     const float x = target->x - position.x;
     const float z = target->z - position.z;
-    const int32_t yaw = ArcTan2Fixed(-x, -z);
+    const int32_t yaw = PATW_Heading(x, z);
     CHAR_SetLocalYaw(character, yaw);
     {
 PatrolPoint owner = {0};
@@ -505,8 +559,8 @@ Vector3 current, player;
 } else {
         {
     struct PatrolPoint initialValue3 = {0};
-    initialValue3.x = -CalculateFixedSine(yaw) * work->speed;
-    initialValue3.z = -CalculateFixedCosine(yaw) * work->speed;
+    initialValue3.x = PATW_NegativeSine(yaw) * work->speed;
+    initialValue3.z = PATW_NegativeCosine(yaw) * work->speed;
     work->velocity = initialValue3;
 }
         position.x = position.x + work->velocity.x;
@@ -548,7 +602,7 @@ void PATW_Callback(Character *character, void *payload) {
     int32_t gate;
     int32_t difference;
     int32_t playerGate;
-    int32_t direction;
+    register int32_t direction;
     PatrolControl *const work = ((PatrolControl *)(payload));
     CHAR_GetLocalPosition(character, &position);
     navGetPlayerPosition(&player);
@@ -558,7 +612,7 @@ void PATW_Callback(Character *character, void *payload) {
     owner.z = position.z;
     work->distanceToTarget = PATW_GetDistance(&target, &owner);
     if (((int8_t)(work->recordedPointCount)) < 4)
-        work->recordedPoints[((int8_t)(work->recordedPointCount))] = target;
+        PATW_ROUTE(work)->recordedPoints[((int8_t)(work->recordedPointCount))] = target;
     if (PATW_Query(&target, &owner, 0.29999998f) == 0) {
         work->flags &= ~PF_TargetBlocked;
         x = player.x - position.x;
@@ -578,11 +632,7 @@ void PATW_Callback(Character *character, void *payload) {
                 PATW_ForceLinger(character, work);
                 work->timer = 20;
             } else if ((work->flags & PF_AllowNearReposition) && work->distanceToTarget < 5.0f) {
-#if MATCHING
-                direction = ((int32_t (*)(float, float))Shenmue_Atan2NegatedFixed)(-x, -z);
-#else
                 direction = Shenmue_Atan2NegatedFixed(-x, -z);
-#endif
                 difference = direction - CHAR_GetLocalYaw(((Character *)(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo)));
                 if (difference < 0)
                     difference = -difference;
@@ -610,15 +660,22 @@ void PATW_Callback(Character *character, void *payload) {
 #if SHENMUE_IS_S1
 void PATW_Initialize(Character *character, PatrolControl *work, const int32_t *arguments) {
     int32_t yaw;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
     const uint32_t *path;
+#endif
     work->motionParameters = ((const PatrolMotionParameters *)(arguments[3]));
     work->turnMotions = ((const uint16_t *)(arguments[4]));
     work->recordedPointCount = 0;
     work->recordedPointCursor = 0;
     work->state = ENUM_VALUE(PatrolState, CheckPathNode);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    work->pathNodeCount = ((uint8_t)(*(const uint32_t *)arguments[2]));
+    work->pathNodes = ((const PatrolPathNode *)((const uint32_t *)arguments[2] + 1));
+#else
     path = ((const uint32_t *)(arguments[2]));
     work->pathNodeCount = ((uint8_t)(*path));
     work->pathNodes = ((const PatrolPathNode *)(path + 1));
+#endif
 #if SHENMUE_IS_S1
     work->pathNodeIndex = ((uint8_t)(arguments[6]));
     if (work->pathNodeIndex >= work->pathNodeCount)
@@ -631,8 +688,8 @@ void PATW_Initialize(Character *character, PatrolControl *work, const int32_t *a
     work->initFlags = ((uint8_t)(arguments[5]));
     work->speed = work->motionParameters->moveSpeed;
     yaw = CHAR_GetLocalYaw(character);
-    work->velocity.x = -CalculateFixedSine(yaw) * work->speed;
-    work->velocity.z = -CalculateFixedCosine(yaw) * work->speed;
+    work->velocity.x = PATW_NegativeSine(yaw) * work->speed;
+    work->velocity.z = PATW_NegativeCosine(yaw) * work->speed;
     if (!(arguments[5] & 1))
         PATW_RequestMotion(character, work, 0);
 }
@@ -715,4 +772,5 @@ bool PATW_Allocate(Character *character) {
 }
 #endif
 
+#undef PATW_ROUTE
 #endif

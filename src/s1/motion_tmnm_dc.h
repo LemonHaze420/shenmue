@@ -29,10 +29,6 @@ struct TmnmNodeRecord {
     TmnmScalarChannel position[3];
 };
 
-
-
-
-
 struct TmnmWork {
     int32_t state;
     const TmnmSequenceHeader *sequence;
@@ -45,8 +41,6 @@ struct TmnmWork {
     uint16_t retained1e;
 };
 
-
-
 int32_t TMNM_ApplyPose(float fraction, const TmnmSequenceHeader *sequence, Mt5Object *node, int32_t frame, int32_t recordIndex);
 void TMNM_ApplyIntegerPose(float frame, const void *data, Mt5Object *node);
 void TMNM_BindSequence(TmnmWork *work, Mt5Object *model, const TmnmSequenceHeader *sequence);
@@ -57,6 +51,34 @@ void TMNM_Callback(Character *character, void *payload);
 void TMNM_Allocate(Character *character);
 void TMNM_SetParameters(Character *character, uint32_t animationId, float startFrame, float endFrame, float currentFrame, float frameStep, int32_t flags);
 
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+typedef struct TimedMotionNodeKeys {
+    Vector3 *scale;
+    int32_t *rotationX, *rotationY, *rotationZ;
+    Vector3 *position;
+} TimedMotionNodeKeys;
+
+typedef struct TimedMotion {
+    TimedMotionNodeKeys **nodes;
+    float speed;
+    float frameCount;
+    uint32_t flags;
+} TimedMotion;
+
+enum { TIMED_MOTION_LOOP = 4 };
+
+enum { TIMED_MOTION_IDLE, TIMED_MOTION_PLAYING, TIMED_MOTION_FINISHED };
+
+typedef struct TimedMotionState {
+    int32_t status;
+    const TimedMotion *motion;
+    Mt5Object *node;
+    float time;
+    float speed;
+    uint32_t retained14;
+} TimedMotionState;
 #endif
 
 #endif

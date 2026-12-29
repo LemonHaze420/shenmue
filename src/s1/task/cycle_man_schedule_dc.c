@@ -118,6 +118,17 @@ void ReplayExpiredCommands(MobjCycle *cycle, uint32_t *commands, int32_t time, i
     }
 }
 
+uint32_t IsCycleInSimSet(MobjCycle *cycle) {
+    MobjEntry *entry;
+    if (!cycle)
+        return 1;
+    for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
+        if (cycle == entry->cycle)
+            return 1;
+    }
+    return 0;
+}
+
 void ProcessInitialSchedules() {
     const int32_t time = GetCurrentTime();
     MobjEntry *entry = g_DormantPrograms;
@@ -269,70 +280,6 @@ MobjEntry **const sources[7] = {&g_DormantPrograms, &g_NearQueue, &g_SimSetHead,
 }
 }
 
-void RefreshDaySchedules() {
-    int32_t source;
-    int32_t output;
-    int32_t index;
-    MobjEntry **const sources[4] = {&g_NearQueue, &g_SimSetHead, &g_MidQueue, &g_FarQueue};
-    for (source = 0; source < 4; ++source) {
-        MobjEntry *entry = *sources[source];
-        while (entry) {
-    MobjEntry * previous;
-    MobjEntry * next;
-
-            if (source)
-                ReleaseCycleModel(entry->cycle);
-            previous = entry->previous;
-            next = entry->nextDormantProgram;
-            if (previous) {
-                previous->nextDormantProgram = next;
-                entry->previous = nullptr;
-            } else {
-                *sources[source] = next;
-            }
-            if (next)
-                next->previous = previous;
-            entry->nextDormantProgram = g_DormantPrograms;
-            if (g_DormantPrograms)
-                g_DormantPrograms->previous = entry;
-            g_DormantPrograms = entry;
-            entry = next;
-        }
-    }
-    output = 0;
-    for (index = 0; index < g_cycleFileData->count && output < g_cycleArrayCount; ++index) {
-        MobjEntry *entry;
-        MobjMoveConfigPrefix *const header = ((MobjMoveConfigPrefix *)(((SHEN_BYTE *)(g_cycleFileData)) + g_cycleFileData->programOffsets[index]));
-    MobjCycle * cycle;
-
-        entry = &(g_cycleEntries[output]);
-        entry->program = ((SHEN_BYTE *)(header)) + header->scheduleOffset;
-        cycle = entry->cycle;
-        if (header->tag == CYCLE_PROGRAM) {
-            cycle->moveConfig = header;
-            cycle->currentOpcode = 0;
-            cycle->xmResumeState = 0;
-            cycle->u3.retained84 = 0;
-            cycle->scriptContextValue = 0;
-            cycle->taggedPayloadList = nullptr;
-            cycle->moveObjectRuntime = nullptr;
-            cycle->streamState = 0;
-            cycle->loadedBinHandle = nullptr;
-            cycle->activeCommand = nullptr;
-            cycle->retainedb4 = 0;
-            cycle->secondaryMotionId = 0;
-            cycle->activeAnimationId = header->initialAnimationId;
-            cycle->selectedMotionToken = header->selectedMotionToken;
-            cycle->modelIndex = GetHumanIndex((header->identifier));
-            InitializeCycleMotionParameters(cycle);
-            cycle->position.x = 1000.0f;
-            cycle->position.y = 1000.0f;
-            cycle->position.z = 1000.0f;
-            ++output;
-        }
-    }
-    ProcessInitialSchedules();
-}
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/cycle_file_retail_dc.h"
 #include "s1/task/cycle_shutter_retail_dc.h"
@@ -581,69 +528,4 @@ MobjEntry *FindEntryByIdentifier(uint32_t token) {
 
 void WrapLinkedCycleEndTimes();
 
-void ProcessCycle(int32_t resetActive) {
-    int32_t output;
-    int32_t count;
-    int32_t index;
-    MobjEntry *programEntry;
-    MobjEntry *next;
-    MobjEntry *entry = g_NearQueue;
-    if (entry)
-        while (entry) {
-            next = entry->nextDormantProgram;
-            entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
-            MoveQueueEntry(entry, &(next), &(g_NearQueue), &(g_DormantPrograms));
-            entry = next;
-        }
-    if (resetActive) {
-        entry = g_SimSetHead;
-        if (entry)
-            while (entry) {
-                ReleaseCycleModel(entry->ctx);
-                next = entry->nextDormantProgram;
-                entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
-                MoveQueueEntry(entry, &(next), &(g_SimSetHead), &(g_DormantPrograms));
-                entry = next;
-            }
-    }
-    entry = g_MidQueue;
-    if (entry)
-        while (entry) {
-            ReleaseCycleModel(entry->ctx);
-            next = entry->nextDormantProgram;
-            entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
-            MoveQueueEntry(entry, &(next), &(g_MidQueue), &(g_DormantPrograms));
-            entry = next;
-        }
-    entry = g_FarQueue;
-    if (entry)
-        while (entry) {
-            next = entry->nextDormantProgram;
-            if (resetActive || entry->ctx->currentOpcode != CycleOpcode_StartLinkedCycle) {
-                ReleaseCycleModel(entry->ctx);
-                entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
-                MoveQueueEntry(entry, &(next), &(g_FarQueue), &(g_DormantPrograms));
-            }
-            entry = next;
-        }
-    CopyCycleValues();
-    output = 0;
-    count = ((int32_t)(g_cyclePrograms->count));
-    programEntry = g_MOBJ_pData;
-    for (index = 0; index < count && output < g_MOBJ_num_entries; ++index) {
-        MobjCycle *cycle;
-        MobjData *const program = ((MobjData *)(((SHEN_BYTE *)(g_cyclePrograms)) + g_cyclePrograms->programOffsets[index]));
-        programEntry->currentScheduleEntry = ((CycleTimetableRow *)(((SHEN_BYTE *)(program)) + program->currentBranchOfs));
-        cycle = programEntry->ctx;
-        if (program->programIdSuffix == CYCLE_PROGRAM) {
-            cycle->moveConfig = program;
-            ++programEntry;
-            cycle->steeringWaitFrames = 0;
-            ++output;
-        }
-    }
-    ZeroFields();
-    WrapLinkedCycleEndTimes();
-    ProcessCycleInternal();
-}
 #endif

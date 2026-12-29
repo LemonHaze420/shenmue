@@ -1,5 +1,6 @@
 #include "common/types_dc.h"
 #include "shenmue_dc.h"
+#include "s1/vector_copy_dc.h"
 
 #include "s1/task/cycle_man_dc.h"
 
@@ -25,7 +26,7 @@ MotionInformationPrefix *const motion = cycle->motion;
             motion->blendMode = 1;
             motion->blendFrameCount = 8;
         }
-    
+
 }
 }
     return 0;
@@ -70,7 +71,7 @@ MotionInformationPrefix *const motion = cycle->motion;
             MOTI_SetPendingAnimation(motion, ((uint16_t)(cycle->activeAnimationId)));
         }
         running = 0;
-    
+
 }
 } else {
         const int32_t yaw = cycle->desiredPathYaw;
@@ -94,7 +95,7 @@ MotionInformationPrefix *const motion = cycle->motion;
             }
         }
         running = 1;
-    
+
 }
 }
     if (character) {
@@ -138,7 +139,7 @@ Character *const character = cycle->object;
             CHAR_SetWorldYaw(character, cycle->desiredPathYaw);
         }
         return 0;
-    
+
 }
 }
     {
@@ -212,7 +213,7 @@ uint32_t position[5] = {0};
     position[4] = ((uint32_t)(point->yaw));
         BeginPositionApproach(cycle, position, 20.0f);
         break;
-    
+
 }
 
 }
@@ -552,7 +553,7 @@ const CyclePathPoint *const point = ((const CyclePathPoint *)(cursor[3] + (curso
             cycle->baseMoveSpeed = 1.0f;
             cursor += 5;
             break;
-        
+
 }
 }
         case 21:
@@ -597,6 +598,1063 @@ const CyclePathPoint *const point = ((const CyclePathPoint *)(cursor[3] + (curso
 #define CYCLE_AS_FLOAT(value) (*((const float *)(&(value))))
 #define CYCLE_AS_BITS(value) (*((const uint32_t *)(&(value))))
 #include <mathf.h>
+
+#include "s1/task/came_dc.h"
+#include "s1/task/drwp_dc.h"
+#include "s1/task/pack_retail_dc.h"
+#include "s1/task/char_dc.h"
+#include "s1/task/char_retail_dc.h"
+#include "s1/task/char_image_dc.h"
+#include "s1/motion_update_dc.h"
+#include "s1/legacy_renderer_dc.h"
+#include "s1/dynamic_map_dc.h"
+#include "s1/map_frustum_dc.h"
+#include "s1/task/cycle_human_packages_dc.h"
+#include "s1/face_dc.h"
+#include "s1/initialization_dc.h"
+#include "s1/model_loader_dc.h"
+#include "s1/osage_dc.h"
+#include "s1/task/wexe_dc.h"
+#include "platform/dc/ninja_dc.h"
+#include "s1/task/cycle_chair_retail_dc.h"
+#include "s1/task/time_dc.h"
+
+extern Vector3 g_cycleEyePosition;
+extern int32_t g_cycleDormantCount;
+extern int32_t g_cycleScriptCount;
+extern int32_t g_cyclePlayerMoved;
+MobjEntry *SortQueueDistancePass(MobjEntry *head);
+MobjEntry *SortQueueByDistance(MobjEntry *head);
+bool IsCycleInSimSet(const MobjCycle *cycle);
+#if !defined(SHENMUE_S1_SHC)
+MobjEntry *SortCycleQueue(MobjEntry *entry, int32_t simulated);
+#define SortQueueDistancePass(entry) SortCycleQueue(entry, 0)
+#define SortQueueByDistance(entry) SortCycleQueue(entry, 1)
+#endif
+
+int32_t Weather_ProcessRain();
+void AttachEntityAndInitCycle(Character *character, int32_t hidden);
+void MaterializeCycle(MobjCycle *cycle, int32_t raining);
+bool IsVehicleCycleBlocked(MobjCycle *cycle);
+void UpdateShopShutters();
+uint32_t GetHumanResourceBytes(int32_t index);
+void HideVehicleNode(Character *character, int32_t node);
+void PublishVisibleMoveObject(MobjCycle *cycle);
+void PublishVisibleParkedMoveObjects();
+void AppendParkedVehicleSteeringVolumes();
+void UpdateDobuitaContainment();
+void UpdateClass6DoorNodes();
+void UpdateVehicleWheelNodes(MobjEntry *entry);
+int32_t GetBikeSoundsForArea(MobjCycle *cycle);
+void ApplyUmbrellaWalk(MobjCycle *cycle);
+void WrapLinkedCycleEndTimes(void);
+void MOTM_ResetCycleRequests(Character *character);
+
+void ResetCycleForScheduleRestart(MobjCycle *cycle) {
+    ResetCycleModelState(cycle);
+    cycle->currentAnimToken = 0;
+    cycle->animHandleActive = 0;
+    cycle->proximityGroup = 0;
+    cycle->create_chara_name[0] = 0;
+    if (cycle->taggedPayloadList)
+        ReleaseTaggedPayloads(cycle);
+    if (cycle->moveObjRuntime) {
+        ReleaseDynamicObject(cycle->moveObjRuntime);
+        cycle->moveObjRuntime = nullptr;
+    }
+}
+
+#include "s1/task/pack_base_dc.h"
+#include "s1/task/scen/scen_dc.h"
+#include <stdio.h>
+#include <string.h>
+
+void Init() {
+    MobjEntry *next;
+    int32_t index;
+    MobjCycle *cycle;
+    MobjEntry *entry;
+    int32_t output;
+    int32_t programCount;
+    TimeContext date;
+    char directory[32];
+    timeContextType_t type;
+    g_cycle_distance_check = g_areaIdCopy == AREA_JOMO ? 2.25f : 9.0f;
+    if (!g_MOBJ_needs_new_update) {
+        const int32_t seconds = GetCurrentTime();
+        if (((int32_t)(g_prevCycleSeconds)) < seconds - 600 || ((int32_t)(g_prevCycleSeconds)) > seconds + 600)
+            g_MOBJ_needs_new_update = 1;
+    }
+    g_cyclTalkCycleActive = 0;
+    g_cm_unk_flag = 1;
+    g_bHasLoadedHuman = 0;
+
+    sprintf(directory, "scene/%02d/stream", ((int)(g_sceneId)));
+
+    type = ConstructTimeContext(&date);
+    if (g_MOBJ_needs_new_update) {
+        g_DormantPrograms = nullptr;
+        g_NearQueue = nullptr;
+        g_SimSetHead = nullptr;
+        g_PromoteList = nullptr;
+        g_MidQueue = nullptr;
+        g_LoadQueue = nullptr;
+        g_FarQueue = nullptr;
+        g_RunningPrograms = nullptr;
+        for (index = 0; index < g_MOBJ_num_entries; ++index) {
+            MobjEntry *previous;
+            cycle = &g_MOBJ_Cycles[index];
+            entry = &g_MOBJ_pData[index];
+            if (!index) {
+                g_DormantPrograms = entry;
+                previous = nullptr;
+            } else {
+                previous = &g_MOBJ_pData[index - 1];
+                previous->nextDormantProgram = entry;
+            }
+            entry->currentScheduleEntry = nullptr;
+            entry->ctx = cycle;
+            entry->prev_or_backlink = previous;
+            entry->nextDormantProgram = nullptr;
+            memset(cycle, 0, sizeof(MobjCycle));
+            cycle->currentOpcode = 0;
+            cycle->humansIdx = index;
+            cycle->areaID = 0;
+            cycle->modeValue = 2;
+            cycle->obj = nullptr;
+            cycle->mot = nullptr;
+            cycle->xmResumeState = 0;
+            cycle->moveConfig = nullptr;
+            cycle->u.trackedMobj = nullptr;
+            cycle->scriptContextValue = 0;
+            cycle->taggedPayloadList = nullptr;
+            cycle->moveObjRuntime = nullptr;
+            cycle->loadQueueDisposition = 0;
+            cycle->loadedBinHandle = nullptr;
+            cycle->activeCommandRecord = nullptr;
+            cycle->linkedCycleState = 0;
+            cycle->secondaryCommand = nullptr;
+            cycle->currentAnimToken = 0;
+            cycle->animHandleActive = 0;
+            cycle->u7.selectedMotionToken = 0;
+            cycle->animStateMode = 0;
+            cycle->moveObjBaseYaw = 0;
+            cycle->moveObjPhase = 0;
+            cycle->linkedCycleEndTime = 0;
+            cycle->moveObjCommand = nullptr;
+            cycle->moveObjSubcommandCount = 0;
+            cycle->moveObjSubcommandIndex = 0;
+            cycle->motionBlendFrames = 5;
+            cycle->steeringHalfWidth = 0.0f;
+            cycle->steeringHalfDepth = 0.0f;
+            cycle->animMoveSpeedScale = kCycleBaseMoveScale;
+            cycle->steeringWaitFrames = 0;
+            cycle->dist = 3.0f;
+            cycle->range = 1.5f;
+            cycle->retained14a = 0;
+            cycle->steeringBlockedFrames = 0;
+            cycle->previousFlags = 0;
+            cycle->steeringCollisionResult = 0;
+            cycle->lastMoveObjAnimId = 0;
+            cycle->snapToPathStart = 0;
+            cycle->modelState = 0;
+            cycle->facingConstraintFlag = 0;
+            cycle->environmentSoundBanks[0] = -1;
+            cycle->environmentSoundBanks[1] = -1;
+            cycle->reversePathFrames = 0;
+            cycle->u2.entryStateCommand = nullptr;
+            cycle->retained1b9 = 0;
+            cycle->proximityGroup = 0;
+            cycle->forcedMotionToken = 0;
+            cycle->u10.unknownSteeringState = 0;
+            cycle->steeringProfile = 0;
+            cycle->baseMoveSpeed = 1.0f;
+            cycle->pathMoveSpeed = 1.0f;
+            strcpy(cycle->create_chara_name, "");
+            FreeIfDoorOpeningAnim_MobjCycle(cycle);
+        }
+        MOBJ_InitializeTaggedPayloadPool();
+        MOBJ_InitializeDynamicPool();
+        InitializeMNRB();
+        ClearAllMoveObjChairOccupancy();
+        g_cycleCalendarDay = ((int8_t)(date.day));
+        entry = g_MOBJ_pData;
+        output = 0;
+        programCount = ((int32_t)(g_cyclePrograms->count));
+        for (index = 0; index < programCount && output < g_MOBJ_num_entries; ++index) {
+            MobjData *const program = ((MobjData *)(((SHEN_BYTE *)(g_cyclePrograms)) + g_cyclePrograms->programOffsets[index]));
+            SelectBranchByFlagsAndDate(program, type, &date);
+            entry->currentScheduleEntry = ((CycleTimetableRow *)(((SHEN_BYTE *)(program)) + program->currentBranchOfs));
+            cycle = entry->ctx;
+            if (program->programIdSuffix == SHEN_NAME_VALUE(CYCLE_PROGRAM)) {
+                cycle->moveConfig = program;
+                cycle->activeAnimId = program->motionParamIds[0];
+                cycle->u7.selectedMotionToken = program->motionParamIds[RandomInt() % 4U + 1];
+                cycle->humansIdx = GetHumanIndex(SHEN_NAME_VALUE(program->obj_id == CYCLE_FUKU && SCEN_GetCurrentScenarioStep() < 60 ? CYCLE_FUK2 : program->obj_id));
+                InitializeCycleMotionParameters(cycle);
+                cycle->pos.x = 1000.0f;
+                cycle->pos.y = 1000.0f;
+                cycle->pos.z = 1000.0f;
+                cycle->steeringTarget.x = cycle->pos.x;
+                cycle->steeringTarget.y = cycle->pos.y;
+                cycle->steeringTarget.z = cycle->pos.z;
+                cycle->xmptResumePos.x = cycle->pos.x;
+                cycle->xmptResumePos.y = cycle->pos.y;
+                cycle->xmptResumePos.z = cycle->pos.z;
+                switch (program->cycleClassCode) {
+                case 6:
+                    cycle->dist = 20.0f;
+                    cycle->range = 10.0f;
+                    break;
+                case 4:
+                case 5:
+                case 7:
+                    cycle->dist = 12.0f;
+                    cycle->range = 6.0f;
+                    break;
+                default:
+                    cycle->dist = 3.0f;
+                    cycle->range = 1.5f;
+                    break;
+                }
+                RecomputeSteeringExtents(cycle);
+                ++entry;
+                ++output;
+            }
+        }
+    }
+    InitializeCycleClass6List();
+    HUMANS_AFS_Ptr = PACK_ReadAFS(directory, "HUMANS.afs");
+    g_pszTempLoadedHumanSched = nullptr;
+    PACK_SetCallbackBudget(1024);
+    MaxNearNPCs = 5;
+    if (g_areaIdCopy == AREA_DBYO)
+        IsDBYO = 5;
+    else
+        IsDBYO = 4;
+    if (g_MOBJ_needs_new_update) {
+        ZeroFields();
+        ProcessCycleInternal();
+    } else {
+        ResetAllCycleModelStates();
+        ClearTaggedPayloadModels();
+        ClearDynamicObjectModels();
+        for (entry = g_NearQueue; entry; entry = next) {
+            next = entry->nextDormantProgram;
+            if (!SelectBranchByFlagsAndDate(entry->ctx->moveConfig, type, &date) && SHEN_NAME_VALUE(entry->ctx->areaID))
+                continue;
+            MoveQueueEntry(entry, &next, &g_NearQueue, &g_DormantPrograms);
+            ResetCycleForScheduleRestart(entry->ctx);
+            Update(entry);
+        }
+        for (entry = g_DormantPrograms; entry; entry = next) {
+            next = entry->nextDormantProgram;
+            if (!SelectBranchByFlagsAndDate(entry->ctx->moveConfig, type, &date) && SHEN_NAME_VALUE(entry->ctx->areaID))
+                continue;
+            ResetCycleForScheduleRestart(entry->ctx);
+            Update(entry);
+        }
+    }
+    g_MOBJ_needs_new_update = 0;
+}
+
+void MoveQueueEntry(MobjEntry *entry, MobjEntry **next, MobjEntry **source, MobjEntry **destination) {
+    MobjEntry *const previous = entry->prev_or_backlink;
+    if (!previous) {
+        (*source) = (*next);
+    } else {
+        previous->nextDormantProgram = (*next);
+        entry->prev_or_backlink = nullptr;
+    }
+    if ((*next))
+        (*next)->prev_or_backlink = previous;
+    entry->nextDormantProgram = (*destination);
+    if ((*destination))
+        (*destination)->prev_or_backlink = entry;
+    (*destination) = entry;
+}
+
+void ProcessCycle(int32_t resetActive) {
+    int32_t output;
+    int32_t count;
+    int32_t index;
+    MobjEntry *programEntry;
+    MobjEntry *next;
+    MobjEntry *entry = g_NearQueue;
+    if (entry)
+        while (entry) {
+            next = entry->nextDormantProgram;
+            entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
+            MoveQueueEntry(entry, &(next), &(g_NearQueue), &(g_DormantPrograms));
+            entry = next;
+        }
+    if (resetActive) {
+        entry = g_SimSetHead;
+        if (entry)
+            while (entry) {
+                ReleaseCycleModel(entry->ctx);
+                next = entry->nextDormantProgram;
+                entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
+                MoveQueueEntry(entry, &(next), &(g_SimSetHead), &(g_DormantPrograms));
+                entry = next;
+            }
+    }
+    entry = g_MidQueue;
+    if (entry)
+        while (entry) {
+            ReleaseCycleModel(entry->ctx);
+            next = entry->nextDormantProgram;
+            entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
+            MoveQueueEntry(entry, &(next), &(g_MidQueue), &(g_DormantPrograms));
+            entry = next;
+        }
+    entry = g_FarQueue;
+    if (entry)
+        while (entry) {
+            next = entry->nextDormantProgram;
+            if (resetActive || entry->ctx->currentOpcode != CycleOpcode_StartLinkedCycle) {
+                ReleaseCycleModel(entry->ctx);
+                entry->ctx->currentOpcode = CycleOpcode_RemoveCharacter;
+                MoveQueueEntry(entry, &(next), &(g_FarQueue), &(g_DormantPrograms));
+            }
+            entry = next;
+        }
+    CopyCycleValues();
+    output = 0;
+    count = ((int32_t)(g_cyclePrograms->count));
+    programEntry = g_MOBJ_pData;
+    for (index = 0; index < count && output < g_MOBJ_num_entries; ++index) {
+        MobjCycle *cycle;
+        MobjData *const program = ((MobjData *)(((SHEN_BYTE *)(g_cyclePrograms)) + g_cyclePrograms->programOffsets[index]));
+        programEntry->currentScheduleEntry = ((CycleTimetableRow *)(((SHEN_BYTE *)(program)) + program->currentBranchOfs));
+        cycle = programEntry->ctx;
+        if (program->programIdSuffix == CYCLE_PROGRAM) {
+            cycle->moveConfig = program;
+            ++programEntry;
+            cycle->steeringWaitFrames = 0;
+            ++output;
+        }
+    }
+    ZeroFields();
+    WrapLinkedCycleEndTimes();
+    ProcessCycleInternal();
+}
+
+void ResetCycleModelState(MobjCycle *cycle) {
+    cycle->environmentSoundBanks[0] = -1;
+    cycle->environmentSoundBanks[1] = -1;
+    cycle->filename = nullptr;
+    cycle->loadedBinHandle = nullptr;
+    cycle->modelState = 0;
+    cycle->groundTransformMode = 0;
+    cycle->obj = nullptr;
+    cycle->mot = nullptr;
+    cycle->motnSteeringActive = 0;
+    cycle->u10.unknownSteeringState = 0;
+}
+
+void ResetMapCycleQueues() {
+    MobjEntry *entry = g_RunningPrograms;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_RunningPrograms), &(g_DormantPrograms));
+        entry->ctx->moveConfig->currentBranchOfs = 0;
+        entry = next;
+    }
+    g_RunningPrograms = nullptr;
+    entry = g_SimSetHead;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_SimSetHead), &(g_NearQueue));
+        entry = next;
+    }
+    g_SimSetHead = nullptr;
+    entry = g_MidQueue;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_MidQueue), &(g_NearQueue));
+        entry = next;
+    }
+    g_MidQueue = nullptr;
+    entry = g_FarQueue;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_FarQueue), &(g_NearQueue));
+        entry = next;
+    }
+    g_FarQueue = nullptr;
+    entry = g_PromoteList;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_PromoteList), &(g_NearQueue));
+        entry = next;
+    }
+    g_PromoteList = nullptr;
+    entry = g_LoadQueue;
+    while (entry) {
+        MobjEntry *next = entry->nextDormantProgram;
+        ResetCycleModelState(entry->ctx);
+        MoveQueueEntry(entry, &(next), &(g_LoadQueue), &(g_NearQueue));
+        entry = next;
+    }
+    g_LoadQueue = nullptr;
+}
+
+void MaterializeCycle(MobjCycle *cycle, int32_t raining) {
+    MotionInformationWork *motion;
+    AttachEntityAndInitCycle(cycle->obj, 0);
+    cycle->modelState = 1;
+    CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
+    CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
+    motion = cycle->mot;
+    if (motion) {
+        MOTM_ResetCycleRequests(cycle->obj);
+        motion->headLookAngleCommand = 0x8068;
+        motion->activeBasePoseAnimIndex = 5;
+        motion->motionFlags &= ~0x100U;
+        motion->poseEvaluationStage = 0;
+        MOTI_SetPendingAnimation(motion, cycle->activeAnimId);
+        motion->motionFlags |= 0x10000000U;
+        OSAG_Refresh(cycle->obj);
+    }
+    if (cycle->currentAnimToken && cycle->secondaryCommand) {
+        if (*cycle->secondaryCommand == CycleOpcode_PlayRootedAnim)
+            ApplySecondaryMotionCommand(cycle, cycle->secondaryCommand);
+        else
+            ApplyAuxiliaryMotionCommand(cycle, cycle->secondaryCommand);
+    }
+    if (!cycle->mot)
+        return;
+    if (raining && cycle->modeValue == 1) {
+        ApplyUmbrellaWalk(cycle);
+        return;
+    }
+    FreeIfDoorOpeningAnim_MobjCycle(cycle);
+    if (!raining && cycle->currentAnimToken && cycle->secondaryCommand && *cycle->secondaryCommand == CycleOpcode_SetAuxiliaryAnim)
+        ApplyAuxiliaryMotionCommand(cycle, cycle->secondaryCommand);
+}
+
+void UpdateCharaCycles() {
+    Character *ryo;
+    Vector3 *player;
+    Vector3 playerBone;
+    int32_t time;
+    int32_t rowTime;
+    int32_t visibleCount;
+    int32_t activeCount;
+    MobjEntry *entry;
+    MobjEntry *next;
+    MobjEntry *previous;
+    CycleTimetableRow *row;
+    MobjCycle *cycle;
+    uint32_t busy;
+    int32_t maximum;
+    int32_t index;
+    int32_t raining;
+    float radiusSquared;
+    player = &g_cyclePlayerPosition;
+    radiusSquared = CAME_GetTertiaryLodDistance();
+    radiusSquared = radiusSquared * radiusSquared;
+    g_lastProximityGroup = -1;
+    maximum = DRWP_SetMaximumCharacters(g_cycleScriptPopulationLimit);
+    DRWP_SetMaximumCharacters(maximum);
+    if (g_cycleScriptPopulationLimit < maximum)
+        maximum = g_cycleScriptPopulationLimit;
+    if (((int32_t)(g_prevCycleSeconds)) > 68400 || ((int32_t)(g_prevCycleSeconds)) < 21600)
+        maximum = IsDBYO;
+    CAME_GetEyePosition(&g_cycleEyePosition);
+    busy = SCNF_GetConversationBusyFlags();
+    ryo = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
+    BeginTaggedPayloadFrame();
+    ResetPublishedSceneState();
+    ResetDynamicTurnVolumes();
+    AppendParkedVehicleSteeringVolumes();
+    ClearShopExitTransform();
+    UpdateShopShutters();
+    CollectCollisionObjects();
+    UpdateDobuitaContainment();
+    LoadCycleCollisionFunction();
+    activeCount = numCharactersSimulated + g_promoteListCycleCount + g_midQueueCycleCount + g_farQueueCycleCount + g_perFrameNpcWorkCnt;
+    g_cycleDormantCount = 0;
+    g_nearQueueCycleCount = 0;
+    numCharactersSimulated = 0;
+    g_promoteListCycleCount = 0;
+    g_midQueueCycleCount = 0;
+    g_farQueueCycleCount = 0;
+    g_cycleScriptCount = 0;
+    raining = Weather_ProcessRain();
+    if (g_cyclTalkCycleActive) {
+        g_cyclTalkCycleActive = TALK(ryo);
+        if (!busy || !g_cyclTalkCycleActive || ShouldRun()) {
+            convSetComputeBetweenTwoEntities(0);
+            g_cyclTalkCycleActive = 0;
+        }
+    } else if (busy && !g_bGlobalFlag && g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y')) {
+        g_cyclTalkCycleActive = BeginRyoTalkWalk(ryo);
+        if (g_cyclTalkCycleActive)
+            convSetComputeBetweenTwoEntities(1);
+    }
+    {
+        float dx;
+        float dz;
+        dx = player->x;
+        dz = player->z;
+        CHAR_GetPosition(ryo, player);
+        CHAR_GetPosition(ryo, &g_cyclePlayerCollision.position);
+        g_cyclePlayerCollision.yaw = charaGetWorldYaw(ryo);
+        mtwkGetCharaBonePosition(ryo, 6, &playerBone);
+        dx = dx - player->x;
+        dz = dz - player->z;
+        if (dx * dx + dz * dz < 0.00043402773f)
+            g_cyclePlayerMoved = 0;
+        else
+            g_cyclePlayerMoved = 1;
+    }
+    time = GetCurrentTimeAndRefresh();
+    g_prevCycleSeconds = time;
+    entry = g_DormantPrograms;
+    while (entry) {
+        row = entry->currentScheduleEntry;
+        next = entry->nextDormantProgram;
+        if (row) {
+            rowTime = row->timeOrEndMarker;
+            if (rowTime < time && rowTime != -1) {
+                entry->currentScheduleEntry = row + 1;
+                cycle = entry->ctx;
+                cycle->cycleCommandPtr = ((char *)(row->commandStreamOffset));
+                cycle->branchResumeCommandPtr = nullptr;
+                cycle->pos.x = 10000.0f;
+                cycle->pos.y = 0.0f;
+                cycle->pos.z = 10000.0f;
+                if (ParseCycleCommands(entry, time, 0, 0))
+                    MoveQueueEntry(entry, &next, &g_DormantPrograms, &g_NearQueue);
+            }
+        }
+        ++g_cycleDormantCount;
+        entry = next;
+    }
+    {
+        float separation;
+        float taskDistance;
+        switch (GetPlayerAnimationState()) {
+        case 2:
+            separation = 2.25f;
+            break;
+        case 6:
+            separation = 9.0f;
+            break;
+        default:
+            separation = 0.57759995f;
+            break;
+        }
+        switch (g_perFrameNpcWorkCnt) {
+        case 0:
+        case 1:
+            taskDistance = 225.0f;
+            break;
+        case 2:
+        case 3:
+            taskDistance = 100.0f;
+            break;
+        default:
+            taskDistance = 25.0f;
+            break;
+        }
+        g_PromoteList = nullptr;
+        entry = g_FarQueue;
+        while (entry) {
+            cycle = entry->ctx;
+            next = entry->nextDormantProgram;
+            if (ParseCycleCommands(entry, time, 0, 0)) {
+                Vector3 *pos;
+                int32_t blocked;
+                pos = &cycle->pos;
+                CHAR_SetLocalPosition(cycle->obj, pos);
+                if (cycle->modeValue != 1)
+                    ((CycleFlagBits *)(&cycle->flags))->steerMapFacing = 0;
+                blocked = UpdateNpcSteeringFromMOTN(cycle, 0);
+                if (MT5_TestPrimaryClipSphere(pos, cycle->range) && COLS_TestWorldOcclusionSphere(pos, cycle->range) && !IsShownCycleWithinRadius(pos, separation) &&
+                    !ArePointsWithinSquareRange(pos, player, separation) && !blocked) {
+                    if ((int16_t)cycle->currentOpcode != CycleOpcode_BeginTalkMoveToTaggedPosition || IsCycleInSimSet(cycle->u.trackedMobj)) {
+                        switch (cycle->moveConfig->cycleClassCode) {
+                        case 4:
+                        case 5:
+                        case 7:
+                            if (IsShownCycleWithinRadius(pos, 9.0f))
+                                break;
+                        default:
+                            MoveQueueEntry(entry, &next, &g_FarQueue, &g_PromoteList);
+                            break;
+                        }
+                    }
+                } else if (ArePointsWithinSquareRange(pos, &g_cycleEyePosition, taskDistance) == 0) {
+                    if (!MT5_TestPrimaryClipSphere(pos, cycle->dist) || !COLS_TestWorldOcclusionSphere(pos, cycle->range)) {
+                        MoveQueueEntry(entry, &next, &g_FarQueue, &g_NearQueue);
+                        ReleaseCycleModel(cycle);
+                    }
+                } else if (blocked) {
+                    switch (cycle->moveConfig->cycleClassCode) {
+                    case 4:
+                    case 5:
+                    case 7:
+                        MoveQueueEntry(entry, &next, &g_FarQueue, &g_MidQueue);
+                        break;
+                    }
+                }
+            } else {
+                MoveQueueEntry(entry, &next, &g_FarQueue, &g_DormantPrograms);
+                ReleaseCycleModel(cycle);
+            }
+            entry = next;
+            ++g_farQueueCycleCount;
+        }
+    }
+    entry = g_LoadQueue;
+    g_perFrameNpcWorkCnt = 0;
+    if (entry) {
+        cycle = entry->ctx;
+        next = entry->nextDormantProgram;
+        if (ParseCycleCommands(entry, time, 0, 0)) {
+            Vector3 *pos;
+            pos = &cycle->pos;
+            if (MT5_TestPrimaryClipSphere(pos, cycle->dist) && COLS_TestWorldOcclusionSphere(pos, cycle->range)) {
+                if (g_bHasLoadedHuman && g_pszTempLoadedHumanSched) {
+                    if (PACK_IsValidSlot(g_pszTempLoadedHumanSched)) {
+                        if (cycle->loadQueueDisposition) {
+                            switch (cycle->loadQueueDisposition) {
+                            case 1:
+                                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+                                break;
+                            case 2:
+                            default:
+                                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
+                                break;
+                            }
+                            cycle->loadQueueDisposition = 0;
+                            PACK_LoadFile(g_pszTempLoadedHumanSched);
+                            g_pszTempLoadedHumanSched = nullptr;
+                        } else {
+                            cycle->filename = g_pszTempLoadedHumanSched;
+                            g_pszTempLoadedHumanSched = nullptr;
+                            cycle->obj = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+                            if (!cycle->obj)
+                                RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+                            switch (cycle->moveConfig->cycleClassCode) {
+                            case 4:
+                            case 5:
+                            case 7:
+                                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_FarQueue);
+                                if ((int16_t)cycle->currentOpcode != CycleOpcode_DriveVehiclePath2D || (time > 25200 && time < 63000))
+                                    HideVehicleNode(cycle->obj, 196);
+                                HideVehicleNode(cycle->obj, 195);
+                                break;
+                            case 6:
+                                if ((int16_t)cycle->currentOpcode != CycleOpcode_DriveVehiclePath2D || (time > 25200 && time < 63000))
+                                    HideVehicleNode(cycle->obj, 196);
+                            default:
+                                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_FarQueue);
+                                break;
+                            }
+                            if (cycle->environmentSoundBanks[0] == -1)
+                                cycle->environmentSoundBanks[0] = GetBikeSoundsForArea(cycle);
+                            cycle->mot = MOTN_getMOTM(cycle->obj);
+                            if (cycle->mot)
+                                ApplyCycleCharacterModel(cycle);
+                            cycle->loadedBinHandle = LoadFileIntoHeapMem(cycle->filename, MakePackName(SHEN_NAME_VALUE(cycle->moveConfig->obj_id)), SHEN_NAME4('B', 'I', 'N', ' '));
+                            InitializeCycleFace(cycle);
+                            if (cycle->face) {
+                                SuspendCycleFace(cycle);
+                                cycle->faceNearActive = 0;
+                            }
+                            CHAR_SetAttachedControlFlags(cycle->obj, 8, 1);
+                            ccowDisableCharaFlags(cycle->obj, 7);
+                            CHAR_SetWorldPosition(cycle->obj, pos);
+                            CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
+                            AttachEntityAndInitCycle(cycle->obj, 1);
+                        }
+                        g_bHasLoadedHuman = 0;
+                    }
+                } else if (cycle->loadQueueDisposition) {
+                    switch (cycle->loadQueueDisposition) {
+                    case 1:
+                        cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                        MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+                        break;
+                    case 2:
+                    default:
+                        MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
+                        break;
+                    }
+                    cycle->loadQueueDisposition = 0;
+                } else if (!PACK_HasValidPack()) {
+                    uint32_t total;
+                    uint32_t largest;
+                    uint32_t fragments;
+                    KMUINT32 textureTotal;
+                    KMUINT32 textureLargest;
+                    uint32_t bytes;
+                    bytes = GetHumanResourceBytes(cycle->humansIdx);
+                    HLib_GetHeapStats(&total, &largest, &fragments);
+                    kmGetFreeTextureMem(&textureTotal, &textureLargest);
+#if defined(SHENMUE_S1_SHC)
+                    if (largest > bytes && textureLargest > bytes &&
+                        (g_pszTempLoadedHumanSched = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, cycle->humansIdx << 1, ((uint32_t)cycle->humansIdx << 1) + 1)) != nullptr)
+#else
+                    if (bytes < largest && bytes < textureLargest &&
+                        (g_pszTempLoadedHumanSched = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, cycle->humansIdx << 1, ((int16_t)(cycle->humansIdx)) * 2 + 1)) != nullptr)
+#endif
+                        g_bHasLoadedHuman = 1;
+                }
+            } else if (g_bHasLoadedHuman && g_pszTempLoadedHumanSched) {
+                if (PACK_IsValidSlot(g_pszTempLoadedHumanSched)) {
+                    PACK_LoadFile(g_pszTempLoadedHumanSched);
+                    g_pszTempLoadedHumanSched = nullptr;
+                    if (cycle->loadQueueDisposition == 1) {
+                        cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                        MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+                    } else {
+                        MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
+                    }
+                    cycle->loadQueueDisposition = 0;
+                    g_bHasLoadedHuman = 0;
+                }
+            } else {
+                if (cycle->loadQueueDisposition == 1) {
+                    cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                    MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+                } else {
+                    MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
+                }
+                cycle->loadQueueDisposition = 0;
+            }
+        } else if (g_bHasLoadedHuman && g_pszTempLoadedHumanSched) {
+            if (PACK_IsValidSlot(g_pszTempLoadedHumanSched)) {
+                PACK_LoadFile(g_pszTempLoadedHumanSched);
+                g_pszTempLoadedHumanSched = nullptr;
+                if (cycle->loadQueueDisposition == 1) {
+                    cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                    MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+                } else {
+                    MoveQueueEntry(entry, &next, &g_LoadQueue, &g_DormantPrograms);
+                }
+                cycle->loadQueueDisposition = 0;
+                g_bHasLoadedHuman = 0;
+            }
+        } else {
+            if (cycle->loadQueueDisposition == 1) {
+                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_RunningPrograms);
+            } else {
+                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_DormantPrograms);
+            }
+            cycle->loadQueueDisposition = 0;
+        }
+        ++g_perFrameNpcWorkCnt;
+        entry = next;
+        if (entry) {
+            if (g_LoadQueue == entry) {
+                entry = SortQueueDistancePass(entry);
+                g_LoadQueue = entry;
+            } else {
+                entry = SortQueueDistancePass(entry);
+                g_LoadQueue->nextDormantProgram = entry;
+            }
+            while (entry) {
+                cycle = entry->ctx;
+                next = entry->nextDormantProgram;
+                if (ParseCycleCommands(entry, time, 0, 0)) {
+                    Vector3 *pos;
+                    pos = &cycle->pos;
+                    if (!MT5_TestPrimaryClipSphere(pos, cycle->dist) || !COLS_TestWorldOcclusionSphere(pos, cycle->range))
+                        MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
+                } else {
+                    MoveQueueEntry(entry, &next, &g_LoadQueue, &g_DormantPrograms);
+                }
+                ++g_perFrameNpcWorkCnt;
+                entry = next;
+            }
+        }
+    }
+    if (!g_scntReferencedCycleHeld) {
+        entry = g_NearQueue;
+        if (g_cm_unk_flag) {
+            while (entry) {
+                cycle = entry->ctx;
+                next = entry->nextDormantProgram;
+                if (ParseCycleCommands(entry, time, 0, 0)) {
+                    float radius;
+                    Vector3 *pos;
+                    MobjEntry *tail;
+                    radius = ((int32_t)(cycle->moveConfig->cycleClassCode)) > 3 ? 6400.0f : radiusSquared;
+                    pos = &cycle->pos;
+                    if (cycle->areaID == g_areaIdCopy && ArePointsWithinSquareRange(pos, &g_cycleEyePosition, radius) && MT5_TestPrimaryClipSphere(pos, cycle->dist) &&
+                        COLS_TestWorldOcclusionSphere(pos, cycle->range) && activeCount < 12) {
+                        cycle->obj = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+                        if (cycle->obj) {
+                            cycle->mot = MOTN_getMOTM(cycle->obj);
+                            MoveQueueEntry(entry, &next, &g_NearQueue, &g_FarQueue);
+                            cycle->filename = nullptr;
+                        } else {
+                            previous = entry->prev_or_backlink;
+                            if (!previous) {
+                                g_NearQueue = next;
+                            } else {
+                                previous->nextDormantProgram = next;
+                                entry->prev_or_backlink = nullptr;
+                            }
+                            if (next)
+                                next->prev_or_backlink = previous;
+                            if (!g_LoadQueue) {
+                                g_LoadQueue = entry;
+                            } else {
+                                for (tail = g_LoadQueue; tail->nextDormantProgram; tail = tail->nextDormantProgram)
+                                    ;
+                                tail->nextDormantProgram = entry;
+                                entry->prev_or_backlink = tail;
+                            }
+                            entry->nextDormantProgram = nullptr;
+                            ++activeCount;
+                        }
+                    }
+                } else {
+                    MoveQueueEntry(entry, &next, &g_NearQueue, &g_DormantPrograms);
+                }
+                entry = next;
+                ++g_nearQueueCycleCount;
+            }
+        } else {
+            while (entry) {
+                cycle = entry->ctx;
+                next = entry->nextDormantProgram;
+                if (!ParseCycleCommands(entry, time, 0, 0))
+                    MoveQueueEntry(entry, &next, &g_NearQueue, &g_DormantPrograms);
+                entry = next;
+                ++g_nearQueueCycleCount;
+            }
+        }
+    }
+    g_scntReferencedCycleHeld = 0;
+    entry = g_SimSetHead;
+    visibleCount = 0;
+    while (entry) {
+        int32_t held;
+        next = entry->nextDormantProgram;
+        cycle = entry->ctx;
+        held = 0;
+        if (busy) {
+            if (SCEN_GetCharacterReferenceList(SHEN_NAME_VALUE(cycle->moveConfig->obj_id))) {
+                held = 1;
+                if (!cycle->xmResumeState)
+                    cycle->xmResumeState = 1;
+                g_scntReferencedCycleHeld = 1;
+            }
+        } else {
+            g_bGlobalFlag = 0;
+            g_cycleConversationHoldActive = 0;
+        }
+        if (!held && cycle->xmResumeState) {
+            if (!busy)
+                cycle->xmResumeState = 0;
+            held = 1;
+        }
+        if (ParseCycleCommands(entry, time, ((int8_t)(cycle->modelState)), held)) {
+            Vector3 *pos;
+            float radius;
+            float dy;
+            radius = ((int32_t)(cycle->moveConfig->cycleClassCode)) > 3 ? 3600.0f : radiusSquared;
+            pos = &cycle->pos;
+            if ((cycle->areaID == g_areaIdCopy && MT5_TestPrimaryClipSphere(pos, cycle->range) && COLS_TestWorldOcclusionSphere(pos, cycle->range) &&
+                    (ArePointsWithinSquareRange(pos, &g_cycleEyePosition, radius) || cycle->obj->renderOpacity > 0.0f)) ||
+                held || ArePointsWithinSquareRange(pos, player, 16.0f)) {
+                if (cycle->previousModelState) {
+                    dy = cycle->pos.y - cycle->steeringTarget.y;
+                    if (dy > 2.0f || dy < -2.0f) {
+                        cycle->modelState = 0;
+                        MoveQueueEntry(entry, &next, &g_SimSetHead, &g_NearQueue);
+                        ReleaseCycleModel(cycle);
+                    } else {
+                        ++visibleCount;
+                    }
+                } else {
+                    ++visibleCount;
+                }
+            } else if ((int16_t)cycle->currentOpcode != CycleOpcode_RequestNearestDoorTransition && (int16_t)cycle->currentOpcode != CycleOpcode_DoorUse) {
+                if (cycle->loadQueueDisposition) {
+                    switch (cycle->loadQueueDisposition) {
+                    case 1:
+                        cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                        MoveQueueEntry(entry, &next, &g_SimSetHead, &g_RunningPrograms);
+                        break;
+                    case 2:
+                    default:
+                        MoveQueueEntry(entry, &next, &g_SimSetHead, &g_NearQueue);
+                        break;
+                    }
+                    cycle->loadQueueDisposition = 0;
+                    ReleaseCycleModel(cycle);
+                } else if (cycle->areaID != g_areaIdCopy) {
+                    MoveQueueEntry(entry, &next, &g_SimSetHead, &g_NearQueue);
+                    ReleaseCycleModel(cycle);
+                } else {
+                    MoveQueueEntry(entry, &next, &g_SimSetHead, &g_FarQueue);
+                    AttachEntityAndInitCycle(cycle->obj, 1);
+                }
+            }
+            ++numCharactersSimulated;
+        } else if ((int16_t)cycle->currentOpcode != CycleOpcode_DoorUse) {
+            if (cycle->loadQueueDisposition == 1) {
+                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
+                MoveQueueEntry(entry, &next, &g_SimSetHead, &g_RunningPrograms);
+            } else {
+                MoveQueueEntry(entry, &next, &g_SimSetHead, &g_DormantPrograms);
+            }
+            cycle->loadQueueDisposition = 0;
+            ReleaseCycleModel(cycle);
+        }
+        entry = next;
+    }
+    entry = g_SimSetHead = SortQueueByDistance(g_SimSetHead);
+    numCharactersSimulated = 0;
+    while (entry) {
+        next = entry->nextDormantProgram;
+        cycle = entry->ctx;
+        if (cycle->modelState || cycle->xmResumeState)
+            ++numCharactersSimulated;
+        entry = next;
+    }
+    entry = g_SimSetHead;
+    index = 0;
+    while (entry) {
+        next = entry->nextDormantProgram;
+        cycle = entry->ctx;
+        if (cycle->modelState || cycle->xmResumeState) {
+            if ((index >= maximum || cycle->u10.unknownSteeringState || IsVehicleCycleBlocked(cycle)) && !cycle->xmResumeState) {
+                float opacity;
+                opacity = cycle->obj->renderOpacity;
+                if ((opacity -= 0.099999995f) < 0.0f && !cycle->xmResumeState) {
+                    cycle->modelState = 0;
+                    AttachEntityAndInitCycle(cycle->obj, 1);
+                    cycle->obj->renderOpacity = 0.0f;
+                }
+                cycle->obj->renderOpacity = opacity;
+            } else if (cycle->xmResumeState && !cycle->modelState) {
+                int32_t blocked;
+                uint32_t steerMapFacing;
+                steerMapFacing = ((CycleFlagBits *)(&cycle->flags))->steerMapFacing;
+                ((CycleFlagBits *)(&cycle->flags))->steerMapFacing = 0;
+                blocked = UpdateNpcSteeringFromMOTN(cycle, 0);
+                ((CycleFlagBits *)(&cycle->flags))->steerMapFacing = steerMapFacing;
+                if (!blocked && !IsShownCycleWithinRadius(&cycle->pos, 0.57759995f)) {
+                    cycle->obj->renderOpacity = 1.0f;
+                    MaterializeCycle(cycle, raining);
+                }
+            }
+            if (!cycle->modelState)
+                goto store;
+            if (cycle->moveObjRuntime)
+                PublishVisibleMoveObject(cycle);
+        } else if (numCharactersSimulated < maximum && !cycle->u10.unknownSteeringState) {
+            int32_t blocked;
+            uint32_t steerMapFacing;
+            if (cycle->modeValue != 1) {
+                steerMapFacing = ((CycleFlagBits *)(&cycle->flags))->steerMapFacing;
+                ((CycleFlagBits *)(&cycle->flags))->steerMapFacing = 0;
+                blocked = UpdateNpcSteeringFromMOTN(cycle, 0);
+                ((CycleFlagBits *)(&cycle->flags))->steerMapFacing = steerMapFacing;
+            } else {
+                blocked = UpdateNpcSteeringFromMOTN(cycle, 0);
+            }
+            if (!blocked && !IsShownCycleWithinRadius(&cycle->pos, 0.57759995f)) {
+                ++numCharactersSimulated;
+                MaterializeCycle(cycle, raining);
+            }
+        }
+        if (cycle->modelState && cycle->face) {
+            if (ArePointsWithinSquareRange(&cycle->pos, &g_cycleEyePosition, 25.0f)) {
+                if (!cycle->faceNearActive) {
+                    ResumeCycleFace(cycle);
+                    cycle->faceNearActive = 1;
+                }
+            } else if (cycle->faceNearActive) {
+                SuspendCycleFace(cycle);
+                cycle->faceNearActive = 0;
+            }
+        }
+    store:
+        cycle->previousModelState = cycle->modelState;
+        entry = next;
+        ++index;
+    }
+    entry = g_PromoteList;
+    while (entry) {
+        next = entry->nextDormantProgram;
+        cycle = entry->ctx;
+        MoveQueueEntry(entry, &next, &g_PromoteList, &g_SimSetHead);
+        CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
+        CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
+        cycle->obj->renderOpacity = 0.0f;
+        cycle->modelState = 0;
+        cycle->previousModelState = cycle->modelState;
+        RecomputeSteeringExtents(cycle);
+        ++g_promoteListCycleCount;
+        entry = next;
+    }
+    entry = g_MidQueue;
+    while (entry) {
+        next = entry->nextDormantProgram;
+        cycle = entry->ctx;
+        if (ParseCycleCommands(entry, time, 0, 0)) {
+            Vector3 *pos;
+            pos = &cycle->pos;
+            if (!MT5_TestPrimaryClipSphere(pos, cycle->range) || !COLS_TestWorldOcclusionSphere(pos, cycle->range)) {
+                MoveQueueEntry(entry, &next, &g_MidQueue, &g_FarQueue);
+                AttachEntityAndInitCycle(cycle->obj, 1);
+            }
+        } else {
+            MoveQueueEntry(entry, &next, &g_MidQueue, &g_DormantPrograms);
+            ReleaseCycleModel(cycle);
+        }
+        entry = next;
+        ++g_midQueueCycleCount;
+    }
+    entry = g_PromoteList;
+    if (entry) {
+        next = g_MidQueue;
+        if (!next) {
+            g_MidQueue = entry;
+        } else {
+            for (; next->nextDormantProgram; next = next->nextDormantProgram)
+                ;
+            next->nextDormantProgram = entry;
+            entry->prev_or_backlink = next;
+        }
+    }
+    entry = g_RunningPrograms;
+    while (entry) {
+        cycle = entry->ctx;
+        if (cycle->obj)
+            CHAR_GetPosition(cycle->obj, &cycle->pos);
+        if (busy) {
+            if (SCEN_GetCharacterReferenceList(SHEN_NAME_VALUE(cycle->moveConfig->obj_id)))
+                g_cycleConversationHoldActive = 1;
+        } else {
+            g_bGlobalFlag = 0;
+            g_cycleConversationHoldActive = 0;
+        }
+        entry = entry->nextDormantProgram;
+        ++g_cycleScriptCount;
+    }
+    PublishVisibleParkedMoveObjects();
+    UpdateClass6DoorNodes();
+    UpdateVehicleWheelNodes(g_SimSetHead);
+    SHEN_DEBUG_NOP();
+}
 
 float CalculateCyclePointDistance(const Vector3 *first, const Vector3 *second) {
     const float x = first->x - second->x;
@@ -701,6 +1759,8 @@ typedef struct CycleDoorFlagBits {
     uint32_t reserved0 : 24;
 } CycleDoorFlagBits;
 
+uint32_t MOTI_IsSteeringBlocked(MotionInformationWork *motion);
+
 uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSteeringActive, int32_t skipBlend) {
     MobjCycle *ctx;
     int32_t *command;
@@ -757,7 +1817,7 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 MOTI_SetPlaybackRate(mot, 0.0f);
             g_cycleConversationHoldActive = 1;
             ctx->xformDirty = 1;
-            return 1;
+            break;
         case CycleOpcode_InitTimedPath:
         case CycleOpcode_WalkPath3D:
             if (g_bGlobalFlag || SHEN_NAME_VALUE(g_areaIdCopy) != SHEN_NAME4('M', 'F', 'S', 'Y') ||
@@ -782,23 +1842,23 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                     charaSubmitMoveRequest(
                         obj, &ctx->pos, ctx->desiredPathYaw, ctx->moveConfig->motionParamIds[0], nullptr, ctx->moveConfig->motionRadiusTimingScalar, 6);
                     ctx->xmResumeState = 2;
-                    return 1;
+                    break;
                 case 2:
                     if (charaIsActiveMode(obj, 6))
                         return 1;
                     ctx->xmResumeState = 3;
                     g_cycleConversationHoldActive = 1;
                     ctx->xformDirty = 1;
-                    return 1;
+                    break;
                 default:
                     CHAR_GetPosition(obj, &ctx->pos);
                     ctx->desiredPathYaw = charaGetWorldYaw(obj);
                     ctx->xformDirty = 1;
-                    return 1;
+                    break;
                 }
-            }
-            ctx->xformDirty = 1;
-            return 1;
+            } else
+                ctx->xformDirty = 1;
+            break;
         case CycleOpcode_BeginTalkMoveToTaggedPosition:
             if (UpdateTalkMoveObjectState(ctx, motnSteeringActive, 0) && motnSteeringActive) {
                 CHAR_GetPosition(obj, &position);
@@ -806,7 +1866,7 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 CHAR_SetWorldPosition(obj, &position);
             }
             ctx->xformDirty = 1;
-            return 1;
+            break;
         case CycleOpcode_SetActiveAnimAndMotionVariant:
         case CycleOpcode_ScheduleBoundary:
         case CycleOpcode_WaitSeconds:
@@ -821,8 +1881,9 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 MOTI_SetPlaybackRate(mot, 0.0f);
             g_cycleConversationHoldActive = 1;
             ctx->xformDirty = 1;
-            return 1;
+            break;
         }
+        return 1;
     }
 
     if (currentOpcode == CycleOpcode_InitTimedPath) {
@@ -836,7 +1897,7 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
     } else if (!TickMnrBCommand(CM, time, motnSteeringActive, &currentOpcode)) {
         switch (currentOpcode) {
         case CycleOpcode_SetActiveAnimAndMotionVariant:
-            if (!motnSteeringActive || MOTI_IsAnimationComplete(ctx->mot)) {
+            if (motnSteeringActive ? MOTI_IsAnimationComplete(ctx->mot) : 1) {
                 if (motnSteeringActive && obj && mot)
                     CHAR_GetPosition(obj, &ctx->pos);
                 goto remove;
@@ -847,17 +1908,17 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
             break;
         case CycleOpcode_SetPositionAndHeading:
             if (!TickPositionAndHeadingMove(ctx, motnSteeringActive)) {
-                if (!motnSteeringActive || !ctx->mot || ctx->requestedAnimation == ctx->moveConfig->motionParamIds[0])
-                    currentOpcode = CycleOpcode_RemoveCharacter;
-                else
+                if (motnSteeringActive && ctx->mot && ctx->requestedAnimation != ctx->moveConfig->motionParamIds[0])
                     ctx->currentOpcode = CycleOpcode_SetActiveAnimAndMotionVariant;
+                else
+                    currentOpcode = CycleOpcode_RemoveCharacter;
             }
             break;
         case CycleOpcode_ApplyTransitionDelta:
             TickTransitionDelta_MobjCycle_int32_t(ctx, motnSteeringActive);
             break;
         case CycleOpcode_WaitMotionFullRestore:
-            TickWaitMotionFullRestore_MobjCycle(ctx);
+            TickWaitMotionFullRestore_MobjCycle(ctx, motnSteeringActive);
             break;
         case CycleOpcode_ScheduleBoundary:
         case CycleOpcode_WaitHold:
@@ -894,13 +1955,11 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 currentOpcode = CycleOpcode_RemoveCharacter;
                 break;
             }
-            if (!obj)
-                break;
-            if (!motnSteeringActive)
-                break;
-            ApplyActiveAnimation(ctx);
-            CHAR_SetWorldPosition(obj, &ctx->pos);
-            CHAR_SetWorldRotation(obj, &ctx->moveObjRuntime->renderEuler);
+            if (obj && motnSteeringActive) {
+                ApplyActiveAnimation(ctx);
+                CHAR_SetWorldPosition(obj, &ctx->pos);
+                CHAR_SetWorldRotation(obj, &ctx->moveObjRuntime->renderEuler);
+            }
             break;
         case CycleOpcode_BikeMoveInteraction:
             TickBikeMoveObjectRelease(ctx, motnSteeringActive);
@@ -913,13 +1972,11 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 currentOpcode = CycleOpcode_RemoveCharacter;
                 break;
             }
-            if (!obj)
-                break;
-            if (!motnSteeringActive)
-                break;
-            ApplyCycleMotion(ctx, 0, 0);
-            CHAR_SetWorldPosition(obj, &ctx->pos);
-            CHAR_SetWorldRotation(obj, &ctx->moveObjRuntime->renderEuler);
+            if (obj && motnSteeringActive) {
+                ApplyCycleMotion(ctx, 0, 0);
+                CHAR_SetWorldPosition(obj, &ctx->pos);
+                CHAR_SetWorldRotation(obj, &ctx->moveObjRuntime->renderEuler);
+            }
             break;
         case CycleOpcode_BeginTalkMoveToTaggedPosition:
             if (!UpdateTalkMoveObjectState(ctx, motnSteeringActive, 0))
@@ -1034,7 +2091,10 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                         ctx->desiredPathYaw = charaGetWorldYaw(obj);
                     }
                 } else {
-                    AddDynamicTurnVolume(&ctx->currentWaypointPos, 0, 1.5f, 0.0f, 0.0f);
+                    position.x = ctx->currentWaypointPos.x;
+                    position.y = ctx->currentWaypointPos.y;
+                    position.z = ctx->currentWaypointPos.z;
+                    AddDynamicTurnVolume(&position, 0, 1.5f, 0.0f, 0.0f);
                     return 1;
                 }
             } else {
@@ -1084,7 +2144,7 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
             }
             break;
         case CycleOpcode_PlayRootedAnim:
-            if (!ctx->activeCommandRecord[5] || !motnSteeringActive || !ctx->currentAnimToken || (ctx->mot->motionFlags & 0x200u))
+            if (!ctx->activeCommandRecord[5] || !motnSteeringActive || !ctx->currentAnimToken || MOTI_IsSteeringBlocked(ctx->mot))
                 currentOpcode = CycleOpcode_RemoveCharacter;
             if (motnSteeringActive)
                 ApplyCycleMotion(ctx, 1, 0);
@@ -1102,12 +2162,10 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
                 currentOpcode = CycleOpcode_RemoveCharacter;
             if (motnSteeringActive)
                 ApplyStairPathMotion(ctx, 0, 16);
-            if (!obj)
-                break;
-            if (!motnSteeringActive)
-                break;
-            CHAR_SetWorldPosition(obj, &ctx->pos);
-            CHAR_SetWorldYaw(obj, ctx->desiredPathYaw);
+            if (obj && motnSteeringActive) {
+                CHAR_SetWorldPosition(obj, &ctx->pos);
+                CHAR_SetWorldYaw(obj, ctx->desiredPathYaw);
+            }
             break;
         case CycleOpcode_AuxiliaryAnimationTransition:
             UpdateAuxiliaryMotionTransition(ctx, motnSteeringActive);
@@ -1115,12 +2173,10 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
         case CycleOpcode_DriveVehiclePath2D:
             if (!TickCycleVehiclePath(ctx, &g_cyclePlayerPosition, motnSteeringActive))
                 currentOpcode = CycleOpcode_RemoveCharacter;
-            if (!obj)
-                break;
-            if (!motnSteeringActive)
-                break;
-            CHAR_SetWorldPosition(obj, &ctx->pos);
-            CHAR_SetWorldYaw(obj, ctx->desiredPathYaw);
+            if (obj && motnSteeringActive) {
+                CHAR_SetWorldPosition(obj, &ctx->pos);
+                CHAR_SetWorldYaw(obj, ctx->desiredPathYaw);
+            }
             break;
         case CycleOpcode_WaitTurnAnimation:
             TickWaitTurnAnimation_MobjCycle_int32_t(ctx, motnSteeringActive);
@@ -1129,16 +2185,16 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
             TickWaitOutsideRadius_MobjCycle_Vector3(ctx, &g_cyclePlayerPosition);
             break;
         case CycleOpcode_WalkPath3D:
-            if (!TickPathFollowMotion(ctx, motnSteeringActive))
+            if (!TickPathFollowMotion(ctx, &g_cyclePlayerPosition, motnSteeringActive))
                 currentOpcode = CycleOpcode_RemoveCharacter;
             break;
         case CycleOpcode_SetVehicleActiveState:
             if (!TickVehicleActiveState(ctx, &g_cyclePlayerPosition, motnSteeringActive))
                 currentOpcode = CycleOpcode_RemoveCharacter;
-            if (!ctx->obj)
-                break;
-            CHAR_SetWorldPosition(ctx->obj, &ctx->pos);
-            CHAR_SetWorldYaw(ctx->obj, ctx->desiredPathYaw);
+            if (ctx->obj) {
+                CHAR_SetWorldPosition(ctx->obj, &ctx->pos);
+                CHAR_SetWorldYaw(ctx->obj, ctx->desiredPathYaw);
+            }
             break;
         case CycleOpcode_SetShopShutterState:
             if (!TickCycleShutterCommand(ctx))
@@ -1148,10 +2204,10 @@ uint32_t ParseCycleCommandsInternal(MobjEntry *CM, int32_t time, int32_t motnSte
             if (!motnSteeringActive)
                 goto skip;
             ApplyCycleMotion(ctx, 1, 0);
-            if (!ctx->obj)
-                break;
-            CHAR_SetWorldPosition(ctx->obj, &ctx->pos);
-            CHAR_SetWorldYaw(ctx->obj, ctx->desiredPathYaw);
+            if (ctx->obj) {
+                CHAR_SetWorldPosition(ctx->obj, &ctx->pos);
+                CHAR_SetWorldYaw(ctx->obj, ctx->desiredPathYaw);
+            }
             break;
         case CycleOpcode_FalseReturnMarker:
             if (motnSteeringActive)
@@ -1216,20 +2272,16 @@ skip:
                 uint16_t animId;
                 record = command;
                 command += 5;
-                switch (*command) {
-                case CycleOpcode_SetActiveAnimAndMotionVariant:
+                if (*command == CycleOpcode_SetActiveAnimAndMotionVariant) {
                     ApplyActiveAnimAndMotionVariant(ctx, command[1], 0);
                     command += 2;
                     animId = ctx->activeAnimId;
-                    break;
-                case CycleOpcode_SetAnimationState:
+                } else if (*command == CycleOpcode_SetAnimationState) {
                     ApplyAnimationStateCommand(ctx, ((const uint32_t *)(command)));
                     command += 4;
                     animId = ctx->activeAnimId;
-                    break;
-                default:
+                } else {
                     animId = ctx->moveConfig->motionParamIds[0];
-                    break;
                 }
                 if (!BeginPositionAndHeadingMove(ctx, ((const CyclePositionAndYaw *)(record)), motnSteeringActive, animId, 16.0f))
                     ctx->currentOpcode = CycleOpcode_AdvanceScript;
@@ -1249,11 +2301,11 @@ skip:
                 ctx->branchResumeCommandPtr = nullptr;
                 ctx->currentOpcode = CycleOpcode_AdvanceScript;
                 continue;
+            } else if (ctx->branchResumeCommandPtr) {
+                command = (int32_t *)ctx->branchResumeCommandPtr;
+                continue;
             }
-            if (!ctx->branchResumeCommandPtr)
-                break;
-            command = ((int32_t *)(ctx->branchResumeCommandPtr));
-            continue;
+            break;
         case CycleOpcode_WaitSecondsIfAreaMatches:
             if (SHEN_NAME_VALUE(ctx->areaID) != SHEN_NAME_VALUE(g_areaIdCopy)) {
                 command += 1;
@@ -1403,7 +2455,11 @@ skip:
             break;
         case CycleOpcode_FollowStairPath2D:
             command--;
+#if defined(SHENMUE_S1_SHC)
+            InitStairPath2D_MobjCycle(ctx, (const uint32_t *)command, motnSteeringActive);
+#else
             InitStairPath2D_MobjCycle(ctx, ((const uint32_t *)(command)));
+#endif
             command += 5;
             break;
         case CycleOpcode_DriveVehiclePath2D:
@@ -1462,7 +2518,7 @@ skip:
             ctx->desiredPathYaw = command[4];
             command += 5;
             ctx->currentOpcode = CycleOpcode_AdvanceScript;
-            break;
+            goto parsed;
         case CycleOpcode_SetForcedMotionToken:
             ctx->forcedMotionToken = *command++;
             break;
@@ -1482,209 +2538,245 @@ skip:
         }
         break;
     }
+parsed:
     ctx->cycleCommandPtr = ((char *)(command));
     return 1;
 }
 
-uint32_t ReplayCycleCommand(MobjCycle *cycle, int32_t time, int32_t *commandState) {
-    uint32_t keepParsing;
-    uint32_t *command = ((uint32_t *)(cycle->cycleCommandPtr));
-    const int32_t opcode = ((int32_t)(*command));
-    if (!opcode || opcode >= 62) {
-        cycle->currentOpcode = CycleOpcode_RemoveCharacter;
-        return 0;
-    } else {
-        cycle->currentOpcode = ((CycleOpcode)(opcode));
-        keepParsing = 1;
-        if (!ReplayMnrBCommand(cycle, time, &command, &keepParsing)) {
-            switch (opcode) {
+#include "s1/file_loader_dc.h"
+#include "s1/hlib_dc.h"
+#include "s1/task/cycle_chair_retail_dc.h"
+
+#include <string.h>
+
+void RelinkCycleProgram(MobjData *program, int32_t timeOffset) {
+
+    uint32_t *cursor;
+    CycleTimetableRow *row = (CycleTimetableRow *)((uintptr_t)program + (uint32_t)program->currentBranchOfs);
+    for (; row->timeOrEndMarker != -1; ++row) {
+        cursor = ((uint32_t *)(row->commandStreamOffset));
+        if ((uintptr_t)program > (uintptr_t)cursor) {
+            cursor = (uint32_t *)((uintptr_t)cursor + (uintptr_t)program);
+            row->commandStreamOffset = ((int32_t)(cursor));
+        }
+        row->timeOrEndMarker += timeOffset;
+        while (*cursor != CycleOpcode_RemoveCharacter && *cursor != CycleOpcode_ScheduleBoundary && *cursor != CycleOpcode_WaitHold &&
+            ((int32_t)(*cursor)) < 0x3e) {
+            if (GetType(program, &cursor))
+                continue;
+            switch (*cursor) {
             case CycleOpcode_InitTimedPath:
-                keepParsing = RestoreTimedPath(cycle, command, time, commandState);
-                SHEN_ATTR(fallthrough);
-            case CycleOpcode_InitTimedPathIfAreaMatches:
-                command += 4;
+            case CycleOpcode_InitTimedPathIfAreaMatches: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[2];
+                if (address < (uintptr_t)program)
+                    command->args[2] = address + (uintptr_t)program;
+                cursor += 4;
                 break;
-            case CycleOpcode_WalkPath3D:
-            case CycleOpcode_WalkPath3DIfAreaMatches:
-                command += 3;
-                break;
-            case CycleOpcode_SetActiveAnimAndMotionVariant:
-                ApplyActiveAnimAndMotionVariant(cycle, ((uint16_t)(command[1])), 0);
-                SHEN_ATTR(fallthrough);
-            case CycleOpcode_WaitSecondsIfAreaMatches:
-                command += 2;
-                break;
-            case CycleOpcode_SetPositionAndHeading: {
-                const uint32_t *record = command;
-                Vector3 *pos = &cycle->pos;
-                pos->x = ((const float *)record)[1];
-                pos->y = ((const float *)record)[2];
-                pos->z = ((const float *)record)[3];
-                cycle->desiredPathYaw = ((int16_t)(record[4]));
-                command += 5;
             }
+            case CycleOpcode_WalkPath3D:
+            case CycleOpcode_WalkPath3DIfAreaMatches: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[1];
+                if (address < (uintptr_t)program)
+                    command->args[1] = address + (uintptr_t)program;
+                cursor += 3;
+                break;
+            }
+            case CycleOpcode_SetActiveAnimAndMotionVariant:
+                cursor += 2;
+                break;
+            case CycleOpcode_SetPositionAndHeading:
+                cursor += 5;
                 break;
             case CycleOpcode_ScheduleBoundary:
-                command += 2;
-                keepParsing = 0;
-                break;
             case CycleOpcode_WaitSeconds:
-                *commandState = ((int32_t)(((uint32_t)(*commandState)) + command[1]));
-                command += 2;
-                if (*commandState > time)
-                    keepParsing = 0;
+            case CycleOpcode_WaitSecondsIfAreaMatches:
+                cursor += 2;
                 break;
-            case CycleOpcode_RideVehiclePath2D:
-                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
-                command += 6;
+            case CycleOpcode_RideVehiclePath2D: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[3];
+                if (address < (uintptr_t)program)
+                    command->args[3] = address + (uintptr_t)program;
+                cursor += 6;
                 break;
-            case CycleOpcode_DriveForkliftPath2D:
-                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
-                command += 7;
+            }
+            case CycleOpcode_DriveForkliftPath2D: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[3];
+                if (address < (uintptr_t)program)
+                    command->args[3] = address + (uintptr_t)program;
+                cursor += 7;
                 break;
+            }
             case CycleOpcode_SetAreaTag:
-                if (SHEN_NAME_VALUE(cycle->areaID) != command[1]) {
-                    SHEN_NAME_VALUE(cycle->areaID) = command[1];
-                    cycle->pos.x = 10000.0f;
-                    cycle->pos.y = 10000.0f;
-                    cycle->pos.z = 10000.0f;
-                }
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_SetActionMode:
-                cycle->modeValue = command[1];
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_SetCollisionSection:
-                cycle->proximityGroup = ((uint8_t)(command[1]));
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_BeginTalkMoveToTaggedPosition:
-                command += 6;
+                cursor += 6;
                 break;
             case CycleOpcode_WaitForTaggedCycleInRadius:
             case CycleOpcode_WaitForTaggedTalkMoveInRadius:
-                command += 3;
+                cursor += 3;
                 break;
             case CycleOpcode_SetTalkStatus:
-                cycle->scriptContextValue = ((int32_t)(command[1]));
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_BeginObjectInteraction:
-                QueueObjectInteraction_MobjCycle(cycle, command);
-                command += 12;
+            case CycleOpcode_BeginLinkedObjectInteraction:
+                cursor += 12;
                 break;
             case CycleOpcode_EndObjectInteraction:
-                RemoveObjectInteraction(cycle, command[1]);
-                command += 2;
+            case CycleOpcode_EndLinkedObjectInteraction:
+                cursor += 2;
                 break;
             case CycleOpcode_Transform:
-                TransformObjectInteraction(cycle, command);
-                command += 3;
-                break;
-            case CycleOpcode_WaitHold:
-                keepParsing = 0;
-                ++command;
-                break;
-            case CycleOpcode_RemoveCharacter:
-            case CycleOpcode_RequestNearestDoorTransition:
-            case CycleOpcode_WaitTurnAnimation:
-            case CycleOpcode_WaitOutsideRadius:
-            case CycleOpcode_FalseReturnMarker:
-                ++command;
+                cursor += 3;
                 break;
             case CycleOpcode_PayloadYield:
-                cycle->currentOpcode = CycleOpcode_RemoveCharacter;
-                command += 5;
+                cursor += 5;
                 break;
             case CycleOpcode_StartLinkedCycle:
-                if (IsCurrentTimetableRow(command, time, *commandState)) {
-                    if (InitializeMoveObjContext_MobjCycle_int32_t(cycle, command, 1))
-                        keepParsing = 0;
-                } else if (InitializeMoveObjContext_MobjCycle_int32_t(cycle, command, 1)) {
-                    EndMoveObjForHistory_MobjCycle_uint32_t(cycle, command);
-                }
-                command += command[4];
+                cursor += 5;
                 break;
             case CycleOpcode_PlayRootedAnim:
-                if (cycle->motnSteeringActive == 1)
-                    FreeIfDoorOpeningAnim_MobjCycle(cycle);
-                ApplySecondaryMotionCommand(cycle, command);
-                command += 6;
+                cursor += 6;
                 break;
             case CycleOpcode_SetAuxiliaryAnim:
-                ApplyAuxiliaryMotionCommand(cycle, command);
-                command += 4;
+                cursor += 4;
                 break;
             case CycleOpcode_SetAnimationState:
-                ApplyAnimationStateCommand(cycle, command);
-                command += 4;
+                cursor += 4;
                 break;
-            case CycleOpcode_FollowStairPath2D:
-                command += 5;
+            case CycleOpcode_FollowStairPath2D: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[2];
+                if (address < (uintptr_t)program)
+                    command->args[2] = address + (uintptr_t)program;
+                cursor += 5;
                 break;
-            case CycleOpcode_DriveVehiclePath2D:
-                command += 5;
+            }
+            case CycleOpcode_DriveVehiclePath2D: {
+                struct PathCommand *const command = (struct PathCommand *)cursor;
+                const uint32_t address = command->args[2];
+                if (address < (uintptr_t)program)
+                    command->args[2] = address + (uintptr_t)program;
+                cursor += 5;
                 break;
+            }
             case CycleOpcode_ArmOutsideRadiusFallback:
-                ApplyOutsideRadiusFallbackNullsub();
-                command += 9;
-                break;
-            case CycleOpcode_SavePointerMarker:
-                ++command;
-                cycle->branchResumeCommandPtr = ((char *)(command));
+                cursor += 9;
                 break;
             case CycleOpcode_SetVehicleActiveState:
-                BeginVehicleActiveState(cycle, command, 1);
-                command += 7;
+                cursor += 7;
                 break;
             case CycleOpcode_SetShopShutterState:
-                DispatchCycleShutterCommand(cycle, command, *commandState);
-                command += 9;
+                cursor += 9;
                 break;
             case CycleOpcode_GetOtherChara:
-                cycle->humansIdx = GetHumanIndex(command[1]);
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_CreateCharacter:
-                InitializeCycleCharacter(cycle, command);
-                command += 5;
+                cursor += 5;
                 break;
             case CycleOpcode_SetPositionAndHeadingImmediate:
-                cycle->pos.x = ((const float *)command)[1];
-                cycle->pos.y = ((const float *)command)[2];
-                cycle->pos.z = ((const float *)command)[3];
-                cycle->desiredPathYaw = ((int16_t)(command[4]));
-                command += 5;
-                cycle->currentOpcode = CycleOpcode_AdvanceScript;
+                cursor += 5;
                 break;
             case CycleOpcode_SetForcedMotionToken:
-                cycle->forcedMotionToken = command[1];
-                command += 2;
+                cursor += 2;
                 break;
             case CycleOpcode_SetSteeringProfile:
-                if (command[1])
-                    cycle->steeringProfile = 1;
-                else
-                    cycle->steeringProfile = 0;
-                RecomputeSteeringExtents(cycle);
-                command += 2;
+                cursor += 2;
                 break;
+            default: {
+                const MobjData *const info = program;
+                RecordDebugIdentifier(SHEN_NAME_VALUE(info->obj_id));
+            }
+                SHEN_ATTR(fallthrough);
+            case CycleOpcode_RequestNearestDoorTransition:
+            case CycleOpcode_SavePointerMarker:
+            case CycleOpcode_EndLinkedCycle:
+            case CycleOpcode_FalseReturnMarker:
+                ++cursor;
+                continue;
             case CycleOpcode_Reserved3A:
             case CycleOpcode_Reserved3B:
-                ++command;
-                break;
-            default:
-                RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
+                ++cursor;
                 break;
             }
         }
-        cycle->cycleCommandPtr = ((char *)(command));
     }
-    return keepParsing;
 }
 
+int32_t MoveObj_FindEntry_MSCR(const char *directory, const char *filename) {
+    ProgramTable *table;
+#if defined(SHENMUE_S1_SHC)
+    int32_t count;
+#endif
+    MoveObjectFile *const file = ReadCycleFile(directory, filename);
+    g_cycleFileBuffer = file;
+    HLib_KeepMemBlockOnReset(file);
+    g_cycleFileBufferBytes = HLib_GetAllocationSize(file);
+    strcpy(g_tmp_cm_path, directory);
+    table = ((ProgramTable *)(FindFileSection(nullptr, CYCLE_PROGRAMS)));
+    g_cyclePrograms = table;
+#if defined(SHENMUE_S1_SHC)
+    count = (int32_t)table->count;
+    g_MOBJ_needs_new_update = 1;
+    return count;
+#else
+    g_MOBJ_needs_new_update = 1;
+    return ((int32_t)(table->count));
+#endif
+}
+
+int32_t ReadCyclemanForScene(const char *directory, const char *unused0) {
+    int32_t count;
+    ProgramTable *table;
+    MoveObjectFile *const buffer = g_cycleFileBuffer;
+    if (strcmp(g_tmp_cm_path, directory)) {
+        strcpy(g_tmp_cm_path, directory);
+        if (strstr(directory, "D000"))
+            ReloadCycleFileIntoBuffer(buffer, "misc", "CM_D000.BIN", g_cycleFileBufferBytes);
+        else if (strstr(directory, "MFSY"))
+            ReloadCycleFileIntoBuffer(buffer, "misc", "CM_MFSY.BIN", g_cycleFileBufferBytes);
+        else
+            ReloadCycleFileIntoBuffer(buffer, "misc", "CM_JOMO.BIN", g_cycleFileBufferBytes);
+        LoadMCIR();
+        g_MOBJ_needs_new_update = 1;
+    }
+    table = ((ProgramTable *)(FindFileSection(nullptr, CYCLE_PROGRAMS)));
+    g_cyclePrograms = table;
+    count = (int32_t)g_cyclePrograms->count;
+    if (g_MOBJ_needs_new_update) {
+        int32_t index;
+        for (index = 0; index < count; ++index) {
+            MobjData *program = (MobjData *)((uintptr_t)table + table->programOffsets[index]);
+            RelinkCycleProgram(program, 0);
+        }
+    }
+    return count;
+}
+
+uint32_t ArePointsWithinSquareRange(const Vector3 *first, const Vector3 *second, float squaredRange) {
+    const float x = first->x - second->x;
+    const float y = first->y - second->y;
+    const float z = first->z - second->z;
+    return x * x + y * y + z * z < squaredRange ? 1U : 0U;
+}
+
+#if defined(SHENMUE_S1_SHC)
+uint32_t TickVehicleTargetApproach(MobjCycle *cycle, const Vector3 *player, int32_t live);
+#else
 uint32_t TickVehicleTargetApproach(MobjCycle *cycle, int32_t live);
+#endif
 
 void UpdateEntityOverPositionWithFlags_MobjCycle_int32_t(MobjCycle *cycle, int32_t restoreIdle) {
     if (!cycle)
@@ -1704,7 +2796,197 @@ void UpdateEntityOverPositionWithFlags_MobjCycle_int32_t(MobjCycle *cycle, int32
         cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
 }
 
+#if defined(SHENMUE_S1_SHC)
+#define HAS_TURN_DISPLACEMENT(vector) \
+    ((vector)->x > 1.1920929e-07f || (vector)->x < -1.1920929e-07f || \
+     (vector)->z > 1.1920929e-07f || (vector)->z < -1.1920929e-07f)
+
+uint32_t BeginCycleTransitionDelta(MobjCycle *cycle, int16_t yaw) {
+    MotionInformationWork *motion = cycle->mot;
+    int16_t delta;
+    int32_t residual;
+    uint16_t animation;
+    Vector3 direction;
+    float distance;
+    float scale;
+    float threshold;
+    if (!cycle->obj && !motion)
+        return 0;
+    delta = (int16_t)(yaw - cycle->desiredPathYaw);
+    if (delta < 0x1555 && delta > -0x1555)
+        return 0;
+    else if (delta < 0x31c7 && delta > -0x31c7) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x2000 : 0x2000));
+        animation = cycle->moveConfig->motionParamIds[17];
+    } else if (delta < 0x4e38 && delta > -0x4e38) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x4000 : 0x4000));
+        animation = cycle->moveConfig->motionParamIds[18];
+    } else if (delta < 0x71c7 && delta > -0x71c7) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x6000 : 0x6000));
+        animation = cycle->moveConfig->motionParamIds[19];
+    } else {
+        residual = (int16_t)(delta - 0x8000);
+        animation = cycle->moveConfig->motionParamIds[20];
+    }
+    if (motion) {
+        if (delta < 0) {
+            motion->motionFlags |= 0x80U;
+            motion->trackedNodeIndex = 6;
+        } else {
+            motion->trackedNodeIndex = 7;
+        }
+    }
+    if ((0x00800000U > CYCLE_AS_BITS(cycle->pos.y) || CYCLE_AS_BITS(cycle->pos.y) > 0x7f7fffffU) &&
+        (0x80800000U > CYCLE_AS_BITS(cycle->pos.y) || CYCLE_AS_BITS(cycle->pos.y) > 0xff7fffffU) &&
+        CYCLE_AS_BITS(cycle->pos.y) != 0 && 0x80000000U != CYCLE_AS_BITS(cycle->pos.y))
+        cycle->pos.y = 0.0f;
+    if ((0x00800000U > CYCLE_AS_BITS(cycle->moveTargetPos.y) || CYCLE_AS_BITS(cycle->moveTargetPos.y) > 0x7f7fffffU) &&
+        (0x80800000U > CYCLE_AS_BITS(cycle->moveTargetPos.y) || CYCLE_AS_BITS(cycle->moveTargetPos.y) > 0xff7fffffU) &&
+        CYCLE_AS_BITS(cycle->moveTargetPos.y) != 0 && 0x80000000U != CYCLE_AS_BITS(cycle->moveTargetPos.y))
+        cycle->moveTargetPos.y = 0.0f;
+    direction.x = cycle->moveTargetPos.x - cycle->pos.x;
+    direction.y = cycle->moveTargetPos.y - cycle->pos.y;
+    direction.z = cycle->moveTargetPos.z - cycle->pos.z;
+    if (HAS_TURN_DISPLACEMENT(&direction)) {
+        scale = (float)MOTN_GetFrameCountFromAnimId(cycle->moveConfig->motionParamIds[8]);
+        if (SHEN_FABS(scale) < 1.1920929e-07f)
+            scale = 1.0f;
+        threshold = cycle->animMoveSpeedScale * scale * 0.25f;
+        distance = Vector3_NormalizeInPlace(&direction);
+        if (distance < threshold || distance < 0.049999998f) {
+            if (cycle->obj)
+                MOTM_SetActive(cycle->obj, 0);
+            scale = distance / 20.0f;
+            direction.x *= scale;
+            direction.y *= scale;
+            direction.z *= scale;
+            cycle->u3.u4.transitionPositionDelta.x = direction.x;
+            cycle->u3.u4.transitionPositionDelta.y = direction.y;
+            cycle->u3.u4.transitionPositionDelta.z = direction.z;
+        } else {
+            if (cycle->obj)
+                MOTM_SetActive(cycle->obj, 1);
+            cycle->u3.u4.transitionPositionDelta.x = 0.0f;
+            cycle->u3.u4.transitionPositionDelta.y = 0.0f;
+            cycle->u3.u4.transitionPositionDelta.z = 0.0f;
+        }
+    } else {
+        direction.x = direction.y = direction.z = 0.0f;
+        if (cycle->obj)
+            MOTM_SetActive(cycle->obj, 0);
+        cycle->u3.u4.transitionPositionDelta.x = 0.0f;
+        cycle->u3.u4.transitionPositionDelta.y = 0.0f;
+        cycle->u3.u4.transitionPositionDelta.z = 0.0f;
+    }
+    cycle->u2.savedTransitionOpcode = (int16_t)cycle->currentOpcode;
+    cycle->u3.u4.transitionYawDelta = delta;
+    cycle->u3.u4.transitionAnimation = cycle->activeAnimId;
+    cycle->currentOpcode = CycleOpcode_ApplyTransitionDelta;
+    cycle->activeAnimId = animation;
+    if (motion) {
+        MOTI_SetPendingAnimation(motion, animation);
+        motion->blendMode = 11;
+        motion->blendFrameCount = 20;
+        MOTI_SetPlaybackRate(motion, cycle->baseMoveSpeed);
+        motion->pendingTurnEulerDelta.y = residual;
+    }
+    return 1;
+}
+
+#undef HAS_TURN_DISPLACEMENT
+
+uint32_t BeginWaitTurnAnimation(register MobjCycle *cycle, int16_t yaw) {
+    MotionInformationWork *motion = cycle->mot;
+    int16_t delta;
+    int32_t residual;
+    uint16_t animation;
+    float rate;
+    if (!cycle->obj && !motion)
+        return 0;
+    delta = (int16_t)(yaw - cycle->desiredPathYaw);
+    if (delta < 0x1555 && delta > -0x1555) {
+        residual = delta;
+        animation = cycle->moveConfig->motionParamIds[0];
+    } else if (delta < 0x31c7 && delta > -0x31c7) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x2000 : 0x2000));
+        animation = cycle->moveConfig->motionParamIds[13];
+    } else if (delta < 0x4e38 && delta > -0x4e38) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x4000 : 0x4000));
+        animation = cycle->moveConfig->motionParamIds[14];
+    } else if (delta < 0x71c7 && delta > -0x71c7) {
+        residual = (int16_t)(delta + (delta >= 0 ? -0x6000 : 0x6000));
+        animation = cycle->moveConfig->motionParamIds[15];
+    } else {
+        residual = (int16_t)(delta - 0x8000);
+        animation = cycle->moveConfig->motionParamIds[16];
+    }
+    rate = 0.5f;
+    if (motion) {
+        if (delta <= 0) {
+            motion->motionFlags |= 0x80U;
+            motion->trackedNodeIndex = 7;
+        } else {
+            motion->trackedNodeIndex = 6;
+        }
+        MOTM_SetActive(cycle->obj, 1);
+        MOTI_SetPendingAnimation(motion, animation);
+        motion->forcedFrameTime = cycle->moveConfig->motionParamIds[0] == animation ? 54.0f : 1.0f;
+    }
+    cycle->u2.savedTransitionOpcode = (int16_t)cycle->currentOpcode;
+    cycle->u3.u4.transitionYawDelta = delta;
+    cycle->u3.u4.transitionAnimation = cycle->activeAnimId;
+    cycle->currentOpcode = CycleOpcode_WaitTurnAnimation;
+    cycle->activeAnimId = animation;
+    if (motion) {
+        motion->blendMode = 11;
+        motion->blendFrameCount = 20;
+        MOTI_SetPlaybackRate(motion, rate);
+        motion->pendingTurnEulerDelta.y = residual;
+    }
+    return 1;
+}
+#endif
+
 void SubmitXMPTMoveWithCycleParams(MobjCycle *cycle, Character *character, const Vector3 *target, int16_t yaw, uint16_t animation) {
+#if defined(SHENMUE_S1_SHC)
+    float rate;
+    const MobjData *config = cycle->moveConfig;
+    uint32_t locomotion[24];
+    uint32_t *entry;
+    Vector3 probe;
+    if (!config || !character)
+        return;
+    probe = cycle->pos;
+    probe.y += 100.0f;
+    cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&probe);
+    CHAR_SetWorldPosition(character, &cycle->pos);
+    entry = locomotion;
+    *entry++ = config->motionParamIds[8];
+    *entry++ = config->motionParamIds[17];
+    *entry++ = config->motionParamIds[18];
+    *entry++ = config->motionParamIds[19];
+    *entry++ = config->motionParamIds[20];
+    *entry++ = 0;
+    *entry++ = config->motionParamIds[13];
+    *entry++ = config->motionParamIds[14];
+    *entry++ = config->motionParamIds[15];
+    *entry++ = config->motionParamIds[16];
+    *entry++ = 8;
+    *entry++ = 17;
+    *entry++ = 26;
+    *entry++ = 35;
+    *entry++ = 14;
+    *entry++ = 19;
+    *entry++ = 16;
+    *entry++ = config->motionParamIds[0];
+    *entry++ = config->motionParamIds[0];
+    *entry++ = config->motionParamIds[0];
+    *entry++ = config->motionParamIds[0];
+    *entry++ = config->motionParamIds[0];
+    *entry++ = config->motionParamIds[0];
+    *entry++ = 0;
+    rate = config->motionRadiusTimingScalar;
+#else
     Vector3 probe;
     float rate;
     const uint16_t *ids;
@@ -1742,22 +3024,34 @@ void SubmitXMPTMoveWithCycleParams(MobjCycle *cycle, Character *character, const
     locomotion[22] = ids[0];
     locomotion[23] = 0;
     rate = cycle->moveConfig->motionRadiusTimingScalar;
+#endif
     if (SHEN_FABS(rate) < 1.1920929e-07f)
         rate = 0.041666664f;
     charaSubmitMoveRequest(character, target, yaw, animation, locomotion, rate, 4);
 }
 
-float DistanceXZWithEpsilon(SHEN_CREF(Vector3) first, SHEN_CREF(Vector3) second) {
-    float x = first.x - second.x;
-    float z = first.z - second.z;
-    if (SHEN_FABS(x) < 1.1920929e-07f)
-        x = 0.0f;
-    if (SHEN_FABS(z) < 1.1920929e-07f)
-        z = 0.0f;
-    return SHEN_SQRT(SHEN_FMA(x, x, z * z));
+void RestoreCycleGroundTransform(MobjCycle *cycle, int32_t keepPosition) {
+    if (!cycle)
+        return;
+    if (cycle->moveConfig && ((int32_t)(cycle->moveConfig->cycleClassCode)) < 4 && !cycle->moveObjRuntime)
+        cycle->steeringHalfDepth = cycle->savedSteeringHalfDepth;
+    if (cycle->groundTransformMode) {
+        if ((((int8_t)(cycle->groundTransformMode)) == 3 || ((int8_t)(cycle->groundTransformMode)) == 5) && cycle->obj) {
+            cycle->desiredPathYaw = ((int16_t)(charaGetWorldYaw(cycle->obj)));
+            CHAR_GetPosition(cycle->obj, &cycle->pos);
+            charaCancelMoveRequest(cycle->obj, keepPosition);
+        }
+        cycle->groundTransformMode = 0;
+        cycle->workFloat4C = 0.0f;
+    }
+    if (keepPosition)
+        cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
 }
 
 uint32_t TickFixedStepMoveToTarget(MobjCycle *cycle) {
+#if defined(SHENMUE_S1_SHC)
+    uint32_t result;
+#endif
     float distance;
     float inverse;
     float x = cycle->moveTargetPos.x - cycle->pos.x;
@@ -1772,6 +3066,24 @@ uint32_t TickFixedStepMoveToTarget(MobjCycle *cycle) {
         cycle->desiredPathYaw = cycle->moveTargetYaw;
         cycle->activeAnimId = cycle->requestedAnimation;
         cycle->groundTransformMode = 0;
+#if defined(SHENMUE_S1_SHC)
+        result = 0;
+    } else {
+        inverse = 1.0f / distance;
+        x *= inverse;
+        z *= inverse;
+        if (SHEN_FABS(x) < 1.1920929e-07f)
+            x = 0.0f;
+        if (SHEN_FABS(z) < 1.1920929e-07f)
+            z = 0.0f;
+        cycle->pos.x = SHEN_FMA(0.041666664f, x, cycle->pos.x);
+        cycle->pos.z = SHEN_FMA(0.041666664f, z, cycle->pos.z);
+        cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
+        cycle->desiredPathYaw = ((int16_t)(Shenmue_Atan2Fixed(-x, -z)));
+        result = 1;
+    }
+    return result;
+#else
         return 0;
     }
     inverse = 1.0f / distance;
@@ -1786,11 +3098,14 @@ uint32_t TickFixedStepMoveToTarget(MobjCycle *cycle) {
     cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
     cycle->desiredPathYaw = ((int16_t)(Shenmue_Atan2Fixed(-x, -z)));
     return 1;
+#endif
 }
 
-uint32_t RandomPositionMoveRetryFrames() {
+#if !defined(SHENMUE_S1_SHC)
+static uint32_t RandomPositionMoveRetryFrames() {
     return (RandomInt() % 3U + 1U) * 30U;
 }
+#endif
 
 uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
     uint32_t active;
@@ -1799,13 +3114,29 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
     uint16_t animId;
     uint32_t blocked;
     const MobjData *config;
+#if defined(SHENMUE_S1_SHC)
+    if (!cycle)
+        goto failed;
+    if (!cycle->moveConfig)
+        goto failed;
+#else
     if (!cycle)
         return 0;
     if (!cycle->moveConfig)
         return 0;
+#endif
     config = cycle->moveConfig;
-    if ((int32_t)config->cycleClassCode >= 4)
+    if ((int32_t)config->cycleClassCode >= 4) {
+#if defined(SHENMUE_S1_SHC)
+        Vector3 player;
+        chara = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+        CHAR_GetPosition(chara, &player);
+        active = TickVehicleTargetApproach(cycle, &player, live);
+        goto finish;
+#else
         return TickVehicleTargetApproach(cycle, live);
+#endif
+    }
     active = 1;
     cycle->resumePositionCapturePending = active;
     if (live) {
@@ -1822,10 +3153,14 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
         chara = nullptr;
     }
     animId = config->motionParamIds[0];
+#if defined(SHENMUE_S1_SHC)
+    blocked = chara && charaHasBlockingTPMRequest(chara);
+#else
     if (chara && charaHasBlockingTPMRequest(chara))
         blocked = 1;
     else
         blocked = 0;
+#endif
     switch (cycle->groundTransformMode) {
     case 1:
         if (chara && motion) {
@@ -1843,6 +3178,20 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
     case 4:
         cycle->steeringBlockedFrames = ((int32_t)(cycle->steeringBlockedFrames)) > 0 ? ((int32_t)(cycle->steeringBlockedFrames)) - 1 : 0;
         if (chara && motion) {
+#if defined(SHENMUE_S1_SHC)
+            if (!blocked) {
+                int16_t yaw;
+                Vector3 target;
+                if (((int32_t)(cycle->steeringBlockedFrames)) > 0)
+                    break;
+                if (cycle->workFloat4C < 0.0f)
+                    cycle->groundTransformMode = 4;
+                else
+                    cycle->groundTransformMode = 2;
+                if (cycle->groundTransformMode == 2) {
+                    cycle->groundTransformMode = 3;
+                    target = cycle->moveTargetPos;
+#else
             if (blocked) {
                 TickFixedStepMoveToTarget(cycle);
             } else if (((int32_t)(cycle->steeringBlockedFrames)) <= 0) {
@@ -1851,7 +3200,8 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                 cycle->groundTransformMode = cycle->workFloat4C < 0.0f ? 4 : 2;
                 if (cycle->groundTransformMode == 2) {
                     cycle->groundTransformMode = 3;
-                    target = cycle->moveTargetPos;
+                    S1_COPY_VECTOR3(target, cycle->moveTargetPos);
+#endif
                     yaw = cycle->moveTargetYaw;
                     animId = cycle->requestedAnimation;
                 } else {
@@ -1873,6 +3223,10 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                     target.z = cycle->currentWaypointPos.z;
                 }
                 SubmitXMPTMoveWithCycleParams(cycle, chara, &target, yaw, animId);
+#if defined(SHENMUE_S1_SHC)
+            } else {
+                TickFixedStepMoveToTarget(cycle);
+#endif
             }
         } else {
             cycle->groundTransformMode = 1;
@@ -1894,7 +3248,11 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                 targetAnimId = animId;
                 cycle->groundTransformMode = 5;
             } else {
+#if defined(SHENMUE_S1_SHC)
                 target = cycle->moveTargetPos;
+#else
+                S1_COPY_VECTOR3(target, cycle->moveTargetPos);
+#endif
                 targetAnimId = cycle->requestedAnimation;
                 cycle->groundTransformMode = 3;
             }
@@ -1916,7 +3274,11 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                 if (CalculatePlanarMagnitude(x, z) < 0.099999994f) {
                     if (cycle->workFloat4C < 0.0f) {
                         cycle->groundTransformMode = 2;
+#if defined(SHENMUE_S1_SHC)
                         cycle->steeringBlockedFrames = (RandomInt() % 3U + 1U) * 30U;
+#else
+                        cycle->steeringBlockedFrames = RandomPositionMoveRetryFrames();
+#endif
                         cycle->workFloat4C = 1.0f;
                     } else {
                         cycle->groundTransformMode = active = 0;
@@ -1925,7 +3287,11 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                     cycle->activeAnimId = targetAnimId;
                 } else if (cycle->workFloat4C < 0.0f) {
                     cycle->groundTransformMode = 2;
+#if defined(SHENMUE_S1_SHC)
                     cycle->steeringBlockedFrames = (RandomInt() % 3U + 1U) * 30U;
+#else
+                    cycle->steeringBlockedFrames = RandomPositionMoveRetryFrames();
+#endif
                     cycle->workFloat4C = 1.0f;
                 } else {
                     cycle->groundTransformMode = 4;
@@ -1936,6 +3302,30 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                     cycle->workFloat4C = -1.0f;
                 }
             } else if (distance < 0.02f) {
+#if defined(SHENMUE_S1_SHC)
+                if (!blocked) {
+                    ++cycle->steeringBlockedFrames;
+                    if (((int32_t)(cycle->steeringBlockedFrames)) > 7) {
+                        const int8_t resumeState = cycle->groundTransformMode;
+                        RestoreCycleGroundTransform(cycle, true);
+                        cycle->steeringHalfDepth = 0.0f;
+                        cycle->groundTransformMode = resumeState;
+                        if (cycle->groundTransformMode == 3) {
+                            cycle->workFloat4C = -1.0f;
+                            cycle->groundTransformMode = 4;
+                            cycle->steeringBlockedFrames = 0;
+                        } else {
+                            cycle->workFloat4C = 1.0f;
+                            cycle->groundTransformMode = 2;
+                            cycle->steeringBlockedFrames = (RandomInt() % 3U + 1U) * 30U;
+                        }
+                    }
+                }
+            } else {
+                --cycle->steeringBlockedFrames;
+                if (((int32_t)(cycle->steeringBlockedFrames)) < 0)
+                    cycle->steeringBlockedFrames = 0;
+#else
                 if (!blocked && ((int32_t)(++cycle->steeringBlockedFrames)) > 7) {
                     const int8_t resumeState = cycle->groundTransformMode;
                     UpdateEntityOverPositionWithFlags_MobjCycle_int32_t(cycle, true);
@@ -1948,14 +3338,19 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
                     } else {
                         cycle->workFloat4C = 1.0f;
                         cycle->groundTransformMode = 2;
-                        cycle->steeringBlockedFrames = (RandomInt() % 3U + 1U) * 30U;
+                        cycle->steeringBlockedFrames = RandomPositionMoveRetryFrames();
                     }
                 }
             } else if (((int32_t)(--cycle->steeringBlockedFrames)) < 0) {
                 cycle->steeringBlockedFrames = 0;
+#endif
             }
         } else {
+#if defined(SHENMUE_S1_SHC)
+            RestoreCycleGroundTransform(cycle, false);
+#else
             UpdateEntityOverPositionWithFlags_MobjCycle_int32_t(cycle, false);
+#endif
             cycle->steeringHalfDepth = 0.0f;
             active = TickFixedStepMoveToTarget(cycle);
             if (active)
@@ -1973,7 +3368,23 @@ uint32_t TickPositionAndHeadingMove(MobjCycle *cycle, int32_t live) {
     }
     if (!active && !cycle->moveObjRuntime)
         cycle->steeringHalfDepth = cycle->savedSteeringHalfDepth;
+#if defined(SHENMUE_S1_SHC)
+    goto finish;
+failed:
+    active = 0;
+finish:
+#endif
     return active;
+}
+
+float DistanceXZWithEpsilon(SHEN_CREF(Vector3) first, SHEN_CREF(Vector3) second) {
+    float x = first.x - second.x;
+    float z = first.z - second.z;
+    if (SHEN_FABS(x) < 1.1920929e-07f)
+        x = 0.0f;
+    if (SHEN_FABS(z) < 1.1920929e-07f)
+        z = 0.0f;
+    return SHEN_SQRT(SHEN_FMA(x, x, z * z));
 }
 
 uint32_t IsShownCycleWithinRadius(const Vector3 *position, float radiusSquared) {
@@ -2000,9 +3411,101 @@ void ResetDynamicTurnVolumes() {
     g_dynamicTurnCollisionVolumeCount = 0;
 }
 
+#if defined(SHENMUE_S1_SHC)
+void LoadCycleRainPackage(void);
+int32_t ResolveCycleRainModels(void);
+
+int32_t Weather_ProcessRain() {
+    int32_t ready = 0;
+    if (Weather_GetCurrentWeatherEffectMode() != 2 || WEXE_GetRainIntensity() < 0.15f)
+        goto finish;
+    if (g_rainModelsReady)
+        ready = 1;
+    else if (g_rainPackage) {
+        if (PACK_IsValidSlot(g_rainPackage)) {
+            if (CHID_Find(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask, SHEN_NAME4('R', 'A', 'I', 'N')))
+                g_rainModelsReady = ResolveCycleRainModels();
+        }
+    } else if (!PACK_HasValidPack() && !g_rainPackage) {
+        LoadCycleRainPackage();
+    }
+finish:
+    return ready;
+}
+
+#endif
+
+void LoadCycleRainPackage(void) {
+
+const uint32_t bytes = GetHumanResourceBytes(SHEN_NAME4('R', 'A', 'I', 'N'));
+    const int32_t index = GetHumanIndex(SHEN_NAME4('R', 'A', 'I', 'N'));
+    uint32_t total, largest, fragments;
+    KMUINT32 textureTotal, textureLargest;
+    HLib_GetHeapStats(&total, &largest, &fragments);
+    kmGetFreeTextureMem(&textureTotal, &textureLargest);
+    if (bytes < largest && bytes < textureLargest) {
+        const uint32_t member = ((uint32_t)(index)) * 2;
+#if defined(SHENMUE_S1_SHC)
+        g_rainPackage = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, member, member + 1);
+#else
+        g_rainPackage = PACK_LoadHumanByIndex(HUMANS_AFS_Ptr, member, ((int16_t)(member)) + 1);
+#endif
+    }
+
+}
+
+#if defined(SHENMUE_S1_SHC)
+
+uint32_t CycleContactIKSuppressed(shen_name name, int32_t value);
+
+void UpdateCycleContactIK(MobjCycle *cycle, int32_t value) {
+    if (!cycle->mot) {
+        cycle->retained1b9 = 0;
+        return;
+    }
+    if (cycle->retained1b9) {
+        cycle->retained1b9 = 0;
+        cycle->mot->contactIKEnabled = cycle->savedContactIKEnabled;
+    }
+    if (CycleContactIKSuppressed(cycle->moveConfig->obj_id, value)) {
+        cycle->retained1b9 = 1;
+        cycle->savedContactIKEnabled = cycle->mot->contactIKEnabled;
+        cycle->mot->contactIKEnabled = 0;
+    }
+}
+#endif
+
 void LoadCycleCollisionFunction() {
     g_cycleCollisionFunction = ((const int32_t *)(FindFileSection(nullptr, SHEN_NAME4('C', 'B', 'D', 'M'))));
 }
+
+#if defined(SHENMUE_S1_SHC)
+uint32_t CycleContactIKSuppressed(shen_name name, int32_t value) {
+    const int32_t *record = g_cycleCollisionFunction;
+    uint32_t found = 0;
+    if (record) {
+        do {
+            int32_t owner;
+            int32_t count;
+            if (!*record)
+                break;
+            owner = *record++;
+            count = *record++;
+            if ((uint32_t)owner == SHEN_NAME_VALUE(name)) {
+                int32_t index;
+                for (index = 0; index < count; ++index) {
+                    if (record[index] == value) {
+                        found = 1;
+                        break;
+                    }
+                }
+            }
+            record += count;
+        } while (!found);
+    }
+    return found;
+}
+#endif
 
 uint32_t BeginWaitMotionFullRestore_MobjCycle_int32_t(MobjCycle *cycle, int32_t active);
 
@@ -2082,7 +3585,7 @@ uint32_t BeginWaitMotionFullRestore_MobjCycle_int32_t(MobjCycle *cycle, int32_t 
     return 1;
 }
 
-void TickWaitMotionFullRestore_MobjCycle(MobjCycle *cycle) {
+void TickWaitMotionFullRestore_MobjCycle(MobjCycle *cycle, int32_t active) {
     if (!cycle->mot)
         cycle->currentOpcode = ((CycleOpcode)(cycle->u2.savedTransitionOpcode));
     else if (!(cycle->mot->motionFlags & 0x10000U))
@@ -2186,12 +3689,26 @@ int32_t CountCyclesInCurrentArea() {
     return count;
 }
 
+#if defined(SHENMUE_S1_SHC)
+static uint8_t g_cycleGroundProbeResult;
+
+float ProbeCycleGroundHeight(const Vector3 *point) {
+    float height;
+    g_cycleGroundProbeResult = FindHighestPointBelow100ForIKMotion(point, 0.01f, 0.01f, &height);
+    return height;
+}
+
+uint32_t GetCycleGroundProbeResult(void) {
+    return g_cycleGroundProbeResult;
+}
+#endif
+
 uint32_t BeginShopShutterCommand(MobjCycle *cycle, const uint32_t *command) {
     int16_t rawAnimation;
     uint16_t animation;
     cycle->morsRequest = ((int32_t)(command[1]));
     cycle->morsCommandStatus = command[2];
-    *((float *)(&cycle->scheduledTriggerTime)) = 0.0f;
+    cycle->scheduledTriggerTime = 0;
     rawAnimation = cycle->moveConfig->motionParamIds[0];
     animation = rawAnimation;
     if (cycle->obj && cycle->mot) {
@@ -2262,7 +3779,7 @@ void AddDynamicTurnVolume(const Vector3 *position, uint32_t yaw, float halfWidth
 
 #if SHENMUE_IS_S1
 uint32_t HLib_FreeTaskDataDefaultForCycleCollisionObjects() {
-    return HLib_FreeTaskDataDefault(g_cycleCollisionObjects);
+    return HLib_FreeTaskDataDefault((TaskData *)g_cycleCollisionObjects);
 }
 #endif
 
@@ -2308,7 +3825,7 @@ uint32_t BeginPositionAndHeadingMove(MobjCycle *cycle, const CyclePositionAndYaw
     cycle->savedSteeringHalfDepth = cycle->steeringHalfDepth;
     if (((int32_t)(config->cycleClassCode)) >= 4) {
         Vector3 player;
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+        register const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
 
         CHAR_GetPosition(control->ryo, &player);
         return BeginVehicleTargetApproach(cycle, target, &player, active);

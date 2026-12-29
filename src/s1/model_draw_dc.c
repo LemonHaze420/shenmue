@@ -141,6 +141,7 @@ void MT5_DrawOrdinaryHierarchyTransparent(Mt5Object *node, float opacity) {
     PopGraphicsWorkspace();
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void MT5_DrawAnimatedOpaque(void *model, float unused) {
     if (!model)
         return;
@@ -163,5 +164,6 @@ void MT5_DrawAnimatedTransparent(void *model, float opacity) {
     LoadMatrix(&g_modelDrawBaseMatrix);
     PopGraphicsWorkspace();
 }
+#endif
 
 #endif

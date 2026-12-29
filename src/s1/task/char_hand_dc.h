@@ -271,7 +271,7 @@ void HND_DrawArmShadow(Character *character, int32_t side);
 void HND_Callback(Character *character, void *payload);
 void HND_Cleanup(Character *character, void *payload);
 int32_t HMOT_SampleAngle(int32_t count, const HandAngleKey *keys, int32_t frame);
-void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation);
+void HND_SetTargetFrame(int32_t frame, HandAnimationState *animation, Matrix4x4 *matrices);
 void HND_ComputeTargetDeltas(int32_t frame, HandAnimationState *animation);
 void HND_SetNewData(
     HandModelWork *hand, int16_t sequenceId, int16_t startFrame, int16_t endFrame, int16_t initialFrame, uint8_t control, float frameStep, int16_t blendFrames);
@@ -282,7 +282,6 @@ int32_t HND_ReleaseOneModel(Character *character, HandModelWork *hand);
 int32_t HND_ReleaseModels(Character *character);
 #if SHENMUE_IS_S1
 void mhndApplyCharaHandPose(Character *character, int32_t hand, int32_t poseIndex, int32_t frames);
-SHEN_INLINE constexpr float kHandEulerSingularityLimit = 0.999999f;
 void HND_NormalizeEulerAngles(Vector3i *angles);
 void HND_ExtractEulerAngles(Vector3i *angles);
 void HND_GetComposedRootRotation(HandModelWork *hand, Vector3i *rotation);
@@ -291,7 +290,6 @@ void HND_SetComposedRootRotation(HandModelWork *hand, int32_t x, int32_t y, int3
 #define HAND_DEFORMED_VERTICES ((shen_name)(SHEN_NAME4('H', 'N', 'D', 'V')))
 #define HAND_MODEL_DATA ((shen_name)(SHEN_NAME4('H', 'N', 'D', 'B')))
 #define HAND_JOINT_MATRICES ((shen_name)(SHEN_NAME4('H', 'N', 'D', 'X')))
-SHEN_INLINE constexpr char kHandModelSuffixes[4][8] = {"_TL.MT5", "_TR.MT5", "_UL.MT5", "_UR.MT5"};
 int32_t HND_AcquireMotionModel(const char *filename, int32_t kind);
 #endif
 uint32_t HND_DrawPrimaryModel(HandModelWork *hand, float opacity);
@@ -317,17 +315,6 @@ void HND_DrawArmShadow(Character *character, int32_t mode);
 #include "common/math_dc.h"
 #include <stdbool.h>
 #include <stdint.h>
-SHEN_INLINE constexpr HandPoseRecord kHandPoses[10][2] = {{{{0, 0, 0, 3640, 0, 910, 0, 0, 64626, 0}}, {{0, 0, 0, 3640, 0, 910, 0, 0, 64626, 0}}},
-    {{{0, 0, 0, 3185, 1601, 800, 1601, 1601, 64736, 1601}}, {{0, 0, 0, 3185, 63935, 800, 63935, 63935, 64736, 63935}}},
-    {{{0, 0, 0, 2730, 3185, 691, 3185, 3185, 64845, 3185}}, {{0, 0, 0, 2730, 62351, 691, 62351, 62351, 64845, 62351}}},
-    {{{0, 0, 0, 2275, 4787, 564, 4787, 4787, 64972, 4787}}, {{0, 0, 0, 2275, 60749, 564, 60749, 60749, 64972, 60749}}},
-    {{{0, 0, 0, 1820, 6371, 455, 6371, 6371, 65081, 6371}}, {{0, 0, 0, 1820, 59165, 455, 59165, 59165, 65081, 59165}}},
-    {{{0, 0, 0, 1365, 7973, 345, 7973, 7973, 65191, 7973}}, {{0, 0, 0, 1365, 57563, 345, 57563, 57563, 65191, 57563}}},
-    {{{0, 0, 0, 910, 9557, 236, 9557, 9557, 65300, 9557}}, {{0, 0, 0, 910, 55979, 236, 55979, 55979, 65300, 55979}}},
-    {{{0, 0, 0, 455, 11159, 127, 11159, 11159, 65409, 11159}}, {{0, 0, 0, 455, 54377, 127, 54377, 54377, 65409, 54377}}},
-    {{{0, 0, 0, 0, 12743, 0, 12743, 12743, 0, 12743}}, {{0, 0, 0, 0, 52793, 0, 52793, 52793, 0, 52793}}},
-    {{{0, 0, 0, 0, 2912, 0, 5461, 12743, 0, 12743}}, {{0, 0, 0, 0, 62624, 0, 60075, 52793, 0, 52793}}}};
-
 #endif
 
 #endif

@@ -7,6 +7,7 @@
 
 Vector3 g_RootMotionVector = SHEN_ZERO;
 
+#if !defined(SHENMUE_S1_SHC)
 float MOTN_ReadReverseKeyframe(MotnKeyframeChannel *channel, float time) {
     const uint16_t *data;
     MotnCurveInterval interval;
@@ -143,5 +144,7 @@ void MOTN_ReadNodeRotation(float frame, MotionNodeRuntime *node) {
         *output = (int16_t)*bind;
     }
 }
+
+#endif
 
 #endif

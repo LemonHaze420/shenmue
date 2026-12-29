@@ -11,6 +11,9 @@
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/mbst_dc.h"
 #include "s1/matrix_stack_dc.h"
+#if defined(SHENMUE_TARGET_S1_DC_EU) && defined(SHENMUE_S1_SHC)
+#include "s1/initialization_dc.h"
+#endif
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #if SHENMUE_IS_DEMO
@@ -34,6 +37,7 @@ void CAME_SetFollowRetractionLimit(float value);
 #endif
 #endif
 
+#if !SHENMUE_IS_DC || !SHENMUE_IS_DEMO
 void Script_SetupClothData(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
     Character *character;
@@ -47,6 +51,7 @@ void Script_SetupClothData(ScenarioContext *context, void *rawParams) {
     if (character)
         CLMD_Setup(character, ((uint8_t)(*((const uint32_t *)((const uint32_t *)(rawParams) + 1)))));
 }
+#endif
 
 void Script_KaidanUtils(ScenarioContext *context, void *rawParams) {
     switch (*((const uint32_t *)(rawParams))) {
@@ -126,10 +131,18 @@ void Script_InvestigationUtils(ScenarioContext *context, void *rawParams) {
 #endif
         break;
     case 2:
+#if defined(SHENMUE_S1_SHC)
+        result = CACH_RequestTargetRelease();
+#else
         result = CACH_RequestTargetTransition(2);
+#endif
         break;
     case 3:
+#if defined(SHENMUE_S1_SHC)
+        result = CACH_RequestTargetReturn();
+#else
         result = CACH_RequestTargetTransition(3);
+#endif
         break;
     case 4:
         result = CACH_UpdateTargetModeStateMachine();
@@ -261,6 +274,12 @@ void Script_motnUtils(ScenarioContext *context, void *rawParams) {
 
 void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
     Vector3 delta;
+#if defined(SHENMUE_TARGET_S1_DC_EU) && defined(SHENMUE_S1_SHC)
+    Vector3 scale;
+#define ROTATE_NODE_SCALE (&scale)
+#else
+#define ROTATE_NODE_SCALE ((const Vector3 *)(params[1]))
+#endif
     Vector3i rotation = SHEN_ZERO;
     Vector3i *const angles = &rotation;
     Character *character;
@@ -273,6 +292,27 @@ void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
     character = SCEN_FindCharacterByFunctionId(context, params[0]);
     if (!character)
         return;
+#if defined(SHENMUE_TARGET_S1_DC_EU) && defined(SHENMUE_S1_SHC)
+    scale = *(const Vector3 *)params[1];
+    if (g_framePresentationPermission == 2) {
+        scale.x /= 0.0625f;
+        scale.y /= 0.0625f;
+        scale.z /= 0.0625f;
+    } else if (g_framePresentationPermission >= 0) {
+        scale.x /= 1.1875f;
+        scale.y /= 1.1875f;
+        scale.z /= 1.1875f;
+    }
+    if (g_framePresentationPermission == 1) {
+        scale.x *= 0.0625f;
+        scale.y *= 0.0625f;
+        scale.z *= 0.0625f;
+    } else if (g_framePresentationPermission >= 0) {
+        scale.x *= 1.1875f;
+        scale.y *= 1.1875f;
+        scale.z *= 1.1875f;
+    }
+#endif
     if (!(motion = MOTN_getMOTM(character))) {
         SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
         return;
@@ -288,9 +328,9 @@ void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
         yaw = &angles->y;
         MATRIX_CALL(RotateAroundY_Wrapper)(-*yaw);
         MATRIX_CALL(TransformPoint)(&delta, &delta);
-        (&delta)->x = (&delta)->x * ((const Vector3 *)(params[1]))->x;
-        (&delta)->y = (&delta)->y * ((const Vector3 *)(params[1]))->y;
-        (&delta)->z = (&delta)->z * ((const Vector3 *)(params[1]))->z;
+        (&delta)->x = (&delta)->x * ROTATE_NODE_SCALE->x;
+        (&delta)->y = (&delta)->y * ROTATE_NODE_SCALE->y;
+        (&delta)->z = (&delta)->z * ROTATE_NODE_SCALE->z;
         MATRIX_CALL(Pop)(1);
         PushUnitMatrix();
         MATRIX_CALL(RotateAroundY_Wrapper)(*yaw);
@@ -298,12 +338,13 @@ void Script_RotateNodeUtils(ScenarioContext *context, void *rawParams) {
         MATRIX_CALL(Pop)(1);
         CHAR_SetWorldDisplacement(character, &delta);
     } else {
-        (&delta)->x = (&delta)->x * ((const Vector3 *)(params[1]))->x;
-        (&delta)->y = (&delta)->y * ((const Vector3 *)(params[1]))->y;
-        (&delta)->z = (&delta)->z * ((const Vector3 *)(params[1]))->z;
+        (&delta)->x = (&delta)->x * ROTATE_NODE_SCALE->x;
+        (&delta)->y = (&delta)->y * ROTATE_NODE_SCALE->y;
+        (&delta)->z = (&delta)->z * ROTATE_NODE_SCALE->z;
         CHAR_AddAccumulatedDisplacement(character, &delta);
     }
 }
+#undef ROTATE_NODE_SCALE
 
 void Script_SetLookPointDetails(ScenarioContext *context, void *params) {
     const uint32_t *const words = ((const uint32_t *)(params));
@@ -337,7 +378,7 @@ void Script_HandleLookPoint(ScenarioContext *context, void *rawParams) {
         return;
     if (!(motion = MOTN_getMOTM(character))) {
         SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
-        return;
+        goto done;
     }
     if (((const int32_t *)(rawParams))[1] >= 0) {
         result = MOTI_SelectLookPointAnimation(motion, ((const Vector3 *)(((const uint32_t *)(rawParams))[2])), 0);
@@ -355,6 +396,7 @@ void Script_HandleLookPoint(ScenarioContext *context, void *rawParams) {
         Script_SetLookPointDetails(context, rawParams);
     }
     SCEN_WriteAccumulatorWord(context, result);
+done:;
 #else
     uint32_t result;
     Character *character;
@@ -392,7 +434,7 @@ void Script_HandleLookPointAnimationUpdate(ScenarioContext *context, void *rawPa
         return;
     if (!(motion = MOTN_getMOTM(character))) {
         SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
-        return;
+        goto done;
     }
     if (((const int32_t *)(rawParams))[1] >= 0) {
         result = MOTI_SelectLookPointAnimation(motion, ((const Vector3 *)(((const uint32_t *)(rawParams))[2])), 1);
@@ -410,6 +452,7 @@ void Script_HandleLookPointAnimationUpdate(ScenarioContext *context, void *rawPa
         Script_SetLookPointDetails(context, rawParams);
     }
     SCEN_WriteAccumulatorWord(context, result);
+done:;
 #else
     uint32_t result;
     Character *character;
@@ -525,7 +568,11 @@ void Script_motmUtilsEx(ScenarioContext *context, void *rawParams) {
         case 13:
             if (motion->interpolationMode == 4) {
                 motion->forcedFrameTime = MOTI_GetTransitionFrame(motion);
+#if defined(SHENMUE_S1_SHC)
+                if (((motion->motionFlags & 0x80000U) ? 1 : 0) != MOTN_HasMirrorRecord(motion->lookupAnimId))
+#else
                 if (((motion->motionFlags & 0x80000U) ? 1 : 0) != ((int32_t)(MOTN_FindAnimationExtraRecord(motion->lookupAnimId, 19))))
+#endif
                     motion->motionFlags |= 0x80U;
                 motion->pendingAnimId = motion->lookupAnimId;
                 result = 1;

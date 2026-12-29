@@ -1,0 +1,404 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _HermiteSpline_InterpolateFCVKey
+    .EXPORT _AllocSPLI
+
+; R4 output, FR4 time, R5 key count, R6 times, R7 values, @(0,R15) coefficients.
+_HermiteSpline_InterpolateFCVKey:
+    FMOV @R6,FR1
+    FCMP/GT FR4,FR1
+    BT Lfirst
+    MOV #2,R0
+    CMP/GT R5,R0
+    BF Lfind
+Lfirst:
+    MOV.L @R7,R1
+    MOV #-1,R0
+    RTS
+    MOV.L R1,@R4
+Lfind:
+    MOV R6,R0
+    MOV R6,R1
+    SHLL2 R5
+    BRA Lnext
+    ADD R5,R1
+Lsearch:
+    FCMP/GT FR4,FR1
+    BT/S Levaluate
+Lnext:
+    ADD #4,R0
+    FMOV FR1,FR0
+    CMP/GT R0,R1
+    BT/S Lsearch
+    FMOV @R0,FR1
+    ADD R5,R7
+    ADD #-4,R7
+    MOV.L @R7,R1
+    XOR R0,R0
+    RTS
+    MOV.L R1,@R4
+
+; FR2 and FR5 are distances to the right and left keys.
+Levaluate:
+    FMOV FR1,FR2
+    FSUB FR4,FR2
+    FMOV FR4,FR5
+    FSUB FR0,FR5
+    FMOV FR2,FR3
+    FMUL FR2,FR3
+    FMOV FR3,FR4
+    FMUL FR2,FR4
+    FMOV FR5,FR6
+    FMUL FR5,FR6
+    FMOV FR5,FR7
+    FMUL FR6,FR7
+    FMUL FR5,FR3
+    FMUL FR2,FR6
+    FSUB FR0,FR1
+    FMOV FR1,FR0
+    FMUL FR1,FR1
+    FMUL FR0,FR1
+    SUB R6,R0
+    ADD #-4,R0
+    ADD R0,R7
+    ADD #-4,R7
+    FMOV @R7+,FR2
+    FMUL FR2,FR4
+    FMOV @R7,FR5
+    FMUL FR5,FR7
+    ADD R0,R0
+    FADD FR7,FR4
+    MOV.L @R15,R1
+    ADD R0,R1
+    FMOV @R1+,FR0
+    FMUL FR0,FR3
+    FMOV @R1,FR2
+    FADD FR3,FR4
+    FMUL FR2,FR6
+    FADD FR6,FR4
+    FDIV FR1,FR4
+    SHLR R0
+    FMOV FR4,@R4
+    RTS
+    SHLR2 R0
+
+    .ALIGN 4
+; R14 holds values, times, key count, coefficients and endpoint slopes.
+_AllocSPLI:
+    MOV.L @R15,R0
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    MOV.L R0,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    BSR _TruncateSplineAtRepeatedTime
+    MOV R15,R14
+    MOV.L @(8,R14),R0
+    MOV.L LkeyLimit,R1
+    CMP/GE R1,R0
+    BF/S LcheckCount
+    MOV #2,R1
+    TRAPA #H'31
+LcheckCount:
+    CMP/GT R0,R1
+    BT Lreturn
+; Seven arrays of count floats, in R13 through R7.
+    MOV.L @(8,R14),R0
+    SHLL2 R0
+    MOV R0,R1
+    SHLL2 R1
+    SHLL R1
+    SUB R0,R1
+    SUB R1,R15
+    MOV R15,R13
+    MOV R13,R12
+    ADD R0,R12
+    MOV R12,R11
+    ADD R0,R11
+    MOV R11,R10
+    ADD R0,R10
+    MOV R10,R9
+    ADD R0,R9
+    MOV R9,R8
+    ADD R0,R8
+    MOV R8,R7
+    BSR _PrepareSplineSpans
+    ADD R0,R7
+    MOV.L @(16,R14),R1
+    MOV.L @(8,R14),R0
+    ADD #-1,R0
+    TST R1,R1
+    BF/S LsetSlopes
+    SHLL2 R0
+    MOV.L R1,@R7
+    BRA Linterior
+    MOV.L R1,@(R0,R7)
+LsetSlopes:
+    MOV.L @R1,R2
+    MOV.L R2,@R7
+    MOV.L @(R0,R1),R2
+    MOV.L R2,@(R0,R7)
+Linterior:
+    MOV.L @(8,R14),R0
+    MOV #3,R1
+    CMP/GE R1,R0
+    BF Lstore
+    BSR _SolveSplineFirstDerivatives
+    NOP
+Lstore:
+    BSR _StoreSplineBezierCoefficients
+    NOP
+    MOV.L @(8,R14),R0
+Lreturn:
+    MOV R14,R15
+    ADD #20,R15
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+LkeyLimit:
+    .DATA.L 200
+
+_TruncateSplineAtRepeatedTime:
+    MOV.L @(8,R14),R0
+    ADD #-1,R0
+    CMP/PL R0
+    BT Lscan
+    RTS
+    NOP
+Lscan:
+    MOV.L @(4,R14),R1
+    XOR R2,R2
+    FMOV @R1+,FR1
+LscanKey:
+    FMOV @R1+,FR0
+    FCMP/EQ FR0,FR1
+    BT/S Lduplicate
+    ADD #1,R2
+    DT R0
+    BF/S LscanKey
+    FMOV FR0,FR1
+    RTS
+    NOP
+Lduplicate:
+    RTS
+    MOV.L R2,@(8,R14)
+
+_PrepareSplineSpans:
+    MOV R13,R1
+    MOV R12,R2
+    MOV R9,R3
+    MOV.L @(0,R14),R4
+    MOV.L @(4,R14),R5
+    MOV.L @(8,R14),R0
+    ADD #-2,R0
+    FMOV @R5+,FR1
+    FMOV @R5+,FR2
+    CMP/PL R0
+    BT/S Lspan
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FSUB FR1,FR2
+    FMOV FR2,@R1
+    FSUB FR4,FR5
+    RTS
+    FMOV FR2,@R1
+Lspan:
+    FMOV FR1,FR0
+    FMOV FR2,FR1
+    FMOV @R5+,FR2
+    FMOV FR4,FR3
+    FMOV @R4+,FR4
+    FMOV FR1,FR5
+    FSUB FR0,FR5
+    FMOV FR5,@R1
+    ADD #4,R1
+    FMOV FR2,FR5
+    FSUB FR0,FR5
+    FADD FR5,FR5
+    FMOV FR5,@R2
+    ADD #4,R2
+    FMOV FR4,FR5
+    FSUB FR3,FR5
+    FMOV FR5,@R3
+    DT R0
+    BF/S Lspan
+    ADD #4,R3
+    FSUB FR1,FR2
+    FMOV FR2,@R1
+    FMOV @R4,FR5
+    FSUB FR4,FR5
+    RTS
+    FMOV FR5,@R3
+
+; Factor the tridiagonal system, then solve for the interior derivatives.
+_SolveSplineFirstDerivatives:
+    MOV R10,R0
+    MOV R13,R1
+    MOV R11,R2
+    MOV R12,R3
+    MOV.L @(8,R14),R4
+    ADD #-3,R4
+    FMOV @R3+,FR1
+    ADD #4,R0
+    CMP/PL R4
+    BF/S Lrhs
+    FMOV FR1,@R2
+    ADD #4,R2
+    FMOV @R1+,FR5
+    FMOV @R1+,FR4
+Lfactor:
+    FMOV FR1,FR0
+    FMOV FR4,FR3
+    FMOV FR5,FR4
+    FMOV @R1+,FR5
+    FMOV FR5,FR6
+    FDIV FR0,FR6
+    FMOV FR6,@R0
+    ADD #4,R0
+    FMOV @R3+,FR1
+    FMUL FR3,FR6
+    FSUB FR6,FR1
+    FMOV FR1,@R2
+    DT R4
+    BF/S Lfactor
+    ADD #4,R2
+Lrhs:
+    MOV R8,R0
+    MOV R13,R1
+    MOV R9,R2
+    MOV R10,R3
+    MOV.L @(8,R14),R4
+    ADD #-3,R4
+    FMOV @R1+,FR0
+    FMOV @R1+,FR1
+    FMOV @R2+,FR2
+    FMOV @R2+,FR3
+    ADD #4,R3
+    FMOV FR0,FR4
+    FMUL FR3,FR4
+    FMOV FR1,FR5
+    FDIV FR1,FR4
+    FMUL FR2,FR5
+    FDIV FR0,FR5
+    FADD FR5,FR4
+    FMOV FR4,FR5
+    FADD FR4,FR5
+    FADD FR4,FR5
+    CMP/PL R4
+    BF/S Lback
+    FMOV FR5,@R0
+    ADD #4,R0
+Lforward:
+    FMOV FR1,FR0
+    FMOV @R1+,FR1
+    FMOV FR3,FR2
+    FMOV @R2+,FR3
+    FMOV @R3+,FR4
+    FMUL FR5,FR4
+    FMOV FR0,FR6
+    FMUL FR3,FR6
+    FDIV FR1,FR6
+    FMOV FR1,FR5
+    FMUL FR2,FR5
+    FDIV FR0,FR5
+    FADD FR6,FR5
+    FMOV FR5,FR6
+    FADD FR6,FR5
+    FADD FR6,FR5
+    FSUB FR4,FR5
+    FMOV FR5,@R0
+    DT R4
+    BF/S Lforward
+    ADD #4,R0
+Lback:
+    MOV R8,R0
+    MOV R13,R1
+    MOV R11,R2
+    MOV R7,R3
+    MOV.L @(8,R14),R4
+    ADD #-3,R4
+    MOV R4,R5
+    SHLL2 R5
+    ADD R5,R0
+    ADD R5,R1
+    ADD #-4,R1
+    ADD R5,R2
+    ADD R5,R3
+    ADD #8,R3
+    FMOV @R0,FR0
+    ADD #-4,R0
+    FMOV @R2,FR1
+    ADD #-4,R2
+    FDIV FR1,FR0
+    CMP/PL R4
+    BF/S Lsolved
+    FMOV FR0,@-R3
+Lsubstitute:
+    FMOV @R1,FR1
+    ADD #-4,R1
+    FMUL FR0,FR1
+    FMOV @R0,FR0
+    ADD #-4,R0
+    FSUB FR1,FR0
+    FMOV @R2,FR1
+    ADD #-4,R2
+    FDIV FR1,FR0
+    DT R4
+    BF/S Lsubstitute
+    FMOV FR0,@-R3
+Lsolved:
+    RTS
+    NOP
+
+    .ALIGN 4
+_StoreSplineBezierCoefficients:
+    MOV.L @(12,R14),R1
+    MOV R13,R4
+    MOV R7,R5
+    XOR R0,R0
+    MOV.L R0,@R1
+    ADD #8,R1
+    MOV.L @(8,R14),R2
+    ADD #-1,R2
+    MOV.L @(0,R14),R3
+    FMOV @R3+,FR0
+    FMOV FR0,FR3
+    FADD FR0,FR3
+    FMOV @R5+,FR1
+    FADD FR0,FR3
+Lsegment:
+    FMOV FR3,FR2
+    FMOV @R3+,FR5
+    FMOV FR5,FR3
+    FADD FR5,FR3
+    FMOV @R4+,FR4
+    FADD FR5,FR3
+    FMOV FR1,FR0
+    FMOV @R5+,FR1
+    FMUL FR4,FR0
+    FADD FR2,FR0
+    FMOV FR0,@R1
+    ADD #4,R1
+    FMUL FR1,FR4
+    FMOV FR3,FR5
+    FSUB FR4,FR5
+    FMOV FR5,@R1
+    DT R2
+    BF/S Lsegment
+    ADD #4,R1
+    RTS
+    NOP
+    .END

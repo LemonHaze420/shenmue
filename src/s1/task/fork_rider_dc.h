@@ -89,8 +89,12 @@ extern float g_vehicleCoastSpeed;
 extern int32_t g_vehicleMountAnimationActive;
 extern int32_t g_vehicleStayMountedOnStop;
 
+#if defined(SHENMUE_S1_SHC)
+int32_t BuildMOTNNodeWorldTransforms(Mt5Object *root, const Vector3 *translation, const Vector3i *rotation, SHEN_CREF(Vector3) offset, float pitch);
+#else
 int32_t BuildMOTNNodeWorldTransforms(Mt5Object *root, SHEN_CREF(Vector3) translation, SHEN_CREF(Vector3i) rotation, SHEN_CREF(Vector3) offset, float pitch);
 int32_t VEHI_BuildRig(Mt5Object *root, const Vector3 *translation, const Vector3i *rotation, Vector3 offset, float pitch) ;
+#endif
 void VEHI_ApplyRigTargets(int32_t rotationX, int32_t rotationY, int32_t rotationZ, int32_t pedalPhase, int32_t handlebarYaw,
     float offset) ;
 void Recursive_TranslateScaleRotate(const Mt5Object *node);
@@ -106,12 +110,9 @@ void VEHI_UpdateRollPhase(Mt5Object *model, int32_t *phase, float diameter, floa
 Vector3 *VEHI_GetAnkleTarget(int32_t side);
 uint32_t VEHI_ComputeGroundPitch(const Vector3 *position, int32_t yaw, float nearDistance, float farDistance)
     ;
-int32_t VEHI_ConstrainStep(Vector3 *position, int32_t yaw, const Vector2 *center, float step)
-    ;
 float VEHI_ApplyModelLift(Character *character, float *offset, float pitch) ;
 int32_t VEHI_ProbeMovementAhead(const Vector3 *position, int32_t yaw, float *fraction, int32_t *hitRecord, float distance)
     ;
-int32_t VEHI_TestMapStep(const Vector3 *position, const Vector3 *step);
 int32_t VEHI_ProbeCollision(float *fraction, float fromX, float fromZ, float toX, float toZ)
     ;
 int32_t VEHI_ProbeRyoCollision(float x, float z, float radius) ;
@@ -130,6 +131,9 @@ float VEHI_UpdateMountPitch(Character *character, int32_t engaging, float frame)
 extern int32_t g_vehicleMountAnimationActive;
 extern int32_t g_vehicleStayMountedOnStop;
 #endif
+
+int32_t VEHI_TestMapStep(const Vector3 *position, const Vector3 *step);
+int32_t VEHI_ConstrainStep(Vector3 *position, int32_t yaw, const Vector2 *center, float step);
 
 int32_t vehiAttachRiderToVehicle(Character *character, Character *rider, int32_t mode);
 int32_t vehiDetachRiderFromVehicle(Character *character);

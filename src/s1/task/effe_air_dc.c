@@ -195,13 +195,13 @@ void Weather_PublishAir(WeatherAirData *air) {
     }
     if (AdvanceColour(air->cloudColour01)) {
         const uint32_t colour = PackColour(&air->cloudColour01->current);
-        g_cloudXY[0] = colour;
-        g_cloudXY[1] = colour;
+        g_skyScroll.cloudColours[0] = colour;
+        g_skyScroll.cloudColours[1] = colour;
     }
     if (AdvanceColour(air->cloudColour23)) {
         const uint32_t colour = PackColour(&air->cloudColour23->current);
-        g_cloudXY[2] = colour;
-        g_cloudXY[3] = colour;
+        g_skyScroll.cloudColours[2] = colour;
+        g_skyScroll.cloudColours[3] = colour;
     }
 }
 
@@ -328,7 +328,7 @@ void Weather_UpdateSky(WeatherAirData *air, int32_t frames) {
 #if SHENMUE_IS_S1
         char filename[16];
 #endif
-        if (g_skyMode)
+        if (g_skyScroll.mode)
             RefreshAndFreeCurrentSkyScroll();
 #if SHENMUE_IS_S1
 

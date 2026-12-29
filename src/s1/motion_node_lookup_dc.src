@@ -1,0 +1,68 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _MOTN_FindBranchNode
+    .EXPORT _MOTN_FindNode
+
+; Search a subtree, keeping the requested id in R4 through every descent.
+_MOTN_FindBranchNode:
+    TST R5,R5
+    XOR R0,R0
+    BT LbranchDone
+    MOV.B @R5,R0
+    CMP/EQ R0,R4
+    BF LbranchChildren
+    RTS
+    MOV R5,R0
+LbranchChildren:
+    XOR R1,R1
+LbranchChild:
+    MOV.L R1,@-R15
+    MOV.L R5,@-R15
+    SHLL R1
+    SHLL R1
+    MOV R1,R0
+    ADD #44,R0
+    STS.L PR,@-R15
+    MOV.L LfindBranch,R2
+    JSR @R2
+    MOV.L @(R0,R5),R5
+    LDS.L @R15+,PR
+    MOV.L @R15+,R5
+    MOV.L @R15+,R1
+    TST R0,R0
+    BF LbranchDone
+    ADD #1,R1
+    MOV.B @(4,R5),R0
+    CMP/GT R1,R0
+    BT LbranchChild
+    XOR R0,R0
+LbranchDone:
+    RTS
+    NOP
+    .ALIGN 4
+LfindBranch:
+    .DATA.L _MOTN_FindBranchNode
+
+; The alignment loops rely on this flat-array lookup changing only R0 and R5.
+_MOTN_FindNode:
+    TST R5,R5
+    BT LnodeMissing
+LscanNode:
+    MOV.B @R5,R0
+    CMP/EQ #-1,R0
+    BT LnodeMissing
+    CMP/EQ R0,R4
+    BT LnodeFound
+    BRA LscanNode
+    .AIF S1_NODES EQ 1
+    ADD #72,R5
+    .AELSE
+    ADD #68,R5
+    .AENDI
+LnodeFound:
+    RTS
+    MOV R5,R0
+LnodeMissing:
+    RTS
+    MOV #0,R0
+
+    .END

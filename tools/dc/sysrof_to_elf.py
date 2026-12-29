@@ -2,6 +2,7 @@
 
 import argparse
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ SECTION_NAMES = {"P": "PSG", "C": "CSG", "D": "DSG", "B": "BSG"}
 
 
 def library_modules(data):
-    if data[:2] != b"\xe0\x2e":
+    if data[:2] not in (b"\xe0\x2e", b"\xe0\x2f"):
         raise ValueError("Expected a SYSROF library")
     starts = [offset for offset in range(0, len(data), 256) if data[offset:offset + 4] == b"\x80\x21\x00\x80"]
     if not starts:
@@ -31,7 +32,7 @@ def records(module):
     raise ValueError("SYSROF module has no end record")
 
 
-def relocation(payload, offset):
+def relocation(payload, offset, section=None):
     if payload[offset] not in (0x34, 0x35) or payload[offset + 5:offset + 13] != RELOCATION_FORMAT:
         raise ValueError("Unsupported SYSROF relocation: " + payload[offset:offset + 16].hex())
     address, = struct.unpack_from(">I", payload, offset + 1)
@@ -49,6 +50,15 @@ def relocation(payload, offset):
             length = payload[offset + 1]
             stack.append((None, None, int.from_bytes(payload[offset + 2:offset + 2 + length], "big")))
             offset += 2 + length
+        elif op == 0x21 and section is not None and len(stack) >= 2:
+            right, left = stack.pop(), stack.pop()
+            if right[0] is None:
+                stack.append((left[0], left[1], left[2] - right[2]))
+            elif right[:2] == ("section", section) and left[0] == "import":
+                stack.append(("relative", left[1], (left[2] - right[2]) + address))
+            else:
+                raise ValueError("Unsupported SYSROF symbol difference")
+            offset += 1
         elif op == 0x20 and len(stack) >= 2:
             right, left = stack.pop(), stack.pop()
             if left[0] and right[0]:
@@ -64,7 +74,7 @@ def relocation(payload, offset):
     return end + 1, (address, (kind, index), constant & 0xffffffff)
 
 
-def parse(module):
+def parse(module, resident=False):
     name, sections, imports, exports = None, [], [], []
     import_table, export_table, current = bytearray(), bytearray(), 0
     for kind, payload in records(module):
@@ -75,7 +85,10 @@ def parse(module):
         elif kind == 0x08:
             size, align = struct.unpack_from(">II", payload, 5)
             section = payload[17:17 + payload[16]].decode("latin1")
-            section = SECTION_NAMES.get(section, section)
+            if not resident:
+                section = SECTION_NAMES.get(section, section)
+            elif section == "P" and align in (8, 16):
+                section += str(align)
             sections.append(dict(name=section, size=size, align=max(1, align), data=bytearray(size), relocations=[]))
         elif kind == 0x0c:
             import_table.extend(payload)
@@ -96,7 +109,7 @@ def parse(module):
         elif kind == 0x20:
             offset = 0
             while offset < len(payload):
-                offset, entry = relocation(payload, offset)
+                offset, entry = relocation(payload, offset, current if resident else None)
                 sections[current]["relocations"].append(entry)
         else:
             raise ValueError("Unsupported SYSROF record 0x%02x" % kind)
@@ -132,8 +145,8 @@ def pad(body, align):
         body.append(0)
 
 
-def elf_object(module):
-    name, sections, imports, exports = parse(module)
+def elf_object(module, resident=False):
+    name, sections, imports, exports = parse(module, resident)
     body, headers = bytearray(52), [bytes(40)]
     shstr, strtab = bytearray(b"\0"), bytearray(b"\0")
     symbols = [bytes(16), struct.pack("<3IBBH", string(strtab, name + ".c"), 0, 0, 4, 0, 0xfff1)]
@@ -152,7 +165,9 @@ def elf_object(module):
         rela = bytearray()
         for address, (kind, index), constant in section["relocations"]:
             struct.pack_into("<I", section["data"], address, (struct.unpack_from("<I", section["data"], address)[0] + constant) & 0xffffffff)
-            rela.extend(struct.pack("<IIi", address, (first_import + index if kind == "import" else 2 + index) << 8 | 1, 0))
+            symbol = (2 if kind == "section" else first_import) + index
+            relocation_type = 2 if kind == "relative" else 1  # R_SH_REL32 or R_SH_DIR32
+            rela.extend(struct.pack("<IIi", address, symbol << 8 | relocation_type, 0))
         pad(body, section["align"])
         offset = len(body)
         if not bss:
@@ -201,12 +216,43 @@ def archive(objects):
     return bytes(out)
 
 
+def resident_objects(objects_file, libraries, ranlib, output):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    inputs = []
+    seen = set()
+    for path in objects_file.read_text().splitlines():
+        source = Path(path)
+        name, contents = elf_object(source.read_bytes(), resident=True)
+        prefix = "sdk" if source.parent.parent.name == "layout" else "game"
+        filename = f"{prefix}.{name}.o"
+        if filename in seen or Path(filename).name != filename:
+            raise ValueError(f"Invalid or duplicate module name: {name}")
+        seen.add(filename)
+        (output.parent / filename).write_bytes(contents)
+        inputs.append(filename)
+    inputs.append("--start-group")
+    for index, path in enumerate(libraries):
+        filename = f"{index}-{path.stem}.a"
+        obj = output.parent / filename
+        obj.write_bytes(archive(elf_object(m, resident=True) for m in library_modules(path.read_bytes())))
+        subprocess.run([ranlib, obj], check=True)
+        inputs.append(filename)
+    inputs.append("--end-group")
+    output.write_text("\n".join(inputs) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Convert a Hitachi SYSROF library into a GNU archive of SuperH ELF objects.")
     parser.add_argument("library", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--resident", action="store_true", help="Convert an SHC object list and its link libraries")
+    parser.add_argument("--library", dest="libraries", action="append", type=Path, default=[])
+    parser.add_argument("--ranlib", default="sh4-elf-ranlib")
     args = parser.parse_args()
     try:
+        if args.resident:
+            resident_objects(args.library, args.libraries, args.ranlib, args.output)
+            return 0
         objects = []
         for module in library_modules(args.library.read_bytes()):
             try:

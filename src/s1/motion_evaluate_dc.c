@@ -6,6 +6,7 @@
 #include "s1/motion_clock_dc.h"
 #include "s1/motion_pose_dc.h"
 #include "s1/motion_rig_pose_dc.h"
+#include "s1/motion_rigs_dc.h"
 #include "s1/motion_update_dc.h"
 #include <mathf.h>
 
@@ -93,7 +94,7 @@ int32_t MOTI_EvaluateActivePose(MotionInformationPrefix *motion) {
     RunMotionCallbacks(motion);
     MOTN_ApplyArmTargetsAndLengthClamp(nullptr, motion->cachedNodes);
     if (!motion->secondaryAnimationId && !motion->updateMode)
-        kMotionRigPoseCallbacks[motion->basePoseTemplateIndex](motion->cachedNodes);
+        kMotionRigData[motion->basePoseTemplateIndex].applyPose(motion->cachedNodes);
     else
         MOTN_ApplyBoneHierarchyTransform(motion->cachedNodes, motion->cachedNodes);
     MOTN_RestoreAnklePositions(nullptr, motion->cachedNodes);

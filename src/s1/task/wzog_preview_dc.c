@@ -3,21 +3,83 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "common/matrix_stack_dc.h"
+#include "platform/dc/ninja_dc.h"
+#include "platform/dc/sdk_dc.h"
 #include "s1/file_loader_dc.h"
+#include "s1/font_dc.h"
 #include "s1/game_display_dc.h"
 #include "s1/input_dc.h"
 #include "s1/model_loader_dc.h"
 #include "s1/motion_manager_dc.h"
 #include "s1/motion_update_dc.h"
+#include "s1/player_control_dc.h"
 #include "s1/reference_board_dc.h"
 #include "s1/task/came_dc.h"
 #include "s1/task/char_dc.h"
+#include "s1/task/char_retail_dc.h"
 #include "s1/task/ctrl_dc.h"
+#include "s1/task/cycle_man_dc.h"
+#include "s1/task/lcdm_dc.h"
+#include "s1/task/move_skill_retail_dc.h"
 #include "s1/task/paus_dc.h"
-#include "platform/dc/sdk_dc.h"
+#include "s1/task/time_dc.h"
+#include "s1/texture_loader_dc.h"
+#include "s1/ui_state_retail_dc.h"
 #include <mathf.h>
 #include <stdio.h>
+#include <string.h>
 
+void FreeMovesListSurfaces(int8_t initializeOnly) {
+    register int32_t index;
+    for (index = 0; index < 64; ++index) {
+        if (!initializeOnly) {
+            if (g_wzogMoveIds[index] != -1)
+                ReleaseSpriteTexture(g_wzogMoveIds[index]);
+            if (g_wzogMoveIndices[index] != -1)
+                ReleaseSpriteTexture(g_wzogMoveIndices[index]);
+        }
+        g_wzogMoveIds[index] = -1;
+        g_wzogMoveIndices[index] = -1;
+        g_wzogMoveState[index] = 0;
+    }
+    for (index = 0; index < 23; ++index) {
+        if (!initializeOnly && g_wzogSurfaces[index] != -1)
+            ReleaseSpriteTexture(g_wzogSurfaces[index]);
+        g_wzogSurfaces[index] = -1;
+    }
+}
+
+bool WZOG_HasTextureSpace(int32_t width, int32_t height) {
+    KMUINT32 total;
+    KMUINT32 largest;
+    kmGetFreeTextureMem(&total, &largest);
+    if ((int32_t)total <= 0 || (int32_t)largest - width * height * 2 <= 0)
+        return false;
+    return true;
+}
+
+void WZOG_FreeHelpSurfaces(int8_t reset) {
+    int32_t index;
+    for (index = 0; index < 7; ++index) {
+        if (g_wzogHelpSurfaces[index] != -1)
+            ReleaseSpriteTexture(g_wzogHelpSurfaces[index]);
+        g_wzogHelpSurfaces[index] = -1;
+    }
+    if (reset) {
+        g_wzogTraining.helpPopupState = 0;
+        g_wzogHelpRectangle.width = 2;
+        g_wzogHelpRectangle.height = 2;
+    }
+}
+
+void WZOG_PadAsciiText(char *text, int16_t columns) {
+    int32_t index;
+    int32_t padding = columns - strlen(text);
+    if (padding) {
+        for (index = 0; index < padding; ++index)
+            strcat(text, " ");
+    }
+}
 
 void WZOG_LoadPreview(int16_t bank, int16_t move, int8_t reveal) {
     PackModel *preview;
@@ -36,7 +98,7 @@ void WZOG_LoadPreview(int16_t bank, int16_t move, int8_t reveal) {
     g_wzogPreview.groundModelRoot = nullptr;
 
     sprintf(directory, "scene/%02d/model/chara", g_sceneId);
-    file = ReadFile(directory, "YKB_M.MT5", SHEN_NAME4('W', 'Z', 'M', 'D'));
+    file = UI_LoadFile(directory, "YKB_M.MT5", SHEN_NAME4('W', 'Z', 'M', 'D'), 0);
     if (!file)
         return;
     preview = PAKF_ReadStandalone(((PakChunkHeader *)(file)));
@@ -44,7 +106,7 @@ void WZOG_LoadPreview(int16_t bank, int16_t move, int8_t reveal) {
         return;
     g_wzogPreview.previewModelNode = ((Mt5Object *)(preview->model))->child->child;
     g_wzogPreview.previewModelOwner = preview;
-    file = ReadFile("model/item", "WAZ0508G.MT5", SHEN_NAME4('W', 'Z', 'M', 'Z'));
+    file = UI_LoadFile("model/item", "WAZ0508G.MT5", SHEN_NAME4('W', 'Z', 'M', 'Z'), 0);
     if (!file)
         return;
     ground = PAKF_ReadStandalone(((PakChunkHeader *)(file)));
@@ -98,10 +160,35 @@ void WZOG_LoadPreview(int16_t bank, int16_t move, int8_t reveal) {
     CHAR_SetLocalYaw(g_wzogPreview.previewCharacter, 0x4000);
     WZOG_InitMoves(move, 0, bank);
     g_bShouldDraw = 0;
-    g_wzogPreview.previewRevealFrames = reveal ? 1 : 3;
+    if (reveal)
+        g_wzogPreview.previewRevealFrames = 1;
+    else
+        g_wzogPreview.previewRevealFrames = 3;
+}
+
+void DestroyForMovesScreen() {
+    lcdmInit(0);
+    g_wzogTraining.transitionOffset = 1.0f;
+    g_bShouldDraw = 1;
+    if (g_wzogPreview.previewCharacter) {
+        CHAR_SetMotionFlags(g_wzogPreview.previewCharacter, 3, 0);
+        CHAR_RequestRetirement(g_wzogPreview.previewCharacter, 1);
+    }
+    g_wzogPreview.previewCharacter = nullptr;
+    if (g_wzogPreview.previewModelOwner)
+        PAKF_ReleaseCharacterModel(g_wzogPreview.previewModelOwner);
+    if (g_wzogPreview.groundModelOwner)
+        PAKF_ReleaseCharacterModel(g_wzogPreview.groundModelOwner);
+    g_wzogPreview.previewModelOwner = nullptr;
+    g_wzogPreview.previewModelNode = nullptr;
+    g_wzogPreview.groundModelOwner = nullptr;
+    g_wzogPreview.groundModelRoot = nullptr;
+    g_wzogPreview.previewRevealFrames = -1;
+    g_motnIgnoreArmIK = 1;
 }
 
 void WZOG_UpdatePreview() {
+    Vector3i *const angles = &g_wzogPreview.previewRotation;
     const InputSlot *pad = &g_inputState.slots[0];
     uint16_t held = pad->held;
     uint16_t frozen;
@@ -109,11 +196,11 @@ void WZOG_UpdatePreview() {
     float scale;
     float growth;
     Vector3 eye;
+    frozen = 0;
     if ((g_pauseActiveState & 2) || g_wzogTraining.helpPopupState) {
         frozen = 1;
         held = 0;
     } else {
-        frozen = 0;
         g_wzogPreview.previewStickX = ((int8_t)(pad->leftStickX));
         g_wzogPreview.previewStickY = ((int8_t)(pad->leftStickY));
     }
@@ -155,37 +242,37 @@ void WZOG_UpdatePreview() {
         stick = raw;
         delta = raw - 128;
         target = -g_wzogPreview.previewCameraYaw + (delta << 8) + 0x8000;
-        rotation = &g_wzogPreview.previewRotation.y;
+        rotation = &angles->y;
         if (stick != 128) {
             if ((((int32_t)(((float)(delta * 8192)) / 45.0f)) & 0xffff) > 0x8000) {
                 *rotation -= 364;
-                if (g_wzogPreview.previewRotation.y <= target)
-                    g_wzogPreview.previewRotation.y = target;
+                if (angles->y <= target)
+                    angles->y = target;
             } else {
                 *rotation += 364;
-                if (g_wzogPreview.previewRotation.y >= target)
-                    g_wzogPreview.previewRotation.y = target;
+                if (angles->y >= target)
+                    angles->y = target;
             }
         } else {
-            g_wzogPreview.previewRotation.y = target;
+            *rotation = target;
         }
         raw = (uint8_t)g_wzogPreview.previewStickY;
         stick = raw;
         delta = raw - 128;
         target = delta << 7;
-        rotation = &g_wzogPreview.previewRotation.x;
+        rotation = &angles->x;
         if (stick != 128) {
             if ((((int32_t)(((float)(delta * 8192)) / 45.0f)) & 0xffff) > 0x8000) {
                 *rotation -= 364;
-                if (g_wzogPreview.previewRotation.x <= target)
-                    g_wzogPreview.previewRotation.x = target;
+                if (angles->x <= target)
+                    angles->x = target;
             } else {
                 *rotation += 364;
-                if (g_wzogPreview.previewRotation.x >= target)
-                    g_wzogPreview.previewRotation.x = target;
+                if (angles->x >= target)
+                    angles->x = target;
             }
         } else {
-            g_wzogPreview.previewRotation.x = target;
+            *rotation = target;
         }
     }
     CHAR_SetWorldPosition(g_wzogPreview.previewCharacter, &g_wzogPreview.previewPosition);
@@ -193,8 +280,8 @@ void WZOG_UpdatePreview() {
     Matrix4x4_Push(nullptr);
     PushGraphicsWorkspace();
     njUnitMatrix(nullptr);
-    njTranslate(nullptr, g_wzogPreview.previewPosition.x, g_wzogPreview.previewPosition.y + scale, g_wzogPreview.previewPosition.z);
-    Matrix4x4_SetViewMatrixFromEuler(g_wzogPreview.previewRotation.x, g_wzogPreview.previewRotation.y, g_wzogPreview.previewRotation.z);
+    TranslateCurrent(g_wzogPreview.previewPosition.x, g_wzogPreview.previewPosition.y + scale, g_wzogPreview.previewPosition.z);
+    Matrix4x4_SetViewMatrixFromEuler(angles->x, angles->y, angles->z);
     njGetMatrix(&g_wzogPreview.previewMatrix);
     Matrix4x4_Pop(1);
     PopGraphicsWorkspace();
@@ -203,19 +290,17 @@ void WZOG_UpdatePreview() {
     CHAR_DrawFigure(g_wzogPreview.previewCharacter);
     Matrix4x4_Push(nullptr);
     PushGraphicsWorkspace();
-    njTranslate(nullptr, g_wzogPreview.previewPosition.x, g_wzogPreview.previewPosition.y + scale, g_wzogPreview.previewPosition.z);
-    Matrix4x4_SetViewMatrixFromEuler(g_wzogPreview.previewRotation.x,
-        g_wzogPreview.previewRotation.y + (((int32_t)((growth * 11796479.0f) / 45.0f)) & 0xffff) - 0x127d, g_wzogPreview.previewRotation.z);
-    njScale(nullptr, scale, scale, scale);
-    njTranslate(nullptr, 0.0f, -1.0f, 0.0f);
+    TranslateCurrent(g_wzogPreview.previewPosition.x, g_wzogPreview.previewPosition.y + scale, g_wzogPreview.previewPosition.z);
+    Matrix4x4_SetViewMatrixFromEuler(angles->x,
+        angles->y + (((int32_t)((growth * 11796479.0f) / 45.0f)) & 0xffff) - 0x127d, angles->z);
+    ScaleCurrent(scale, scale, scale);
+    TranslateCurrent(0.0f, -1.0f, 0.0f);
     MT5_DrawOrdinaryOpaque(g_wzogPreview.groundModelRoot);
     Matrix4x4_Pop(1);
     PopGraphicsWorkspace();
 }
 
-#if SHENMUE_IS_S1
 void WZOG_NoOp_0() {
 }
-#endif
 
 #endif

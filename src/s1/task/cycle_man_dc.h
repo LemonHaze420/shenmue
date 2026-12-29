@@ -37,7 +37,6 @@ struct BikeSpeedProfile {
     float presetC;
     float presetD;
     float steeringReferenceSpeed;
-    uint32_t reserved0;
 };
 
 enum BikeSteeringState SHEN_ENUM_BASE(uint8_t) {
@@ -55,6 +54,19 @@ enum BikeSteeringState SHEN_ENUM_BASE(uint8_t) {
 
 enum BikeWaypointAdvanceResult SHEN_ENUM_BASE(uint32_t) { BikeWaypoint_ReachedStart = 0x1, BikeWaypoint_ReachedEnd = 0x2, BikeWaypoint_Continuing = 0x3 };
 
+typedef struct SteeringFlagBits {
+    unsigned int map : 1;
+    unsigned int mapFacing : 1;
+    unsigned int player : 1;
+    unsigned int characterObjects : 1;
+    unsigned int humanActors : 1;
+    unsigned int cycleActors : 1;
+    unsigned int moveObjects : 1;
+    unsigned int staticVolumes : 1;
+    unsigned int conversationCorridor : 1;
+    unsigned int : 23;
+} SteeringFlagBits;
+
 struct SteeringShapeXZ {
     Vector3 center;
     int16_t yaw;
@@ -64,9 +76,6 @@ struct SteeringShapeXZ {
     uint8_t push_resistance;
     uint8_t reserved45[3];
 };
-
-
-
 
 struct OrientedSteeringQuadParams {
     const Vector3 *center;
@@ -99,11 +108,6 @@ struct ObjectProjectionData {
     float angYoffset;
     Vector3 corners[4];
 };
-
-
-
-
-
 
 struct SteeringProjectionBounds {
     Vector3 directions[4];
@@ -672,9 +676,14 @@ struct CycleMoveObjectRuntime {
     Vector3 pos;
     SHEN_BYTE retained28[0xc];
     Vector3 tokenLocalOffset;
-    int32_t slopeAngleX;
-    int32_t yaw;
-    int32_t animLeanAngle;
+    union {
+        struct {
+            int32_t slopeAngleX;
+            int32_t yaw;
+            int32_t animLeanAngle;
+        } axis;
+        int32_t values[3];
+    } angles;
     Vector3i renderEuler;
     int32_t steeringAngle;
     int32_t bikeBankAngle;
@@ -825,7 +834,11 @@ void CopyCycleValues();
 bool IsCurrentTimetableRow(const uint32_t *commands, int32_t time, int32_t rowTime);
 uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, uint32_t *keepParsing);
 uint32_t InitializeMoveObjContext_MobjCycle_int32_t(MobjCycle *cycle, const uint32_t *command, int32_t replay);
+#if defined(SHENMUE_S1_SHC)
+uint32_t EndMoveObjForHistory_MobjCycle_uint32_t(MobjCycle *cycle, const uint32_t *command, int32_t time);
+#else
 uint32_t EndMoveObjForHistory_MobjCycle_uint32_t(MobjCycle *cycle, const uint32_t *command);
+#endif
 uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int32_t replay);
 void DispatchCycleShutterCommand(MobjCycle *cycle, const uint32_t *command, int32_t time);
 void InitializeCycleCharacter(MobjCycle *cycle, const uint32_t *command);
@@ -864,10 +877,10 @@ uint32_t TickForkliftMoveObject(MobjEntry *entry, const Vector3 *player, int32_t
 uint32_t TickCycleVehiclePath(MobjCycle *cycle, const Vector3 *player, int32_t active);
 void TickWaitTurnAnimation_MobjCycle_int32_t(MobjCycle *cycle, int32_t active);
 uint32_t TickWaitOutsideRadius_MobjCycle_Vector3(MobjCycle *cycle, const Vector3 *player);
-uint32_t TickPathFollowMotion(MobjCycle *cycle, int32_t active);
+uint32_t TickPathFollowMotion(MobjCycle *cycle, const Vector3 *player, int32_t active);
 uint32_t TickVehicleActiveState(MobjCycle *cycle, const Vector3 *player, int32_t active);
 void TickTransitionDelta_MobjCycle_int32_t(MobjCycle *cycle, int32_t active);
-void TickWaitMotionFullRestore_MobjCycle(MobjCycle *cycle);
+void TickWaitMotionFullRestore_MobjCycle(MobjCycle *cycle, int32_t active);
 uint32_t TickCycleShutterCommand(MobjCycle *cycle);
 void UpdateAuxiliaryMotionTransition(MobjCycle *cycle, int32_t active);
 int32_t TickBikeMoveObjectTransition(MobjCycle *cycle, int32_t active);
@@ -880,7 +893,11 @@ void StartDoorFacingHandoff_MobjCycle(MobjCycle *cycle);
 uint32_t BeginTalkMoveObjectState(MobjCycle *cycle, uint32_t identifier, float x, float y, float z);
 uint32_t BeginTaggedWait(MobjCycle *cycle, uint32_t identifier, float radius);
 void StartDoorRequest(MobjCycle *cycle, int32_t active);
+#if defined(SHENMUE_S1_SHC)
+void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command, int32_t active);
+#else
 void InitStairPath2D_MobjCycle(MobjCycle *cycle, const uint32_t *command);
+#endif
 void InitBikePathRuntime(MobjCycle *cycle, const uint32_t *command);
 void InitPathFollowMotion(MobjCycle *cycle, const uint32_t *command, int32_t active);
 uint32_t BeginShopShutterCommand(MobjCycle *cycle, const uint32_t *command);
@@ -947,6 +964,18 @@ struct IntersectionEntry {
     float halfDepth;
     float yawOffset;
 };
+
+typedef struct CyclePlayerCollision {
+    Vector3 position;
+#if defined(SHENMUE_S1_SHC)
+    int32_t yaw;
+#else
+    int16_t yaw;
+#endif
+    float radius;
+    float halfDepth;
+    float yawOffset;
+} CyclePlayerCollision;
 
 struct SteeringCollisionObject {
     Character *character;
@@ -1017,6 +1046,7 @@ extern shen_name g_areaIdCopy;
 void Setup(const char *directory, const char *filename);
 void ResetClock();
 void SetLoadingEnabled(int32_t enabled);
+int32_t GetLoadingEnabled(void);
 void ReclaimLoadedModels();
 void ReclaimActiveModels();
 void ReleaseFukuChairForArea();
@@ -1085,9 +1115,7 @@ extern int32_t g_scntReferencedCycleHeld;
 void CycleManager_InitializeMapState();
 void NPC_ApplyCachedGroundTransforms();
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
-extern float g_fGlobalTurningRadius;
-extern float g_default_turning_box_half_depth_z;
-extern float g_angYoffset;
+extern CyclePlayerCollision g_cyclePlayerCollision;
 extern int16_t g_mobjCollisionObjectCount;
 extern int16_t g_mobjCollisionObjectCursor;
 extern int16_t g_dynamicTurnCollisionVolumeCount;
@@ -1098,6 +1126,70 @@ extern TaggedPayload *g_CycleManager_Current;
 extern TaggedPayload *g_CM_obj_list;
 void MOBJ_InitializeTaggedPayloadPool();
 void MOBJ_InitializeDynamicPool();
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct {
+    uint8_t b0;
+    uint8_t b1;
+    uint8_t b2;
+    uint8_t bit7 : 1;
+    uint8_t bits : 6;
+    uint8_t bit0 : 1;
+} CycleFlagBytes;
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct {
+    uint32_t opcode;
+    uint32_t animation;
+    uint32_t vehicle;
+    uint32_t count;
+    uint32_t points;
+    float speed;
+} VehiclePathCommand;
+
+typedef struct {
+    uint32_t opcode;
+    uint32_t objectId;
+    Vector3 position;
+    int32_t yaw;
+    uint32_t active;
+} VehicleCommand;
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+struct SecondaryMotionCommand {
+    uint32_t opcode;
+    uint32_t token;
+    int32_t nodeId;
+    int32_t flags;
+    uint32_t clearSecondaryLookup;
+};
+
+struct AnimationStateCommand {
+    uint32_t opcode;
+    uint32_t animation;
+    uint32_t token;
+    uint32_t state;
+};
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+struct ReplayCommand {
+    uint32_t opcode;
+    uint32_t first;
+    uint32_t second;
+    uint32_t third;
+    uint32_t fourth;
+};
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+struct PathCommand {
+    uint32_t opcode;
+    uint32_t args[4];
+};
 #endif
 
 #endif

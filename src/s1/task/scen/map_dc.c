@@ -9,9 +9,9 @@
 #include "s1/task/trwv_dc.h"
 #endif
 
-void SCN3_Process(int32_t mode, uint32_t first, uint32_t second, void *mapInfo) {
+void SCN3_Process(int32_t mode, uint32_t first, uint32_t second, register void *mapInfo) {
     void *script;
-    const MapControlData *map;
+    register const MapControlData *map;
     uint32_t *regd;
     const uint32_t *const direction = ((const uint32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_DIRT, mapInfo)));
     if (direction) {

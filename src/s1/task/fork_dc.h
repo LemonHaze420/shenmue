@@ -28,22 +28,6 @@ struct ForkliftDriveProfile {
     float effectiveWheelbase;
 };
 
-#if SHENMUE_IS_DEMO
-SHEN_INLINE constexpr ForkliftDriveProfile kPlayerForkliftDriveProfile = { 6553,
-     327,
-     109,
-     0.0029f,
-     0.18499999f,
-     -0.09f,
-     -0.008f,
-     -0.004f,
-     0.4884f,
-     0.39072f,
-     1.28f};
-#else
-SHEN_INLINE constexpr ForkliftDriveProfile kPlayerForkliftDriveProfile = {
-    6553, 291, 163, 0.0048999996f, 0.3055f, -0.13f, -0.009f, -0.0045f, 0.4884f, 0.39072f, 1.28f};
-#endif
 extern const ForkliftDriveProfile kDefaultForkliftDriveProfile;
 #define COMPONENT_FLMW ((shen_name)(SHEN_NAME4('F', 'L', 'M', 'W')))
 #define FORKLIFT_LOAD_IDS ((shen_name)(SHEN_NAME4('F', 'O', 'K', 'N')))
@@ -319,6 +303,9 @@ int32_t GetVehicleCameraYaw();
 void InitializeMapVehicleState();
 #if SHENMUE_IS_S1
 int32_t FLMW_IsWatchInteractionActive();
+#if defined(SHENMUE_S1_SHC)
+int8_t flmwIsForwardInputPressed(void);
+#endif
 void ResetForkliftInputState();
 int32_t flmwGetVehicleAlphaSteps();
 void flmwAttachLoadActor(ScenarioContext *context, void *rawParams);

@@ -6,12 +6,14 @@
 #include "s1/motion_constraints_dc.h"
 #include "s1/task/char_dc.h"
 #include "s1/task/ctrl_dc.h"
+#include "s1/motion_registry_dc.h"
 #if SHENMUE_IS_S1
 #include "s1/task/scen/retail_dc.h"
+#elif defined(SHENMUE_S1_SHC)
+#include "s1/task/scen/scen_dc.h"
 #endif
 #include <mathf.h>
 #include "s1/motion_adjust_dc.h"
-
 
 static float ConstraintDot(const Vector3 *first, const Vector3 *second);
 #pragma inline(ConstraintDot)
@@ -23,38 +25,127 @@ static float ConstraintDot(const Vector3 *first, const Vector3 *second) {
     return result;
 }
 
-#if SHENMUE_IS_DEMO
-uint32_t MOTN_SelectContainingConstraintEndpoint(MotionInformationPrefix *motion, Vector4 *output) {
-#else
-uint32_t MOTN_SelectContainingConstraintEndpoint(MotionInformationWork *motion, Vector4 *output) {
-#endif
-    Vector3 delta;
-    Vector3 *const difference = &delta;
-    float distance;
-    float firstRadius;
-    float secondRadius;
-    difference->x = motion->nodeConstraints->endpoints[1].position.x - motion->nodeConstraints->endpoints[0].position.x;
-    difference->y = motion->nodeConstraints->endpoints[1].position.y - motion->nodeConstraints->endpoints[0].position.y;
-    difference->z = motion->nodeConstraints->endpoints[1].position.z - motion->nodeConstraints->endpoints[0].position.z;
-    firstRadius = motion->nodeConstraints->endpoints[0].radius;
-    secondRadius = motion->nodeConstraints->endpoints[1].radius;
-    distance = __builtin_sqrtf(ConstraintDot(difference, difference));
-    if (!(distance + secondRadius > firstRadius)) {
-        output->x = motion->nodeConstraints->endpoints[0].position.x;
-        output->y = motion->nodeConstraints->endpoints[0].position.y;
-        output->z = motion->nodeConstraints->endpoints[0].position.z;
-        output->w = firstRadius;
-        return 0;
+int32_t MOTN_ConstraintParentNode(int32_t nodeId) {
+    int32_t parent = 0;
+    switch (nodeId) {
+    case 3:
+        parent = 1;
+        break;
+    case 6:
+        parent = 4;
+        break;
+    case 11:
+        parent = 8;
+        break;
+    case 17:
+        parent = 14;
+        break;
+    case 26:
+        parent = 23;
+        break;
+    case 33:
+        parent = 30;
+        break;
     }
-    if (!(distance + firstRadius > secondRadius)) {
-        output->x = motion->nodeConstraints->endpoints[1].position.x;
-        output->y = motion->nodeConstraints->endpoints[1].position.y;
-        output->z = motion->nodeConstraints->endpoints[1].position.z;
-        output->w = secondRadius;
-        return 1;
-    }
-    return 255;
+    return parent;
 }
+
+void DecodeSequenceConstraintRecord(const SequenceNodeConstraintRecord *record, MotionNodeConstraintWorkspace *output) {
+    output->endpoints[0].sourceId = record->sourceId;
+    output->endpoints[1].sourceId = record->sourceId;
+    output->endpoints[0].nodeId = kSequenceEndpointNodeMap[record->endpointNode[0]];
+    output->endpoints[1].nodeId = kSequenceEndpointNodeMap[record->endpointNode[1]];
+    output->endpoints[0].radius = F16ToF32(record->endpointRadius[0]);
+    output->endpoints[1].radius = F16ToF32(record->endpointRadius[1]);
+    output->states[0].nodeId = kSequenceStateNodeMap[record->stateNode[0]];
+    output->states[1].nodeId = kSequenceStateNodeMap[record->stateNode[1]];
+    output->states[0].radiusBias = F16ToF32(record->stateRadiusBias[0]);
+    output->states[1].radiusBias = F16ToF32(record->stateRadiusBias[1]);
+    output->states[0].mode = record->stateMode[0];
+    output->states[1].mode = record->stateMode[1];
+}
+
+void MOTM_UpdateSequenceNodeConstraints(const SequenceNodeConstraintRecord *records, int32_t count) {
+    CharacterIterator iterator;
+    const int32_t frame = SCNC_GetFrameIndex();
+    if (frame < 0)
+        return;
+
+    CHAR_BeginIterator(&iterator, 0);
+    while ((&iterator)->current) {
+        Character *const character = (&iterator)->current;
+        if (MOTM_HasComponent(character) == 1) {
+            int32_t index;
+#if SHENMUE_IS_S1
+            MotionInformationWork *const motion = MOTN_getMOTM(character);
+#else
+            MotionInformationPrefix *const motion = MOTN_getMOTM(character);
+#endif
+            motion->nodeOffsetPairCursor = nullptr;
+            for (index = 0; index < count; ++index) {
+                if (SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character) ==
+                    records[index].characterId) {
+                    if (frame == records[index].startFrame) {
+                        MOTM_SequenceConstraintDiagnostic(records[index].characterId);
+                        if (!motion->nodeConstraints)
+                            motion->nodeConstraints = ((MotionNodeConstraintWorkspace *)(UNFO_AllocateZeroedMemory(sizeof(*motion->nodeConstraints))));
+                        DecodeSequenceConstraintRecord(&records[index], motion->nodeConstraints);
+                    }
+                    if (frame == records[index].endFrame) {
+                        MOTM_SequenceConstraintDiagnostic(records[index].characterId);
+                        UNFO_FreeMemory(motion->nodeConstraints);
+                        motion->nodeConstraints = nullptr;
+                    }
+                }
+            }
+        }
+        CHAR_NextIterator(&iterator);
+    }
+}
+
+void MOTM_ApplySequenceNodeConstraints(const void *payload) {
+    if (payload) {
+        const uint32_t *words = payload;
+        const uint32_t count = *++words;
+        ++words;
+        MOTM_UpdateSequenceNodeConstraints((const SequenceNodeConstraintRecord *)words, count);
+    }
+}
+
+#if defined(SHENMUE_S1_SHC)
+
+#if SHENMUE_IS_DEMO
+void MOTN_InitializeAnkleConstraints(MotionInformationPrefix *motion) {
+#else
+void MOTN_InitializeAnkleConstraints(MotionInformationWork *motion) {
+#endif
+    int16_t index;
+    if (!motion->nodeConstraints)
+        motion->nodeConstraints = ((MotionNodeConstraintWorkspace *)(UNFO_AllocateZeroedMemory(sizeof(*motion->nodeConstraints))));
+    motion->nodeConstraints->states[0].nodeId = 17;
+    motion->nodeConstraints->states[0].radiusBias = 0.04f;
+    motion->nodeConstraints->states[1].nodeId = 11;
+    motion->nodeConstraints->states[1].radiusBias = 0.04f;
+    for (index = 0; index < 2; ++index) {
+        motion->nodeConstraints->endpoints[index].position.x = 0.0f;
+        motion->nodeConstraints->endpoints[index].position.y = 0.0f;
+        motion->nodeConstraints->endpoints[index].position.z = 0.0f;
+        motion->nodeConstraints->endpoints[index].radius = 0.299999995f;
+        motion->motionFlags = 0;
+    }
+}
+
+#if SHENMUE_IS_DEMO
+void MOTN_FreeNodeConstraints(MotionInformationPrefix *motion) {
+#else
+void MOTN_FreeNodeConstraints(MotionInformationWork *motion) {
+#endif
+    if (motion->nodeConstraints) {
+        UNFO_FreeMemory(motion->nodeConstraints);
+        motion->nodeConstraints = nullptr;
+    }
+}
+#endif
 
 int32_t CalculateMidPoint(const float *first, const Vector3 *second, const Vector3 *point, float *output) {
     float lineLength;
@@ -113,29 +204,36 @@ int32_t CalculateMidPointBetweenVectors(const float *first, const Vector3 *secon
     return 0;
 }
 
-int32_t MOTN_ConstraintParentNode(int32_t nodeId) {
-    int32_t parent = 0;
-    switch (nodeId) {
-    case 3:
-        parent = 1;
-        break;
-    case 6:
-        parent = 4;
-        break;
-    case 11:
-        parent = 8;
-        break;
-    case 17:
-        parent = 14;
-        break;
-    case 26:
-        parent = 23;
-        break;
-    case 33:
-        parent = 30;
-        break;
+#if SHENMUE_IS_DEMO
+uint32_t MOTN_SelectContainingConstraintEndpoint(MotionInformationPrefix *motion, Vector4 *output) {
+#else
+uint32_t MOTN_SelectContainingConstraintEndpoint(MotionInformationWork *motion, Vector4 *output) {
+#endif
+    Vector3 delta[1];
+    float distance;
+    float firstRadius;
+    float secondRadius;
+    delta->x = motion->nodeConstraints->endpoints[1].position.x - motion->nodeConstraints->endpoints[0].position.x;
+    delta->y = motion->nodeConstraints->endpoints[1].position.y - motion->nodeConstraints->endpoints[0].position.y;
+    delta->z = motion->nodeConstraints->endpoints[1].position.z - motion->nodeConstraints->endpoints[0].position.z;
+    firstRadius = motion->nodeConstraints->endpoints[0].radius;
+    secondRadius = motion->nodeConstraints->endpoints[1].radius;
+    distance = __builtin_sqrtf(ConstraintDot(delta, delta));
+    if (!(distance + secondRadius > firstRadius)) {
+        output->x = motion->nodeConstraints->endpoints[0].position.x;
+        output->y = motion->nodeConstraints->endpoints[0].position.y;
+        output->z = motion->nodeConstraints->endpoints[0].position.z;
+        output->w = firstRadius;
+        return 0;
     }
-    return parent;
+    if (!(distance + firstRadius > secondRadius)) {
+        output->x = motion->nodeConstraints->endpoints[1].position.x;
+        output->y = motion->nodeConstraints->endpoints[1].position.y;
+        output->z = motion->nodeConstraints->endpoints[1].position.z;
+        output->w = secondRadius;
+        return 1;
+    }
+    return 255;
 }
 
 #if SHENMUE_IS_DEMO
@@ -181,7 +279,7 @@ void MOTN_SolveNodeConstraints(MotionInformationWork *motion) {
     int32_t anyInside = 0;
     uint32_t contained;
     MotionNodeRuntime *node;
-    Vector4 nearest;
+    union MotionConstraintPoint nearest;
     float radius;
     float reachSquared;
     float distanceSquared;
@@ -189,7 +287,7 @@ void MOTN_SolveNodeConstraints(MotionInformationWork *motion) {
     Vector3 offset;
     Vector3 axis;
     Vector3 foot;
-    Vector3 anchor;
+    Vector3 anchor[1];
     float length;
     Vector3 radial;
     float radialSquared;
@@ -204,107 +302,106 @@ void MOTN_SolveNodeConstraints(MotionInformationWork *motion) {
         node = MOTN_FindNode(motion->nodeConstraints->states[stateIndex].nodeId, motion->cachedNodes);
 #endif
         if (node) {
-            CalculateMidPointBetweenVectors((const float *)&motion->nodeConstraints->endpoints[0].position, &motion->nodeConstraints->endpoints[1].position, &node->effectorPosition, (float *)&nearest);
-            contained = MOTN_SelectContainingConstraintEndpoint(motion, &nearest);
-            if (contained != 255)
+            CalculateMidPointBetweenVectors((const float *)&motion->nodeConstraints->endpoints[0].position, &motion->nodeConstraints->endpoints[1].position, &node->effectorPosition, nearest.components);
+            if ((contained = MOTN_SelectContainingConstraintEndpoint(motion, &nearest.point)) != 255)
                 radius = motion->nodeConstraints->endpoints[contained].radius;
             else
-                radius = nearest.w * (motion->nodeConstraints->endpoints[1].radius - motion->nodeConstraints->endpoints[0].radius) + motion->nodeConstraints->endpoints[0].radius;
-            offset.x = node->effectorPosition.x - nearest.x;
-            offset.y = node->effectorPosition.y - nearest.y;
-            offset.z = node->effectorPosition.z - nearest.z;
+                radius = (motion->nodeConstraints->endpoints[1].radius - motion->nodeConstraints->endpoints[0].radius) * nearest.components[3] + motion->nodeConstraints->endpoints[0].radius;
+            offset.x = node->effectorPosition.x - nearest.components[0];
+            offset.y = node->effectorPosition.y - nearest.components[1];
+            offset.z = node->effectorPosition.z - nearest.components[2];
             distanceSquared = offset.y * offset.y + offset.x * offset.x + offset.z * offset.z;
             reachSquared = (motion->nodeConstraints->states[stateIndex].radiusBias + radius) * (motion->nodeConstraints->states[stateIndex].radiusBias + radius);
             if (reachSquared > distanceSquared) {
                 switch (motion->nodeConstraints->states[stateIndex].mode) {
                 case 0:
                     scale = __builtin_sqrtf(reachSquared) / __builtin_sqrtf(distanceSquared);
-                    nearest.x = scale * offset.x + nearest.x;
-                    nearest.y = scale * offset.y + nearest.y;
-                    nearest.z = scale * offset.z + nearest.z;
-                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.x;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
-                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.z;
+                    nearest.components[0] = offset.x * scale + nearest.components[0];
+                    nearest.components[1] = offset.y * scale + nearest.components[1];
+                    nearest.components[2] = offset.z * scale + nearest.components[2];
+                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.components[0];
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
+                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.components[2];
                     break;
                 case 5:
-                    CAME_GetEyePosition(&anchor);
-                    CalculateMidPoint((const float *)&anchor, &node->effectorPosition, (Vector3 *)&nearest, (float *)&foot);
-                    radial.x = nearest.x - foot.x;
-                    radial.y = nearest.y - foot.y;
-                    radial.z = nearest.z - foot.z;
+                    CAME_GetEyePosition(anchor);
+                    CalculateMidPoint((const float *)anchor, &node->effectorPosition, &nearest.position, (float *)&foot);
+                    radial.x = nearest.components[0] - foot.x;
+                    radial.y = nearest.components[1] - foot.y;
+                    radial.z = nearest.components[2] - foot.z;
                     radialSquared = radial.y * radial.y + radial.x * radial.x + radial.z * radial.z;
-                    axis.x = anchor.x - foot.x;
-                    axis.y = anchor.y - foot.y;
-                    axis.z = anchor.z - foot.z;
+                    axis.x = anchor->x - foot.x;
+                    axis.y = anchor->y - foot.y;
+                    axis.z = anchor->z - foot.z;
                     length = __builtin_sqrtf(axis.y * axis.y + axis.x * axis.x + axis.z * axis.z);
                     scale = __builtin_sqrtf(reachSquared - radialSquared) / length;
-                    nearest.x = scale * axis.x + foot.x;
-                    nearest.y = scale * axis.y + foot.y;
-                    nearest.z = scale * axis.z + foot.z;
-                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.x;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
-                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.z;
+                    nearest.components[0] = axis.x * scale + foot.x;
+                    nearest.components[1] = axis.y * scale + foot.y;
+                    nearest.components[2] = axis.z * scale + foot.z;
+                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.components[0];
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
+                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.components[2];
                     break;
                 case 3:
-                    anchor.x = node->effectorPosition.x;
-                    anchor.y = node->effectorPosition.y + 0.19999999f;
-                    anchor.z = node->effectorPosition.z;
-                    CalculateMidPoint((const float *)&anchor, &node->effectorPosition, (Vector3 *)&nearest, (float *)&foot);
-                    radial.x = nearest.x - foot.x;
-                    radial.y = nearest.y - foot.y;
-                    radial.z = nearest.z - foot.z;
+                    anchor->x = node->effectorPosition.x;
+                    anchor->y = node->effectorPosition.y + 0.19999999f;
+                    anchor->z = node->effectorPosition.z;
+                    CalculateMidPoint((const float *)anchor, &node->effectorPosition, &nearest.position, (float *)&foot);
+                    radial.x = nearest.components[0] - foot.x;
+                    radial.y = nearest.components[1] - foot.y;
+                    radial.z = nearest.components[2] - foot.z;
                     radialSquared = radial.y * radial.y + radial.x * radial.x + radial.z * radial.z;
-                    axis.x = anchor.x - foot.x;
-                    axis.y = anchor.y - foot.y;
-                    axis.z = anchor.z - foot.z;
+                    axis.x = anchor->x - foot.x;
+                    axis.y = anchor->y - foot.y;
+                    axis.z = anchor->z - foot.z;
                     length = __builtin_sqrtf(axis.y * axis.y + axis.x * axis.x + axis.z * axis.z);
                     scale = __builtin_sqrtf(reachSquared - radialSquared) / length;
-                    nearest.y = scale * axis.y + foot.y;
+                    nearest.components[1] = axis.y * scale + foot.y;
                     motion->nodeConstraints->states[stateIndex].correction.x = 0.0f;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
                     motion->nodeConstraints->states[stateIndex].correction.z = 0.0f;
                     break;
                 case 4:
-                    anchor.x = node->effectorPosition.x;
-                    anchor.y = node->effectorPosition.y + -0.19999999f;
-                    anchor.z = node->effectorPosition.z;
-                    CalculateMidPoint((const float *)&anchor, &node->effectorPosition, (Vector3 *)&nearest, (float *)&foot);
-                    radial.x = nearest.x - foot.x;
-                    radial.y = nearest.y - foot.y;
-                    radial.z = nearest.z - foot.z;
+                    anchor->x = node->effectorPosition.x;
+                    anchor->y = node->effectorPosition.y + -0.19999999f;
+                    anchor->z = node->effectorPosition.z;
+                    CalculateMidPoint((const float *)anchor, &node->effectorPosition, &nearest.position, (float *)&foot);
+                    radial.x = nearest.components[0] - foot.x;
+                    radial.y = nearest.components[1] - foot.y;
+                    radial.z = nearest.components[2] - foot.z;
                     radialSquared = radial.y * radial.y + radial.x * radial.x + radial.z * radial.z;
-                    axis.x = anchor.x - foot.x;
-                    axis.y = anchor.y - foot.y;
-                    axis.z = anchor.z - foot.z;
+                    axis.x = anchor->x - foot.x;
+                    axis.y = anchor->y - foot.y;
+                    axis.z = anchor->z - foot.z;
                     length = __builtin_sqrtf(axis.y * axis.y + axis.x * axis.x + axis.z * axis.z);
                     scale = __builtin_sqrtf(reachSquared - radialSquared) / length;
-                    nearest.y = scale * axis.y + foot.y;
+                    nearest.components[1] = axis.y * scale + foot.y;
                     motion->nodeConstraints->states[stateIndex].correction.x = 0.0f;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
                     motion->nodeConstraints->states[stateIndex].correction.z = 0.0f;
                     break;
                 case 1:
 #if SHENMUE_IS_S1
-                    MOTN_GetNodePosition(MOTN_ConstraintParentNode(motion->nodeConstraints->states[stateIndex].nodeId), ((MotionNodeRuntime *)(motion->activeNodes)), &anchor);
+                    MOTN_GetNodePosition(MOTN_ConstraintParentNode(motion->nodeConstraints->states[stateIndex].nodeId), ((MotionNodeRuntime *)(motion->activeNodes)), anchor);
 #else
-                    MOTN_GetNodePosition(MOTN_ConstraintParentNode(motion->nodeConstraints->states[stateIndex].nodeId), motion->cachedNodes, &anchor);
+                    MOTN_GetNodePosition(MOTN_ConstraintParentNode(motion->nodeConstraints->states[stateIndex].nodeId), motion->cachedNodes, anchor);
 #endif
-                    CalculateMidPoint((const float *)&anchor, &node->effectorPosition, (Vector3 *)&nearest, (float *)&foot);
-                    radial.x = nearest.x - foot.x;
-                    radial.y = nearest.y - foot.y;
-                    radial.z = nearest.z - foot.z;
+                    CalculateMidPoint((const float *)anchor, &node->effectorPosition, &nearest.position, (float *)&foot);
+                    radial.x = nearest.components[0] - foot.x;
+                    radial.y = nearest.components[1] - foot.y;
+                    radial.z = nearest.components[2] - foot.z;
                     radialSquared = radial.y * radial.y + radial.x * radial.x + radial.z * radial.z;
-                    axis.x = anchor.x - foot.x;
-                    axis.y = anchor.y - foot.y;
-                    axis.z = anchor.z - foot.z;
+                    axis.x = anchor->x - foot.x;
+                    axis.y = anchor->y - foot.y;
+                    axis.z = anchor->z - foot.z;
                     length = __builtin_sqrtf(axis.y * axis.y + axis.x * axis.x + axis.z * axis.z);
                     scale = __builtin_sqrtf(reachSquared - radialSquared) / length;
-                    nearest.x = scale * axis.x + foot.x;
-                    nearest.y = scale * axis.y + foot.y;
-                    nearest.z = scale * axis.z + foot.z;
-                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.x;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
-                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.z;
+                    nearest.components[0] = axis.x * scale + foot.x;
+                    nearest.components[1] = axis.y * scale + foot.y;
+                    nearest.components[2] = axis.z * scale + foot.z;
+                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.components[0];
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
+                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.components[2];
                     break;
                 case 2:
                     if (!(motion->nodeConstraints->states[stateIndex].flags & 1)) {
@@ -312,25 +409,25 @@ void MOTN_SolveNodeConstraints(MotionInformationWork *motion) {
                         motion->nodeConstraints->states[stateIndex].persistentOffset.y = node->effectorPosition.y - motion->nodeConstraints->states[stateIndex].previousEffectorPosition.y;
                         motion->nodeConstraints->states[stateIndex].persistentOffset.z = node->effectorPosition.z - motion->nodeConstraints->states[stateIndex].previousEffectorPosition.z;
                     }
-                    anchor.x = node->effectorPosition.x - motion->nodeConstraints->states[stateIndex].persistentOffset.x;
-                    anchor.y = node->effectorPosition.y - motion->nodeConstraints->states[stateIndex].persistentOffset.y;
-                    anchor.z = node->effectorPosition.z - motion->nodeConstraints->states[stateIndex].persistentOffset.z;
-                    CalculateMidPoint((const float *)&anchor, &node->effectorPosition, (Vector3 *)&nearest, (float *)&foot);
-                    radial.x = nearest.x - foot.x;
-                    radial.y = nearest.y - foot.y;
-                    radial.z = nearest.z - foot.z;
+                    anchor->x = node->effectorPosition.x - motion->nodeConstraints->states[stateIndex].persistentOffset.x;
+                    anchor->y = node->effectorPosition.y - motion->nodeConstraints->states[stateIndex].persistentOffset.y;
+                    anchor->z = node->effectorPosition.z - motion->nodeConstraints->states[stateIndex].persistentOffset.z;
+                    CalculateMidPoint((const float *)anchor, &node->effectorPosition, &nearest.position, (float *)&foot);
+                    radial.x = nearest.components[0] - foot.x;
+                    radial.y = nearest.components[1] - foot.y;
+                    radial.z = nearest.components[2] - foot.z;
                     radialSquared = radial.y * radial.y + radial.x * radial.x + radial.z * radial.z;
-                    axis.x = anchor.x - foot.x;
-                    axis.y = anchor.y - foot.y;
-                    axis.z = anchor.z - foot.z;
+                    axis.x = anchor->x - foot.x;
+                    axis.y = anchor->y - foot.y;
+                    axis.z = anchor->z - foot.z;
                     length = __builtin_sqrtf(axis.y * axis.y + axis.x * axis.x + axis.z * axis.z);
                     scale = __builtin_sqrtf(reachSquared - radialSquared) / length;
-                    nearest.x = scale * axis.x + foot.x;
-                    nearest.y = scale * axis.y + foot.y;
-                    nearest.z = scale * axis.z + foot.z;
-                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.x;
-                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.y;
-                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.z;
+                    nearest.components[0] = axis.x * scale + foot.x;
+                    nearest.components[1] = axis.y * scale + foot.y;
+                    nearest.components[2] = axis.z * scale + foot.z;
+                    motion->nodeConstraints->states[stateIndex].correction.x = node->effectorPosition.x - nearest.components[0];
+                    motion->nodeConstraints->states[stateIndex].correction.y = node->effectorPosition.y - nearest.components[1];
+                    motion->nodeConstraints->states[stateIndex].correction.z = node->effectorPosition.z - nearest.components[2];
                     break;
                 }
                 motion->nodeConstraints->states[stateIndex].flags |= 1;
@@ -461,7 +558,6 @@ void MOTN_ApplyNodeConstraints(MotionInformationWork *motion) {
     MOTN_SolveNodeConstraints(motion);
     MOTN_ApplyNodeConstraintCorrections(motion);
 }
-
 
 #if SHENMUE_IS_DEMO
 void MOTN_ApplyNodeOffsetPairs(MotionInformationPrefix *motion) {

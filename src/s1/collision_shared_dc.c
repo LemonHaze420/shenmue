@@ -90,6 +90,7 @@ void COLS_GetDegeneratePolygonBounds(const void *source, CollisionBounds *bounds
     bounds->minimum.x = low.x;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestLinePoint(const void *first, const void *second) {
     const CollisionQueryLine *line = ((const CollisionQueryLine *)(first));
     const Vector2 *point = ((const Vector2 *)(second));
@@ -292,6 +293,7 @@ int32_t COLS_TestStripCircle(const void *first, const void *second) {
     COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
     return COLS_TestParallelogramCircle(&box, second);
 }
+#endif
 
 int32_t COLS_TestTrianglePolyline(const void *first, const void *second) {
     uint32_t index;
@@ -344,6 +346,7 @@ int32_t COLS_TestPolygonPolyline(const void *first, const void *second) {
     return 0;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestStripPolyline(const void *first, const void *second) {
     CollisionParallelogram box;
     CollisionBounds bounds;
@@ -402,6 +405,7 @@ int32_t COLS_TestStripPolyline(const void *first, const void *second) {
     }
     return 0;
 }
+#endif
 
 int32_t COLS_TestPolygonParallelogram(const void *first, const void *second) {
     CollisionBounds a;
@@ -523,16 +527,12 @@ const CollisionQuery *COLS_BeginAuxiliaryCollisionShape() {
 }
 
 const CollisionQuery *COLS_NextAuxiliaryCollisionShape() {
-    int32_t index;
-    int16_t offset;
-    if (g_auxiliaryCollisionIndex >= g_auxiliaryCollisionCount)
-        return nullptr;
-    index = g_auxiliaryCollisionIndex;
-    g_auxiliaryCollisionIndex = ((int32_t)(((uint32_t)(index)) + 1U));
-    offset = ((int16_t)(((int16_t)(index)) * 0x3c));
-    return ((const CollisionQuery *)(((const SHEN_BYTE *)(&g_auxiliaryCollisionRecords[0].shape)) + offset));
+    if (g_auxiliaryCollisionIndex < g_auxiliaryCollisionCount)
+        return &g_auxiliaryCollisionRecords[g_auxiliaryCollisionIndex++].shape;
+    return nullptr;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestShapeLine(const CollisionQuery *shape, const CollisionQueryLine *line) {
     uint32_t lower;
     uint32_t triangular;
@@ -568,6 +568,7 @@ int32_t COLS_TestShapeCircle(const CollisionQuery *shape, const CollisionCircle 
     triangular = ((lower - 1U) * lower) >> 1;
     return kCollisionIntersections[lower * 8U + ((uint32_t)(high)) - triangular](a, b);
 }
+#endif
 
 int32_t COLS_TestSegmentAgainstCharacters(float endX, float endZ, float startX, float startZ) {
     CollisionQueryLine line;
@@ -618,79 +619,6 @@ int32_t coneCheck(const Vector3 *end, const Vector3 *point) {
 
 #endif
 
-#if !SHENMUE_IS_DC || SHENMUE_IS_S1
-#include "s1/task/cycle_shutter_retail_dc.h"
-#include "s1/task/scen/retail_dc.h"
-#include "s1/model_loader_dc.h"
-#include "platform/dc/sdk_dc.h"
-
-bool COLS_SearchSegmentHitsCycleCharacter(Character *character, const Vector2 *start, const Vector2 *direction) {
-    const Mt5Object *model;
-    float offsetX;
-    float blockerX;
-    float offsetZ;
-    float subjectX;
-    float blockerT;
-    Character *const cycleCharacter = character;
-    Vector3 entityPosition;
-    Vector3i entityEuler;
-    Vector3 sideA;
-    Vector3 sideB;
-    float blockerZ;
-    float subjectZ;
-    float denominator;
-    float subjectT;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    const uint32_t cycleId = SCEN_PromoteCharacterIndexNode(control->scenarioTask, cycleCharacter);
-    int32_t index = 0;
-    for (;;) {
-        const uint32_t identifier =
-            g_shutterCount && g_areaId == g_shutterArea && index < g_shutterCount && index >= 0 ? SHEN_NAME_VALUE(g_shutterStates[index].name) : 0;
-        if (!identifier)
-            return false;
-        if (identifier == cycleId)
-            break;
-        ++index;
-    }
-
-    CHAR_GetPosition(cycleCharacter, &entityPosition);
-    CHAR_GetWorldRotation(cycleCharacter, &entityEuler);
-    Matrix4x4_Push(nullptr);
-    njUnitMatrix(nullptr);
-    Matrix4x4_preTranslate(entityPosition.x, entityPosition.y, entityPosition.z);
-    Matrix4x4_SetViewMatrixFromEuler(entityEuler.x, entityEuler.y, entityEuler.z);
-    model = ((const Mt5Object *)(cycleCharacter->model));
-    {
-        Matrix4x4_preTranslate(model->position.x, model->position.y, model->position.z);
-        Matrix4x4_SetViewMatrixFromEuler(model->rotation.x, model->rotation.y, model->rotation.z);
-    }
-    Matrix4x4_Push(nullptr);
-    Matrix4x4_preTranslate(2.5f, 0.0f, 0.0f);
-    GetTranslation(&sideA);
-    Matrix4x4_Pop(1);
-    Matrix4x4_preTranslate(-2.5f, 0.0f, 0.0f);
-    GetTranslation(&sideB);
-    blockerX = sideB.x - sideA.x;
-    blockerZ = sideB.z - sideA.z;
-    Matrix4x4_Pop(1);
-
-    subjectX = direction->x;
-    subjectZ = direction->y;
-    denominator = subjectZ * blockerX - subjectX * blockerZ;
-    if (SHEN_FABS(denominator) <= 0.000001f)
-        return false;
-    offsetX = sideA.x - start->x;
-    offsetZ = sideA.z - start->y;
-    blockerT = (subjectX * offsetZ - subjectZ * offsetX) / denominator;
-    if (blockerT <= 0.0f || blockerT >= 1.0f)
-        return false;
-    subjectT = SHEN_FABS(subjectX) > 0.000001f ? SHEN_FMA(blockerT, blockerX, offsetX) / subjectX :
-                                                 (SHEN_FABS(subjectZ) > 0.000001f ? SHEN_FMA(blockerT, blockerZ, offsetZ) / subjectZ : -1.0f);
-    return subjectT > 0.0f && subjectT < 1.0f;
-}
-
-#endif
-
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
 uint32_t COLS_GetCollisionSelectionFlags() {
@@ -704,74 +632,6 @@ void COLS_SetCollisionSelection(const void *shape, uint32_t flags) {
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-
-void COLS_GetTriangleRepresentativePoint(Vector2 *point, const Vector2 *vertices) {
-    point->x = ((vertices[0].x + vertices[1].x) + vertices[2].x) / 3.0f;
-    point->y = ((vertices[0].y + vertices[1].y) + vertices[2].y) / 3.0f;
-}
-
-void COLS_GetParallelogramRepresentativePoint(Vector2 *point, const CollisionParallelogram *shape) {
-    Vector2 first;
-    Vector2 second;
-    Vector2 third;
-    first.x = shape->origin.x + shape->edgeA.x;
-    first.y = shape->origin.y + shape->edgeA.y;
-    second.x = shape->origin.x + shape->edgeB.x;
-    second.y = shape->origin.y + shape->edgeB.y;
-    third.x = second.x + shape->edgeA.x;
-    third.y = second.y + shape->edgeA.y;
-    point->x = (((shape->origin.x + first.x) + second.x) + third.x) / 4.0f;
-    point->y = (((shape->origin.y + first.y) + second.y) + third.y) / 4.0f;
-}
-
-void COLS_GetPolygonRepresentativePoint(Vector2 *point, const CollisionPolygon *shape) {
-    uint32_t index;
-    Vector2 sum;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    for (index = 0; index < shape->count; ++index) {
-        sum.x += shape->vertices[index].x;
-        sum.y += shape->vertices[index].y;
-    }
-    point->x = sum.x / ((float)(shape->count));
-    point->y = sum.y / ((float)(shape->count));
-}
-
-int32_t COLS_GetShapeRepresentativePoint(Vector2 *point, const CollisionQuery *shape) {
-    switch (shape->mode) {
-    case CQ_Point: {
-        const Vector2 *const source = &shape->shape.point;
-        point->x = source->x;
-        point->y = source->y;
-        break;
-    }
-    case CQ_Line:
-        COLS_GetLineRepresentativePoint(point, &shape->shape.line);
-        break;
-    case CQ_Polyline:
-        break;
-    case CQ_Circle: {
-        const CollisionCircle *const circle = &shape->shape.circle;
-        point->x = circle->center.x;
-        point->y = circle->center.y;
-        break;
-    }
-    case CQ_Triangle:
-        COLS_GetTriangleRepresentativePoint(point, shape->shape.triangle);
-        break;
-    case CQ_Parallelogram:
-        COLS_GetParallelogramRepresentativePoint(point, &shape->shape.parallelogram);
-        break;
-    case CQ_Polygon:
-        COLS_GetPolygonRepresentativePoint(point, &shape->shape.polygon);
-        break;
-    }
-    return 1;
-}
-
-#endif
-
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/char_dc.h"
 #include "s1/task/scen/scen_dc.h"
@@ -781,17 +641,9 @@ int32_t g_sceneRaycastHitKind = 0;
 
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-struct CollisionPolygon {
-    uint32_t count;
-    Vector2 vertices[4];
-};
-#endif
-
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void COLS_GetParallelogramBounds(SHEN_CONST CollisionParallelogram *box, CollisionBounds *bounds) {
-    bounds->maximum.x = box->origin.x;
-    bounds->minimum.x = box->origin.x;
+    bounds->minimum.x = bounds->maximum.x = box->origin.x;
     if (box->edgeA.x < 0.0f)
         bounds->minimum.x += box->edgeA.x;
     else
@@ -800,8 +652,7 @@ void COLS_GetParallelogramBounds(SHEN_CONST CollisionParallelogram *box, Collisi
         bounds->minimum.x += box->edgeB.x;
     else
         bounds->maximum.x += box->edgeB.x;
-    bounds->maximum.y = box->origin.y;
-    bounds->minimum.y = box->origin.y;
+    bounds->minimum.y = bounds->maximum.y = box->origin.y;
     if (box->edgeA.y < 0.0f)
         bounds->minimum.y += box->edgeA.y;
     else
@@ -812,16 +663,28 @@ void COLS_GetParallelogramBounds(SHEN_CONST CollisionParallelogram *box, Collisi
         bounds->maximum.y += box->edgeB.y;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestStripLine(const void *first, const void *second) {
+#else
+int32_t COLS_TestStripLineScalar(const void *first, const void *second) {
+#endif
     CollisionParallelogram box;
     COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
     return COLS_TestParallelogramLine(&box, second);
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestStripPoint(const void *first, const void *second) {
+#else
+int32_t COLS_TestStripCircleScalar(const void *first, const void *second) {
+#endif
     CollisionParallelogram box;
     COLS_BuildStripParallelogram(((const CollisionQueryLine *)(first)), &box);
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
     return COLS_TestParallelogramPoint(&box, second);
+#else
+    return COLS_TestParallelogramCircle(&box, second);
+#endif
 }
 
 int32_t COLS_TestPolygonTriangle(const void *first, const void *second) {
@@ -942,11 +805,75 @@ void COLS_OrderQueryBounds(Vector2 *minimum, Vector2 *maximum) {
 }
 
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
 void COLS_GetLineRepresentativePoint(Vector2 *point, const CollisionQueryLine *line) {
     point->x = (line->end.x + line->start.x) / 2.0f;
     point->y = (line->end.y + line->start.y) / 2.0f;
+}
+
+void COLS_GetTriangleRepresentativePoint(Vector2 *point, const Vector2 *vertices) {
+    point->x = ((vertices[0].x + vertices[1].x) + vertices[2].x) / 3.0f;
+    point->y = ((vertices[0].y + vertices[1].y) + vertices[2].y) / 3.0f;
+}
+
+void COLS_GetParallelogramRepresentativePoint(Vector2 *point, const CollisionParallelogram *shape) {
+    Vector2 first;
+    Vector2 second;
+    Vector2 third;
+    first.x = shape->origin.x + shape->edgeA.x;
+    first.y = shape->origin.y + shape->edgeA.y;
+    second.x = shape->origin.x + shape->edgeB.x;
+    second.y = shape->origin.y + shape->edgeB.y;
+    third.x = second.x + shape->edgeA.x;
+    third.y = second.y + shape->edgeA.y;
+    point->x = (((shape->origin.x + first.x) + second.x) + third.x) / 4.0f;
+    point->y = (((shape->origin.y + first.y) + second.y) + third.y) / 4.0f;
+}
+
+void COLS_GetPolygonRepresentativePoint(Vector2 *point, const CollisionPolygon *shape) {
+    uint32_t index;
+    Vector2 sum;
+    sum.x = 0.0f;
+    sum.y = 0.0f;
+    for (index = 0; index < shape->count; ++index) {
+        sum.x += shape->vertices[index].x;
+        sum.y += shape->vertices[index].y;
+    }
+    point->x = sum.x / ((float)(shape->count));
+    point->y = sum.y / ((float)(shape->count));
+}
+
+int32_t COLS_GetShapeRepresentativePoint(Vector2 *point, const CollisionQuery *shape) {
+    switch (shape->mode) {
+    case CQ_Point: {
+        const Vector2 *const source = &shape->shape.point;
+        point->x = source->x;
+        point->y = source->y;
+        break;
+    }
+    case CQ_Line:
+        COLS_GetLineRepresentativePoint(point, &shape->shape.line);
+        break;
+    case CQ_Polyline:
+        break;
+    case CQ_Circle: {
+        const CollisionCircle *const circle = &shape->shape.circle;
+        point->x = circle->center.x;
+        point->y = circle->center.y;
+        break;
+    }
+    case CQ_Triangle:
+        COLS_GetTriangleRepresentativePoint(point, shape->shape.triangle);
+        break;
+    case CQ_Parallelogram:
+        COLS_GetParallelogramRepresentativePoint(point, &shape->shape.parallelogram);
+        break;
+    case CQ_Polygon:
+        COLS_GetPolygonRepresentativePoint(point, &shape->shape.polygon);
+        break;
+    }
+    return 1;
 }
 
 #endif
@@ -1018,6 +945,7 @@ int32_t CalculateVectorDistanceAndExecuteMathFn(const Vector3 *start, const Vect
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 void COLS_DispatchSweptQuery(const CollisionQuery *shape, void *query) {
     uint32_t index;
     const int32_t mode = *((const int32_t *)(query));
@@ -1025,6 +953,7 @@ void COLS_DispatchSweptQuery(const CollisionQuery *shape, void *query) {
     index = (((uint32_t)(mode)) - 9U) * 9U + ((uint32_t)(shape->mode));
     kCollisionSweepIntersections[result->flags.alternate ? 1 : 0][index](query, &shape->shape);
 }
+#endif
 
 void COLS_QuerySweptMap(CollisionQuery *query, const uint8_t *mask) {
     const SHEN_BYTE *base;
@@ -1065,7 +994,7 @@ void COLS_QuerySweptMap(CollisionQuery *query, const uint8_t *mask) {
 
 #endif
 
-#if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1) && (!defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO)
 const CollisionSweepIntersection kCollisionSweepIntersections[2][18] = {
     {COLS_TestRayPoint, COLS_TestRayLine, COLS_TestRayPolyline, COLS_TestRayCircle, COLS_TestRayTriangle, COLS_TestRayParallelogram, COLS_TestRayPolygon,
         COLS_SweptQueryNullsub, COLS_SweptQueryNullsub, COLS_TestSweptCirclePoint, COLS_TestSweptCircleLine, COLS_TestSweptCirclePolyline,

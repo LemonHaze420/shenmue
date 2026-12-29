@@ -5,6 +5,7 @@
 #include "s1/lighting_dc.h"
 #include "platform/dc/ninja_dc.h"
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 int32_t g_shadowVertexCapacity = 0;
 int32_t g_shadowEdgeCapacity = 0;
 int32_t g_shadowFaceCapacity = 0;
@@ -17,6 +18,7 @@ Vector3 *g_shadowFaceLightVectors = nullptr;
 uint8_t *g_shadowEdgeFlags = nullptr;
 SHEN_ARRAY(uint32_t, 2, g_shadowVolumeStripContext) = SHEN_ZERO;
 SHEN_ARRAY(uint32_t, 2, g_shadowVolumeLastStripContext) = SHEN_ZERO;
+#endif
 
 void lightSetShadowBlackness(float blackness) {
     float inverse;
@@ -27,6 +29,7 @@ void lightSetShadowBlackness(float blackness) {
     g_shadowStrength = ((int32_t)(inverse * 255.0f));
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void InitializeShadowVolumeStripContexts(void);
 
 void SetupShadowVB(void *scratch, const MoveShadowSettings *settings) {
@@ -74,6 +77,7 @@ void InitializeShadowVolumeStripContexts(void) {
     g_shadowVolumeLastStripContext[0] = 0x81000040;
     g_shadowVolumeLastStripContext[1] = 0x20000000;
 }
+#endif
 
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void SHADOW_NoOp_1(void) {

@@ -41,6 +41,9 @@ extern const Particle kDefaultParticle;
 extern const CompactParticle kDefaultCompactParticle;
 extern uint32_t g_particleSpawnSeed;
 void InitializeParticleChannelParticles(int32_t index, int32_t count, int32_t compact, void *particles);
+#if defined(SHENMUE_S1_SHC)
+void InitializeParticleChannelWithSpawnMode(int32_t index, int32_t count, int32_t compact, void *particles, int32_t mode);
+#endif
 void SetParticleChannelCallback(int32_t index, ParticleUpdate callback);
 void SetParticleChannelPositionRange(int32_t index, float x, float y, float z, float rangeX, float rangeY, float rangeZ);
 void SetParticleChannelVelocityRange(int32_t index, float x, float y, float z, float rangeX, float rangeY, float rangeZ);

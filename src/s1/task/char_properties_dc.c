@@ -19,6 +19,8 @@
 #include "s1/shadow_volume_dc.h"
 #endif
 
+const uint8_t kCharacterMotionMasks[7] = {0x3f, 1, 2, 4, 8, 16, 32};
+
 float CHAR_GetOpacity(Character *character) {
     return character ? character->renderOpacity : 0.0f;
 }
@@ -192,15 +194,17 @@ void HLTaskFunc_CharacterHandler_Callback(TaskData *taskData) {
 }
 
 void CHAR_ApplyAccumulatedDisplacement(Character *character) {
+    Vector3 *const delta = &character->rootMotionDelta;
     if (character->skipRootMotionDelta == 0 &&
         (character->rootMotionDelta.x != 0.0f || character->rootMotionDelta.y != 0.0f || character->rootMotionDelta.z != 0.0f)) {
-        character->entity.node.position.x += character->rootMotionDelta.x;
-        character->entity.node.position.y += character->rootMotionDelta.y;
-        character->entity.node.position.z += character->rootMotionDelta.z;
+        Vector3 *const position = &character->entity.node.position;
+        position->x += delta->x;
+        position->y += delta->y;
+        position->z += delta->z;
     }
-    character->rootMotionDelta.x = 0.0f;
-    character->rootMotionDelta.y = 0.0f;
-    character->rootMotionDelta.z = 0.0f;
+    delta->x = 0.0f;
+    delta->y = 0.0f;
+    delta->z = 0.0f;
     character->skipRootMotionDelta = 0;
 }
 
@@ -839,13 +843,6 @@ CharacterDrawCallback CHAR_GetAlphaDrawCallback(Character *character) {
 bool ccowHasAnyCharaFlags(Character *character, uint32_t flags) {
     return CCOW_CheckStateFlags(character, flags) != 0;
 }
-
-void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t enable) {
-    if (character->attachmentControl && character->attachmentControl->flags) {
-        uint8_t *const state = character->attachmentControl->flags;
-        *state = enable ? ((uint8_t)(*state | flags)) : ((uint8_t)(*state & ~flags));
-    }
-}
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
@@ -933,14 +930,17 @@ void CharacterHandler_ProcessShadow(Character *character) {
     float height;
     Vector3i *rot;
     void *model;
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_DC_HOST || !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
+#endif
     if (!character->shadowModel)
         return;
     Matrix4x4_Push(nullptr);
     CHAR_GetLocalPosition(character, &position);
     if (!CHAR_IsStoredShadowHeightEnabled(character)) {
-        COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
+        CharacterNode *const node = CHAR_GetTransformNode(character);
+        COLS_SelectCharacterMapQuery(node);
         height = MapProbe_UpdateIntersectionStateAtPoint(&position);
     } else {
         height = CHAR_GetShadowHeight(character);
@@ -1034,6 +1034,14 @@ void CHAR_ApplyTransformAndScale(Character *character) {
         TransformCharacterHierarchyZYX(&character->entity.node);
         if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
             Matrix4x4_Scale(character->scale.x, character->scale.y, character->scale.z);
+    }
+}
+#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
+void CHAR_ApplyTransformAndScale(Character *character) {
+    if (character) {
+        TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
+        if (character->scale.x != 1.0f || character->scale.y != 1.0f || character->scale.z != 1.0f)
+            njScale(nullptr, character->scale.x, character->scale.y, character->scale.z);
     }
 }
 

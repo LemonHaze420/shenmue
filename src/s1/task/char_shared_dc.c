@@ -35,7 +35,7 @@ void ApplyEulerAnglesToNode(CharacterNode *node, const Vector3i *rotation) {
         Matrix4x4_preTranslate(node->position.x, node->position.y, node->position.z);
 #endif
         GetTranslation(&position);
-        njInvertMatrix(nullptr);
+        Matrix4x4_Invert(nullptr);
         Matrix4x4_preTranslate(position.x, position.y, position.z);
         Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
         GetMatrix(&matrix);

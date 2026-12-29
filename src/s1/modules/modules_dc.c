@@ -47,7 +47,11 @@ void Shenmue_Init(TaskData * unused) {
 
 void InitializeDebugPrint(int32_t loadAsciiFont) {
     void *texture;
+#if defined(SHENMUE_S1_SHC)
+    SetVertexBufferSizes(0, kDebugOpaqueModifierBufferBytes, kDebugTransparentBufferBytes, 0);
+#else
     SetVertexBufferSizes(0, kDebugOpaqueModifierBufferBytes, kDebugTransparentBufferBytes, 0, g_punchThroughBufferBytes);
+#endif
     SetBorderColour(0);
     texture = nullptr;
     if (loadAsciiFont)

@@ -8,11 +8,12 @@
 #include <umachine.h>
 
 
-Matrix4x4 g_shadowProjectionScratch = SHEN_ZERO;
-
 void *GetShadowMeshData() {
     return g_shadowMeshData;
 }
+
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+Matrix4x4 g_shadowProjectionScratch = SHEN_ZERO;
 
 void ApplyPlanarShadowProjection(const ShadowPlane *plane, const Vector3 *offset) {
     float inverse;
@@ -66,5 +67,6 @@ void ApplyPlanarShadowProjection(const ShadowPlane *plane, const Vector3 *offset
     MATRIX_CALL(Multiply)(&projection);
     Matrix4x4_preTranslate(offset->x, offset->y, offset->z);
 }
+#endif
 
 #endif

@@ -36,9 +36,8 @@ extern const uint32_t kHeadLookCommands[22];
 #define COMPONENT_OSAG ((shen_name)(SHEN_NAME4('O', 'S', 'A', 'G')))
 #define COMPONENT_MODL ((shen_name)(SHEN_NAME4('M', 'O', 'D', 'L')))
 #define COMPONENT_CLOK ((shen_name)(SHEN_NAME4('C', 'L', 'O', 'K')))
-SHEN_INLINE constexpr uint8_t kCharacterMotionMasks[7] = {0x3f, 1, 2, 4, 8, 16, 32};
+extern const uint8_t kCharacterMotionMasks[7];
 SHEN_INLINE constexpr uint32_t kCharacterComponentTiming = 0x80000000U;
-SHEN_INLINE constexpr int16_t kCharacterTaskQueues[4] = {5, 6, 7, 8};
 #define CHARACTER_BUCKET_NODE ((shen_name)(SHEN_NAME4('C', 'H', 'A', 'R')))
 #define CHARACTER_ID_NODE ((shen_name)(SHEN_NAME4('C', 'H', 'I', 'D')))
 typedef void (*CharacterComponentCallback)(Character *, void *);
@@ -167,8 +166,7 @@ struct CharacterBucketNode {
 #define COMPONENT_MODL ((shen_name)(SHEN_NAME4('M', 'O', 'D', 'L')))
 #define COMPONENT_IMGM ((shen_name)(SHEN_NAME4('I', 'M', 'G', 'M')))
 enum { CharacterFlagVisible = 0x4 };
-SHEN_INLINE constexpr uint8_t kCharacterMotionMasks[7] = {0x3f, 1, 2, 4, 8, 16, 32};
-SHEN_INLINE constexpr int16_t kCharacterTaskQueues[4] = {5, 6, 7, 8};
+extern const uint8_t kCharacterMotionMasks[7];
 
 #pragma pack(push, 1)
 struct MotionInformationWork {
@@ -211,17 +209,39 @@ struct MotionInformationWork {
     int16_t headLookPreviousTimer;
     union {
         int32_t lookAtBlendTimer;
+#if defined(SHENMUE_S1_SHC)
+        struct {
+            int16_t acceleration;
+            int16_t decelerationOrigin;
+        } headLookBlendState;
+#else
         int16_t headLookBlendState[2];
+#endif
     } u;
     int16_t lookAtState;
     int16_t lookAtMode;
     int16_t lookAtModeBackup;
     union {
+#if defined(SHENMUE_S1_SHC)
+        struct {
+            int16_t acceleration;
+            int16_t decelerationOrigin;
+        } headLookHoldState;
+#else
         int16_t headLookHoldState[2];
+#endif
     } u1;
     uint16_t lookAtFlags;
     int16_t currentTurnAngle;
+#if defined(SHENMUE_S1_SHC)
+    struct {
+        int16_t velocity;
+        int16_t acceleration;
+        int16_t decelerationOrigin;
+    } turnCurveState;
+#else
     int16_t turnCurveState[3];
+#endif
     int16_t spineTurnCompensationAngle;
     int16_t targetTurnAngle;
     uint16_t deferredPrimaryAnimId;
@@ -537,7 +557,11 @@ CharacterPoseCallback CHAR_SetShadowCallback(Character *character, CharacterPose
 const Matrix4x4 *GetTransformForFACE_ForSpecificChara(Character *character, int32_t boneId);
 MotionNodeRuntime *MOTN_FindNode(int32_t nodeId, MotionNodeRuntime *nodes);
 MotionNodeRuntime *MOTN_FindBranchNode(int32_t nodeId, MotionNodeRuntime *node);
+#if defined(SHENMUE_S1_SHC)
+void MOTN_SetNodeInterpolation(MotionNodeRuntime *nodes, float amount);
+#else
 void MOTN_SetNodeInterpolation(float amount, MotionNodeRuntime *nodes);
+#endif
 const Matrix4x4 *MOTN_GetNodeTransform(int32_t nodeId, MotionNodeRuntime *nodes);
 int32_t MOTN_GetNodePosition(int32_t nodeId, MotionNodeRuntime *nodes, Vector3 *position);
 int32_t MOTN_GetNodeCachedPosition(int32_t nodeId, MotionNodeRuntime *nodes, Vector3 *position);
@@ -592,7 +616,6 @@ void CLOK_NormalizeTime(int16_t *hours, int16_t *minutes);
 void CHAR_SetDefaultShadow(Character *character);
 CharacterNode *CHAR_GetTransformNode(Character *character);
 void *CHAR_GetModelCycleData(Character *character);
-uint32_t CHAR_GetEventGroup(Character *character);
 int32_t CHAR_GetGroup(Character *character);
 void TransformCharacterHierarchyZYX(const CharacterNode *node);
 void WorldToEntityLocalPoint(const CharacterNode *node, Vector3 *point);
@@ -749,7 +772,7 @@ int32_t MOTM_GetChannelState(Character *character, int32_t index, int32_t *value
 int32_t charaHasMoveRequest(Character *character);
 int32_t charaHasMotionSequence(Character *character);
 int32_t MOTN_TryPlaySecondaryMotion(MotionInformationWork *motion, uint16_t animation, int16_t node, float frame, int32_t flags);
-void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animation, uint32_t basePose, float frame, Vector3 *position);
+void MOTN_ReadRootPositionAtFrame_Vector3Ptr(uint16_t animation, int32_t basePose, float frame, Vector3 *position);
 void MOTN_ReadRootPositionAtStart(uint16_t animation, int32_t basePose, Vector3 *position);
 void CHAR_AddAccumulatedDisplacement(Character *character, const Vector3 *displacement);
 void CHAR_GetAccumulatedDisplacement(Character *character, Vector3 *displacement);
@@ -808,8 +831,12 @@ float CCOW_ProcessGroundDropLimit(Character *character, int32_t mode, float limi
 int32_t CHAR_IsInvalid(Character *character);
 Character *CHAR_FromTransformNode(CharacterNode *node);
 void CHID_Init(Task *task, uint32_t name, Character *character);
+void MOTM_ClearMovementRequests(Character *character);
+void MOTI_ResetKeepingPrimaryBuffers(MotionInformationWork *motion);
 void UNFO_Init(MotionInformationWork *motion);
 void MOTI_InitAndAllocPrimaryBuffers(MotionInformationWork *motion);
+void MOTI_InitializeIdleLook(MotionInformationWork *motion);
+void MOTI_InitializeFlagged(MotionInformationWork *motion);
 void MOTI_InitializeCommon(MotionInformationWork *motion);
 void MOTI_Cleanup(MotionInformationWork *motion);
 void MOTI_Free(MotionInformationWork *motion);

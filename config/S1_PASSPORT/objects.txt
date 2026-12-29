@@ -1,5 +1,9 @@
 src/common/math_dc.c
+src/common/distance_dc.src
+src/s1/motion_atan_dc.src
+src/s1/osage_hair_math_dc.src
 src/common/matrix_inverse_dc.c
+src/s1/matrix_transform_dc.src
 src/common/matrix_stack_dc.c
 src/common/matrix_project_dc.c
 src/common/matrix_active_stack_dc.c
@@ -114,6 +118,7 @@ src/s1/face_draw_dc.c
 src/s1/face_lifecycle_dc.c
 src/s1/face_look_dc.c
 src/s1/face_startup_retail_dc.c
+src/s1/spline_math_dc.src
 src/s1/fcv_dc.c
 src/s1/fcv_retail_dc.c
 src/s1/fight_pose_dc.c
@@ -124,6 +129,7 @@ src/s1/fixed_angle_retail_dc.c
 src/s1/frame_pipeline_dc.c
 src/s1/game_display_dc.c
 src/s1/game_utils_dc.c
+src/s1/gzip_decode_dc.src
 src/s1/gzip_dc.c
 src/s1/gzip_retail_dc.c
 src/s1/hand_draw_dc.c
@@ -135,10 +141,13 @@ src/s1/hand_motion_curve_dc.c
 src/s1/hand_motion_dc.c
 src/s1/hand_state_dc.c
 src/s1/hand_transform_dc.c
+src/s1/hlib_tree_dc.src
 src/s1/hlib_dc.c
+src/s1/cloth_constraint_dc.src
+src/s1/cloth_denormal_dc.src
 src/s1/dlst_dc.c
+src/s1/collision_spheres_dc.c
 src/s1/hlib_memory_dc.c
-src/s1/init_main_retail_dc.c
 src/s1/initialization_assets_retail_dc.c
 src/s1/initialization_retail_dc.c
 src/s1/input_dc.c
@@ -149,9 +158,6 @@ src/s1/light_masks_dc.c
 src/s1/lighting_shadow_retail_dc.c
 src/s1/line_walk_circle_dc.c
 src/s1/line_walk_dc.c
-src/s1/line_walk_motion_dc.c
-src/s1/line_walk_obstacles_dc.c
-src/s1/line_walk_script_dc.c
 src/s1/map_collision_dc.c
 src/s1/map_collision_retail_dc.c
 src/s1/collision_query_vector_dc.c
@@ -162,16 +168,20 @@ src/s1/map_info_dc.c
 src/s1/map_prelight_dc.c
 src/s1/map_state_retail_dc.c
 src/s1/model_character_draw_dc.c
+src/s1/model_clip_records_dc.src
 src/s1/model_clip_retail_dc.c
 src/s1/model_cycle_override_retail_dc.c
 src/s1/model_draw_dc.c
 src/s1/model_lifetime_dc.c
+src/s1/model_commands_dc.c
 src/s1/model_loader_dc.c
 src/s1/model_loader_retail_dc.c
+src/s1/hand_geometry_dc.src
 src/s1/hand_motion_sample_dc.c
 src/s1/model_motion_draw_dc.c
 src/s1/model_node_dc.c
 src/s1/model_ordinary_draw_dc.c
+src/s1/model_ordinary_tree_dc.src
 src/s1/model_query_dc.c
 src/s1/modules/arcade_dc.c
 src/s1/modules/arcade_deadline_retail_dc.c
@@ -184,6 +194,7 @@ src/s1/modules/sprite_test_dc.c
 src/s1/motion_adjust_dc.c
 src/s1/motion_angle_dc.c
 src/s1/motion_blend_nodes_dc.c
+src/s1/motion_node_blend_dc.src
 src/s1/motion_budget_dc.c
 src/s1/motion_clock_dc.c
 src/s1/motion_constraints_dc.c
@@ -203,6 +214,7 @@ src/s1/motion_events_dc.c
 src/s1/motion_fcv_dc.c
 src/s1/motion_fcv_retail_dc.c
 src/s1/motion_file_dc.c
+src/s1/motion_node_lookup_dc.src
 src/s1/motion_file_pool_dc.c
 src/s1/motion_foot_retail_dc.c
 src/s1/motion_head_dc.c
@@ -211,10 +223,12 @@ src/s1/motion_head_target_retail_dc.c
 src/s1/motion_hierarchy_blend_dc.c
 src/s1/motion_hierarchy_dc.c
 src/s1/motion_hierarchy_retail_dc.c
+src/s1/motion_basis_dc.src
 src/s1/motion_ik_math_dc.c
 src/s1/motion_information_dc.c
 src/s1/motion_information_retail_dc.c
 src/s1/motion_initialize_dc.c
+src/s1/motion_curve_dc.src
 src/s1/motion_keyframes_shared_dc.c
 src/s1/motion_keyframes_dc.c
 src/s1/motion_keyframes_retail_dc.c
@@ -226,6 +240,8 @@ src/s1/motion_manager_retail_dc.c
 src/s1/motion_manager_update_dc.c
 src/s1/motion_math_dc.c
 src/s1/matrix_xmtrx_dc.c
+src/s1/matrix_euler_dc.src
+src/s1/matrix_xmtrx_pairs_dc.src
 src/s1/motion_model_dc.c
 src/s1/motion_model_pose_dc.c
 src/s1/motion_node_queries_dc.c
@@ -251,7 +267,6 @@ src/s1/motion_rig_aim_retail_dc.c
 src/s1/motion_rig_limb_dc.c
 src/s1/motion_rig_limb_retail_dc.c
 src/s1/motion_rig_pose_dc.c
-src/s1/motion_rig_pose_retail_dc.c
 src/s1/motion_rig_transform_dc.c
 src/s1/motion_root_dc.c
 src/s1/motion_secondary_dc.c
@@ -277,7 +292,6 @@ src/s1/notebook_state_retail_dc.c
 src/s1/notebook_text_dc.c
 src/s1/object_reflection_dc.c
 src/s1/osage_body_dc.c
-src/s1/osage_bounce_dc.c
 src/s1/osage_collision_dc.c
 src/s1/osage_constraints_dc.c
 src/s1/osage_hair_dc.c
@@ -286,9 +300,7 @@ src/s1/osage_initialize_dc.c
 src/s1/osage_oscillation_dc.c
 src/s1/osage_pendant_dc.c
 src/s1/osage_pose_dc.c
-src/s1/osage_scaled_dc.c
 src/s1/osage_transform_dc.c
-src/s1/osage_tree_retail_dc.c
 src/s1/party_dc.c
 src/s1/party_motion_dc.c
 src/s1/party_script_dc.c
@@ -326,15 +338,16 @@ src/s1/shadow_volume_dc.c
 src/s1/shadow_workspace_dc.c
 src/s1/sky_texture_dc.c
 src/s1/sound_environment_dc.c
-src/s1/sound_environment_retail_dc.c
 src/s1/spline_dc.c
 src/s1/startup_assets_retail_dc.c
 src/s1/startup_dc.c
 src/s1/surface_dc.c
 src/s1/task/atck_lifecycle_retail_dc.c
 src/s1/task/btpk_dc.c
+src/s1/task/came_player_blend_dc.c
 src/s1/task/cach_retail_dc.c
 src/s1/task/came_shared_dc.c
+src/s1/task/came_developer_dc.c
 src/s1/task/came_target_angles_dc.c
 src/s1/task/came_collision_state_dc.c
 src/s1/task/scenario_movement_splines_dc.c
@@ -351,7 +364,6 @@ src/s1/task/came_perspective_retail_dc.c
 src/s1/task/came_replay_retail_dc.c
 src/s1/task/came_terrain_geometry_dc.c
 src/s1/task/came_transform_dc.c
-src/s1/task/came_zoom_retail_dc.c
 src/s1/task/cdtt_dc.c
 src/s1/task/cdtt_retail_dc.c
 src/s1/task/char_shared_dc.c
@@ -375,6 +387,7 @@ src/s1/task/char_map_events_dc.c
 src/s1/task/char_properties_dc.c
 src/s1/task/char_retail_dc.c
 src/s1/task/char_retirement_dc.c
+src/s1/task/char_hierarchy_dc.src
 src/s1/task/char_rotation_dc.c
 src/s1/task/char_space_dc.c
 src/s1/task/char_task_dc.c
@@ -439,6 +452,7 @@ src/s1/task/effe_animation_dc.c
 src/s1/task/effe_clip_dc.c
 src/s1/task/effe_controls_dc.c
 src/s1/task/effe_draw_dc.c
+src/s1/task/effe_weather_packets_dc.src
 src/s1/task/effe_draw_packets_dc.c
 src/s1/task/effe_emitters_dc.c
 src/s1/task/effe_fight_dc.c
@@ -588,6 +602,7 @@ src/s1/task/scen/state_retail_dc.c
 src/s1/task/scen/task_dc.c
 src/s1/task/scen/text_dc.c
 src/s1/task/scen/transitions_dc.c
+src/s1/task/scen/interpreter_dc.src
 src/s1/task/scen/vm_dc.c
 src/s1/task/scen/scnf_function_dc.c
 src/s1/task/gull_program_utils_dc.c
@@ -701,7 +716,6 @@ src/s1/task/wind_task_retail_dc.c
 src/s1/task/wind_text_dc.c
 src/s1/task/wind_weather_dc.c
 src/s1/task/wzog_dc.c
-src/s1/task/wzog_cleanup_retail_dc.c
 src/s1/task/wzog_draw_dc.c
 src/s1/task/wzog_help_dc.c
 src/s1/task/wzog_list_dc.c
@@ -758,6 +772,7 @@ src/s1/ui_subtitle_state_dc.c
 src/s1/ui_subtitles_dc.c
 src/s1/ui_tasks_dc.c
 src/s1/ui_voice_pause_dc.c
+src/s1/task/scen/commands_time_dc.c
 src/s1/vending_model_dc.c
 src/s1/walk3d_dc.c
 src/s1/weather_textures_retail_dc.c

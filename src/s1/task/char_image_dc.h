@@ -3,17 +3,6 @@
 
 #include "shenmue_dc.h"
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-SHEN_INLINE SHEN_CONSTEXPR const char *kImageAnimationTokens[] = {"Num", "Loop", "Wait", "Kind", nullptr};
-SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterBoneTypes[] = {
-    "AKI", "BIG", "CHA", "DEB", "KKO", "GEN", "IWA", "JIJ", "KOD", "KOK", "OHS", "REN", "SYP", "YKI", "YUA", "SIN", "CAT", "YAG", "DOG", "PNW",
-#if SHENMUE_IS_S1
-    "KCT"
-#endif
-};
-
-#endif
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/char_retail_dc.h"
 #endif

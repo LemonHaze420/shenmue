@@ -9,14 +9,9 @@
 #include "s1/task/kdan_dc.h"
 #include <string.h>
 
-int32_t buInit(int32_t portMask, int32_t mode, void *work, void (*onReady)());
-void buSetCompleteCallback(int32_t (*callback)(int32_t drive, int32_t event, int32_t result));
-int32_t buStat(int32_t drive);
-int32_t buIsFormat(int32_t drive);
-int32_t buIsExistFile(int32_t drive, const char *filename);
+#if !defined(SHENMUE_S1_SHC)
 int32_t buGetFileSize(int32_t drive, const char *filename);
-int32_t buGetDiskFree(int32_t drive, int32_t mode);
-int32_t buLoadFileEx(int32_t drive, const char *filename, void *data, int32_t firstBlock, int32_t blocks);
+#endif
 
 volatile int32_t g_backupStorageStatus = 0;
 SaveHomeSnapshot g_savedHomeSnapshot = SHEN_ZERO;
@@ -38,39 +33,6 @@ uint32_t SAVE_GetHomeSnapshotRestoreEnabled() {
 
 void SAVE_SetHomeSnapshotRestoreEnabled(uint32_t enabled) {
     g_homeSnapshotRestoreEnabled = enabled;
-}
-
-int32_t SAVE_OnBackupCompleted(int32_t drive, int32_t event, int32_t result) {
-    if (drive == 0) {
-        switch (event) {
-        case 1:
-            while (buStat(0) == -1) {
-            }
-            g_backupStorageStatus = buIsFormat(0) == 0 ? 0 : -3;
-            break;
-        case 2:
-            g_backupStorageStatus = -1;
-            break;
-        case 11:
-        case 12:
-        case 14:
-            while (buStat(0) == -1) {
-            }
-            g_backupStorageStatus = result == 0 ? 0 : -6;
-            break;
-        }
-    }
-    return 0;
-}
-
-void SAVE_InstallBackupCallback() {
-    buSetCompleteCallback(SAVE_OnBackupCompleted);
-}
-
-void BUP_Initialize() {
-    g_backupStorageStatus = -1;
-    while (buInit(15, 1, nullptr, SAVE_InstallBackupCallback) != 0) {
-    }
 }
 
 void SAVE_RestorePlayerHomePosition() {
@@ -124,35 +86,17 @@ float SAVE_GetHomeAuxiliaryFloat(int32_t index) {
     return value;
 }
 
-int32_t SAVE_GetStorageStatus() {
-    return g_backupStorageStatus;
-}
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) && !SHENMUE_DC_HOST
+int32_t buStat(int32_t drive);
 
-int32_t SAVE_CheckExistingGameFile() {
-    if (g_backupStorageStatus)
-        return g_backupStorageStatus;
-    return buIsExistFile(0, kSystemSaveFilename) == 0 ? 0 : -4;
+int32_t IsBackupStorageBusy(void) {
+    int32_t busy = 0;
+    if (buStat(0))
+        busy = 1;
+    if (buStat(1))
+        busy = 1;
+    return busy;
 }
-
-int32_t SAVE_GetFreeBlocks() {
-    if (g_backupStorageStatus)
-        return g_backupStorageStatus;
-    return buGetDiskFree(0, 0);
-}
-
-int32_t SAVE_ReadBookkeeping(void *data, int32_t firstBlock, int32_t blocks) {
-    const int32_t status = SAVE_CheckExistingGameFile();
-    if (status)
-        return status;
-    if (buGetFileSize(0, kSystemSaveFilename) < firstBlock + blocks)
-        return -6;
-    g_backupStorageStatus = -2;
-    return buLoadFileEx(0, kSystemSaveFilename, data, firstBlock, blocks) == 0 ? 0 : -6;
-}
-
-int32_t SAVE_IsBookkeepingValid(const void *data) {
-    const BookkeepingStoredStats *const stats = ((const BookkeepingStoredStats *)(data));
-    return stats->name == SAVE_BOOKKEEPING_SIGNATURE && stats->version == kBookkeepingVersion ? 1 : 0;
-}
+#endif
 
 #endif

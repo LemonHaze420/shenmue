@@ -38,31 +38,42 @@
 int32_t SOND_GetBankPlaybackState(int32_t bank);
 #endif
 
-DisplayTaskData *g_displayTaskData = nullptr;
+DisplayTaskData *g_displayTaskData;
 const BookkeepingDisplayPrefix *g_displayBookkeeping = nullptr;
-int32_t g_displayFadeOverrideActive = 0;
-int32_t g_displayMenuState = 0;
-int32_t g_displayPhase = 0;
-int32_t g_displayLastPhase = 0;
-int32_t g_displayPhaseDelay = 0;
-int32_t g_displayAlpha = 0;
-int32_t g_displayAlphaStep = 0;
-int32_t g_displayBlinkTicks = 0;
-float g_displayTitleAngle = 0.0f;
-int32_t g_isOnMainMenu = 0;
+int32_t g_displayFadeOverrideActive;
+int32_t g_displayMenuState;
+int32_t g_displayPhase;
+int32_t g_displayLastPhase;
+int32_t g_displayPhaseDelay;
+int32_t g_displayAlpha;
+int32_t g_displayAlphaStep;
+int32_t g_displayBlinkTicks;
+float g_displayTitleAngle;
+int32_t g_isOnMainMenu;
 int32_t g_displayCapturedLanguageSettings[2] = {0, 0};
 int32_t g_displayCapturedGameplaySettings[4] = {0, 0, 0, 0};
 int32_t g_settingFlagsCaptured = 0;
 int32_t g_mainMenuSelection = 0;
-int32_t g_displayInputDelay = 0;
-int32_t g_displaySaveFlowState = 0;
-int32_t g_displayPromptMode = 0;
-int32_t g_displayPreviousStorageConnected = 0;
-int32_t g_is70ManBattleLoad = 0;
+int32_t g_displayInputDelay;
+int32_t g_displaySaveFlowState;
+int32_t g_displayPromptMode;
+int32_t g_displayPreviousStorageConnected;
+int32_t g_is70ManBattleLoad;
 int32_t g_displaySettingsDirty[2] = {0, 0};
 int32_t g_displayOptionsSelection = 1;
-int32_t g_displayGameplaySelection = 0;
+int32_t g_displayGameplaySelection;
 int32_t g_displayNoVmuTexture = -1;
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#include <string.h>
+
+static const char *displayLanguageCodes[] = {"E", "G", "F", "S"};
+static const char *displayTitlePrefixes[] = {"TITLE4_", "OPTION_"};
+static char displayTitleFile[32];
+static char displayNoVmuFile[32];
+static uint32_t displayVideoFlags = 0;
+int32_t DISP_IsStoredVideoModeCompatible(void);
+#endif
 
 int32_t DISP_IsOptionChoiceSelected(int32_t choice);
 
@@ -74,7 +85,18 @@ void DISP_ResetMainMenu() {
 }
 
 void DISP_LoadTitleSprites(int32_t index) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    void *data;
+    if (index < 0 || index > 1)
+        return;
+    memset(displayTitleFile, 0, sizeof(displayTitleFile));
+    strcpy(displayTitleFile, displayTitlePrefixes[index]);
+    strcat(displayTitleFile, displayLanguageCodes[GetMenuLanguage()]);
+    strcat(displayTitleFile, ".GZ");
+    data = LoadGzippedSpriteIntoHeapMem("sprite", displayTitleFile, TASK_TITLE_TEMP);
+#else
     void *const data = LoadGzippedSpriteIntoHeapMem("sprite", kDisplaySpriteFiles[index], TASK_TITLE_TEMP);
+#endif
     LoadSpriteTextureList(data, g_displayTaskData->textures);
     HLib_FreeTaskDataDefault(((TaskData *)(data)));
 }
@@ -164,12 +186,25 @@ static void DISP_DrawModsEntry(void) {
 #endif
 
 void DISP_UpdateOptionsMenu(TaskData *taskData) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    register int32_t maximum;
+#else
     int32_t maximum;
+#endif
     const uint16_t input = g_inputState.slots[0].pressedPriority;
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
     maximum = DISP_70_MAN_AVAILABLE() ? 3 : 2;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (displayVideoFlags & 0x20000U) {
+        if (input & 0x600U) {
+            WRN_SetMessage(0, 0);
+            displayVideoFlags &= ~0x20000U;
+        }
+        return;
+    }
+#endif
 #if SHENMUE_DC_MODS
     if (input & 0x3000U) {
         shenExecuteAICACommand(0x200ab, 0, 0);
@@ -191,7 +226,7 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
     }
 #else
     if (input & 0x3000U) {
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        SOND_ExecuteAICACommand(0x200ab, 0, 0);
         if (input & 0x2000U)
             ++g_displayOptionsSelection;
         else
@@ -213,10 +248,10 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
             else if (g_displayCapturedLanguageSettings[g_displayOptionsSelection] > 3)
                 g_displayCapturedLanguageSettings[g_displayOptionsSelection] = 3;
             else
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                SOND_ExecuteAICACommand(0x500ab, 0, 0);
         } else if (!g_displayOptionsSelection) {
             if (g_displayCapturedLanguageSettings[g_displayOptionsSelection] != choice) {
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                SOND_ExecuteAICACommand(0x500ab, 0, 0);
                 g_displayCapturedLanguageSettings[g_displayOptionsSelection] = choice;
             }
             if (!g_displayCapturedLanguageSettings[g_displayOptionsSelection])
@@ -226,7 +261,7 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
     if (!(input & 0x600U))
         return;
     if ((input & 0x200U) || (g_displayOptionsSelection != 2 && g_displayOptionsSelection != 3)) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(0x900ab, 0, 0);
         FreeAllTextureResources();
         DISP_LoadTitleSprites(0);
         DISP_ApplySettings(2);
@@ -237,20 +272,28 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
         g_displayInputDelay = 4;
         HLib_SetCurrentTaskMainCallback(SetIntroSceneInfo);
     } else if (g_displayOptionsSelection == 2) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(0x900ab, 0, 0);
         g_displayMenuState = 3;
         g_displaySettingsDirty[1] = 1;
         HLib_SetCurrentTaskMainCallback(DISP_UpdateGameplayOptions);
     } else if (g_displayOptionsSelection == 3) {
         if (g_actNumber == 3) {
             if (DISP_HasGameSaves()) {
-                shenExecuteAICACommand(0x900ab, 0, 0);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+                if (!DISP_IsStoredVideoModeCompatible()) {
+                    SOND_ExecuteAICACommand(0x800ab, 0, 0);
+                    displayVideoFlags |= 0x20000U;
+                    WRN_SetMessage((int8_t)GetVideoMode() == 'P' ? 29 : 31, 0);
+                    return;
+                }
+#endif
+                SOND_ExecuteAICACommand(0x900ab, 0, 0);
                 g_is70ManBattleLoad = 2;
                 g_displayInputDelay = 4;
                 g_loadMenuJapaneseMode = g_displayCapturedLanguageSettings[0] == 0;
                 HLib_SetCurrentTaskMainCallback(DISP_InitializeLoadMenu);
             } else {
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                SOND_ExecuteAICACommand(0x800ab, 0, 0);
             }
         } else {
             g_displaySaveFlowState = 3;
@@ -263,10 +306,10 @@ void DISP_UpdateGameplayOptions(TaskData *taskData) {
     const uint16_t input = g_inputState.slots[0].pressedPriority;
     const int32_t maximum = g_displayBookkeeping->progress ? 3 : 2;
     if (input & 0x2000U) {
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        SOND_ExecuteAICACommand(0x200ab, 0, 0);
         ++g_displayGameplaySelection;
     } else if (input & 0x1000U) {
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        SOND_ExecuteAICACommand(0x200ab, 0, 0);
         --g_displayGameplaySelection;
     }
     if (g_displayGameplaySelection > maximum)
@@ -276,12 +319,12 @@ void DISP_UpdateGameplayOptions(TaskData *taskData) {
     if (input & 0xc000U) {
         const int32_t choice = (input & 0x4000U) ? 0 : 1;
         if (g_displayCapturedGameplaySettings[g_displayGameplaySelection] != choice) {
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            SOND_ExecuteAICACommand(0x500ab, 0, 0);
             g_displayCapturedGameplaySettings[g_displayGameplaySelection] = choice;
         }
     }
     if (input & 0x600U) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(0x900ab, 0, 0);
         g_displayOptionsSelection = 2;
         g_displayMenuState = 1;
         g_displayInputDelay = 4;
@@ -292,7 +335,7 @@ void DISP_UpdateGameplayOptions(TaskData *taskData) {
 void HLib_UpdateTaskQueueAndResetAICA(SystemModule module, int32_t resetTitleState) {
     if (resetTitleState)
         g_isOnMainMenu = 0;
-    shenExecuteAICACommand(0x1200a0, 2, 0);
+    SOND_ExecuteAICACommand(0x1200a0, 2, 0);
     HLib_UpdateTaskQueue(module, 0);
 }
 
@@ -341,7 +384,7 @@ void DISP_UpdateStoragePrompt(TaskData *taskData) {
         else if (input & 0x8000U)
             g_displaySaveFlowState = 1;
         if (g_displaySaveFlowState != previous)
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
     }
     WRN_SetMessage(g_displayPromptMode, g_displaySaveFlowState);
     if (g_displayPreviousStorageConnected != g_displayBookkeeping->storageConnected) {
@@ -358,7 +401,7 @@ void DISP_UpdateStoragePrompt(TaskData *taskData) {
         DISP_CancelStoragePrompt();
         return;
     }
-    shenExecuteAICACommand(0x900ab, 0, 0);
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     if (g_displayPromptMode == 13) {
         WRN_SetMessage(0, 0);
         SAVE_OpenDisplayModule(9);
@@ -381,19 +424,24 @@ void DISP_CancelStoragePrompt() {
         g_displaySaveFlowState = 1;
         DISP_OpenStoragePrompt(4);
     } else {
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        SOND_ExecuteAICACommand(0x100ab, 0, 0);
         g_displayInputDelay = 4;
         HLib_SetCurrentTaskMainCallback(g_displaySaveFlowState == 3 ? DISP_UpdateOptionsMenu : SetIntroSceneInfo);
     }
 }
 
 void DISP_OpenStoragePrompt(int32_t mode) {
-    shenExecuteAICACommand(0x800ab, 0, 0);
+    SOND_ExecuteAICACommand(0x800ab, 0, 0);
     g_displayInputDelay = 15;
     g_displayPromptMode = mode;
     g_displayPreviousStorageConnected = g_displayBookkeeping->storageConnected;
     HLib_SetCurrentTaskMainCallback(DISP_UpdateStoragePrompt);
 }
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+const uint32_t kDisplayMusicCommands[2] = {0x3fa8, 0x3fa8};
+const int32_t kDisplayMusicVolumes[2] = {117, 117};
+#endif
 
 void DISP_ConfigureMusic(int32_t bank, int32_t reload) {
     if (g_displayPhase == 7) {
@@ -406,10 +454,24 @@ void DISP_ConfigureMusic(int32_t bank, int32_t reload) {
             SetAudioScene(((uint32_t)(-1)), 4, "FREE");
             SetAudioScene(((uint32_t)(-1)), 2, kDisplayMusicFiles[bank]);
         }
-        shenExecuteAICACommand(kDisplayMusicCommands[bank], 0, 0);
-        shenExecuteAICACommand(0x4a0, 2, kDisplayMusicVolumes[bank]);
+        SOND_ExecuteAICACommand(kDisplayMusicCommands[bank], 0, 0);
+        SOND_ExecuteAICACommand(0x4a0, 2, kDisplayMusicVolumes[bank]);
     }
 }
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+int32_t DISP_IsStoredVideoModeCompatible(void) {
+    const int8_t saved = (int8_t)HPLG_GetStoredVideoMode();
+    if (saved == 'P') {
+        if (saved == (int8_t)GetVideoMode())
+            return 1;
+        return 0;
+    }
+    if ((int8_t)GetVideoMode() == 'P')
+        return 0;
+    return 1;
+}
+#endif
 
 void SetIntroSceneInfo(TaskData *unused) {
     int32_t previous;
@@ -417,6 +479,16 @@ void SetIntroSceneInfo(TaskData *unused) {
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (displayVideoFlags & 0x8000U) {
+        if (input & 0x600U) {
+            WRN_SetMessage(0, 0);
+            displayVideoFlags &= ~0x8000U;
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
+        }
+        return;
+    }
+#endif
     previous = g_mainMenuSelection;
     if (input & 0xf000U) {
         if ((input & 0x8000U) && previous != 2)
@@ -428,10 +500,18 @@ void SetIntroSceneInfo(TaskData *unused) {
         else if ((input & 0x2000U) && previous != 3)
             g_mainMenuSelection = 3;
         if (g_mainMenuSelection != previous)
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
     }
     if (input & 0x400U) {
         g_displayAlpha = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        if (!SAVE_CheckExistingGameFile() && !DISP_IsStoredVideoModeCompatible()) {
+            WRN_SetMessage((int8_t)GetVideoMode() == 'P' ? 29 : 31, 0);
+            SOND_ExecuteAICACommand(0x800ab, 0, 0);
+            displayVideoFlags |= 0x8000U;
+            return;
+        }
+#endif
         if (g_mainMenuSelection == 0) {
             if (g_actNumber == 1) {
                 if (g_displayBookkeeping->storageConnected) {
@@ -460,18 +540,18 @@ void SetIntroSceneInfo(TaskData *unused) {
                 DISP_OpenStoragePrompt(21);
             }
         } else if (g_mainMenuSelection == 2 || g_mainMenuSelection == 1) {
-            if ((g_mainMenuSelection == 1 && DISP_HasGameSaves()) || (g_mainMenuSelection == 2 && DISP_HasSystemSave())) {
+            if (!((g_mainMenuSelection == 1 && DISP_HasGameSaves()) || (g_mainMenuSelection == 2 && DISP_HasSystemSave()))) {
+                SOND_ExecuteAICACommand(0x800ab, 0, 0);
+            } else {
                 g_displayInputDelay = 2;
                 HLib_SetCurrentTaskMainCallback(DISP_BeginLoadMenu);
-            } else {
-                shenExecuteAICACommand(0x800ab, 0, 0);
             }
         } else if (g_mainMenuSelection == 3) {
             g_displayInputDelay = 2;
             HLib_SetCurrentTaskMainCallback(DISP_BeginOptionsMenu);
         }
     } else if (input & 0x200U) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(0x900ab, 0, 0);
         g_displayFadeOverrideActive = 0;
         g_isOnMainMenu = 1;
         g_displayPhase = 2;
@@ -489,7 +569,7 @@ void DISP_BeginNewGame(TaskData *unused) {
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
-    shenExecuteAICACommand(0x900ab, 0, 0);
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     DISP_StartNewGame();
 }
 
@@ -497,7 +577,11 @@ void DISP_BeginLoadMenu(TaskData *unused) {
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
-    shenExecuteAICACommand(0x900ab, 0, 0);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_framePresentationPermission >= 0 && g_framePresentationPermission != 2)
+        return;
+#endif
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     if (g_mainMenuSelection == 1) {
         g_is70ManBattleLoad = 0;
     } else {
@@ -512,7 +596,11 @@ void DISP_BeginOptionsMenu(TaskData *unused) {
     if (--g_displayInputDelay > 0)
         return;
     g_displayInputDelay = 0;
-    shenExecuteAICACommand(0x900ab, 0, 0);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_framePresentationPermission >= 0 && g_framePresentationPermission != 2)
+        return;
+#endif
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     FreeAllTextureResources();
     DISP_LoadTitleSprites(1);
 #if SHENMUE_DC_MODS
@@ -560,12 +648,20 @@ void DISP_DrawSplashSprite(int32_t phase, OriginalStrip strip) {
         width = 256;
         break;
     }
-    AdjustAspectRatioMatrix(&strip, 5, 320, 240, width, height, 0);
+    PlaceScreenQuad(&strip, 5, 320, 240, width, height);
     SetRenderFlags_UnmapAndDraw_0(&strip, g_displayTaskData->textures[texture], -5.0f);
 }
 
 void DISP_DrawTitleSprites(OriginalStrip strip) {
-    int32_t index;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    register int16_t index;
+    register float DISP_TITLE_STEP = 18.2044411f;
+    register int32_t DISP_TITLE_BLINK_TICKS = 16;
+#else
+    int16_t index;
+#define DISP_TITLE_STEP 18.2044411f
+#define DISP_TITLE_BLINK_TICKS 16
+#endif
 #if !defined(SHENMUE_TARGET_S1_DC_JP)
     if (!g_framePresentationPermission)
         return;
@@ -575,22 +671,30 @@ void DISP_DrawTitleSprites(OriginalStrip strip) {
         float angle = 0.0f;
         if (index == 4) {
             skip = true;
-            if (!g_displayFadeOverrideActive && (g_displayPhase == 2 || g_displayPhase == 0) && g_displayBlinkTicks >= 16)
+            if (!g_displayFadeOverrideActive && (g_displayPhase == 2 || g_displayPhase == 0) && g_displayBlinkTicks >= DISP_TITLE_BLINK_TICKS)
                 skip = false;
         } else if (index == 1) {
             skip = false;
 #if SHEN_AUTO_TEST_ENABLED
             if (!TitleLatched())
 #endif
-                g_displayTitleAngle += 18.2044411f;
+                g_displayTitleAngle += DISP_TITLE_STEP;
             angle = g_displayTitleAngle;
         }
         if (!skip) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+            UILayout_BuildQuad(&strip, 5, kDisplayTitleQuads[index].x, kDisplayTitleQuads[index].y, kDisplayTitleQuads[index].width,
+                kDisplayTitleQuads[index].height, 1.0f, 1.0f, ((int32_t)(angle)));
+            SetRenderFlags_UnmapAndDraw_0(&strip, g_displayTaskData->textures[index], ((float)(kDisplayTitleQuads[index].depth)));
+#else
             const DisplayTitleQuad *const quad = &(kDisplayTitleQuads[index]);
             UILayout_BuildQuad(&strip, 5, quad->x, quad->y, quad->width, quad->height, 1.0f, 1.0f, ((int32_t)(angle)));
             SetRenderFlags_UnmapAndDraw_0(&strip, g_displayTaskData->textures[index], ((float)(quad->depth)));
+#endif
         }
     }
+#undef DISP_TITLE_STEP
+#undef DISP_TITLE_BLINK_TICKS
 #if SHEN_AUTO_TEST_ENABLED
     LatchTitleFrame(g_displayTaskData && !g_displayFadeOverrideActive && g_displayPhase == 2 && g_displayBlinkTicks == 16);
 #endif
@@ -600,7 +704,15 @@ void DISP_DrawNoVmuPrompt(OriginalStrip strip) {
     if (!g_framePresentationPermission)
         return;
     if (g_displayNoVmuTexture < 0) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        void *data;
+        strcpy(displayNoVmuFile, "NOVM_");
+        strcat(displayNoVmuFile, displayLanguageCodes[GetMenuLanguage()]);
+        strcat(displayNoVmuFile, ".SPR");
+        data = ReadFile("sprite", displayNoVmuFile, SHEN_NAME_VALUE(TASK_TITLE_TEMP));
+#else
         void *const data = ReadFile("sprite", "NOVM.SPR", SHEN_NAME_VALUE(TASK_TITLE_TEMP));
+#endif
         g_displayNoVmuTexture = LoadTEXN(data);
         HLib_FreeTaskDataDefault(((TaskData *)(data)));
     } else {
@@ -635,7 +747,7 @@ void DISP_Callback(TaskData *taskData) {
             if (g_displayPhaseDelay < 0) {
                 if (g_actNumber == 1) {
                     if (g_displayPhase == 2)
-                        shenExecuteAICACommand(0xaa0, 2, 10);
+                        SOND_ExecuteAICACommand(0xaa0, 2, 10);
                     if (g_displayPhase == 5 || g_displayPhase == 8)
                         SOND_StopCdAudio();
                 }
@@ -658,8 +770,7 @@ void DISP_Callback(TaskData *taskData) {
         } else if (g_displayPhase == 2) {
             g_displayAlphaStep = -16;
         } else {
-            g_displayAlpha += 4;
-            if (g_displayAlpha > 255) {
+            if ((g_displayAlpha += 4) > 255) {
                 g_displayAlpha = 255;
                 g_displayAlphaStep = -16;
             }
@@ -748,7 +859,7 @@ void DISP_DrawMenuSprite(int32_t texture, const DisplayTitleQuad *quad, uint8_t 
             scale = 1.3f;
         UILayout_BuildQuad(&strip, 5, quad->x, quad->y, quad->width, quad->height, scale, scale, 0);
     } else
-        AdjustAspectRatioMatrix(&strip, 5, quad->x, quad->y, quad->width, quad->height, 0);
+        PlaceScreenQuad(&strip, 5, quad->x, quad->y, quad->width, quad->height);
     SetRenderFlags_UnmapAndDraw_0(&strip, texture, ((float)(quad->depth)));
 }
 
@@ -812,18 +923,32 @@ int32_t DISP_IsOptionChoiceSelected(int32_t choice) {
     return 0;
 }
 
+#if (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)) && !SHENMUE_DC_HOST
+#define DISPLAY_JAPANESE_LAYOUT 1
+#else
+#define DISPLAY_JAPANESE_LAYOUT 0
+#endif
+static const int8_t kDisplayLanguagePreviewTextures[3];
+static const int16_t kDisplayLanguagePreviewQuads[3][4];
+
+#if SHENMUE_DC_HOST
+#define DISPLAY_MENU_TEXTURES (g_displayTaskData->textures)
+#else
+#define DISPLAY_MENU_TEXTURES ((const int32_t *)g_displayTaskData)
+#endif
+
 void DISP_DrawOptionsMenu() {
     int32_t index;
     int32_t texture;
     int32_t selected;
     DisplayTitleQuad quad;
     for (index = 0; index < 31; ++index) {
-        int32_t odd;
         quad.x = kDisplayOptionsQuads[index].x;
         quad.y = kDisplayOptionsQuads[index].y;
         quad.width = kDisplayOptionsQuads[index].width;
         quad.height = kDisplayOptionsQuads[index].height;
         quad.depth = kDisplayOptionsQuads[index].depth;
+#if !DISPLAY_JAPANESE_LAYOUT
         if (g_displayMenuState == 1) {
             switch (index) {
             case 4:
@@ -838,7 +963,7 @@ void DISP_DrawOptionsMenu() {
                 break;
             }
         }
-        odd = index & 1;
+#endif
         switch (index) {
         case 3:
         case 4:
@@ -848,30 +973,40 @@ void DISP_DrawOptionsMenu() {
                 selected = g_displayOptionsSelection;
             else if (g_displayMenuState == 3)
                 selected = g_displayGameplaySelection;
-            if ((index == 6 && !DISP_70_MAN_DRAWN()) || (g_displayMenuState == 1 && index == 3))
+            if (index == 6 && !DISP_70_MAN_DRAWN())
                 texture = -1;
+#if !DISPLAY_JAPANESE_LAYOUT
+            else if (g_displayMenuState == 1 && index == 3)
+                texture = -1;
+#endif
             else
-                texture = g_displayTaskData->textures[selected == index - 3 ? 5 : 6];
+                texture = DISPLAY_MENU_TEXTURES[selected == index - 3 ? 5 : 6];
             break;
         case 7:
         case 8:
         case 9:
         case 10:
-            if ((index == 10 && !DISP_70_MAN_DRAWN()) || (g_displayMenuState == 1 && index == 7)) {
+            if (index == 10 && !DISP_70_MAN_DRAWN()) {
                 texture = -1;
             } else if (g_displayMenuState == 1) {
+#if !DISPLAY_JAPANESE_LAYOUT
+                if (index == 7) {
+                    texture = -1;
+                    break;
+                }
+#endif
                 if (g_displayCapturedLanguageSettings[0])
                     selected = (index - 7) * 2;
                 else
                     selected = (index - 7) * 2 + 1;
-                texture = g_displayTaskData->textures[kDisplayOptionsEntryTextures[selected]];
+                texture = DISPLAY_MENU_TEXTURES[kDisplayOptionsEntryTextures[selected]];
             } else if (g_displayMenuState == 3) {
                 selected = index - 7;
                 quad.width = 128;
                 quad.height = selected ? 64 : 32;
                 if (selected == 2 && !g_displayCapturedLanguageSettings[0])
                     selected = 4;
-                texture = g_displayTaskData->textures[kDisplayGameplayEntryTextures[selected]];
+                texture = DISPLAY_MENU_TEXTURES[kDisplayGameplayEntryTextures[selected]];
             }
             break;
         case 11:
@@ -882,10 +1017,10 @@ void DISP_DrawOptionsMenu() {
         case 16:
         case 17:
         case 18:
-            if ((index >= 17 && !g_displayBookkeeping->progress) || (g_displayMenuState == 1 && (index == 11 || index == 12)))
+            if ((index >= 17 && !g_displayBookkeeping->progress) || (!DISPLAY_JAPANESE_LAYOUT && g_displayMenuState == 1 && (index == 11 || index == 12)))
                 texture = -1;
             else
-                texture = g_displayTaskData->textures[kDisplayToggleTextures[DISP_IsOptionChoiceSelected(index - 11)]];
+                texture = DISPLAY_MENU_TEXTURES[kDisplayToggleTextures[DISP_IsOptionChoiceSelected(index - 11)]];
             if (g_displayMenuState == 1 && index == 12)
                 index = 18;
             break;
@@ -897,11 +1032,10 @@ void DISP_DrawOptionsMenu() {
         case 24:
         case 25:
         case 26:
-            if ((index >= 25 && !g_displayBookkeeping->progress) || (g_displayMenuState == 1 && (index == 19 || index == 20))) {
+            if ((index >= 25 && !g_displayBookkeeping->progress) || (!DISPLAY_JAPANESE_LAYOUT && g_displayMenuState == 1 && (index == 19 || index == 20))) {
                 texture = -1;
             } else {
-                const int32_t choice = DISP_IsOptionChoiceSelected(index - 19);
-                texture = g_displayTaskData->textures[kDisplayToggleTextures[(odd ? 2 : 4) + choice]];
+                texture = DISPLAY_MENU_TEXTURES[kDisplayToggleTextures[DISP_IsOptionChoiceSelected(index - 19) + ((index & 1) ? 2 : 4)]];
             }
             if (g_displayMenuState == 1 && index == 20)
                 index = 26;
@@ -909,16 +1043,21 @@ void DISP_DrawOptionsMenu() {
                 index = 29;
             break;
         case 27:
+#if !DISPLAY_JAPANESE_LAYOUT
             quad.y = 116;
-            texture = g_displayTaskData->textures[8];
+#endif
+            texture = DISPLAY_MENU_TEXTURES[8];
             break;
         case 28:
         case 29:
-            if (!g_displayCapturedLanguageSettings[0] || (odd && g_displayCapturedLanguageSettings[1] == 3) || (!odd && !g_displayCapturedLanguageSettings[1]))
+            if (!g_displayCapturedLanguageSettings[0] || ((index & 1) && g_displayCapturedLanguageSettings[1] == 3) ||
+                (!(index & 1) && !g_displayCapturedLanguageSettings[1]))
                 texture = -1;
             else
-                texture = g_displayTaskData->textures[odd ? 16 : 15];
+                texture = DISPLAY_MENU_TEXTURES[(index & 1) ? 16 : 15];
+#if !DISPLAY_JAPANESE_LAYOUT
             quad.y = 117;
+#endif
             break;
         case 30:
 #if SHENMUE_DC_MODS
@@ -935,51 +1074,77 @@ void DISP_DrawOptionsMenu() {
                 quad.width = g_displayCapturedLanguageSettings[0] && g_displayOptionsSelection == 2 ? 256 : 512;
                 quad.height = kDisplayOptionsDescriptions[selected + 1];
                 if (g_displayCapturedLanguageSettings[0] && g_displayOptionsSelection == 1) {
-                    texture = g_displayTaskData->textures[kDisplayDialogueDescriptionTextures[g_displayCapturedLanguageSettings[1]]];
+                    texture = DISPLAY_MENU_TEXTURES[kDisplayDialogueDescriptionTextures[g_displayCapturedLanguageSettings[1]]];
                     if (g_displayCapturedLanguageSettings[1] == 1)
                         quad.height = 64;
                 } else {
-                    texture = g_displayTaskData->textures[kDisplayOptionsDescriptions[selected]];
+                    texture = DISPLAY_MENU_TEXTURES[kDisplayOptionsDescriptions[selected]];
                 }
             } else if (g_displayMenuState == 3) {
-                const DisplayMenuCaption *description;
+                const DisplayMenuCaption *description = kDisplayGameplayDescriptions;
                 selected = g_displayGameplaySelection * 2;
                 if (g_displayGameplaySelection == 3 && g_displayCapturedGameplaySettings[3])
-                    selected = 8;
+                    selected += 2;
+                description += selected;
                 if (!g_displayCapturedLanguageSettings[0])
-                    ++selected;
-                description = &(kDisplayGameplayDescriptions[selected]);
+                    ++description;
                 quad.width = description->width;
                 quad.height = description->height;
-                texture = g_displayTaskData->textures[description->texture];
+                texture = DISPLAY_MENU_TEXTURES[description->texture];
             }
             break;
         default:
             selected = index;
             if (g_displayMenuState == 3 && index == 1) {
+#if DISPLAY_JAPANESE_LAYOUT
+                if (g_displayCapturedLanguageSettings[0]) {
+                    selected = 3;
+                    quad.width = 64;
+                    quad.height = 64;
+                } else {
+                    selected = 4;
+                }
+#else
                 selected = 3;
                 quad.width = 128;
                 quad.height = 32;
+#endif
             }
-            texture = g_displayTaskData->textures[kDisplayOptionsBaseTextures[selected]];
+            texture = DISPLAY_MENU_TEXTURES[kDisplayOptionsBaseTextures[selected]];
             break;
         }
         DISP_DrawMenuSprite(texture, &quad, 0);
-        if (texture == g_displayTaskData->textures[5])
+        if (texture == DISPLAY_MENU_TEXTURES[5])
             DISP_DrawMenuSprite(texture, &quad, 0x10);
     }
     if (g_displayMenuState == 1) {
-        int32_t textureIndex = 30;
-        quad.x = 453;
-        quad.y = 173;
-        quad.width = 256;
-        quad.height = 128;
+#if DISPLAY_JAPANESE_LAYOUT
+        for (index = 0; index < 3; ++index) {
+            int32_t textureIndex;
+            quad.x = kDisplayLanguagePreviewQuads[index][0];
+            quad.y = kDisplayLanguagePreviewQuads[index][1];
+            quad.width = kDisplayLanguagePreviewQuads[index][2];
+            quad.height = kDisplayLanguagePreviewQuads[index][3];
+            quad.depth = -2;
+            textureIndex = kDisplayLanguagePreviewTextures[index];
+            if (index == 2 && g_displayCapturedLanguageSettings[0])
+                textureIndex = kDisplayDialoguePreviewTextures[g_displayCapturedLanguageSettings[1]];
+            DISP_DrawMenuSprite(DISPLAY_MENU_TEXTURES[textureIndex], &quad, 0);
+        }
+#else
+        int32_t textureIndex;
+        quad.x = kDisplayLanguagePreviewQuads[2][0];
+        quad.y = kDisplayLanguagePreviewQuads[2][1];
+        quad.width = kDisplayLanguagePreviewQuads[2][2];
+        quad.height = kDisplayLanguagePreviewQuads[2][3];
         quad.depth = -2;
+        textureIndex = kDisplayLanguagePreviewTextures[2];
         if (g_displayCapturedLanguageSettings[0]) {
             textureIndex = kDisplayDialoguePreviewTextures[g_displayCapturedLanguageSettings[1]];
             quad.y = 117;
         }
-        DISP_DrawMenuSprite(g_displayTaskData->textures[textureIndex], &quad, 0);
+        DISP_DrawMenuSprite(DISPLAY_MENU_TEXTURES[textureIndex], &quad, 0);
+#endif
 #if SHENMUE_DC_MODS
         DISP_DrawModsEntry();
 #endif
@@ -994,19 +1159,19 @@ void DISP_DrawOptionsMenu() {
             textureIndex = kDisplayGameplayPreviewTextures[index];
             if (!g_displayCapturedLanguageSettings[0]) {
                 if (index == 4)
-                    textureIndex = 55;
+                    textureIndex = kDisplayGameplayPreviewTextures[8];
                 else if (index == 5)
-                    textureIndex = 56;
+                    textureIndex = kDisplayGameplayPreviewTextures[9];
                 else if (index == 7)
-                    textureIndex = 57;
+                    textureIndex = kDisplayGameplayPreviewTextures[10];
             }
             if (index >= 6 && !g_displayBookkeeping->progress)
                 continue;
-            DISP_DrawMenuSprite(g_displayTaskData->textures[textureIndex], &quad, 0);
+            DISP_DrawMenuSprite(DISPLAY_MENU_TEXTURES[textureIndex], &quad, 0);
         }
     }
     for (index = 0; index < 4; ++index) {
-        const int32_t texture = g_displayTaskData->textures[kDisplayMenuDecorationTextures[index]];
+        const int32_t texture = DISPLAY_MENU_TEXTURES[kDisplayMenuDecorationTextures[index]];
         DISP_DrawMenuSprite(texture, &kDisplayMenuDecorationQuads[index], ((uint8_t)(index)));
         if (index)
             DISP_DrawMenuSprite(texture, &kDisplayMenuDecorationQuads[index], ((uint8_t)(index | 0x10)));
@@ -1019,20 +1184,34 @@ void DISP_DrawLoadMenu() {
     if (!g_is70ManBattleLoad) {
         for (index = 0; index < 16; ++index) {
             int32_t texture = -1;
-            if (g_displayLoadTextures[index] != -1)
-                texture = g_displayTaskData->textures[g_displayLoadTextures[index]];
+            if (g_displayLoadTextures[index] != -1) {
+                texture = DISPLAY_MENU_TEXTURES[g_displayLoadTextures[index]];
+            }
             DISP_DrawMenuSprite(texture, &kDisplayLoadQuads[index], 0);
-            if (texture == g_displayTaskData->textures[5])
+            if (texture == DISPLAY_MENU_TEXTURES[5])
                 DISP_DrawMenuSprite(texture, &kDisplayLoadQuads[index], 0x10);
         }
     } else {
-        for (index = 0; index < 3; ++index)
-            DISP_DrawMenuSprite(g_displayTaskData->textures[g_displayBattleLoadTextures[index]], &kDisplayBattleLoadQuads[index], 0);
+        for (index = 0; index < 3; ++index) {
+            int32_t texture;
+            texture = DISPLAY_MENU_TEXTURES[g_displayBattleLoadTextures[index]];
+            DISP_DrawMenuSprite(texture, &kDisplayBattleLoadQuads[index], 0);
+        }
     }
     for (index = 0; index < 90; ++index) {
         int32_t texture = -1;
-        if (g_displayLoadGlyphs[index] != -1)
-            texture = g_displayTaskData->textures[g_displayLoadGlyphs[index]];
+        if (g_displayLoadGlyphs[index] != -1) {
+            texture = DISPLAY_MENU_TEXTURES[g_displayLoadGlyphs[index]];
+        }
+#if DISPLAY_JAPANESE_LAYOUT
+        if (texture == DISPLAY_MENU_TEXTURES[86]) {
+            quad.width = 8;
+            quad.height = 16;
+        } else {
+            quad.width = 16;
+            quad.height = 32;
+        }
+#endif
         if (!g_is70ManBattleLoad) {
             quad.x = kDisplayLoadGlyphX[index % 15];
             quad.y = kDisplayLoadGlyphY[index / 15];
@@ -1040,42 +1219,46 @@ void DISP_DrawLoadMenu() {
             quad.x = kDisplayLoadGlyphX[index % 15] - 138;
             quad.y = index / 15 ? 332 : 307;
         }
-        if (texture == g_displayTaskData->textures[86]) {
+#if !DISPLAY_JAPANESE_LAYOUT
+        if (texture == DISPLAY_MENU_TEXTURES[86]) {
             quad.width = 8;
             quad.height = 16;
-        } else if (texture == g_displayTaskData->textures[105]) {
+        } else if (texture == DISPLAY_MENU_TEXTURES[105]) {
             quad.width = 8;
             quad.height = 8;
             quad.y += 8;
-        } else if (texture == g_displayTaskData->textures[106]) {
+        } else if (texture == DISPLAY_MENU_TEXTURES[106]) {
             quad.width = 8;
             quad.height = 16;
             quad.y += 12;
+        } else if (texture == DISPLAY_MENU_TEXTURES[107] || texture == DISPLAY_MENU_TEXTURES[108] || texture == DISPLAY_MENU_TEXTURES[109] ||
+                   texture == DISPLAY_MENU_TEXTURES[110] || texture == DISPLAY_MENU_TEXTURES[111] || texture == DISPLAY_MENU_TEXTURES[112] ||
+                   texture == DISPLAY_MENU_TEXTURES[113] || texture == DISPLAY_MENU_TEXTURES[114] || texture == DISPLAY_MENU_TEXTURES[115] ||
+                   texture == DISPLAY_MENU_TEXTURES[116] || texture == DISPLAY_MENU_TEXTURES[117] || texture == DISPLAY_MENU_TEXTURES[118]) {
+            quad.width = 32;
+            quad.height = 32;
         } else {
-            if (texture == g_displayTaskData->textures[107] || texture == g_displayTaskData->textures[108] || texture == g_displayTaskData->textures[109] ||
-                texture == g_displayTaskData->textures[110] || texture == g_displayTaskData->textures[111] || texture == g_displayTaskData->textures[112] ||
-                texture == g_displayTaskData->textures[113] || texture == g_displayTaskData->textures[114] || texture == g_displayTaskData->textures[115] ||
-                texture == g_displayTaskData->textures[116] || texture == g_displayTaskData->textures[117] || texture == g_displayTaskData->textures[118])
-                quad.width = 32;
-            else
-                quad.width = 16;
+            quad.width = 16;
             quad.height = 32;
         }
+#endif
         quad.depth = -4;
         DISP_DrawMenuSprite(texture, &quad, 0);
     }
     if (g_displayLoadConfirmationActive || g_is70ManBattleLoad == 1) {
         for (index = 0; index < 2; ++index) {
             int32_t texture = -1;
-            if (g_displayLoadChoiceTextures[index] != -1)
-                texture = g_displayTaskData->textures[g_displayLoadChoiceTextures[index]];
+            if (g_displayLoadChoiceTextures[index] != -1) {
+                texture = DISPLAY_MENU_TEXTURES[g_displayLoadChoiceTextures[index]];
+            }
             DISP_DrawMenuSprite(texture, &kDisplayLoadChoiceQuads[index], 0);
         }
     }
     for (index = 0; index < 9; ++index) {
         int32_t texture = -1;
-        if (g_displayLoadSlotIcons[index] != -1)
-            texture = g_displayTaskData->textures[g_displayLoadSlotIcons[index]];
+        if (g_displayLoadSlotIcons[index] != -1) {
+            texture = DISPLAY_MENU_TEXTURES[g_displayLoadSlotIcons[index]];
+        }
         if (!g_is70ManBattleLoad)
             DISP_DrawMenuSprite(texture, &kDisplayLoadSlotIconQuads[index], 0);
         else if (index == 3 || index == 6)
@@ -1085,8 +1268,9 @@ void DISP_DrawLoadMenu() {
     }
     for (index = 0; index < 3; ++index) {
         int32_t texture = -1;
-        if (g_displayLoadSaveStateTextures[index] != -1)
-            texture = g_displayTaskData->textures[g_displayLoadSaveStateTextures[index]];
+        if (g_displayLoadSaveStateTextures[index] != -1) {
+            texture = DISPLAY_MENU_TEXTURES[g_displayLoadSaveStateTextures[index]];
+        }
         DISP_DrawMenuSprite(texture, !g_is70ManBattleLoad ? &g_displayLoadSaveStateQuads[index] : &kDisplayBattleSaveStateQuad, 0);
     }
     for (index = 0; index < 4; ++index) {
@@ -1097,6 +1281,8 @@ void DISP_DrawLoadMenu() {
         }
     }
 }
+
+#undef DISPLAY_MENU_TEXTURES
 
 void DISP_WaitForTitleInput(TaskData *taskData) {
 #if SHEN_AUTO_TEST_ENABLED
@@ -1114,12 +1300,12 @@ void DISP_WaitForTitleInput(TaskData *taskData) {
         SetSettingFlags();
         if (g_displayPhase == 2) {
             g_displayPhase = -1;
-            shenExecuteAICACommand(0x900ab, 0, 0);
+            SOND_ExecuteAICACommand(0x900ab, 0, 0);
             DISP_ResetMainMenu();
             g_displayFadeOverrideActive = 1;
             g_displayMenuState = 0;
             g_isOnMainMenu = 0;
-            shenExecuteAICACommand(0x1200a0, 2, 0);
+            SOND_ExecuteAICACommand(0x1200a0, 2, 0);
             DISP_ConfigureMusic(1, 1);
             HLib_SetCurrentTaskMainCallback(SetIntroSceneInfo);
         }
@@ -1135,7 +1321,10 @@ void DISP_Module(TaskData *taskData) {
     DisplayModuleWork *work;
     g_isOnMainMenu = 1;
     FreeAllTextureResources();
-    shenExecuteAICACommand(0x100a0, 0, 0);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    displayVideoFlags = 0;
+#endif
+    SOND_ExecuteAICACommand(0x100a0, 0, 0);
     g_displayTaskData = ((DisplayTaskData *)(HLib_GetTaskDataForTask(HLib_EnqueueTaskWithParameter(DISP_Callback, 8, 0, sizeof(DisplayTaskData)))));
     work = ((DisplayModuleWork *)(module->data));
     work->attractDelay = 300;
@@ -1150,7 +1339,10 @@ void DISP_Module(TaskData *taskData) {
     g_displayAlphaStep = 16;
     bupHotPlugTaskStart();
     HPLG_RegisterBookkeepingListener(DISP_OnBookkeepingCacheRefreshed);
-    if (g_actNumber == 1) {
+    if (g_actNumber != 1) {
+        g_displayPhase = 1;
+        g_displayLastPhase = 2;
+    } else {
         if (module->previousModule == ENUM_VALUE(SystemModule, Audio)) {
             g_displayPhase = 1;
         } else if (module->previousModule == ENUM_VALUE(SystemModule, SetToDisplay)) {
@@ -1163,9 +1355,6 @@ void DISP_Module(TaskData *taskData) {
             g_displayPhase = 1;
         }
         g_displayLastPhase = 8;
-    } else {
-        g_displayPhase = 1;
-        g_displayLastPhase = 2;
     }
     g_displayPhaseDelay = kDisplayPhaseDelays[g_displayPhase];
     krepEnqueue(0);
@@ -1177,11 +1366,8 @@ void DISP_Module(TaskData *taskData) {
 
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_EU))
 const uint32_t kDisplayMusicCommands[2] = {0x3fa8, 0x3fa8};
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 const int32_t kDisplayMusicVolumes[2] = {117, 117};
 #endif
 
@@ -1251,13 +1437,21 @@ const int8_t kDisplayToggleTextures[6] = {12, 8, 15, 13, 16, 14};
 const DisplayTitleQuad kDisplayOptionsQuads[31] = {{84, 118, 128, 128, -4}, {79, 114, 128, 32, -3}, {323, 411, 512, 128, -4},
     {222, 94, 256, 128, -4}, {222, 174, 256, 128, -4}, {222, 254, 256, 128, -4}, {222, 334, 256, 128, -4}, {222, 95, 128, 32, -3}, {222, 173, 128, 32, -3},
     {222, 253, 128, 32, -3}, {222, 337, 256, 64, -3}, {368, 93, 128, 64, -3}, {543, 93, 128, 64, -3}, {368, 173, 128, 64, -3}, {543, 173, 128, 64, -3},
-    {368, 252, 128, 96, -3}, {543, 252, 128, 96, -3}, {368, 333, 128, 96, -3}, {543, 333, 128, 96, -3}, {440, 93, 32, 32, -4}, {470, 93, 32, 32, -4},
+    {368, 252, 128, 96, -3}, {543, 252, 128, 96, -3},
+#if DISPLAY_JAPANESE_LAYOUT
+    {368, 333, 128, 64, -3}, {543, 333, 128, 64, -3},
+#else
+    {368, 333, 128, 96, -3}, {543, 333, 128, 96, -3},
+#endif
+    {440, 93, 32, 32, -4}, {470, 93, 32, 32, -4},
     {440, 173, 32, 32, -4}, {470, 173, 32, 32, -4}, {440, 253, 32, 32, -4}, {470, 253, 32, 32, -4}, {440, 333, 32, 32, -4}, {470, 333, 32, 32, -4},
     {455, 172, 256, 128, -3}, {326, 173, 32, 32, -3}, {584, 173, 32, 32, -3}, {332, 410, 512, 64, -4}};
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+static const int8_t kDisplayLanguagePreviewTextures[3] = {49, 50, 30};
 const int8_t kDisplayDialoguePreviewTextures[4] = {26, 27, 28, 29};
+static const int16_t kDisplayLanguagePreviewQuads[3][4] = {{365, 92, 64, 32}, {543, 92, 64, 32}, {453, 173, 256, 128}};
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
@@ -1294,13 +1488,13 @@ const DisplayTitleQuad kDisplayBattleSlotIconQuads[3] = {{225, 307, 128, 128, -4
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const DisplayTitleQuad kDisplayBattleSaveStateQuad = {420, 282, 128, 32, -3};
-#endif
-
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 const int16_t kDisplayLoadGlyphX[15] = {507, 518, 529, 540, 494, 437, 448, 458, 472, 483, 561, 572, 582, 592, 603};
 #endif
 
 #if (SHENMUE_IS_DC && SHENMUE_IS_S1)
 const int16_t kDisplayLoadGlyphY[6] = {92, 117, 202, 227, 312, 337};
+#endif
+
+#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+const DisplayTitleQuad kDisplayBattleSaveStateQuad = {420, 282, 128, 32, -3};
 #endif

@@ -137,9 +137,16 @@ int32_t GetVehicleCameraMode() {
     return g_bCameraVehicleFlag;
 }
 
+#if defined(SHENMUE_S1_SHC)
+void ResetForkliftInputState() {
+    g_flmwPlayerDriveActive = 0;
+    g_flmwForwardInputPressed = 0;
+}
+#else
 int32_t flmwGetVehicleAlphaSteps() {
     return g_ryoVehicleAlphaSteps;
 }
+#endif
 
 #if SHENMUE_IS_S1
 void flmwSetPlayerDriveActive() {
@@ -151,10 +158,18 @@ int32_t FLMW_IsWatchInteractionActive() {
     return ((int8_t)(g_flmwPlayerDriveActive));
 }
 
+#if defined(SHENMUE_S1_SHC)
+int8_t flmwIsForwardInputPressed(void) {
+    return (int8_t)g_flmwForwardInputPressed;
+}
+#endif
+
+#if !defined(SHENMUE_S1_SHC)
 void ResetForkliftInputState() {
     g_flmwPlayerDriveActive = 0;
     g_flmwSpacingAssistActive = 0;
 }
+#endif
 
 #endif
 
@@ -163,113 +178,13 @@ void flmwHandleScriptInteractionState(ScenarioContext *context, void *rawParams)
     flmwHandleInteractionState(context, SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams))));
 }
 
-void AllocFLMW(Character *character) {
-#if SHENMUE_IS_S1
-    int32_t index;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/task/fork_setup_dc.inc"
 #endif
-    ForkliftWork *const work = ((ForkliftWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_FLMW), sizeof(ForkliftWork), FLMW_Callback)));
-    work->tuning = &kDefaultForkliftDriveProfile;
-#if SHENMUE_IS_DEMO
-    work->forkHeight = 0.0f;
-    work->attachedLoadState = -1;
-    work->visualOwner = nullptr;
-    work->steerOffsetAngle = 0;
-    work->driveSpeed = 0.0f;
-    work->forkHeightLerpDone = -1;
-    work->stopOnGoalArrival = -1;
-    work->throttleDelta = 0.0f;
-    work->moveDeltaX = 0.0f;
-    work->moveDeltaZ = 0.0f;
-    work->forkHeightStepRate = 0.05f;
-    work->forkHeightMoveState = 0;
-    work->followerLoadIds = ((shen_name *)(UINTPTR_MAX));
-    work->pendingLoadCandidateId = ((shen_name)(kForkliftNoFollowerId));
-    work->retained5a = 100;
-    work->loadActionBlockState = 0;
-    work->inputMask = UINT32_MAX;
-    work->loadActionPhase = 0;
-#else
-    work->forkHeight = 0.001f;
-    work->steerOffsetAngle = 0;
-    work->driveSpeed = 0.0f;
-    work->carriedLoad = nullptr;
-    work->visualOwner = nullptr;
-    SHEN_NAME_VALUE(work->ownerCharacter) = 0;
-    work->attachedLoadState = 0;
-    work->throttleDelta = 0.0f;
-    work->forkHeightStepRate = 1.0f / 30.0f;
-    work->forkHeightLerpDone = -1;
-    work->stopOnGoalArrival = -1;
-    work->followerLoadIds = ((shen_name *)(UINTPTR_MAX));
-    work->pendingLoadCandidateId = ((shen_name)(kForkliftNoFollowerId));
-    work->forkHeightMoveState = 0;
-    work->loadActionBlockState = 0;
-    work->inputMask = UINT32_MAX;
-    work->loadSequencePhase = 0;
-    work->reverseSoundBankId = -1;
-    work->forwardSoundBankId = -1;
-    work->retained8c = 0;
-    work->activeDriveAudioBank = 0;
-    work->steerLimit = work->tuning->maxSteerFixed16;
-    work->steerStep = work->tuning->steerStepFixed16;
-    work->goalDriveSpeedStep = 0.0f;
-    work->sourcePositionX = 0.0f;
-    work->sourcePositionZ = 0.0f;
-    work->sourceYaw = 0;
-    work->interactionProfile = 0;
-    work->sideMode = 0;
-    work->engineEnabledFrames = 0;
-    g_flmwPlayerDriveActive = 0;
-    g_flmwForwardInputPressed = 0;
-    g_flmwSpacingAssistActive = 0;
-    g_flmwPlayerForkProximityFrames = 0;
-    g_flmwGlobalAicaBankId = -1;
-    work->shadowCallback = CHAR_SetShadowCallback(character, flmwProcessShadowCallback);
-    for (index = 0; index < 32; ++index)
-        g_flmwNoLoadFootprintMathFnMask[index] = 0xff;
-    g_flmwNoLoadFootprintMathFnMask[0] &= 0xdf;
-#endif
-}
-
-void FLMW_Callback(Character *character, void *payload) {
-    const ForkliftWork *const work = ((const ForkliftWork *)(payload));
-#if SHENMUE_IS_DEMO
-    Mt5Object *const model = ((Mt5Object *)(character->attachmentControl));
-#else
-    Mt5Object *const model = ((Mt5Object *)(character->model));
-#endif
-    Mt5Object *const forks = shenGetNodeByChildIdx(model, 3);
-#if SHENMUE_IS_S1
-    Mt5Object *const steeringLink = shenGetNodeByChildIdx(model, 154);
-#endif
-    Mt5Object *const wheelB = shenGetNodeByChildIdx(model, 8);
-    Mt5Object *const wheelA = shenGetNodeByChildIdx(model, 18);
-    Mt5Object *const steeringWheel = shenGetNodeByChildIdx(model, 23);
-    forks->position.y = work->forkHeight;
-#if SHENMUE_IS_S1
-    steeringLink->rotation.z = 2 * work->steerOffsetAngle;
-#endif
-    wheelA->rotation.y = -work->steerOffsetAngle;
-    steeringWheel->rotation.y = -work->steerOffsetAngle;
-    wheelB->rotation.x -= (int32_t)(work->throttleDelta / (work->tuning->wheelDiameterA * 3.1399999f) * 65536.0f);
-    wheelA->rotation.x -= (int32_t)(work->throttleDelta / (work->tuning->wheelDiameterB * 3.1399999f) * 65536.0f);
-    steeringWheel->rotation.x = wheelA->rotation.x;
-}
 
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-void flmwProcessShadowCallback(Character *character) {
-    const ForkliftWork *work;
-    if (!character)
-        return;
-    work = FLMW_GetWork(character);
-    if (!work->shadowCallback)
-        return;
-    shenGetNodeByChildIdx(((Mt5Object *)(character->shadowModel)), 3)->position.y = work->forkHeight;
-    work->shadowCallback(character);
-}
-
 float flmwGetMaximumForwardSpeed(ForkliftWork *work) {
     if (SHEN_NAME_VALUE(work->ownerCharacter) == SHEN_NAME_VALUE(kForkliftDriverTake))
         return 0.2963f;
@@ -278,18 +193,6 @@ float flmwGetMaximumForwardSpeed(ForkliftWork *work) {
     if (SHEN_NAME_VALUE(work->ownerCharacter) == SHEN_NAME_VALUE(kForkliftDriverYohi))
         return 0.2593f;
     return 0.2778f;
-}
-
-void flmwApplyOwnerPosRot(Character *character, ForkliftWork *work) {
-    Vector3 position;
-    CharacterNode *const owner = CHAR_GetTransformNode(work->visualOwner);
-    CharacterNode *const parent = CHAR_GetTransformNode(character);
-
-    CHAR_GetPosition(work->visualOwner, &position);
-    owner->child = parent;
-    CHAR_SetWorldPosition(work->visualOwner, &position);
-    CHAR_SetLocalYaw(work->visualOwner, 0);
-    CHAR_SetWorldYaw(work->visualOwner, charaGetWorldYaw(character));
 }
 #endif
 
@@ -386,43 +289,9 @@ int32_t forkAttachSelectedLoad(ScenarioContext *context, Character *character, F
     return 1;
 }
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
-void flmwSetMotionDeltaFromThrottleAndSteer(ScenarioContext *unused0, Character *character, float speed, int32_t steer) {
-    Vector3 position;
-    int32_t yaw;
-    Vector2 direction;
-    ForkliftWork *work;
-    if (g_framePresentationPermission > 0)
-        speed *= 1.1875f;
-    else if (g_framePresentationPermission == 0)
-        speed *= 0.0625f;
-    work = FLMW_GetWork(character);
-
-    CHAR_GetLocalPosition(character, &position);
-    work->throttleDelta = speed;
-    yaw = CHAR_GetLocalYaw(character);
-    work->sourcePositionX = position.x;
-    work->sourcePositionZ = position.z;
-    work->sourceYaw = yaw;
-    if (steer) {
-        const float radius = SHEN_FABS(work->tuning->effectiveWheelbase / TanFixed(steer));
-        const int32_t turn = ArcTan2Fixed(speed, radius);
-        if (steer < 0)
-            yaw += turn;
-        else if (steer > 0)
-            yaw -= turn;
-    }
-
-    CalculateFixedSinCos(((uint32_t)(yaw)), &direction);
-    work->moveDeltaX = -(direction.x * work->throttleDelta);
-    work->moveDeltaZ = -(direction.y * work->throttleDelta);
-    position.x += work->moveDeltaX;
-    position.z += work->moveDeltaZ;
-    work->moveYaw = yaw;
-    if (yaw & 0x8000)
-        work->moveYaw |= 0xffff0000U;
-    else
-        work->moveYaw &= 0xffff;
-}
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/task/fork_motion_delta_dc.inc"
+#endif
 
 static constexpr uint32_t kRaceForkliftNames[5] = {SHEN_NAME4('F', 'R', 'K', '0'), SHEN_NAME4('F', 'R', 'K', '1'), SHEN_NAME4('F', 'R', 'K', '2'),
     SHEN_NAME4('F', 'R', 'K', '3'), SHEN_NAME4('F', 'R', 'K', '4')};
@@ -446,14 +315,14 @@ static bool ForkliftShapeHitsMap(const SteeringShapeXZ *shape);
 static void BuildForkliftShape(Character *character, SteeringShapeXZ *shape);
 
 static void SendForkliftSoundParameters(const ForkliftWork *work, int16_t channelVolume, int16_t bankVolume) {
-    shenExecuteAICACommand(0x10a0, 4, channelVolume);
-    shenExecuteAICACommand(0x10a5, work->forwardSoundBankId, bankVolume);
-    shenExecuteAICACommand(0x10a5, work->reverseSoundBankId, bankVolume);
+    SOND_ExecuteAICACommand(0x10a0, 4, channelVolume);
+    SOND_ExecuteAICACommand(0x10a5, work->forwardSoundBankId, bankVolume);
+    SOND_ExecuteAICACommand(0x10a5, work->reverseSoundBankId, bankVolume);
 }
 
-void flmwHandleInteractionState(ScenarioContext *context, Character *character) {
+void flmwHandleInteractionState(register ScenarioContext *context, Character *character) {
     int16_t result;
-    ForkliftWork *work;
+    register ForkliftWork *work;
     constexpr int16_t items[5] = {43, 44, 45, 46, 47};
     result = 0;
     work = FLMW_GetWork(character);
@@ -477,7 +346,7 @@ void flmwHandleInteractionState(ScenarioContext *context, Character *character) 
         if (work->suppressActionHotkeys || !work->inputMask)
             pressed = 0;
         if ((pressed & 4U) && !work->interactionPendingState) {
-            int16_t index = 0;
+            register int16_t index = 0;
             do {
                 if (GetInventoryItemCount(items[index]) & 0xffU)
                     break;
@@ -496,7 +365,7 @@ void flmwHandleInteractionState(ScenarioContext *context, Character *character) 
             SendForkliftSoundParameters(work, 0, 63);
         }
         if (work->interactionPendingState) {
-            if (work->interactionPendingState == 1) {
+            if ((int8_t)work->interactionPendingState == 1) {
                 if (shenGetPlayerGameState() == 7) {
                     UI_SetDefaultHelp(23, 0);
                     work->interactionPendingState = 0;
@@ -583,23 +452,27 @@ void flmwSelectLoadCandidateInForkChannel(ScenarioContext *context, Character *c
                 !(loadPosition.y > work->forkHeight + 0.01f)) {
                 work->loadActionBlockState = 1;
             } else if (relative.x > channel[0].x && relative.x < channel[1].x && channel[0].z < relative.z &&
-                channel[1].z > relative.z && !(work->forkHeight + -0.01f > loadPosition.y) && !(loadPosition.y > work->forkHeight + 0.01f)) {
-                other = 0;
-                while (SHEN_NAME_VALUE(work->followerLoadIds[other]) != kForkliftNoFollowerId) {
-                    if (index != other) {
-                        Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->followerLoadIds[other]));
-                        CHAR_GetPosition(load, &otherPosition);
-                        if (CalculatePlanarMagnitude(otherPosition.x - loadPosition.x, otherPosition.z - loadPosition.z) < 0.8f &&
-                            loadPosition.y < otherPosition.y) {
-                            work->loadActionBlockState = 2;
-                            break;
+                channel[1].z > relative.z) {
+                const float height = work->forkHeight;
+                const float loadHeight = loadPosition.y;
+                if (!(height + -0.01f > loadHeight) && !(loadHeight > height + 0.01f)) {
+                    other = 0;
+                    while (SHEN_NAME_VALUE(work->followerLoadIds[other]) != kForkliftNoFollowerId) {
+                        if (index != other) {
+                            Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->followerLoadIds[other]));
+                            CHAR_GetPosition(load, &otherPosition);
+                            if (CalculatePlanarMagnitude(otherPosition.x - loadPosition.x, otherPosition.z - loadPosition.z) < 0.8f &&
+                                loadPosition.y < otherPosition.y) {
+                                work->loadActionBlockState = 2;
+                                break;
+                            }
                         }
+                        ++other;
                     }
-                    ++other;
-                }
-                if (!work->loadActionBlockState) {
-                    work->pendingLoadCandidateId = work->followerLoadIds[index];
-                    break;
+                    if (!work->loadActionBlockState) {
+                        work->pendingLoadCandidateId = work->followerLoadIds[index];
+                        break;
+                    }
                 }
             }
             ++index;
@@ -613,22 +486,24 @@ int32_t forkAttachSelectedLoad(ScenarioContext *context, Character *character, F
     int32_t yaw;
     CharacterNode *load;
     CharacterNode *parent;
-    if (SHEN_NAME_VALUE(work->pendingLoadCandidateId) == kForkliftNoFollowerId)
-        return 0;
-    work->attachedLoadState = 1;
-    work->carriedLoad = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->pendingLoadCandidateId));
-    work->attachedLoadId = work->pendingLoadCandidateId;
-    load = CHAR_GetTransformNode(work->carriedLoad);
-    parent = CHAR_GetTransformNode(character);
+    int32_t attached = 0;
+    if (SHEN_NAME_VALUE(work->pendingLoadCandidateId) != kForkliftNoFollowerId) {
+        work->attachedLoadState = 1;
+        work->carriedLoad = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->pendingLoadCandidateId));
+        work->attachedLoadId = work->pendingLoadCandidateId;
+        load = CHAR_GetTransformNode(work->carriedLoad);
+        parent = CHAR_GetTransformNode(character);
 
-    CHAR_GetPosition(work->carriedLoad, &position);
-    yaw = MOTM_GetWorldYaw(work->carriedLoad);
-    load->child = parent;
-    CHAR_SetWorldPosition(work->carriedLoad, &position);
-    CHAR_SetWorldYaw(work->carriedLoad, yaw);
-    if (CCOW_HasComponent(work->carriedLoad))
-        ccowDisableCharaFlags(work->carriedLoad, 7);
-    return 1;
+        CHAR_GetPosition(work->carriedLoad, &position);
+        yaw = MOTM_GetWorldYaw(work->carriedLoad);
+        load->child = parent;
+        CHAR_SetWorldPosition(work->carriedLoad, &position);
+        CHAR_SetWorldYaw(work->carriedLoad, yaw);
+        if (CCOW_HasComponent(work->carriedLoad))
+            ccowDisableCharaFlags(work->carriedLoad, 7);
+        attached = 1;
+    }
+    return attached;
 }
 #endif
 
@@ -1335,7 +1210,7 @@ int32_t forkCheckRyoAgainstFollowerLoads(ScenarioContext *context, Character *un
 }
 
 int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *character) {
-    uint16_t buttons;
+    int32_t buttons;
     uint16_t pressed;
 #if MATCHING
     volatile uint8_t forwardTrigger;
@@ -1354,7 +1229,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
     forwardTrigger = ((uint8_t)(g_inputState.slots[0].triggers[0] & (mask >> 24)));
     reverseTrigger = ((uint8_t)(g_inputState.slots[0].triggers[1] & (mask >> 16)));
     g_flmwForwardInputPressed = 0;
-    if ((buttons & 0xff3fU) == kButtonUp && (pressed & 0xff3fU) == kButtonUp) {
+    if ((buttons & ~0xc0U) == kButtonUp && (pressed & ~0xc0U) == kButtonUp) {
         PlayForkliftContactSound(fork, fork->engineEnabledFrames ? 0x504a9U : 0x904a9U);
         g_flmwForwardInputPressed = 1;
     }
@@ -1396,19 +1271,19 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
 
     if (!fork->interactionProfile) {
         Vector3 position;
-#if MATCHING
-        volatile int32_t steerYaw;
-#else
         int32_t steerYaw;
-#endif
         int32_t spread;
         int32_t leftYaw;
-        const float sideRadius = 0.6f;
+        float sideRadius;
         float centerProbe;
         float leftProbe;
         float rightProbe;
         float rearSteerProbe;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
+#else
         TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
+#endif
         CHAR_GetLocalPosition(character, &position);
         steerYaw = CHAR_GetLocalYaw(character) + fork->steerOffsetAngle;
         centerProbe = ForkliftClearance(&position, steerYaw, nullptr, 0.9f);
@@ -1419,6 +1294,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
             spread = 455;
         leftYaw = steerYaw - spread;
         steerYaw = spread + steerYaw;
+        sideRadius = 0.6f;
         leftProbe = ForkliftClearance(&position, leftYaw, nullptr, sideRadius);
         rightProbe = ForkliftClearance(&position, steerYaw, nullptr, sideRadius);
         forwardClearance = (centerProbe + leftProbe + rightProbe) * 0.33333332f;
@@ -1429,7 +1305,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
         }
         if (fork->throttleDelta > 0.24f) {
         } else if (fork->throttleDelta > 0.19999999f) {
-        } else if (fork->throttleDelta > 0.14999999f) {
+        } else if (fork->throttleDelta > 0.149999992f) {
         } else if (fork->throttleDelta > 0.099999995f) {
         }
         if (2.0f > forwardClearance || (fork->attachedLoadState == 1 && 2.5f > forwardClearance))
@@ -1440,12 +1316,13 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
         rearSteerProbe = ForkliftClearance(&position, steerYaw, nullptr, 0.7f);
         if (reverseClearance > rearSteerProbe)
             reverseClearance = rearSteerProbe;
-        if (fork->steerOffsetAngle && 1.8f > ForkliftClearance(&position, CHAR_GetLocalYaw(character) - fork->steerOffsetAngle, nullptr, 0.6f))
+        if (fork->steerOffsetAngle && 1.8f > ForkliftClearance(&position, CHAR_GetLocalYaw(character) - fork->steerOffsetAngle, nullptr, sideRadius))
             reverseClearance = -1.0f;
         if (1.3f > reverseClearance)
             reverseClearance = -1.0f;
         if (0.0f > forwardClearance && 0.0f > reverseClearance) {
-            if (flmwGetSideClearance(character) & 1U)
+            const int32_t clearance = flmwGetSideClearance(character);
+            if (clearance & 1U)
                 reverseClearance = 1.0f;
             else
                 forwardClearance = 1.5f;
@@ -1457,7 +1334,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
 
     if (forwardTrigger) {
         if (((float)(forwardTrigger)) / 255.0f * fork->tuning->maxForwardSpeed * (forwardClearance / 10.0f) > fork->driveSpeed) {
-            if (fork->forkHeightMoveState != FORK_MOVE_LOWER_TARGET || !fork->attachedLoadState)
+            if ((int8_t)fork->forkHeightMoveState != FORK_MOVE_LOWER_TARGET || !fork->attachedLoadState)
                 fork->driveSpeed = SHEN_FMA(((float)(forwardTrigger >> 3)) / 32.0f, fork->tuning->throttleAccelStep, fork->driveSpeed);
         } else {
             fork->driveSpeed += 5.0f > forwardClearance ? fork->tuning->brakeStepTightClearance : fork->tuning->coastDecayStep;
@@ -1482,7 +1359,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
 
     if (reverseTrigger) {
         if (fork->driveSpeed > ((float)(reverseTrigger)) / 255.0f * fork->tuning->maxReverseSpeed * (reverseClearance / 10.0f)) {
-            if (fork->forkHeightMoveState != FORK_MOVE_LOWER_TARGET || !fork->attachedLoadState)
+            if ((int8_t)fork->forkHeightMoveState != FORK_MOVE_LOWER_TARGET || !fork->attachedLoadState)
                 fork->driveSpeed -= fork->tuning->throttleAccelStep * (((float)(reverseTrigger >> 3)) / 32.0f);
         } else {
             fork->driveSpeed -= 3.0f > reverseClearance ? fork->tuning->brakeStepTightClearance : fork->tuning->coastDecayStep;
@@ -1527,21 +1404,16 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
         flmwSelectLoadCandidateInForkChannel(context, character);
     }
 
-    if ((pressed & kButtonA) && fork->forkHeightMoveState == FORK_MOVE_IDLE) {
-        if (fork->loadActionBlockState) {
-            PlayForkliftContactSound(fork, 0x804a9U);
-            if (fork->loadActionBlockState == LOAD_ACTION_HARD_BLOCK) {
+    if ((pressed & kButtonA) && (int8_t)fork->forkHeightMoveState == FORK_MOVE_IDLE) {
+        const float raisedHeight = 1.8f;
+        if (!fork->loadActionBlockState) {
+            if ((int8_t)fork->engineEnabledFrames != 2 && fork->attachedLoadState == 1) {
                 fork->driveSpeed = 0.0f;
-                return FORK_UPDATE_LOAD_HARD_BLOCKED;
+                return ((int16_t)(((int8_t)(fork->engineEnabledFrames)) + 1));
             }
-        } else if (fork->engineEnabledFrames != 2 && fork->attachedLoadState == 1) {
-            fork->driveSpeed = 0.0f;
-            return ((int16_t)(((int8_t)(fork->engineEnabledFrames)) + 1));
-        } else {
-            switch (fork->loadSequencePhase) {
-            case LOAD_SEQ_IDLE:
+            if ((int8_t)fork->loadSequencePhase == LOAD_SEQ_IDLE) {
                 if (forkAttachSelectedLoad(context, character, fork)) {
-                    fork->targetForkHeight = 1.8f;
+                    fork->targetForkHeight = raisedHeight;
                     fork->forkHeightMoveState = FORK_MOVE_RAISE_TARGET;
                     fork->loadSequencePhase = LOAD_SEQ_CARRIED_RAISED_WAIT_DROP;
                 } else {
@@ -1549,25 +1421,22 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
                     fork->forkHeightMoveState = FORK_MOVE_RAISE_TARGET;
                     ++fork->loadSequencePhase;
                 }
-                break;
-            case LOAD_SEQ_RETRY_PICKUP_AT_APPROACH_HEIGHT:
+            } else if ((int8_t)fork->loadSequencePhase == LOAD_SEQ_RETRY_PICKUP_AT_APPROACH_HEIGHT) {
                 forkAttachSelectedLoad(context, character, fork);
-                fork->targetForkHeight = 1.8f;
+                fork->targetForkHeight = raisedHeight;
                 fork->forkHeightMoveState = FORK_MOVE_RAISE_TARGET;
                 ++fork->loadSequencePhase;
-                break;
-            case LOAD_SEQ_CARRIED_RAISED_WAIT_DROP:
+            } else if ((int8_t)fork->loadSequencePhase == LOAD_SEQ_CARRIED_RAISED_WAIT_DROP) {
                 if (((0.01f > fork->driveSpeed && fork->driveSpeed > -0.01f) || !fork->attachedLoadState) &&
                     !forkCheckRyoAgainstFollowerLoads(context, character, fork)) {
                     fork->targetForkHeight = 1.5f;
                     fork->forkHeightMoveState = FORK_MOVE_LOWER_TARGET;
                     ++fork->loadSequencePhase;
                 }
-                break;
-            case LOAD_SEQ_DROP_PLACEMENT_CHECK:
+            } else if ((int8_t)fork->loadSequencePhase == LOAD_SEQ_DROP_PLACEMENT_CHECK) {
                 if ((0.01f > fork->driveSpeed && fork->driveSpeed > -0.01f) || !fork->attachedLoadState) {
                     if (forkAttachSelectedLoad(context, character, fork) || forkCheckPlacementAndRelease(context, character, fork)) {
-                        fork->targetForkHeight = 1.8f;
+                        fork->targetForkHeight = raisedHeight;
                         fork->forkHeightMoveState = FORK_MOVE_RAISE_TARGET;
                         fork->loadSequencePhase = LOAD_SEQ_CARRIED_RAISED_WAIT_DROP;
                     } else {
@@ -1576,14 +1445,19 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
                         fork->loadSequencePhase = LOAD_SEQ_IDLE;
                     }
                 }
-                break;
             }
             if (fork->forkHeightMoveState)
-                PlayForkliftContactSound(fork, fork->forkHeightMoveState == FORK_MOVE_RAISE_TARGET ? 0x1304a9U : 0x1104a9U);
+                PlayForkliftContactSound(fork, (int8_t)fork->forkHeightMoveState == FORK_MOVE_RAISE_TARGET ? 0x1304a9U : 0x1104a9U);
+        } else {
+            PlayForkliftContactSound(fork, 0x804a9U);
+            if ((int8_t)fork->loadActionBlockState == LOAD_ACTION_HARD_BLOCK) {
+                fork->driveSpeed = 0.0f;
+                return FORK_UPDATE_LOAD_HARD_BLOCKED;
+            }
         }
     }
 
-    if (fork->forkHeightMoveState == FORK_MOVE_RAISE_TARGET) {
+    if ((int8_t)fork->forkHeightMoveState == FORK_MOVE_RAISE_TARGET) {
         if (fork->targetForkHeight > fork->forkHeight) {
             flmwRaiseForkHeightTowardTarget(context, fork, fork->targetForkHeight);
         } else {
@@ -1591,7 +1465,7 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
             fork->forkHeightMoveState = FORK_MOVE_IDLE;
             PlayForkliftContactSound(fork, 0x604a9U);
         }
-    } else if (fork->forkHeightMoveState == FORK_MOVE_LOWER_TARGET) {
+    } else if ((int8_t)fork->forkHeightMoveState == FORK_MOVE_LOWER_TARGET) {
         if (fork->forkHeight > fork->targetForkHeight) {
             flmwLowerForkHeightTowardTarget(context, fork, fork->targetForkHeight);
         } else {
@@ -1604,18 +1478,20 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
                     PlayForkliftContactSound(fork, 0xa04a9U);
                 } else if (!(fork->forkHeight + -0.01f > 1.5f) && !(1.5f > fork->forkHeight + 0.01f)) {
                     Vector3 carried;
-                    int32_t index;
+                    int32_t index = 0;
                     CHAR_GetPosition(fork->carriedLoad, &carried);
-                    for (index = 0; SHEN_NAME_VALUE(fork->followerLoadIds[index]) != kForkliftNoFollowerId; ++index) {
+                    for (; SHEN_NAME_VALUE(fork->followerLoadIds[index]) != kForkliftNoFollowerId; ++index) {
                         Vector3 loadPosition;
+                        float distance;
                         Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(fork->followerLoadIds[index]));
-                        if (fork->carriedLoad == load)
-                            continue;
-                        CHAR_GetPosition(load, &loadPosition);
-                        if (0.79999995f > CalculatePlanarMagnitude(loadPosition.x - carried.x, loadPosition.z - carried.z) && carried.y > loadPosition.y) {
-                            forkliftDetach(fork);
-                            PlayForkliftContactSound(fork, 0xa04a9U);
-                            break;
+                        if (fork->carriedLoad != load) {
+                            CHAR_GetPosition(load, &loadPosition);
+                            distance = CalculatePlanarMagnitude(loadPosition.x - carried.x, loadPosition.z - carried.z);
+                            if (0.79999996f > distance && carried.y > loadPosition.y) {
+                                forkliftDetach(fork);
+                                PlayForkliftContactSound(fork, 0xa04a9U);
+                                break;
+                            }
                         }
                     }
                 }
@@ -1635,8 +1511,8 @@ int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Character *ch
                 fork->steerOffsetAngle = 0;
         }
     }
-    fork->steerLimit = ((uint16_t)(((int32_t)((fork->tuning->maxForwardSpeed - fork->driveSpeed) * 20.0f / fork->tuning->maxForwardSpeed * 8192.0f / 45.0f)))) + 2912;
-    fork->steerStep = ((uint16_t)(((int32_t)((fork->tuning->maxForwardSpeed - fork->driveSpeed) * 0.9f / fork->tuning->maxForwardSpeed * 8192.0f / 45.0f)))) + 236;
+    fork->steerLimit = ((int32_t)((fork->tuning->maxForwardSpeed - fork->driveSpeed) * 20.0f / fork->tuning->maxForwardSpeed * 8192.0f / 45.0f) & 0xffff) + 2912;
+    fork->steerStep = ((int32_t)((fork->tuning->maxForwardSpeed - fork->driveSpeed) * 0.9f / fork->tuning->maxForwardSpeed * 8192.0f / 45.0f) & 0xffff) + 236;
     return FORK_UPDATE_OK;
 }
 
@@ -1645,7 +1521,11 @@ void flmwUpdateMotionAndHelpers(ScenarioContext *context, Character *character) 
     Vector3 position;
     Vector3i angles;
     ForkliftWork *const work = FLMW_GetWork(character);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
+#else
     TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
+#endif
     {
         int32_t steer;
         if (work->driveSpeed >= 0.0f)
@@ -1664,7 +1544,7 @@ void flmwUpdateMotionAndHelpers(ScenarioContext *context, Character *character) 
             HandModelWork *hand;
             Character *left;
             PushUnitMatrix();
-            Matrix4x4_RotateAroundY_Wrapper(((uint16_t)(work->steerOffsetAngle * 2)));
+            Matrix4x4_RotateAroundY_Wrapper(work->steerOffsetAngle * 2);
             position.x = 0.0f;
             position.y = 0.0f;
             position.z = -0.18f;
@@ -1697,9 +1577,9 @@ void flmwUpdateMotionAndHelpers(ScenarioContext *context, Character *character) 
         }
         if (SHEN_NAME_VALUE(work->helperActorId1)) {
             Character *const right = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1));
-            rim.x = 0.2729f;
-            rim.y = 1.1f;
-            rim.z = -0.0587f;
+            (&rim)->x = 0.2729f;
+            (&rim)->y = 1.1f;
+            (&rim)->z = -0.0587f;
             CHAR_SetLocalPosition(right, &rim);
             rotation->x = 0xcaaa;
             rotation->y = 0x7c71;
@@ -1804,21 +1684,37 @@ static bool ForkliftMapFootprintHit(const ForkliftWork *work, const CollisionQue
 }
 
 static void UpdateForkliftObstacleAndLoads(ScenarioContext *context, Character *character, ForkliftWork *work) {
+    int32_t yaw;
     int32_t index;
-    bool blocked;
+    bool blocked = false;
     CollisionQuery carried;
     CollisionQuery shape;
     CollisionQuery body;
     CollisionQuery forks;
     Vector3 position;
+    Vector3 loadPosition;
     Vector3 input;
     Vector3 points[3];
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    Vector2 delta;
+#endif
     CHAR_GetPosition(character, &position);
+    yaw = work->moveYaw;
     PushUnitMatrix();
-    Matrix4x4_RotateAroundY_Wrapper(work->moveYaw);
+    Matrix4x4_RotateAroundY_Wrapper(yaw);
     charaGetWorldYaw(character);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    delta = *(Vector2 *)&work->moveDeltaX;
+    if (!g_framePresentationPermission) {
+        delta.x *= 19.0f;
+        delta.y *= 19.0f;
+    }
+    position.x += delta.x;
+    position.z += delta.y;
+#else
     position.x += work->moveDeltaX;
     position.z += work->moveDeltaZ;
+#endif
     input.x = -0.6f;
     input.y = 0.0f;
     input.z = -1.9f;
@@ -1829,17 +1725,22 @@ static void UpdateForkliftObstacleAndLoads(ScenarioContext *context, Character *
     input.z = 1.1f;
     Matrix4x4_TransformPoint(&input, &points[2]);
     BuildForkliftBox(&carried, &position, points);
-    blocked = ForkliftMapFootprintHit(work, &carried);
+    if (ForkliftMapFootprintHit(work, &carried))
+        blocked = true;
     if (work->attachedLoadState == 1) {
         CHAR_GetLocalPosition(work->carriedLoad, &input);
         Matrix4x4_TransformPoint(&input, &position);
         CHAR_GetPosition(character, &input);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        position.x += input.x + delta.x;
+        position.z += input.z + delta.y;
+#else
         position.x = position.x + input.x + work->moveDeltaX;
         position.z = position.z + input.z + work->moveDeltaZ;
+#endif
         Matrix4x4_Push(nullptr);
         Matrix4x4_RotateAroundY_Wrapper(CHAR_GetLocalYaw(work->carriedLoad));
-        input.z = -0.8f;
-        input.x = -0.8f;
+        input.x = input.z = -0.8f;
         input.y = 0.0f;
         Matrix4x4_TransformPoint(&input, &points[0]);
         input.x = 0.8f;
@@ -1853,8 +1754,13 @@ static void UpdateForkliftObstacleAndLoads(ScenarioContext *context, Character *
             blocked = true;
     }
     CHAR_GetPosition(character, &position);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    position.x += delta.x;
+    position.z += delta.y;
+#else
     position.x += work->moveDeltaX;
     position.z += work->moveDeltaZ;
+#endif
     input.x = -0.6f;
     input.y = 0.0f;
     input.z = -0.75f;
@@ -1876,7 +1782,6 @@ static void UpdateForkliftObstacleAndLoads(ScenarioContext *context, Character *
     BuildForkliftBox(&forks, &position, points);
     if (work->followerLoadIds != kForkliftNoFollowerList) {
         for (index = 0; SHEN_NAME_VALUE(work->followerLoadIds[index]) != kForkliftNoFollowerId; ++index) {
-            Vector3 loadPosition;
             Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->followerLoadIds[index]));
             CHAR_GetPosition(load, &loadPosition);
             if (work->carriedLoad != load) {
@@ -1922,27 +1827,31 @@ void SetForkliftHelperVisibility(ScenarioContext *context, const ForkliftWork *w
 
 int32_t flmwGetSideClearance(Character *character) {
     int32_t yaw;
-    uint32_t result;
+    uint32_t result = 0;
     int32_t index;
     Vector3 position;
+    const MobjEntry *entry = g_MOBJ_pData;
     CHAR_GetPosition(character, &position);
     yaw = charaGetWorldYaw(character);
-    result = 0;
-    for (index = 0; index < g_MOBJ_num_entries; ++index) {
+    for (index = 0; index < g_MOBJ_num_entries; ++index, ++entry) {
         Vector3 current;
-        const MobjCycle *const cycle = g_MOBJ_pData[index].ctx;
-        current = cycle->pos;
-        if (CalculatePlanarMagnitude(position.x - current.x, position.z - current.z) < 5.0f && cycle->obj) {
+        float distance;
+        current = entry->ctx->pos;
+        distance = CalculatePlanarMagnitude(position.x - current.x, position.z - current.z);
+        if (distance < 5.0f && entry->ctx->obj) {
             Vector3 local;
-            PushUnitMatrix();
-            Matrix4x4_RotateAroundY_Wrapper(((uint16_t)(-yaw)));
             current.x -= position.x;
             current.z -= position.z;
-
+            PushUnitMatrix();
+            Matrix4x4_RotateAroundY_Wrapper(-yaw);
             Matrix4x4_TransformPoint(&current, &local);
             Matrix4x4_Pop(1);
-            if (SHEN_FABS(local.x) < 1.3999999f)
-                result |= local.z < 0.0f ? 1U : 2U;
+            if ((local.x < 0.0f ? -local.x : local.x) < 1.3999999f) {
+                if (local.z < 0.0f)
+                    result |= 1U;
+                else
+                    result |= 2U;
+            }
         }
     }
     return result;
@@ -1972,7 +1881,7 @@ void flmwUpdateAuthoredCameraBlend(ScenarioContext *context, ForkliftWork *work)
         if (work->cameraBlendStep < 20) {
             const float step = (float)work->cameraBlendStep;
             ++work->cameraBlendStep;
-            CAME_SetPlayerFollowDistance(4.2999997f - step * 0.21499997f);
+            CAME_SetPlayerFollowDistance(4.29999972f - step * 0.214999974f);
             CAME_SetPlayerFollowHeight(2.32f - step * 0.058f);
             CAME_SetFieldOfView(CAME_GetFieldOfView() + 182);
         } else {
@@ -1985,10 +1894,14 @@ void flmwUpdateAuthoredCameraBlend(ScenarioContext *context, ForkliftWork *work)
         CAME_SetPlayerPositionBlendRate(0.25f);
         ApplyPendingGameState(0);
         CAME_SetPlayerFollowHeight(2.32f);
-        CAME_SetPlayerFollowAngle(1.0999999f);
-        CAME_SetPlayerFollowDistance(4.2999997f);
+        CAME_SetPlayerFollowAngle(1.09999991f);
+        CAME_SetPlayerFollowDistance(4.29999972f);
         CAME_SetFieldOfView(0x2aaa);
+#if defined(SHENMUE_S1_SHC)
+        CAME_NoOp_2(0.84999996f);
+#else
         CAME_ResetFollowCameraNullsub();
+#endif
         CAME_SetConversationInactive(0);
         CAME_SetCollisionEnabled(1);
         flmwSetActorVisibility(context, SHEN_NAME_VALUE(work->helperActorId0), 0);
@@ -2001,13 +1914,19 @@ void flmwUpdateAuthoredCameraBlend(ScenarioContext *context, ForkliftWork *work)
 
 static void PlayForkliftContactSound(ForkliftWork *work, uint32_t command) {
     if (work->ownerCharacter == kForkliftPlayerId)
-        shenExecuteAICACommand(command, 0, 0);
+        SOND_ExecuteAICACommand(command, 0, 0);
 }
 
 static void PlayForkliftObstacleSound(ForkliftWork *work) {
     if (work->throttleDelta > 0.04f || work->throttleDelta < -0.02f)
         PlayForkliftContactSound(work, 0x1004a9);
 }
+
+#if defined(SHENMUE_S1_SHC)
+int32_t flmwGetVehicleAlphaSteps() {
+    return g_ryoVehicleAlphaSteps;
+}
+#endif
 
 void flmwApplyForkliftSpacingAssist(ScenarioContext *context, Character *character) {
     SteeringShapeXZ center;
@@ -2025,11 +1944,13 @@ void flmwApplyForkliftSpacingAssist(ScenarioContext *context, Character *charact
         center.push_resistance = 0x7f;
     overlapped = 0;
     for (index = 0; index < 5; ++index) {
+        const ForkliftWork *otherWork;
         Character *const other = SCEN_FindCharacterByFunctionId(context, names[index]);
         if (other == character)
             continue;
         BuildForkliftShape(other, &shape);
-        if (FLMW_GetWork(other)->sideMode)
+        otherWork = FLMW_GetWork(other);
+        if (otherWork->sideMode)
             shape.push_resistance = 0xff;
         else
             shape.push_resistance = 0x7f;
@@ -2054,7 +1975,11 @@ void flmwUpdateForkliftProximityState(ScenarioContext *context) {
     for (index = 0; index < 5; ++index) {
         Character *const character = SCEN_FindCharacterByFunctionId(context, names[index]);
         ForkliftWork *const work = FLMW_GetWork(character);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
+#else
         TransformCharacterHierarchyZYX(CHAR_GetTransformNode(character));
+#endif
         BuildForkliftShape(character, &shape);
         if (ForkliftShapeHitsMap(&shape)) {
             if (((int8_t)(work->sideMode)) > 60)
@@ -2151,7 +2076,8 @@ void flmwUpdateGlobalSoundFromForkliftState(ScenarioContext *context) {
     float distance;
     int32_t index;
     int32_t volume;
-    CHAR_GetLocalPosition(SCEN_FindCharacterByFunctionId(context, names[0]), &source);
+    candidate = SCEN_FindCharacterByFunctionId(context, names[0]);
+    CHAR_GetLocalPosition(candidate, &source);
     closest = 1000000.0f;
     for (index = 1; index < 5; ++index) {
         candidate = SCEN_FindCharacterByFunctionId(context, names[index]);
@@ -2165,7 +2091,7 @@ void flmwUpdateGlobalSoundFromForkliftState(ScenarioContext *context) {
             closest = distance;
         }
     }
-    volume = ((int32_t)((FLMW_GetWork(nearest)->throttleDelta * 123.0f) / 0.30549997f));
+    volume = ((int32_t)((FLMW_GetWork(nearest)->throttleDelta * 123.0f) / 0.305499971f));
     if (volume < 0)
         volume = -volume;
     Execute3DSoundCommand(UINT32_MAX, g_flmwGlobalAicaBankId, &position, 5.0f, 20.0f, volume + 4);

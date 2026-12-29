@@ -68,7 +68,7 @@ int32_t MOTN_PlaySecondaryMotion(MotionInformationPrefix *motion, uint16_t anima
     motion->secondaryBlendTimeReference = 0.0f;
     motion->queuedSecondaryBlendSeed = motion->secondaryBlendFrames;
     motion->secondaryBlendFramesPrevious = motion->secondaryBlendFrames;
-    motion->secondaryNodeCount = ((uint8_t)(kMotionRigData[motion->basePoseTemplateIndex].nodeCount));
+    motion->secondaryNodeCount = *kMotionRigData[motion->basePoseTemplateIndex].nodeCount;
     if (!motion->secondaryNodes)
         AllocateMotionNodes(&(motion->secondaryNodes), &(motion->secondaryNodesCookie), nullptr);
     mirrored = MOTN_FindAnimationExtraRecord(animationId, 19) ? 1U : 0U;

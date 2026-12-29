@@ -17,15 +17,14 @@
     syRtcGetDate(void *date);
 
 void SAVE_CaptureHomeSnapshot(SaveHomeSnapshot *snapshot, void *auxiliary) {
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    Character *const character = control->ryo;
+    Character *const character = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
     if (!character) {
         memset(snapshot, 0, sizeof(*snapshot));
         return;
     }
     CHAR_GetPosition(character, &snapshot->position);
     snapshot->yaw = charaGetWorldYaw(character);
-    snapshot->eventGroup = ((uint8_t)(CHAR_GetEventGroup(character)));
+    snapshot->eventGroup = ((uint8_t)(CHAR_GetLayer(character)));
     snapshot->stairGuideEntry = ((uint8_t)(g_temporaryKaidanId));
     snapshot->stairGuideActive = ((uint8_t)(g_playerKaidanGuideActive));
     snapshot->shouldSleep = g_shouldSleep;
@@ -36,7 +35,7 @@ void SAVE_CaptureHomeSnapshot(SaveHomeSnapshot *snapshot, void *auxiliary) {
     snapshot->homeArea = g_homeAreaId;
     snapshot->homeScene = ((uint8_t)(g_homeSceneId));
     snapshot->requestedEntryPoint = ((int16_t)(g_requestedEntryPoint));
-    memcpy(&snapshot->temporaryDateTime, &g_temporaryDateTime, sizeof(snapshot->temporaryDateTime));
+    snapshot->temporaryDateTime = g_temporaryDateTime;
     memcpy(auxiliary, g_savedHomeAuxiliary, sizeof(g_savedHomeAuxiliary));
 }
 

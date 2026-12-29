@@ -138,7 +138,11 @@ void MOTN_ApplyBoneHierarchyTransform(MotionNodeRuntime *templateNode, MotionNod
         }
         break;
     case 3:
+#if defined(SHENMUE_S1_SHC)
+        Matrix4x4_LoadCurrentPairs(templateNode->transform);
+#else
         LoadMatrix(templateNode->transform);
+#endif
         if (templateNode->nodeId == 9 || templateNode->nodeId == 15) {
             int32_t twist;
             const int16_t angle = ((int16_t)(g_motnBoneTwistAngle));

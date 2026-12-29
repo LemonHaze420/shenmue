@@ -8,27 +8,51 @@
 #include "s1/initialization_dc.h"
 #endif
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(DrawScreenSpaceSpriteInternal)
+static void DrawScreenSpaceSpriteInternal(const ScreenSpaceParams *params, int32_t screenMode, bool coloured) {
+#else
 void AdjustScreenSpaceWithParams_0(const ScreenSpaceParams *params, int32_t screenMode) {
+#endif
     OriginalStrip strip;
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !(defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP))
     if (!g_framePresentationPermission)
         return;
 #endif
 
-    strip.flags = 0;
-    strip.corner0 = 0xffffffffU;
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+#if defined(SHENMUE_S1_SHC)
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedY1 = (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY2 = (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    if (coloured)
+        (&strip)->vertexCount = (uint32_t)screenMode;
+#else
 #if SHENMUE_IS_S1
-    strip.vertexCount = ((uint32_t)(screenMode));
+    strip.vertexCount = (uint32_t)screenMode;
 #else
     strip.vertexCount = 0;
 #endif
     strip.normalizedY1 = strip.normalizedX2 = strip.normalizedY3 = 0.0f;
     strip.normalizedY2 = strip.normalizedX3 = 1.0f;
+#endif
     UILayout_BuildQuad(&strip, params->alignmentType, ((int32_t)(params->halfScreenX)), ((int32_t)(params->halfScreenY)), params->scaledWidth,
         params->scaledHeight, params->positionScaleX, params->positionScaleY, params->angle);
-    strip.flags |= params->flags14 | 0x400U;
+    (&strip)->flags |= params->flags14 | 0x400U;
     SetRenderFlags_UnmapAndDraw_0(&strip, params->pvrSurfaceIndex, params->depthOrScale);
 }
+
+#if defined(SHENMUE_S1_SHC)
+void DrawScreenSpaceSprite(const ScreenSpaceParams *params) {
+    DrawScreenSpaceSpriteInternal(params, 0, false);
+}
+
+void AdjustScreenSpaceWithParams_0(const ScreenSpaceParams *params, int32_t screenMode) {
+    DrawScreenSpaceSpriteInternal(params, screenMode, true);
+}
+#endif
 
 #if SHENMUE_IS_DEMO
 
@@ -60,11 +84,22 @@ void AdjustDefaultScreenSpace(const ScreenSpaceParams *params) {
 
 void DrawMiddleOfScreenStretchedAdjusted(uint32_t colour, float extent) {
     OriginalStrip strip;
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !(defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP))
     if (!g_framePresentationPermission)
         return;
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedY1 = (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY2 = (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    (&strip)->corner0 = colour;
+    AdjustAspectRatioMatrix(&strip, 5, 320, 240, 640, 480);
+    (&strip)->flags |= 0x400U;
+#else
     strip.flags = 0;
     strip.corner0 = colour;
     strip.vertexCount = 0;
@@ -72,16 +107,32 @@ void DrawMiddleOfScreenStretchedAdjusted(uint32_t colour, float extent) {
     strip.normalizedY2 = strip.normalizedX3 = 1.0f;
     AdjustAspectRatioMatrix(&strip, 5, 320, 240, 640, 480, 0);
     strip.flags |= 0x400U;
+#endif
     DrawOriginalStrip(&strip, extent);
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void DrawScreenSpaceFill(const ScreenSpaceFillParams *params) {
+#else
 void AdjustScreenSpaceWithRenderFlags(const ScreenSpaceFillParams *params, int32_t screenMode) {
+#endif
     OriginalStrip strip;
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !(defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP))
     if (!g_framePresentationPermission)
         return;
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedY1 = (&strip)->normalizedX2 = 0.0f;
+    (&strip)->normalizedY2 = (&strip)->normalizedX3 = 1.0f;
+    (&strip)->normalizedY3 = 0.0f;
+    (&strip)->corner0 = params->colour;
+    AdjustAspectRatioMatrix(&strip, 5, ((int32_t)(params->halfScreenX)), ((int32_t)(params->halfScreenY)), params->scaledWidth, params->scaledHeight);
+    (&strip)->flags |= 0x400U;
+#else
     strip.flags = 0;
     strip.corner0 = params->colour;
     strip.vertexCount = 0;
@@ -89,6 +140,7 @@ void AdjustScreenSpaceWithRenderFlags(const ScreenSpaceFillParams *params, int32
     strip.normalizedY2 = strip.normalizedX3 = 1.0f;
     AdjustAspectRatioMatrix(&strip, 5, ((int32_t)(params->halfScreenX)), ((int32_t)(params->halfScreenY)), params->scaledWidth, params->scaledHeight, 0);
     strip.flags |= 0x400U;
+#endif
     DrawOriginalStrip(&strip, params->maxExtent);
 }
 

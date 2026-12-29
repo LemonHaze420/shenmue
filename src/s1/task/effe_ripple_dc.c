@@ -11,6 +11,9 @@
 #include "platform/dc/weather_texture_dc.h"
 #include <mathf.h>
 #include <string.h>
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include <stdlib.h>
+#endif
 
 typedef void (*RippleCallback)(WeatherRippleParticle *, WeatherNodeData *);
 static void SpawnPrismRipple(WeatherRippleParticle *, WeatherNodeData *);
@@ -24,6 +27,200 @@ static void UpdateClippedCameraRipple(WeatherRippleParticle *, WeatherNodeData *
 static void ReprobeCameraRipple(WeatherRippleParticle *, WeatherNodeData *);
 static void ReprobeClippedCameraRipple(WeatherRippleParticle *, WeatherNodeData *);
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static void AcceptRippleImpact(WeatherRippleParticle *particle, WeatherNodeData *node, RippleCallback update);
+static void RestartRippleCycle(WeatherRippleParticle *particle, WeatherNodeData *node, RippleCallback spawn);
+
+#define PROBE_RIPPLE_IMPACT(p, weather, reject) \
+    do { \
+        float front, back, right, left; \
+        (weather)->ripple.collisionProbe.node.position.x = (p)->position.x; \
+        (weather)->ripple.collisionProbe.node.position.z = (p)->position.z; \
+        COLS_SelectCharacterMapQuery(&(weather)->ripple.collisionProbe.node); \
+        (weather)->ripple.collisionProbe.node.position.z = (p)->position.z + 0.45f; \
+        COLS_FindHighestLocalHeight(&(weather)->ripple.collisionProbe.node.position, 0.0f, 0.0f, &front); \
+        (weather)->ripple.collisionProbe.node.position.z = (p)->position.z - 0.45f; \
+        COLS_FindHighestLocalHeight(&(weather)->ripple.collisionProbe.node.position, 0.0f, 0.0f, &back); \
+        front -= back; \
+        (p)->angleX = ArcTan2Fixed(-front, 0.5f); \
+        if (abs((int16_t)(p)->angleX) > 0x1000) \
+            reject; \
+        (weather)->ripple.collisionProbe.node.position.x = (p)->position.x + 0.45f; \
+        (weather)->ripple.collisionProbe.node.position.z = (p)->position.z; \
+        COLS_FindHighestLocalHeight(&(weather)->ripple.collisionProbe.node.position, 0.0f, 0.0f, &right); \
+        (weather)->ripple.collisionProbe.node.position.x = (p)->position.x - 0.45f; \
+        COLS_FindHighestLocalHeight(&(weather)->ripple.collisionProbe.node.position, 0.0f, 0.0f, &left); \
+        right -= left; \
+        (p)->angleY = -ArcTan2Fixed(right, 0.5f); \
+        if (abs((int16_t)(p)->angleY) > 0x1000) \
+            reject; \
+        (weather)->ripple.collisionProbe.node.position.x = (p)->position.x; \
+        COLS_FindHighestLocalHeight(&(weather)->ripple.collisionProbe.node.position, 0.0f, 0.0f, &(p)->position.y); \
+        (p)->position.y += 0.02f; \
+        (p)->angleX -= 0x4000; \
+    } while (0)
+
+#define START_RIPPLE_CYCLE(p, weather) \
+    do { \
+        int32_t index; \
+        (p)->scale = 0.5f; \
+        (p)->maximumScale = RandomFloat() + 1.0f; \
+        index = (int32_t)((p)->maximumScale * 16.0f); \
+        (p)->scale *= g_rainVisualBlend; \
+        (p)->maximumScale *= g_rainVisualBlend; \
+        (p)->colour = (weather)->ripple.colourRamp + index; \
+    } while (0)
+
+#define RIPPLE_EDGE_INSIDE(p, edges, xs, zs, i) \
+    ((edges)[i].x * ((p)->position.x - (xs)[i]) - (edges)[i].y * ((p)->position.z - (zs)[i]) < 0.0f)
+#define RIPPLE_INSIDE(p, edges, xs, zs) \
+    (RIPPLE_EDGE_INSIDE(p, edges, xs, zs, 0) && RIPPLE_EDGE_INSIDE(p, edges, xs, zs, 1) && \
+     RIPPLE_EDGE_INSIDE(p, edges, xs, zs, 2) && RIPPLE_EDGE_INSIDE(p, edges, xs, zs, 3))
+
+static void SpawnVolumeRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position;
+    if (node->ripple.pool.activeCount >= node->ripple.pool.availableCount)
+        return;
+    position = &particle->position;
+    position->x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionX, node->u.bounds.minimumX);
+    position->z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionZ, node->u.bounds.minimumZ);
+    AcceptRippleImpact(particle, node, UpdateVolumeRipple);
+}
+
+static void UpdateVolumeRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position = &particle->position;
+    if (!(particle->scale > particle->maximumScale)) {
+        if (!(node->ripple.cameraEyeY > position->y)) {
+            particle->flags = 0x40000000U;
+            return;
+        }
+        particle->scale += g_rainSpawnScale;
+        --particle->colour;
+        particle->flags = 0x80000000U;
+    } else {
+        RestartRippleCycle(particle, node, SpawnVolumeRipple);
+    }
+}
+
+static void SpawnCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position;
+    if (node->ripple.pool.activeCount >= node->ripple.pool.availableCount)
+        return;
+    position = &particle->position;
+    position->x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumX);
+    position->z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumZ);
+    AcceptRippleImpact(particle, node, UpdateCameraRipple);
+}
+
+static void ReprobeCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    if (node->ripple.pool.activeCount < node->ripple.pool.availableCount) {
+        PROBE_RIPPLE_IMPACT(particle, node, goto retry);
+        particle->update = UpdateCameraRipple;
+        return;
+    }
+retry:
+    --node->ripple.pool.activeCount;
+    particle->update = SpawnCameraRipple;
+}
+
+static void UpdateCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position = &particle->position;
+    if (particle->scale < particle->maximumScale) {
+        particle->scale += g_rainSpawnScale;
+        --particle->colour;
+        particle->flags = 0x40000000U;
+        if (position->x > node->u.bounds.maximumX)
+            position->x -= node->u.bounds.dimensionY;
+        else if (position->x < node->u.bounds.minimumX)
+            position->x += node->u.bounds.dimensionY;
+        else if (position->z > node->u.bounds.maximumZ)
+            position->z -= node->u.bounds.dimensionY;
+        else if (position->z < node->u.bounds.minimumZ)
+            position->z += node->u.bounds.dimensionY;
+        else {
+            if (node->ripple.cameraEyeY > position->y)
+                particle->flags = 0x80000000U;
+            return;
+        }
+        particle->update = ReprobeCameraRipple;
+    } else {
+        RestartRippleCycle(particle, node, SpawnCameraRipple);
+    }
+}
+
+static void SpawnClippedCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position;
+    if (node->ripple.pool.activeCount >= node->ripple.pool.availableCount)
+        return;
+    position = &particle->position;
+    position->x = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumX);
+    position->z = SHEN_FMA(RandomFloat(), node->u.bounds.dimensionY, node->u.bounds.minimumZ);
+    AcceptRippleImpact(particle, node, UpdateClippedCameraRipple);
+}
+
+static void ReprobeClippedCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    if (node->ripple.pool.activeCount < node->ripple.pool.availableCount) {
+        PROBE_RIPPLE_IMPACT(particle, node, goto retry);
+        particle->update = UpdateClippedCameraRipple;
+        return;
+    }
+retry:
+    --node->ripple.pool.activeCount;
+    particle->update = SpawnClippedCameraRipple;
+}
+
+static void UpdateClippedCameraRipple(WeatherRippleParticle *particle, WeatherNodeData *node) {
+    Vector3 *position = &particle->position;
+    const WeatherClippedVolume *clip = (const WeatherClippedVolume *)node;
+    if (particle->scale < particle->maximumScale) {
+        particle->scale += g_rainSpawnScale;
+        --particle->colour;
+        particle->flags = 0x40000000U;
+        if (position->x > node->u.bounds.maximumX)
+            position->x -= node->u.bounds.dimensionY;
+        else if (position->x < node->u.bounds.minimumX)
+            position->x += node->u.bounds.dimensionY;
+        else if (position->z > node->u.bounds.maximumZ)
+            position->z -= node->u.bounds.dimensionY;
+        else if (position->z < node->u.bounds.minimumZ)
+            position->z += node->u.bounds.dimensionY;
+        else {
+            if (!(node->ripple.cameraEyeY > position->y))
+                return;
+            particle->flags = 0x80000000U;
+            if (RIPPLE_INSIDE(particle, clip->clipEdgePerpendicular, clip->clipCornerX, clip->clipCornerZ) ||
+                RIPPLE_INSIDE(particle, clip->secondaryClip.edgePerpendicular, clip->secondaryClip.cornerX, clip->secondaryClip.cornerZ))
+                particle->flags = 0x40000000U;
+            return;
+        }
+        particle->update = ReprobeClippedCameraRipple;
+    } else {
+        RestartRippleCycle(particle, node, SpawnClippedCameraRipple);
+    }
+}
+
+static void AcceptRippleImpact(WeatherRippleParticle *particle, WeatherNodeData *node, RippleCallback update) {
+    PROBE_RIPPLE_IMPACT(particle, node, return);
+    ++node->ripple.pool.activeCount;
+    particle->update = update;
+    START_RIPPLE_CYCLE(particle, node);
+}
+
+static void RestartRippleCycle(WeatherRippleParticle *particle, WeatherNodeData *node, RippleCallback spawn) {
+    if (node->ripple.pool.activeCount >= node->ripple.pool.availableCount) {
+        --node->ripple.pool.activeCount;
+        particle->update = spawn;
+        particle->flags = 0x40000000U;
+    } else {
+        START_RIPPLE_CYCLE(particle, node);
+    }
+}
+
+#undef RIPPLE_INSIDE
+#undef RIPPLE_EDGE_INSIDE
+#undef START_RIPPLE_CYCLE
+#undef PROBE_RIPPLE_IMPACT
+#else
 static void BeginRippleCycle(WeatherRippleParticle *particle, const WeatherNodeData *node) {
     particle->scale = 0.5f;
     particle->maximumScale = SHEN_FMA(1.0f, RandomFloat(), 1.0f);
@@ -296,6 +493,7 @@ for (; index < 4; ++index) {
 }
 #endif
 }
+#endif
 
 static void BindRippleTexture(WeatherNodeData *node, const void *pixels) {
     const NJS_TEXSURFACE *surface;
@@ -349,6 +547,22 @@ static void BindRippleTexture(WeatherNodeData *node, const void *pixels) {
     node->ripple.flags |= 0x04000000U;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static void InitializeRippleMaterial(WeatherNodeData *node, RippleCallback spawn);
+
+void EFFE_InitializeVolumeRippleMaterial(WeatherNodeData *node) {
+    InitializeRippleMaterial(node, SpawnVolumeRipple);
+}
+
+void EFFE_InitializeCameraRippleMaterial(WeatherNodeData *node) {
+    InitializeRippleMaterial(node, SpawnCameraRipple);
+}
+
+void EFFE_InitializeClippedCameraRippleMaterial(WeatherNodeData *node) {
+    InitializeRippleMaterial(node, SpawnClippedCameraRipple);
+}
+#endif
+
 static void InitializeRippleMaterial(WeatherNodeData *node, RippleCallback spawn) {
     WeatherRippleParticle *particles;
     const MapControlData *control;
@@ -389,6 +603,7 @@ static void InitializeRippleMaterial(WeatherNodeData *node, RippleCallback spawn
 #endif
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 static void InitializeRipplePool(WeatherNodeData *node, float intensity, RippleCallback spawn) {
     WeatherFixc temporary;
     if (!node || node->ripple.pool.records)
@@ -436,5 +651,7 @@ void EFFE_InitializeRippleSystems(WeatherFixc *weather, float intensity) {
 #endif
     }
 }
+
+#endif
 
 #endif

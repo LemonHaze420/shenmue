@@ -14,6 +14,10 @@ struct VFContactVolumeRecord {
 
 extern const VFContactVolumeRecord kVFRootContactVolume;
 float vfAccumEnemyGroundOffsetAndMask(const Vector3 *position, uint32_t *nearbyEnemies);
+struct VFQuadrantEdge {
+    float x0, y0, x1, y1;
+};
+
 struct VFAreaMask {
     uint8_t active;
     uint8_t shapeMode;
@@ -21,8 +25,12 @@ struct VFAreaMask {
     SHEN_BYTE retained03[5];
     Vector2 vertices[4];
     uint32_t retained28[2];
+#if defined(SHENMUE_S1_SHC)
+    uint32_t quadrantMask[2];
+#else
     uint32_t quadrantMaskLow;
     uint32_t quadrantMaskHigh;
+#endif
     int8_t neighbors[4];
     uint32_t retained3c;
 };
@@ -111,7 +119,11 @@ extern uint16_t g_vfConfirmButtonMask;
 extern uint8_t g_vfMoveAnimTypeLut[3][20];
 float shenCheckIntersectionWithOffset(Character *character, Vector3 *position);
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t shenStartFGST(uint32_t unused, uint8_t enemies, uint8_t groups, int8_t areaMasks, uint8_t anchors);
+#else
 uint32_t shenStartFGST(uint8_t enemies, uint8_t groups, int8_t areaMasks, uint8_t anchors);
+#endif
 void vfAllocateEnemySlots(uint8_t count);
 void vfAllocateFormationGroups(uint8_t count);
 void vfAllocateAreaMasks(int8_t count);
@@ -136,9 +148,11 @@ extern uint8_t g_vfEnemySlotCount;
 extern uint8_t g_vfFormationCountByTeam[2];
 extern uint8_t g_vfPlayerFormationIndex;
 extern uint32_t g_vfStageControlFlags;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 SHEN_INLINE SHEN_CONSTEXPR const char *kVfStyleNames[] = {"RYOU", "ZAKO1", "ZAKO2", "ZAKO3", "ZAKO4", "BUKA", "CHAI", "ZAKO5", "NURAL", "TOGYU", "CHIN",
     "CHOYU", "FUKU", "SYUEI", "REN", "KENMN", "HOGAN", "KEIKA", "TERRY", "MBOS1", "KISYO", "DEKU", "TONY", "JONES", "DICK", "HARRY", "SMITH", "CHAI2", "KISY2",
     "KISY3", "MRSK", "GORO", "HTNK"};
+#endif
 void vfInitializeStage();
 void vfInitializeFightEffects();
 void vfLoadFighterStyle(uint8_t style);

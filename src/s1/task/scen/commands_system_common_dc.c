@@ -118,6 +118,7 @@
 #include "s1/task/scrl_dc.h"
 #include "s1/task/scnt_dc.h"
 #include "platform/dc/ninja_dc.h"
+#include "s1/cloth_model_dc.h"
 #include "s1/osage_dc.h"
 #include "s1/motion_sequence_dc.h"
 #include "s1/walk3d_dc.h"
@@ -152,22 +153,6 @@ static uint32_t ShenDcFloatBits(float value) {
 #define SHEN_DC_FLOAT_BITS(value) ShenDcFloatBits(value)
 
 void SCEN_PrepareCharacterArgumentNullsub(const uint32_t *unused);
-
-#if SHENMUE_IS_S1
-void Script_CompareDates(ScenarioContext *context, void *params);
-
-void Script_IncrementDateTimeByNum(ScenarioContext *scenarioContext, void *params);
-
-#else
-DateComparisonResult TIME_CompareWithCurrentDate(const GameDateTime *date);
-
-void Script_IncrementDateTimeByNum(ScenarioContext *scenarioContext, void *params) {
-    IncrementDateTimeByDays(&(g_currentDateTime), ((int16_t)(*((const uint32_t *)(params)))));
-}
-#endif
-
-#if SHENMUE_IS_S1
-#endif
 
 void Script_ryoSetChara(ScenarioContext *context, void *params) {
     uint32_t argument[2];
@@ -345,7 +330,11 @@ void Script_SetCameraSettings(ScenarioContext *context, void *params) {
         previous = 0.0f;
         break;
     case 6:
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        CAME_NoOp_2((float)((const int32_t *)params)[1] / 100.0f);
+#else
         CAME_SetFollowBlendRate(((float)(((int32_t)(*((const uint32_t *)(params) + 1))))) / 100.0f);
+#endif
         previous = 0.0f;
         break;
     }
@@ -363,66 +352,9 @@ void Script_SetCameraSettings(ScenarioContext *context, void *params) {
 
 #endif
 
-void Script_LODUtils(ScenarioContext *context, void *params) {
-    float previous;
-
-    switch (*((const uint32_t *)(params))) {
-    case 0:
-        previous = CAME_GetPrimaryLodDistance();
-        CAME_SetPrimaryLodDistance(((const float *)(params))[1]);
-        break;
-    case 1:
-        previous = CAME_GetPrimaryLodDistance();
-        break;
-    case 2:
-        previous = CAME_GetSecondaryLodDistance();
-        CAME_SetSecondaryLodDistance(((const float *)(params))[1]);
-        break;
-    case 3:
-        previous = CAME_GetSecondaryLodDistance();
-        break;
-#if SHENMUE_IS_S1
-    case 4:
-        previous = CAME_GetTertiaryLodDistance();
-        CAME_SetTertiaryLodDistance(((const float *)(params))[1]);
-        break;
-    case 5:
-        previous = CAME_GetTertiaryLodDistance();
-        break;
+#if !SHENMUE_IS_S1
+#include "s1/task/scen/commands_camera_dc.inc"
 #endif
-    }
-    SCEN_WriteAccumulatorFloat(context, previous);
-}
-
-void Script_convCtrlCamApply(ScenarioContext *scenarioContext, void *params) {
-#if SHENMUE_IS_S1
-    CONV_SetCameraPositionLocked(*((const int32_t *)(params)));
-#else
-    const int32_t mode = *((const int32_t *)(params));
-    if (g_Conv.cameraPositionLocked == 1 && !mode && g_Conv.conversationCameraOverrideActive)
-        SetNewAuthorGameState(9);
-    g_Conv.cameraPositionLocked = ((uint8_t)(mode));
-#endif
-}
-
-void Script_convSetCamInactiveFlag(ScenarioContext *scenarioContext, void *params) {
-#if SHENMUE_IS_S1
-    CAME_SetConversationInactive(*((const int32_t *)(params)));
-#else
-    CAME_SetFollowControlMode(*((const int32_t *)(params)));
-#endif
-}
-
-void Script_SetCameraCollisionEnabled(ScenarioContext *context, void *params) {
-    SCEN_WriteAccumulatorBoolean(context, CAME_IsCollisionEnabled());
-    switch (*((const int32_t *)(params))) {
-    case 0:
-    case 1:
-    case 2:
-        CAME_SetCollisionEnabled(*((const int32_t *)(params)));
-        break;
-    }
-}
 
 void Script_GetAuthorState_And_SetCamPos(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorWord(context, ((uint32_t)(CAME_GetAuthorGameState())));
@@ -634,29 +566,6 @@ void Script_SetHomeArea(ScenarioContext *scenarioContext, void *params) {
         ((shen_name)(words[5])), ((int32_t)(words[6])));
 }
 
-void Script_filmCheckOrSetTransitionUtil(ScenarioContext *context, void *params) {
-    Task *const task = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask;
-    if (*((const uint32_t *)(params)) == 0xffffffffU) {
-        SCEN_WriteAccumulatorWord(context, FILM_IsColourFadeActive(task));
-    } else {
-        ColourBlendPair colours;
-        colours.interpolationFrames = *((const uint32_t *)(params));
-        colours.colourA.red = ((uint8_t)(((const uint32_t *)(params))[1]));
-        colours.colourA.green = ((uint8_t)(((const uint32_t *)(params))[2]));
-        colours.colourA.blue = ((uint8_t)(((const uint32_t *)(params))[3]));
-        colours.colourA.alpha = ((uint8_t)(((const uint32_t *)(params))[4]));
-        colours.colourB.red = ((uint8_t)(((const uint32_t *)(params))[5]));
-        colours.colourB.green = ((uint8_t)(((const uint32_t *)(params))[6]));
-        colours.colourB.blue = ((uint8_t)(((const uint32_t *)(params))[7]));
-        colours.colourB.alpha = ((uint8_t)(((const uint32_t *)(params))[8]));
-#if SHENMUE_IS_S1
-        ConstructColours(task, &colours, CONSTRUCT_COLOUR_MODE_VALUE(ApplyImmediately));
-#else
-        RegisterFadeForTask(task, &colours);
-#endif
-    }
-}
-
 void Script_SetShouldSleepFlag(ScenarioContext *scenarioContext, void *params) {
     SetShouldSleepFlag(*((const uint32_t *)(params)));
 }
@@ -689,7 +598,14 @@ void Script_ryoSleepUtils(ScenarioContext *context, void *params) {
         SAVE_RestorePlayerHomePosition();
         break;
     case 2:
+#if defined(SHENMUE_S1_SHC)
+        if (((const uint32_t *)(params))[1])
+            SAVE_SetHomeSnapshotRestoreEnabled(1U);
+        else
+            SAVE_SetHomeSnapshotRestoreEnabled(0U);
+#else
         SAVE_SetHomeSnapshotRestoreEnabled(((const uint32_t *)(params))[1] ? 1U : 0U);
+#endif
         break;
     case 3:
         switch (((const uint32_t *)(params))[1]) {
@@ -719,6 +635,29 @@ int32_t SCEN_ReturnZero_4(void) {
 #endif
 
 #endif
+
+void Script_filmCheckOrSetTransitionUtil(ScenarioContext *context, void *params) {
+    Task *const task = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask;
+    if (*((const uint32_t *)(params)) == 0xffffffffU) {
+        SCEN_WriteAccumulatorWord(context, FILM_IsColourFadeActive(task));
+    } else {
+        ColourBlendPair colours;
+        colours.interpolationFrames = *((const uint32_t *)(params));
+        colours.colourA.red = ((uint8_t)(((const uint32_t *)(params))[1]));
+        colours.colourA.green = ((uint8_t)(((const uint32_t *)(params))[2]));
+        colours.colourA.blue = ((uint8_t)(((const uint32_t *)(params))[3]));
+        colours.colourA.alpha = ((uint8_t)(((const uint32_t *)(params))[4]));
+        colours.colourB.red = ((uint8_t)(((const uint32_t *)(params))[5]));
+        colours.colourB.green = ((uint8_t)(((const uint32_t *)(params))[6]));
+        colours.colourB.blue = ((uint8_t)(((const uint32_t *)(params))[7]));
+        colours.colourB.alpha = ((uint8_t)(((const uint32_t *)(params))[8]));
+#if SHENMUE_IS_S1
+        ConstructColours(task, &colours, CONSTRUCT_COLOUR_MODE_VALUE(ApplyImmediately));
+#else
+        RegisterFadeForTask(task, &colours);
+#endif
+    }
+}
 
 #if SHENMUE_IS_S1
 
@@ -762,6 +701,11 @@ void Script_set_val_to_1(ScenarioContext *scenarioContext, void *params) {
 }
 
 #if SHENMUE_IS_S1
+
+void Script_executeAicaCommand(ScenarioContext *context, void *rawParams) {
+    const uint32_t *const params = ((const uint32_t *)(rawParams));
+    SOND_ExecuteAICACommand(params[0], params[1], ((const int32_t *)(params))[2]);
+}
 
 void Script_aicaGetOrSetState(ScenarioContext *context, void *params) {
     if (*((const uint32_t *)(params)) > 7)
@@ -890,70 +834,11 @@ void Script_LoadVoiceFile(ScenarioContext *context, void *params) {
     SCEN_WriteAccumulatorBoolean(context, CVRS_BankUtility(*((const int32_t *)(params)), *((const char **)((const uint32_t *)(params) + 1))));
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void SCEN_NoOp_10(void) {
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void SCEN_NoOp_11(void) {
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void SCEN_NoOp_12(void) {
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void SCEN_NoOp_13(void) {
-}
-#endif
-
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void SCEN_NoOp_14(void) {
-}
-#endif
-
-void Script_SetNewDateTimeWrapper(ScenarioContext *scenarioContext, void *params) {
-    const uint32_t *const words = ((const uint32_t *)(params));
-    TIME_ApplyDateRange(((GameDateTime *)(words[0])), ((const GameDateTime *)(words[1])), words[2]);
-}
-
-void Script_CompareDates(ScenarioContext *context, void *params) {
-    SCEN_WriteAccumulatorWord(context, ((uint8_t)(TIME_CompareWithCurrentDate(*((GameDateTime **)(params))))));
-}
-
-void Script_SetNewDateTime(ScenarioContext *scenarioContext, void *params) {
-    SetNewDateTime(&(*((GameDateTime *)(*((const uint32_t *)(params))))));
-}
-
-void Script_ReturnTimeDate(ScenarioContext *scenarioContext, void *params) {
-    shenGetCurrentDateTime(((GameDateTime *)(*((const uint32_t *)(params)))));
-}
-
-#if SHENMUE_IS_S1
-
-void Script_unused01_090(ScenarioContext *context, void *unused) {
-    SCEN_WriteAccumulatorBoolean(context, ((uint32_t)(TIME_TrialReservedQuery())) & 0xff);
-}
-
-void Script_IncrementDateTimeByNum(ScenarioContext *scenarioContext, void *params) {
-    TIME_IncrementCurrentDateByDays(*((const int32_t *)(params)));
-}
-
-#endif
-
-void Script_shenSetCurrentDate(ScenarioContext *scenarioContext, void *params) {
-    TIME_UpdateDateTime(((const GameDateTime *)(*((const uint32_t *)(params)))), 0);
-}
-
 void Script_MathUtils(ScenarioContext *context, void *params) {
 #if SHENMUE_IS_S1
-    const uint32_t *const words = ((const uint32_t *)(params));
-    const uint32_t *const first = words + 1;
-    const uint32_t *const second = words + 2;
-    switch (words[0]) {
+    const uint32_t *const first = ((const uint32_t *)params) + 1;
+    const uint32_t *const second = ((const uint32_t *)params) + 2;
+    switch (((const uint32_t *)params)[0]) {
     case 0:
         SCEN_WriteAccumulatorFloat(context, *((const float *)(first)) + *((const float *)(second)));
         break;
@@ -991,10 +876,10 @@ void Script_MathUtils(ScenarioContext *context, void *params) {
         SCEN_WriteAccumulatorFloat(context, CosFixed(((int32_t)(*first))));
         break;
     case 12:
-        SCEN_WriteAccumulatorFloat(context, SHEN_SQRT(((const float *)(words))[1]));
+        SCEN_WriteAccumulatorFloat(context, SHEN_SQRT(((const float *)params)[1]));
         break;
     case 13:
-        SCEN_WriteAccumulatorFloat(context, SHEN_FABS(((const float *)(words))[1]));
+        SCEN_WriteAccumulatorFloat(context, SHEN_FABS(((const float *)params)[1]));
         break;
     case 14:
         SCEN_WriteAccumulatorFloat(context, CalculatePlanarMagnitude(*((const float *)(first)), *((const float *)(second))));
@@ -1017,7 +902,7 @@ void Script_MathUtils(ScenarioContext *context, void *params) {
         origin = ((const Vector3 *)(*first));
         Matrix4x4_preTranslate(origin->x, origin->y, origin->z);
         Matrix4x4_RotateAroundY_Wrapper(((int32_t)(*second)));
-        point = ((Vector3 *)(words[3]));
+        point = ((Vector3 *)(((const uint32_t *)params)[3]));
         Matrix4x4_TransformPoint(point, point);
         Matrix4x4_Pop(1);
         break;
@@ -1135,6 +1020,7 @@ void Script_NoOp_176(ScenarioContext *context, void *rawParams) {
 #endif
 
 void Script_AddCharacterHandler(ScenarioContext *context, void *rawParams) {
+    static const char kGeneratedCharacterNameFormat[] = " %03d";
 #if SHENMUE_IS_S1
     const uint32_t *const params = ((const uint32_t *)(rawParams));
     Character *character;
@@ -1221,7 +1107,11 @@ void Script_CreateNPCImageModule(ScenarioContext *context, void *rawParams) {
         if (MOTM_HasComponent(character)) {
             if (IMGM_GetBasePoseId(character) != previousTemplate)
                 MOTM_Reinitialize(character);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+            CLMD_RequestRebind(character);
+#else
             CLMD_Flag(character);
+#endif
 #if SHENMUE_IS_S1
             OSAG_Refresh(character);
 #else

@@ -18,6 +18,9 @@
 #include "s1/initialization_dc.h"
 #include "s1/startup_assets_dc.h"
 #include "s1/task/came_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/cdtt_dc.h"
+#endif
 #include "s1/task/cach_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/cycle_man_dc.h"
@@ -26,6 +29,7 @@
 #include "s1/task/modu_dc.h"
 #include "s1/task/padc_dc.h"
 #include "s1/task/save_retail_dc.h"
+#include "s1/task/sond_dc.h"
 #include "s1/task/scen/sleep_retail_dc.h"
 #include "s1/task/scen/flags_retail_dc.h"
 #include "s1/task/scen/retail_dc.h"
@@ -39,82 +43,92 @@
 #define SYSTEM_MODULE_VALUE(name) name
 
 PlayerControlWork *g_pControlPadController = nullptr;
-MotionInformationWork *g_playerMotion = nullptr;
-Character *g_playerCharacter = nullptr;
-CharacterNode *g_playerRootNode = nullptr;
-float g_playerNavigationClearanceRadius = 0.0f;
-int32_t g_previousPlayerNodeYaw = 0;
-int32_t g_playerNodeYaw = 0;
+MotionInformationWork *g_playerMotion;
+Character *g_playerCharacter;
+CharacterNode *g_playerRootNode;
+float g_playerNavigationClearanceRadius;
+int32_t g_previousPlayerNodeYaw;
+int32_t g_playerNodeYaw;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 int32_t g_playerMovementState = 0;
 int32_t g_previousPlayerAnimationState = 0;
+#endif
 int32_t g_ryoCurrentAnimationState = 0;
-int32_t g_inputStateHoldFrames = 0;
-uint16_t g_directionChordMask = 0;
-uint16_t g_directionChordState = 0;
-int8_t g_turnInputLockoutFrames = 0;
-int8_t g_snapFailCounter = 0;
+int32_t g_inputStateHoldFrames;
+uint16_t g_directionChordMask;
+uint16_t g_directionChordState;
+int8_t g_turnInputLockoutFrames;
+int8_t g_snapFailCounter;
 uint8_t g_debugAnimationFlag = 0;
 uint8_t g_playerLookRunSwapMode = 0;
-int32_t g_cpctLoadHoldInputLatched = 0;
+int32_t g_cpctLoadHoldInputLatched;
 int32_t g_navigationCollisionCacheSkip = 0;
 int32_t g_navigationHitCacheValid = 0;
 int32_t g_navigationMapCollisionEnabled = 0;
 int32_t g_navigationCharacterCollisionEnabled = 0;
-int32_t g_scenPlayerLoadHoldFrames = 0;
+int32_t g_scenPlayerLoadHoldFrames;
 int32_t g_ryoFootPlantHeightsValid = 0;
 float g_ryoLeftFootGroundHeight = 0.0f;
 float g_ryoRightFootGroundHeight = 0.0f;
-float g_ryoFootVerticalOffset = 0.0f;
-uint32_t g_currentAnimationId = 0;
+float g_ryoFootVerticalOffset;
+uint32_t g_currentAnimationId;
 int32_t g_ryoIdleAnimationIterations = 100;
 int16_t g_ryoIdleTurnInPlaceCounter = 0;
-int16_t g_ryoIdleResetCounter = 0;
-int16_t g_playerAnimationActiveFrames = 0;
+int16_t g_ryoIdleResetCounter;
+int16_t g_playerAnimationActiveFrames;
 uint8_t g_areaIdleCountBlocked = 0;
 int32_t g_navStateCurrent = 0;
-int32_t g_navigationMovementEnabled = 0;
+int32_t g_navigationMovementEnabled;
+#if !defined(SHENMUE_S1_SHC)
 int8_t g_playerCameraControlMode = 0;
 uint8_t g_tmexValHigh = 0;
+#endif
 uint8_t g_cpctOperandEnabled = 1;
 int32_t g_cpctInputUpdatePending = 0;
 uint32_t g_cpctLastOperand = 0;
 uint32_t g_cpctScheduledOperand = 0;
 uint8_t g_cpctScheduledOperandEnabled = 1;
 int32_t g_cpctScheduledOperandActive = 0;
-InputSlot g_filteredPlayerInput = SHEN_ZERO;
-AnimBlendEntry g_animBlendTable[7] = SHEN_ZERO;
-int32_t g_currentAnimBlendIndex = 0;
-float g_animPlayRate = 0.0f;
-Vector3 g_playerNavigationPosition = SHEN_ZERO;
-int32_t g_currentPlayerYaw = 0;
-int32_t g_navSteeringClampIndex = 0;
+InputSlot g_filteredPlayerInput;
+AnimBlendEntry g_animBlendTable[7];
+int32_t g_currentAnimBlendIndex;
+float g_animPlayRate;
+Vector3 g_playerNavigationPosition;
+int32_t g_currentPlayerYaw;
+int32_t g_navSteeringClampIndex;
 const NavNamedPoint *g_currentControlPoint = nullptr;
-int32_t g_forcedControlMode = 0;
-NavNamedPoint g_currentControlPointWorld = SHEN_ZERO;
-int32_t g_currentTurnMode = 0;
-int32_t g_playerYawAngularSmoothed = 0;
+int32_t g_forcedControlMode;
+NavNamedPoint g_currentControlPointWorld;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+NavNamedPoint g_navigationSelectedNamedPoint;
+#endif
+int32_t g_currentTurnMode;
+int32_t g_playerYawAngularSmoothed;
 int32_t g_playerYawAngularTarget = 0;
-int32_t g_playerTurnStep = 0;
-int32_t g_navigationTurnEnabled = 0;
+int32_t g_playerTurnStep;
+int32_t g_navigationTurnEnabled;
 int32_t g_turningPhase = 0;
-uint16_t g_blockedDirectionMask = 0;
-int32_t g_navigationAnimationState = 0;
+uint16_t g_blockedDirectionMask;
+int32_t g_navigationAnimationState;
 int32_t g_movementBlockedFrames = 0;
-int32_t g_navigationProbeResetPending = 0;
-int32_t g_navigationRootPositionPending = 0;
+int32_t g_navigationProbeResetPending;
+int32_t g_navigationRootPositionPending;
 int32_t g_cameraAccumulatedYawSample = 0;
-Vector3 g_navigationSavedProbePosition = SHEN_ZERO;
+Vector3 g_navigationSavedProbePosition;
 float g_navigationRecomputedSpeed = 0.0f;
-float g_navigationProbeDistance = 0.0f;
-int32_t g_navigationMovementYawOffset = 0;
-float g_navigationLateralDistance = 0.0f;
-int32_t g_navigationMovementBaseYaw = 0;
-float g_playerAnimationRateScale = 0.0f;
-int32_t g_navigationPreviousHitKind = 0;
+float g_navigationProbeDistance;
+int32_t g_navigationMovementYawOffset;
+float g_navigationLateralDistance;
+int32_t g_navigationMovementBaseYaw;
+float g_playerAnimationRateScale;
+int32_t g_navigationPreviousHitKind;
 Vector3 g_navigationForwardProbePosition = SHEN_ZERO;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 float g_ryoContextMotionSpeed = -0.14999999f;
+#endif
 uint8_t g_previousSleepMenuStatus = 0;
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void UpdateContextActionRootMotionTarget(Character *character) {
     Vector3 direction;
     float scale;
@@ -176,6 +190,7 @@ void UpdateContextActionRootMotionTarget(Character *character) {
     motion->localTargets[3] = nullptr;
     motion->worldTargets[3] = &motion->targetPositions[3];
 }
+#endif
 
 int32_t navGetCameraVerticalDirection() {
     return 1;
@@ -196,9 +211,11 @@ int32_t CPCT_IsFootPlantingEnabled(Character *character) {
     return 0;
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void CPCT_ClearCameraHeightFlag() {
     SetPlayerSimpleStat(1, GetPlayerSimpleStat(1) & ~1U);
 }
+#endif
 
 int32_t navGetCurrentState() {
     return g_navStateCurrent;
@@ -218,41 +235,13 @@ int32_t cpctGetFlagSetActive() {
     return ((control->heldInput & 0x200U) || control->triggerHigh) && !control->fightOnly ? 1 : 0;
 }
 
-int32_t navTestCollisionAtPoint(const Vector3 *position, const uint8_t *mask, float radius) {
-    SHEN_CONST CollisionQuery *hit;
-    CollisionQuery query;
-    query.mode = CQ_Circle;
-    query.shape.circle.center.x = position->x;
-    query.shape.circle.center.y = position->z;
-    query.shape.circle.radius = radius;
-    if (g_navigationMapCollisionEnabled && navTestCollisionCache(&query, 1, nullptr) >= 0)
-        return 1;
-
-    if (g_navigationCharacterCollisionEnabled &&
-        (navTestCollisionCache(&query, 2, &hit) >= 0 || navTestCharacterCollision(&query, &hit) == 1 || navTestAuxiliaryCollision(&query, &hit) == 1)) {
-        const int32_t limit = hit->mode == CQ_Circle ? 0x4000 : 0x6000;
-        const int32_t difference = navGetCollisionFacingDifference(hit);
-        const int32_t magnitude = difference < 0 ? -navGetCollisionFacingDifference(hit) : navGetCollisionFacingDifference(hit);
-        if (magnitude < limit)
-            return 1;
-    }
-    if (g_navigationMapCollisionEnabled && navTestMapCollisionQuery(&query, mask) >= 0)
-        return 1;
-    return 0;
-}
-
-int32_t CPCT_SelectDirectionalWalkStart(int32_t difference) {
-    const uint32_t sector = (((uint32_t)(difference)) + 0x1000U) >> 13 & 7U;
-    return ((int32_t)(sector + 9U));
-}
-
 #pragma inline(CPCT_PublishLookTurn)
 static void CPCT_PublishLookTurn(PlayerControlWork *control) {
     ryoPublishTurnYawOffset(control->yawOffset);
 }
 
 void CPCT_Process(PlayerControlWork *control) {
-    uint16_t request = ((uint16_t)(control->currentMode));
+    int32_t request = ((uint16_t)(control->currentMode));
     if (request && control->controlGate < 0)
         request = 0;
     switch (request) {
@@ -429,7 +418,12 @@ void cpctSetDefaultIdle(PlayerControlWork *control) {
 }
 
 void CPCT_FilterInputState(InputSlot *input, int32_t mode) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    switch (mode) {
+    case 0:
+#else
     if (!mode) {
+#endif
         input->repeatedPresses = 0;
         input->pressedPriority = 0;
         input->previousHeld = 0;
@@ -440,12 +434,22 @@ void CPCT_FilterInputState(InputSlot *input, int32_t mode) {
         input->triggers[0] = 0;
         input->leftStickY = 0x80;
         input->leftStickX = 0x80;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        break;
+    case 1:
+#else
     } else if (mode == 1) {
+#endif
         input->held &= 0xf1f9U;
         input->previousHeld &= 0xf1f9U;
         input->pressedPriority &= 0xf1f9U;
         input->repeatedPresses &= 0xf1f9U;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        break;
+    case 2:
+#else
     } else if (mode == 2) {
+#endif
         input->held = 0x200;
         input->previousHeld = 0x200;
         input->pressedPriority = 0x200;
@@ -456,11 +460,18 @@ void CPCT_FilterInputState(InputSlot *input, int32_t mode) {
         input->triggers[0] = 0;
         input->leftStickY = 0x80;
         input->leftStickX = 0x80;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        break;
+#endif
     }
 }
 
 void CPCT_FilterPlayerInput(int32_t mode) {
+#if defined(SHENMUE_S1_SHC)
+    InputSlot *input = &g_inputState.slots[0];
+#else
     InputSlot *input = &g_filteredPlayerInput;
+#endif
     CPCT_FilterInputState(input, mode);
     input = PADC_GetInput(MAPCTRL_GetPadCaptureEntry());
     if (input)
@@ -483,10 +494,6 @@ void CPCT_UpdateLoadHoldInputLatch(PlayerControlWork *control) {
             control->loadHoldActive = 0;
         g_cpctLoadHoldInputLatched = hold;
     }
-}
-
-void ryoSetStateFlags(int32_t flags) {
-    g_pControlPadController->stateFlags = ((int8_t)(flags));
 }
 
 void navSetLoadHold(int32_t enabled) {
@@ -524,6 +531,44 @@ void CPCT_Allocate(Character *character) {
     ryoSetInitialControl(character, control);
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/player_motion_metadata_dc.inc"
+
+void CPCT_RunRequestedAnimation(void) {
+    ProcessRequestedAnimation(g_playerMotion, g_pControlPadController, 0);
+}
+
+int32_t CPCT_UseRestrictedSpeedBlend(PlayerControlWork *control) {
+    const int32_t swap = g_playerLookRunSwapMode;
+    switch (swap) {
+    case 0: {
+        const int32_t mode = control->modeState;
+        return ((!mode || (mode == 1 && (uint16_t)control->currentMode == 3)) &&
+            (g_playerMovementState == 3 || g_playerMovementState == 19 || g_playerMovementState == 15 || g_playerMovementState == 20 ||
+                g_playerMovementState == 4)) ?
+            1 :
+            0;
+    }
+    case 1:
+        return (!control->modeState && (control->previousAutoRotateYawDelta || control->inputYawDelta8 || control->numActiveFrames ||
+            MOTI_GetInterpolationAmount(g_playerMotion) > 0.0f)) ?
+            1 :
+            0;
+    }
+    return 0;
+}
+
+#endif
+
+void CPCT_UpdateAuthorSearchControl(PlayerControlWork *control) {
+    if (CAME_GetOverrideActive() &&
+        (control->previousAutoRotateYawDelta || control->inputYawDelta8 || control->numActiveFrames || control->cameraStickX || control->cameraStickY ||
+            (control->pressedPriority & 0x200U))) {
+        CAME_SetConversationInactive(0);
+        SetNewAuthorGameState(0);
+    }
+}
+
 int32_t CPCT_IsSearchOrInteractionInputActive() {
     if (SRCH_ExecuteCommand(3) < 0 && SRCH_ExecuteCommand(6) == 0 && camCtrlGetState() <= 0)
         return 0;
@@ -543,8 +588,12 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
     control->previousInputYawLow = control->previousAutoRotateYawDelta;
     control->previousInputYawHigh = control->inputYawDelta8;
     input = PADC_GetInput(pad);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    held = directions = input->held & 0xf000U;
+#else
     directions = input->held & 0xf000U;
     held = directions;
+#endif
     switch (g_directionChordState) {
     case 0:
         if (!(input->previousHeld & 0xf000U) && (directions == 0x4000U || directions == 0x8000U || directions == 0x2000U)) {
@@ -572,9 +621,12 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
         break;
     }
     input->held = (input->held & 0x0fffU) | directions;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    control->triggerHigh = GetDefaultTriggerLayout() ? input->triggers[1] : input->triggers[0];
+#else
     control->triggerHigh = input->triggers[GetDefaultTriggerLayout() ? 1 : 0];
+#endif
     control->pressedPriorityDown = (input->pressedPriority & 0xf000U) == 0x2000U;
-    filterMode = 0;
     if (g_pControlPadController->modeState) {
         switch (((uint16_t)(g_pControlPadController->currentMode))) {
         case 1:
@@ -588,6 +640,10 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
             break;
         }
     }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (ShouldRun() && !FILM_IsUncovered(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->filmTask)) {
+        filterMode = 1;
+#else
     if (ShouldRun()) {
         const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
         if (!FILM_IsUncovered(map->filmTask)) {
@@ -598,6 +654,7 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
             if (!filterMode)
                 filterMode = 1;
         }
+#endif
     } else if (control->busy) {
         if (ShouldRun())
             control->busy = 0;
@@ -619,7 +676,11 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
             uint16_t mask;
             if (control->tatehizaState) {
                 mask = 0x204U;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+            } else if ((input->held & 0x200U) || control->triggerHigh > 0) {
+#else
             } else if ((input->held & 0x200U) || control->triggerHigh) {
+#endif
                 if (!CPCT_IsSearchOrInteractionInputActive()) {
                     mask = 0xf200U;
                 } else {
@@ -627,7 +688,11 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
                     control->committedTurnAccumYaw = 0;
                     mask = 0x200U;
                 }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+            } else if (control->triggerHigh > 0) {
+#else
             } else if (control->triggerHigh) {
+#endif
                 mask = 0xf000U;
                 control->pressedPriorityDown = 0;
             } else {
@@ -671,7 +736,11 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
     }
     currentHeld = input->held;
     pressed = input->pressedPriority;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    trigger = GetDefaultTriggerLayout() ? input->triggers[0] : input->triggers[1];
+#else
     trigger = input->triggers[GetDefaultTriggerLayout() ? 0 : 1];
+#endif
     control->inputYawDelta = currentHeld & 0x1000U ? -127 : currentHeld & 0x2000U ? 127 : 0;
     control->autoRotateYawDelta = currentHeld & 0x4000U ? -127 : currentHeld & 0x8000U ? 127 : 0;
     stickX = ((int8_t)(input->leftStickX - 128U));
@@ -715,18 +784,13 @@ InputSlot *cpctRefreshInputFromPad(PlayerControlWork *control, PadCaptureEntry *
     return input;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/player_interaction_dc.inc"
+#endif
+
 void CPCT_ProcessRequestedFlag(Character *character, PlayerControlWork *playerControlWork) {
     if (CPCT_ConsumeRequestedObject() && CPCT_IsRequestedObjectClear(character) && CPCT_ControlRequestedRuntimeObject(1))
         ;
-}
-
-void CPCT_UpdateAuthorSearchControl(PlayerControlWork *control) {
-    if (CAME_GetOverrideActive() &&
-        (control->previousAutoRotateYawDelta || control->inputYawDelta8 || control->numActiveFrames || control->cameraStickX || control->cameraStickY ||
-            (control->pressedPriority & 0x200U))) {
-        CAME_SetConversationInactive(0);
-        SetNewAuthorGameState(0);
-    }
 }
 
 bool CPCT_CanTriggerSleepEvent(PlayerControlWork *control, int32_t mode) {
@@ -830,6 +894,15 @@ int32_t CPCT_GetInputFacingYaw(PlayerControlWork *control, int32_t baseYaw) {
     return ((int16_t)(yaw));
 }
 
+#if defined(SHENMUE_S1_SHC)
+void CPCT_UpdateNavigationCamera() {
+    float distance = 0.79999995f;
+    if (GetPlayerAnimationState() == 6)
+        distance = 1.1999999f;
+    CAME_SetDistanceOffset(distance);
+}
+#endif
+
 void CPCT_SetMotionMetadataAnimation(Character *character, int32_t index, uint32_t animation) {
     const int16_t offset = ((int16_t)(((uint32_t)(index)) * sizeof(PlayerMotionMetadata)));
     ((PlayerMotionMetadata *)(((SHEN_BYTE *)(g_pControlPadController->motionMetadata)) + offset))->animationId = animation;
@@ -849,6 +922,13 @@ int32_t CPCT_ConsumeRequestedObject() {
     if (FILM_IsUncovered(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask))
         return 1;
     return 0;
+}
+
+#pragma inline(CPCT_InitializeMovementInput)
+static void CPCT_InitializeMovementInput(uint32_t retainedInput) {
+    g_playerMovementState = 0;
+    g_inputStateHoldFrames = 0;
+    g_pControlPadController->retainedInput = retainedInput;
 }
 
 void ProcessRequests(int32_t request) {
@@ -877,9 +957,7 @@ void ProcessRequests(int32_t request) {
         control->footPlantingEnabled = 1;
         control->movementInputActive = 0;
         control->walkVolumeGraceFrames = 9999;
-        g_playerMovementState = 0;
-        g_inputStateHoldFrames = 0;
-        g_pControlPadController->retainedInput = 0;
+        CPCT_InitializeMovementInput(0);
 
         angles = &rotation;
         CHAR_GetLocalRotation(ryo, angles);
@@ -941,7 +1019,11 @@ void ProcessRequests(int32_t request) {
         control->yawOffset = 0;
         control->committedTurnAccumYaw = 0;
         CAME_SetDistanceOffset(0.0f);
+#if defined(SHENMUE_S1_SHC)
+        CAME_NoOp_2(0.06999999f);
+#else
         CAME_ResetFollowCameraNullsub();
+#endif
     }
     control->controlGate = request;
 }
@@ -1009,6 +1091,31 @@ void navSetControlMode(int8_t mode) {
         CPCT_InitializeNavigation(ryo);
 }
 
+void InitializeHomeSleepSchedule() {
+#if defined(SHENMUE_S1_SHC)
+    PlayerSleepSchedule *const schedule = &g_playerSleepSchedule;
+    schedule->flags = 0;
+    schedule->promptStartMinutes = 1350;
+    schedule->promptEndMinutes = schedule->promptStartMinutes + 10;
+    schedule->transitionStartMinutes = 1410;
+    schedule->transitionEndMinutes = 1919;
+    schedule->area = AREA_HOME;
+    schedule->scene = g_sceneId;
+    schedule->entry = 3;
+#else
+    g_shouldSleep = 0;
+    g_sleepPromptWindowStartMinutes = 1350;
+    g_sleepPromptWindowEndMinutes = 1360;
+    g_forcedSleepWindowStartMinutes = 1410;
+    g_forcedSleepWindowEndMinutes = 1919;
+    g_homeAreaId = AREA_HOME;
+    g_homeSceneId = g_sceneId;
+    g_requestedEntryPoint = 3;
+#endif
+    g_needsDestroyForSleepPrompt = 1;
+    SetShouldSleepFlag(2);
+}
+
 void CPCT_BeginSleepFade() {
     ColourBlendPair fade;
     fade.interpolationFrames = 30;
@@ -1021,19 +1128,39 @@ void CPCT_BeginSleepFade() {
     fade.colourB.blue = 0;
     fade.colourB.alpha = 0;
     ConstructColours(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask, &fade, CONSTRUCT_COLOUR_MODE_VALUE(ApplyImmediately));
-    shenExecuteAICACommand(0xaa0, 1, 30);
-    shenExecuteAICACommand(0xaa0, 2, 30);
-    shenExecuteAICACommand(0xaa0, 3, 30);
+    SOND_ExecuteAICACommand(0xaa0, 1, 30);
+    SOND_ExecuteAICACommand(0xaa0, 2, 30);
+    SOND_ExecuteAICACommand(0xaa0, 3, 30);
+}
+
+void FinalizeSleepFlags(uint8_t *flags) {
+    if (*flags & 0x20U) {
+        if (GetScenarioFlagOrStat(0xb, 0x248)) {
+            SetScenarioFlagOrStat(0xb, 0xb8, 1);
+            *flags &= 0xdfU;
+        }
+        if (GetScenarioFlagOrStat(0xb, 0x249)) {
+            SetScenarioFlagOrStat(0xb, 0xba, 1);
+            *flags &= 0xdfU;
+        }
+    }
 }
 
 void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) {
     int32_t hours;
     int16_t minutes;
+#if defined(SHENMUE_S1_SHC)
+    const uint8_t status = UI_ICSVGetMenuStatus() & 7;
+    if (g_previousSleepMenuStatus != 7 && status == 7)
+        SetShouldSleepFlag(3);
+    g_previousSleepMenuStatus = status;
+#else
     const SleepSaveTrainingState *menu = &(g_sleepSaveTrainingState);
     const uint32_t status = ((uint32_t)(menu->requested)) | ((menu->mode & 1) ? 0U : 2U) | ((menu->mode & 2) ? 0U : 4U);
     if (g_previousSleepMenuStatus != 7 && (status & 7U) == 7)
         SetShouldSleepFlag(3);
     g_previousSleepMenuStatus = ((uint8_t)(status & 7U));
+#endif
     hours = ((int8_t)(g_currentDateTime.hours));
     if (hours < 8)
         hours += 24;
@@ -1056,6 +1183,28 @@ void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) 
                 minutes <= g_forcedSleepWindowEndMinutes && CPCT_CanTriggerSleepEvent(control, 1)) {
                 if (!(g_shouldSleep & 0x10U) && TMEXUtilities(2))
                     g_shouldSleep |= 0x10U;
+#if defined(SHENMUE_S1_SHC)
+            } else if ((g_shouldSleep & 0x10U) && !(g_shouldSleep & 8U)) {
+                const int32_t result = (int8_t)g_tmex_val;
+                switch (result) {
+                case 0:
+                    SetScenarioFlagOrStat(12, 800, 0);
+                    SetScenarioFlagOrStat(12, 0xc2, 0);
+                    g_shouldSleep |= 8U;
+                    CPCT_ControlScheduledRuntimeObject(1, 1);
+                    break;
+                case 2:
+                case 3:
+                case 4:
+                    if (minutes < g_forcedSleepWindowStartMinutes || (g_shouldSleep & 0x40U)) {
+                        TMEXUtilities(3);
+                        g_shouldSleep &= 0xefU;
+                    }
+                    break;
+                }
+            } else if (minutes >= 540 && minutes <= 1319) {
+                g_shouldSleep &= 0x40U;
+#else
             } else if (!(g_shouldSleep & 0x10U) || (g_shouldSleep & 8U)) {
                 if (minutes > 539 && minutes < 1320)
                     g_shouldSleep &= 0x40U;
@@ -1067,26 +1216,68 @@ void CPCT_UpdateSleepSchedule(Character *character, PlayerControlWork *control) 
             } else if ((g_tmex_val == 2 || g_tmex_val == 3 || g_tmex_val == 4) && (minutes < g_forcedSleepWindowStartMinutes || (g_shouldSleep & 0x40U))) {
                 TMEXUtilities(3);
                 g_shouldSleep &= 0xefU;
+#endif
             }
         } else {
             if (!FILM_IsColourFadeActive(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask)) {
                 TMEXUtilities(3);
+#if defined(SHENMUE_S1_SHC)
+                if (g_areaId != control->areaId)
+                    navMoveToHome();
+                else
+                    CDTT_RecordLeavingArea();
+                g_shouldSleep &= 0xfeU;
+                g_shouldSleep |= 2U;
+#else
                 if (g_areaId == control->areaId)
                     DetermineActNum();
                 else
                     navMoveToHome();
                 g_shouldSleep = (g_shouldSleep & 0xfeU) | 2U;
+#endif
                 FinalizeSleepFlags(&g_shouldSleep);
             }
         }
     }
     if (control->sleepPromptPending) {
+#if defined(SHENMUE_S1_SHC)
+        if (SCNF_GetConversationBusyFlags()) {
+            if (g_pControlPadController)
+                g_pControlPadController->busy = 1;
+        } else {
+            control->sleepPromptPending = 0;
+            ryoReleaseControlBlock();
+        }
+#else
         if (!SCNF_GetConversationBusyFlags()) {
             control->sleepPromptPending = 0;
             ryoReleaseControlBlock();
         } else if (g_pControlPadController) {
             g_pControlPadController->busy = 1;
         }
+#endif
+    }
+}
+
+void SetShouldSleepFlag(uint8_t mode) {
+    switch (mode) {
+    case 0:
+        g_shouldSleep |= 0x40U;
+        break;
+    case 1:
+        g_shouldSleep &= 0xbfU;
+        break;
+    case 2:
+        g_shouldSleep = 0;
+        if (GetScenarioFlagOrStat(0xb, 0x249) && !GetScenarioFlagOrStat(0xb, 0xba))
+            g_shouldSleep |= 0x20U;
+        SetShouldSleepFlag(1);
+        break;
+    case 3:
+        FinalizeSleepFlags(&g_shouldSleep);
+        g_shouldSleep |= 0x1eU;
+        TMEXUtilities(3);
+        break;
     }
 }
 
@@ -1096,12 +1287,14 @@ void ryoPublishTurnYawOffset(int32_t yaw) {
     CAME_SetTurnYawOffset(((int32_t)(0U - ((uint32_t)(yaw)))));
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void CPCT_UpdateNavigationCamera() {
     float distance = 0.79999995f;
     if (GetPlayerAnimationState() == 6)
         distance = 1.1999999f;
     CAME_SetDistanceOffset(distance);
 }
+#endif
 
 bool CPCT_ProbeOffsetFacing(const Vector3 *position, int32_t yaw, Vector3 *output, float distance) {
     Vector3 offset;
@@ -1205,17 +1398,19 @@ bool cpctUpdateFacingFromNavAndYawDelta(PlayerControlWork *control, int32_t unus
     if (found) {
         delta = ((int16_t)(candidate - facing - 0x8000));
         if (!probeClear && CPCT_IsLookInputRequested()) {
-            const int32_t magnitude = delta < 0 ? -delta : delta;
-            if (magnitude > maximumSnap && control->inputYawDelta < 1)
+            if ((delta < 0 ? -delta : delta) > maximumSnap && control->inputYawDelta <= 0)
                 found = false;
         }
     } else
         delta = 0;
-    if (!found && g_playerMovementState != 5 && g_playerMovementState != 6 && g_playerMovementState != 14 && g_playerMovementState != 21 &&
-        GetPlayerAnimationState() != 10 && navGetPathState() != 1 && (!navGetTurnConstraintActive() || !navGetSpeedConstraintActive())) {
-        if (((int8_t)(control->inputYawDelta8)) < 0 || (((int8_t)(control->inputYawDelta8)) <= 0 && control->numActiveFrames)) {
-            delta = navGetSpeedConstraintActive() ? ((int16_t)(navGetPathFacingYaw() - facing)) : 0;
-            found = true;
+    if (!found) {
+        const int32_t state = g_playerMovementState;
+        if (state != 5 && state != 6 && state != 14 && state != 21 &&
+            GetPlayerAnimationState() != 10 && navGetPathState() != 1 && (!navGetTurnConstraintActive() || !navGetSpeedConstraintActive())) {
+            if (((int8_t)(control->inputYawDelta8)) < 0 || (((int8_t)(control->inputYawDelta8)) <= 0 && control->numActiveFrames)) {
+                delta = navGetSpeedConstraintActive() ? ((int16_t)(navGetPathFacingYaw() - facing)) : 0;
+                found = true;
+            }
         }
     }
     control->facingYawDelta = delta;
@@ -1224,9 +1419,9 @@ bool cpctUpdateFacingFromNavAndYawDelta(PlayerControlWork *control, int32_t unus
     return found;
 }
 
-void ryoUpdateMovementStateInternal(PlayerControlWork *control, InputSlot *inputSlot) {
+void ryoUpdateMovementStateInternal(register PlayerControlWork *control, InputSlot *inputSlot) {
     int32_t facing;
-    bool found;
+    register bool found;
     const int32_t previous = g_playerMovementState;
     const int32_t animation = GetPlayerAnimationState();
     bool commit = false;
@@ -1242,8 +1437,13 @@ void ryoUpdateMovementStateInternal(PlayerControlWork *control, InputSlot *input
     case 7:
         if (control->inputYawDelta > 0) {
             if (!control->autoRotateYawDelta) {
-                if ((((int16_t)(g_playerMotion->extractedYaw - facing)) < 0 ? -((int16_t)(g_playerMotion->extractedYaw - facing))
-                                                                              : ((int16_t)(g_playerMotion->extractedYaw - facing))) > 0x6000 ||
+                int32_t magnitude;
+                if (((int16_t)(g_playerMotion->extractedYaw - facing)) < 0) {
+                    magnitude = ((int16_t)(g_playerMotion->extractedYaw - facing));
+                    magnitude = -magnitude;
+                } else
+                    magnitude = ((int16_t)(g_playerMotion->extractedYaw - facing));
+                if (magnitude > 0x6000 ||
                     ryoIsIdleRootVariant()) {
                     if (g_snapFailCounter < 3)
                         ++g_snapFailCounter;
@@ -1269,8 +1469,13 @@ void ryoUpdateMovementStateInternal(PlayerControlWork *control, InputSlot *input
     case 0:
         if (control->inputYawDelta > 0) {
             if (!control->autoRotateYawDelta) {
-                if ((((int16_t)(g_playerMotion->extractedYaw - facing)) < 0 ? -((int16_t)(g_playerMotion->extractedYaw - facing))
-                                                                              : ((int16_t)(g_playerMotion->extractedYaw - facing))) > 0x6000 &&
+                int32_t magnitude;
+                if (((int16_t)(g_playerMotion->extractedYaw - facing)) < 0) {
+                    magnitude = ((int16_t)(g_playerMotion->extractedYaw - facing));
+                    magnitude = -magnitude;
+                } else
+                    magnitude = ((int16_t)(g_playerMotion->extractedYaw - facing));
+                if (magnitude > 0x6000 &&
                     !CPCT_IsLookInputRequested() && g_playerMovementState != 14 && g_playerMovementState != 6 && g_playerMovementState != 5) {
                     g_playerMovementState = 13;
                     g_snapFailCounter = 0;
@@ -1508,6 +1713,7 @@ int32_t navGetPlayerMovementState() {
 #endif
 
 int32_t ComputeLateralClearanceYaw(PlayerControlWork *control, float maxSpeed, int32_t yaw) {
+    register const int32_t quarterTurn = 0x4000;
     float width;
     int32_t direction;
     float sine;
@@ -1543,11 +1749,11 @@ int32_t ComputeLateralClearanceYaw(PlayerControlWork *control, float maxSpeed, i
         forward = ((-CosFixed(direction) + 1.0f) * 0.39999998f) / sine;
 
     CHAR_GetPosition(g_playerCharacter, &position);
-    navGetOffsetPoint(&position, yaw + 0x4000, &left, width);
-    navGetOffsetPoint(&position, yaw - 0x4000, &right, width);
+    navGetOffsetPoint(&position, yaw + quarterTurn, &left, width);
+    navGetOffsetPoint(&position, yaw - quarterTurn, &right, width);
     navGetOffsetPoint(&g_navigationForwardProbePosition, yaw, &ahead, forward);
-    navGetOffsetPoint(&ahead, yaw + 0x4000, &aheadLeft, width);
-    navGetOffsetPoint(&ahead, yaw - 0x4000, &aheadRight, width);
+    navGetOffsetPoint(&ahead, yaw + quarterTurn, &aheadLeft, width);
+    navGetOffsetPoint(&ahead, yaw - quarterTurn, &aheadRight, width);
     reach = 2.0f;
     navGetOffsetPoint(&aheadLeft, yaw + 0x31c7, &leftPositive, reach);
     navGetOffsetPoint(&aheadRight, yaw + 0x31c7, &rightPositive, reach);
@@ -1674,7 +1880,25 @@ int32_t ryoComputeTurnAngleAdjust(PlayerControlWork *control, int32_t yaw, bool 
 
 int32_t CPCT_CanRecomputeNavigationYaw(PlayerControlWork *control) {
     const int32_t animation = GetPlayerAnimationState();
+#if defined(SHENMUE_S1_SHC)
+    int32_t walking;
+    switch (animation) {
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+        walking = 1;
+        break;
+    default:
+        walking = 0;
+        break;
+    }
+    if (walking)
+#else
     if (animation == 1 || animation == 2 || animation == 3 || animation == 5 || animation == 6 || animation == 7)
+#endif
         return control->autoRotateYawDelta == 0 && control->inputYawDelta <= 0 ? 1 : 0;
     return 0;
 }
@@ -1682,22 +1906,21 @@ int32_t CPCT_CanRecomputeNavigationYaw(PlayerControlWork *control) {
 void ryoGetYaw_0(Character *character, PlayerControlWork *control) {
     int32_t yaw;
     const int32_t animation = GetPlayerAnimationState();
-    int32_t mode;
-    if (!ryoIsNavigationTransitionActive() && g_playerMovementState != 4 && ryoGetCurrentTurnMode() != 14 &&
-        (g_playerMovementState != 0 || (animation != 2 && animation != 6 && animation != 3 && animation != 7))) {
-        if (g_playerMovementState == 14)
-            mode = 4;
-        else if (control->previousAutoRotateYawDelta || control->inputYawDelta8)
-            mode = 0;
-        else if (animation == 3 || animation == 7)
-            mode = 1;
+    if (ryoIsNavigationTransitionActive() || g_playerMovementState == 4 || ryoGetCurrentTurnMode() == 14 ||
+        (!g_playerMovementState && (animation == 2 || animation == 6 || animation == 3 || animation == 7))) {
+        yaw = 1;
+    } else if (g_playerMovementState == 14) {
+        yaw = 4;
+    } else if (!control->previousAutoRotateYawDelta && !control->inputYawDelta8) {
+        if (animation == 3 || animation == 7)
+            yaw = 1;
         else
-            mode = g_playerMotion->previousAnimId == 0xffffU ? 3 : 2;
+            yaw = g_playerMotion->previousAnimId == 0xffffU ? 3 : 2;
     } else {
-        mode = 1;
+        yaw = 0;
     }
 
-    switch (mode) {
+    switch (yaw) {
     case 0:
         yaw = CPCT_GetInputFacingYaw(control, -control->cameraAccumulatedYaw);
         break;
@@ -1713,9 +1936,6 @@ void ryoGetYaw_0(Character *character, PlayerControlWork *control) {
     case 4:
         yaw = ((int16_t)(charaGetWorldYaw(character) + ((int16_t)(control->yawOffset))));
         break;
-    default:
-        yaw = mode;
-        break;
     }
     g_cameraAccumulatedYawSample = yaw;
     control->secondaryYawOffset = yaw;
@@ -1725,12 +1945,33 @@ int32_t navGetFacingYaw() {
     return g_pControlPadController->secondaryYawOffset;
 }
 
+#if defined(SHENMUE_S1_SHC)
+int32_t navGetDesiredYaw() {
+    return g_pControlPadController->desiredYaw;
+}
+#endif
+
+#pragma inline(CPCT_IsIdleTurnModeActive)
 bool CPCT_IsIdleTurnModeActive(PlayerControlWork *control) {
     return (int8_t)control->idleTurnMode != 0;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(CPCT_AdjustMaximumTurn)
+static float CPCT_AdjustMaximumTurn(float maximum) {
+    if ((navGetMovementYawOffset() < 0 ? -navGetMovementYawOffset() : navGetMovementYawOffset()) >= 0x1555 && !(navGetLateralDistance() > 0.5f)) {
+        float change;
+        float ramp = (-navGetLateralDistance() + 0.6f) / 0.5f;
+        if (ramp > 1.0f)
+            ramp = 1.0f;
+        change = 1456.0f - maximum;
+        maximum = SHEN_DC_FMAF(ramp, change, maximum);
+    }
+    return maximum;
+}
+#endif
+
 void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *control) {
-    const MapControlData *map;
     Character *character;
     MotionInformationWork *motion;
     int32_t adjust;
@@ -1738,8 +1979,7 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
     int32_t target;
     int32_t velocity;
     control->navProbeYawLastStable = control->desiredYaw;
-    map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    character = map->ryo;
+    character = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
     motion = g_playerMotion;
     control->turnAngleAdjustment = 0;
     yaw = charaGetWorldYaw(character);
@@ -1757,6 +1997,24 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
         return;
     }
     switch (GetPlayerAnimationState()) {
+#if defined(SHENMUE_S1_SHC)
+    case 4:
+        control->desiredYaw = (int16_t)motion->extractedYaw;
+        control->hasNavProbeYawTarget = 0;
+        control->turnVelocity = 0;
+        return;
+    case 10:
+        if (!CPCT_IsLookInputRequested() || MOTI_GetCurrentAnimationId(motion) == 1071 || MOTI_GetCurrentAnimationId(motion) == 1076) {
+            control->desiredYaw = (int16_t)motion->extractedYaw;
+            control->hasNavProbeYawTarget = 0;
+            control->turnVelocity = 0;
+        } else {
+            control->desiredYaw = ((int16_t)(yaw + ((int16_t)(control->yawOffset))));
+            control->hasNavProbeYawTarget = 1;
+            control->turnVelocity = 0;
+        }
+        return;
+#else
     case 4:
         control->desiredYaw = motion->extractedYaw;
         control->hasNavProbeYawTarget = 0;
@@ -1772,6 +2030,7 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
         }
         control->turnVelocity = 0;
         return;
+#endif
     case 1:
     case 5: {
         int32_t animation;
@@ -1779,7 +2038,11 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
         MOTM_GetChannelState(character, 0, &command);
         animation = MOTI_GetCurrentAnimationId(motion);
         if (command || animation == 1307 || animation == 1308 || animation == 1309 || animation == 1310) {
+#if defined(SHENMUE_S1_SHC)
+            control->desiredYaw = (int16_t)motion->extractedYaw;
+#else
             control->desiredYaw = motion->extractedYaw;
+#endif
             return;
         }
         if (control->autoRotateYawDelta)
@@ -1812,7 +2075,7 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
     control->idleTurnCounter = 0;
     if (ryoIsNavigationTransitionActive() ||
         (!control->previousAutoRotateYawDelta && ((int8_t)(control->inputYawDelta8)) <= 0 && !CPCT_IsIdleTurnModeActive(control))) {
-        if (control->numActiveFrames >= 0xc0U)
+        if (control->numActiveFrames >= 0xc0)
             adjust = ryoComputeTurnAngleAdjust(&((*control)), yaw, false);
         else
             adjust = ryoComputeTurnAngleAdjust(&((*control)), yaw, true);
@@ -1823,15 +2086,22 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
         return;
     }
     adjust = ryoComputeTurnAngleAdjust(&((*control)), yaw, true);
-    target = ((int16_t)(CPCT_GetInputFacingYaw(control, -control->cameraAccumulatedYaw) - yaw));
+    target = CPCT_GetInputFacingYaw(control, -control->cameraAccumulatedYaw);
+    target = ((int16_t)(target - yaw));
     if (((int8_t)(control->previousAutoRotateYawDelta)) < 0) {
         if (target < 0)
             target += 0x10000;
     } else if (((int8_t)(control->previousAutoRotateYawDelta)) > 0 && target > 0) {
+#if defined(SHENMUE_S1_SHC)
+        target += -0x10000;
+#else
         target -= 0x10000;
+#endif
     }
-    velocity = 0;
-    if ((control->idleTurnMode || control->hasNavProbeYawTarget) && !CPCT_IsLookInputRequested()) {
+    if ((!CPCT_IsIdleTurnModeActive(control) && !control->hasNavProbeYawTarget) || CPCT_IsLookInputRequested()) {
+        adjust = 0;
+        velocity = 0;
+    } else {
         float targetValue;
         float result;
         float step;
@@ -1845,13 +2115,39 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
             if (!navGetMovementAnimationFrames()) {
                 control->idleTurnTimer = 0;
                 control->idleTurnIntensity = 0;
-                control->idleTurnMode = control->autoRotateYawDelta < 0 ? 1 : 2;
+                if (control->autoRotateYawDelta < 0)
+                    control->idleTurnMode = 1;
+                else
+                    control->idleTurnMode = 2;
             }
-            if (control->idleTurnMode) {
+            if (CPCT_IsIdleTurnModeActive(control)) {
                 if (control->inputYawDelta < 0)
                     control->idleTurnIntensity = 1;
                 else if (control->inputYawDelta > 0)
                     control->idleTurnIntensity = 2;
+#if defined(SHENMUE_S1_SHC)
+                switch (control->idleTurnIntensity) {
+                case 1:
+                    target = 0x71c;
+                    maximum = 546.0f;
+                    break;
+                case 2:
+                    target = 0x2000;
+                    maximum = 2548.0f;
+                    break;
+                default:
+                    target = 0x1555;
+                    maximum = 1274.0f;
+                }
+                switch (control->idleTurnMode) {
+                case 1:
+                    target = 0x1555;
+                    break;
+                case 2:
+                    target = -0x1555;
+                    break;
+                }
+#else
                 if (control->idleTurnIntensity == 1) {
                     target = 0x71c;
                     maximum = 546.0f;
@@ -1866,8 +2162,34 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
                     target = 0x1555;
                 else if (control->idleTurnMode == 2)
                     target = -0x1555;
+#endif
             }
         } else {
+#if defined(SHENMUE_S1_SHC)
+            int32_t magnitude;
+            float interpolation;
+            float limit;
+            *((uint8_t *)(&control->idleTurnActive)) = 1;
+            interpolation = MOTI_GetInterpolationAmount(motion);
+            limit = 728.0f;
+            if (interpolation > 0.5f) {
+                step = 43.0f;
+                magnitude = target < 0 ? -target : target;
+                if (magnitude >= 0x3555)
+                    maximum = limit;
+                else
+                    maximum = 291.0f;
+                maximum = CPCT_AdjustMaximumTurn(maximum);
+            } else {
+                step = 145.0f;
+                magnitude = target < 0 ? -target : target;
+                if (magnitude >= 0x2000)
+                    maximum = limit;
+                else
+                    maximum = 262.0f;
+                maximum = CPCT_AdjustMaximumTurn(maximum);
+            }
+#else
             int32_t magnitude;
             int32_t direction;
             *((uint8_t *)(&control->idleTurnActive)) = 1;
@@ -1892,6 +2214,7 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
                 change = 1456.0f - maximum;
                 maximum = SHEN_DC_FMAF(ramp, change, maximum);
             }
+#endif
             bound = 145.0f;
         }
         targetValue = ((float)(target));
@@ -1904,23 +2227,34 @@ void ryoUpdateControllerInputPhase1(Character *character2, PlayerControlWork *co
                 const float ceiling = accelerated > maximum ? maximum : accelerated;
                 result = ceiling > targetValue ? targetValue : ceiling;
             }
-        } else if (control->turnVelocity >= 0 && !(targetValue > -bound)) {
-            result = -bound;
+#if defined(SHENMUE_S1_SHC)
+            velocity = (int32_t)result;
+#else
+            velocity = TruncateToInt32(result);
+#endif
         } else {
-            const float accelerated = ((float)(control->turnVelocity)) - step;
-            const float floor = -maximum > accelerated ? -maximum : accelerated;
-            result = targetValue > floor ? targetValue : floor;
+            if (control->turnVelocity >= 0 && !(targetValue > -bound)) {
+                result = -bound;
+            } else {
+                const float accelerated = ((float)(control->turnVelocity)) - step;
+                const float floor = -maximum > accelerated ? -maximum : accelerated;
+                result = targetValue > floor ? targetValue : floor;
+            }
+#if defined(SHENMUE_S1_SHC)
+            velocity = (int32_t)result;
+#else
+            velocity = TruncateToInt32(result);
+#endif
         }
-        velocity = TruncateToInt32(result);
-    } else {
-        adjust = 0;
     }
     control->hasNavProbeYawTarget = 1;
     control->turnVelocity = velocity;
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
     if (g_framePresentationPermission > 0)
         velocity = ((int32_t)(((float)(velocity)) * 1.1875f));
     else if (g_framePresentationPermission == 0)
         velocity = ((int32_t)(((float)(velocity)) * 0.0625f));
+#endif
     control->desiredYaw = ((int16_t)(yaw + velocity + adjust));
     control->turnAngleAdjustment = adjust;
 }
@@ -1937,8 +2271,7 @@ void ryoUpdateControllerInputPhase2(Character *character, PlayerControlWork *con
             const float radius = CCOW_GetRadialExtent(g_playerCharacter);
             const float distance = navProbeDesiredYaw(control->desiredYaw, control->navProbeYaw, radius);
             if (!(1.3f > distance) && !(navGetLastProbeDistance() > distance)) {
-                control->desiredYaw = control->navProbeYaw;
-                control->secondaryYawOffset = control->navProbeYaw;
+                control->secondaryYawOffset = control->desiredYaw = control->navProbeYaw;
                 control->speedScale = distance;
             }
             if (control->yawDriftTimer >= 10) {
@@ -1984,6 +2317,19 @@ void CPCT_UpdateIdleTurnTimer(PlayerControlWork *control) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+bool ryoCanMove() {
+    return CPCT_UseRestrictedSpeedBlend(g_pControlPadController);
+}
+#endif
+
+bool CPCT_IsRunRequested() {
+    if ((!(g_pControlPadController->flags & 2U) && ((int32_t)(g_pControlPadController->numActiveFrames)) >= 0xc0) ||
+        ((int8_t)(g_pControlPadController->runOverride)) == 4)
+        return 1;
+    return 0;
+}
+
 bool navIsMovementBlendActive() {
     PlayerControlWork **controller = &g_pControlPadController;
     int32_t frames;
@@ -2020,6 +2366,12 @@ void CPCT_UpdateWalkVolume(Character *character, PlayerControlWork *control) {
         ((void (*)(int32_t))(CPCT_SetRunVolumeFlag))(0);
     }
 }
+
+#if defined(SHENMUE_S1_SHC)
+bool navHasTatehizaState() {
+    return cpctIsTatehizaStateActive() != 0;
+}
+#endif
 
 int32_t cpctIsTatehizaStateActive() {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
@@ -2164,13 +2516,6 @@ int32_t UpdateRyoIdleAnimationWithRootMotion(Character *character, PlayerControl
     return animation;
 }
 
-bool CPCT_IsRunRequested() {
-    if ((!(g_pControlPadController->flags & 2U) && ((int32_t)(g_pControlPadController->numActiveFrames)) >= 0xc0) ||
-        ((int8_t)(g_pControlPadController->runOverride)) == 4)
-        return 1;
-    return 0;
-}
-
 int32_t navSelectIdleAnimation(int32_t *blendOut) {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     PlayerControlWork *control;
@@ -2198,17 +2543,21 @@ int32_t navSelectIdleAnimation(int32_t *blendOut) {
     return animation;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) || (defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1)
 void navSetPlayerLookRunSwapMode(uint8_t value) {
     g_playerLookRunSwapMode = value;
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) || (defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1)
 uint8_t navGetPlayerLookRunSwapMode() {
     return g_playerLookRunSwapMode;
 }
 #endif
+
+void ryoSetStateFlags(int32_t flags) {
+    g_pControlPadController->stateFlags = ((int8_t)(flags));
+}
 
 int32_t ryoGetStateFlags() {
     return (int8_t)g_pControlPadController->stateFlags;
@@ -2271,11 +2620,13 @@ InputSlot *navGetInput() {
     return input;
 }
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t CPCT_IsLookInputRequested() {
     if (((g_pControlPadController->heldInput & 0x200U) || g_pControlPadController->triggerHigh > 0) && !g_pControlPadController->fightOnly)
         return 1;
     return 0;
 }
+#endif
 
 void CPCT_SetFootPlantingEnabled(Character *character, int32_t enabled) {
     PlayerControlWork *control;
@@ -2310,10 +2661,12 @@ int32_t CPCT_ControlRequestedRuntimeObject(int32_t mode) {
     int32_t result = 0;
     switch (mode) {
     case 1:
-        if (!g_cpctInputUpdatePending && g_cpctLastOperand && ((uint8_t)(cpctGetOperandEnabled()))) {
-            RequestScenRuntimeObject(g_cpctLastOperand, -1);
-            g_cpctInputUpdatePending = 1;
-            result = 1;
+        if (!g_cpctInputUpdatePending) {
+            if (g_cpctLastOperand && ((uint8_t)(cpctGetOperandEnabled()))) {
+                RequestScenRuntimeObject(g_cpctLastOperand, -1);
+                g_cpctInputUpdatePending = 1;
+                result = 1;
+            }
         }
         break;
     case 2:
@@ -2353,7 +2706,7 @@ int8_t cpctGetOperandEnabled4() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 int8_t cpctGetOperandEnabled4() {
     return (int8_t)g_cpctOperandEnabled;
 }
@@ -2432,6 +2785,13 @@ void CPCT_ClearScheduledOperandEnabled() {
 #if SHENMUE_IS_S1
 int8_t CPCT_GetScheduledOperandEnabled() {
     return (int8_t)g_cpctScheduledOperandEnabled;
+}
+
+float CPCT_GetResolvedMovementSpeed(void) {
+    const PlayerControlWork *const control = g_pControlPadController;
+    if (!control)
+        return 0.0f;
+    return control->resolvedMovementSpeed;
 }
 #endif
 
@@ -2517,7 +2877,7 @@ void navMoveToHome() {
 }
 
 void SetModuleInputSuppressFrames(int32_t frames) {
-    if (frames < 31)
+    if (frames <= 30)
         g_moduleInputSuppressFrames = frames;
 }
 
@@ -2527,24 +2887,6 @@ Character *CPCT_Toggle(Character *character) {
     map->ryo = character;
     CHAR_SetComponentActive(character, SHEN_NAME_VALUE(COMPONENT_CPCT), character ? 1 : 0);
     return previous;
-}
-
-int32_t navGetCollisionFacingDifference(SHEN_CONST CollisionQuery *shape) {
-    int32_t facing;
-    Vector3 position;
-    float x;
-    float z;
-    Vector2 point;
-    if (!COLS_GetShapeRepresentativePoint(&point, shape))
-        return 0x8000;
-    facing = charaGetWorldYaw(g_playerCharacter);
-
-    CHAR_GetPosition(g_playerCharacter, &position);
-    x = position.x - point.x;
-    z = position.z - point.y;
-    if (SHEN_FABS(x) < 0.001f && SHEN_FABS(z) < 0.001f)
-        return 0x8000;
-    return ((int16_t)(ArcTan2Fixed(x, z) - ((int16_t)(facing))));
 }
 
 int32_t navTestCollisionSegment(const Vector3 *start, const Vector3 *end, const uint8_t *mask) {
@@ -2607,7 +2949,7 @@ void SCEN_ResetPlayerLoadHold() {
 
 int32_t SCEN_PollPlayerLoadHold() {
     ++g_scenPlayerLoadHoldFrames;
-    return g_scenPlayerLoadHoldFrames > 4 && (g_perFrameNpcWorkCnt == 0 || g_scenPlayerLoadHoldFrames > 89) ? 0 : 1;
+    return g_scenPlayerLoadHoldFrames >= 5 && (g_perFrameNpcWorkCnt == 0 || g_scenPlayerLoadHoldFrames > 89) ? 0 : 1;
 }
 
 #endif

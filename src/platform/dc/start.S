@@ -1,6 +1,6 @@
 #include "shenmue.h"
 
-#if !SHENMUE_IS_DC || !SHENMUE_IS_S2
+#if !SHENMUE_IS_DC || !(SHENMUE_IS_S1 || SHENMUE_IS_S2)
 #error Select a recovered Dreamcast target
 #endif
 
@@ -9,20 +9,33 @@
     .type _start,@function
 // @verified - d
 _start:
+#if SHENMUE_IS_S1
+    mova .Lbss_size,r0
+#else
     mova .Lbss,r0
+#endif
     xor r3,r3
     mov.l @r0+,r1
     mov.l @r0,r2
+#if SHENMUE_IS_S1
+    tst r1,r1
+    bt .Lregisters
+#else
     cmp/eq r1,r2
     bt .Lloader
     sub r2,r1
     neg r1,r1
     shlr2 r1
+#endif
 .Lclear_bss:
     dt r1
     bf/s .Lclear_bss
+#if SHENMUE_IS_S1
+    mov.b r3,@-r2
+#else
     mov.l r3,@-r2
 .Lloader:
+#endif
     mov.l .Lloader_word,r1
     mov.l .Lloader_flag,r2
     mov #-1,r3
@@ -30,8 +43,11 @@ _start:
     xor r0,r0
     cmp/eq r1,r3
     movt r0
+#if SHENMUE_IS_S2
     mov #1,r0
+#endif
     mov.l r0,@r2
+.Lregisters:
     xor r1,r1
     xor r2,r2
     xor r3,r3
@@ -88,15 +104,25 @@ _start:
 .Lreturned:
     bra .Lreturned
     nop
+#if SHENMUE_IS_S1
+    .align 2, 0
+#else
     .align 2
+#endif
 .Lloader_word: .long 0x8c000070
 .Lloader_flag: .long _shenmue_dc_loader_sentinel
+#if SHENMUE_IS_S1
+.Lentry: .long _main
+.Lbss_size: .long __dc_bss_size
+#else
 .Lentry: .long _shenmue_dc_entry
 .Lbss: .long __dc_bss_begin
+#endif
     .long __dc_bss_end
 .Lstack: .long __dc_stack_top
     .size _start,.-_start
 
+#if SHENMUE_IS_S2
     .section .text.dc_event_call,"ax"
     .global _dc_call_event
     .type _dc_call_event,@function
@@ -133,9 +159,13 @@ _dc_call_event_result:
 .Lreceiver: .long __dc_event_receiver
 .Lresult: .long __dc_event_result
     .size _dc_call_event_result,.-_dc_call_event_result
+#endif
 
     .section .rodata.dc_take,"a"
     .asciz SHENMUE_TAKE
+#if SHENMUE_IS_S1
+    .ascii "TAKE"
+#endif
     .section .data.dc_loader_flag,"aw"
     .global _shenmue_dc_loader_sentinel
 _shenmue_dc_loader_sentinel:

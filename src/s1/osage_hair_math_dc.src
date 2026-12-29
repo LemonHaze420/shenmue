@@ -1,0 +1,424 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _OSAG_CoupleHairEndpoint
+    .EXPORT _OSAG_ConstrainHairToBody
+    .EXPORT _OSAG_AlignEndpoint
+    .EXPORT _OSAG_SetEndpointLength
+    .EXPORT _ResolveSphereChainPoint
+    .IMPORT _Matrix4x4_preTranslate
+    .IMPORT _RotateXSinCos
+    .IMPORT _RotateZSinCos
+
+; Project the parent link onto the plane normal to the current hair link.
+; R4 origin, R5 endpoint, R6 parent origin, FR4 desired length.
+_OSAG_CoupleHairEndpoint:
+    FMOV FR12,@-R15
+    FMOV @R4+,FR5
+    FMOV @R5+,FR10
+    FMOV @R4+,FR6
+    FMOV @R5+,FR11
+    FMOV @R4+,FR7
+    FMOV @R5+,FR12
+    FSUB FR5,FR10
+    FMOV @R6+,FR1
+    FSUB FR6,FR11
+    FMOV @R6+,FR2
+    FSUB FR7,FR12
+    FMOV @R6+,FR3
+    FSUB FR1,FR5
+    FMOV FR10,FR8
+    FSUB FR2,FR6
+    FSUB FR3,FR7
+    FMOV FR5,FR9
+    FMUL FR10,FR8
+    FMUL FR10,FR9
+    FMOV FR11,FR0
+    FMAC FR0,FR11,FR8
+    FMAC FR0,FR6,FR9
+    FMOV FR12,FR0
+    FMAC FR0,FR12,FR8
+    MOV.L CoupleLimitsPtr,R0
+    FMAC FR0,FR7,FR9
+    FNEG FR8
+    FMOV @R0+,FR0
+    FDIV FR8,FR9
+    FCMP/GT FR0,FR9
+    BT CoupleProject
+    RTS
+    FMOV @R15+,FR12
+CoupleLimitsPtr:
+    .DATA.L CoupleLimits
+CoupleProject:
+    FMOV FR5,FR8
+    FMUL FR5,FR8
+    FMOV FR6,FR0
+    FMAC FR0,FR6,FR8
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR8
+    FMOV FR9,FR0
+    FMAC FR0,FR10,FR5
+    ADD #-12,R4
+    FMAC FR0,FR11,FR6
+    FMOV @R0+,FR10
+    FMAC FR0,FR12,FR7
+    FSQRT FR8
+    FMOV FR5,FR9
+    FMUL FR5,FR9
+    FMOV FR6,FR0
+    FMAC FR0,FR6,FR9
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR9
+    FSQRT FR9
+    FMOV FR8,FR0
+    FCMP/GT FR9,FR10
+    BF CoupleScale
+    FMOV FR10,FR9
+CoupleScale:
+    FDIV FR9,FR0
+    FMAC FR0,FR7,FR3
+    FMOV @R15+,FR12
+    FMAC FR0,FR6,FR2
+    FMOV FR3,@-R5
+    FMAC FR0,FR5,FR1
+    FMOV FR2,@-R5
+    BRA _OSAG_SetEndpointLength
+    FMOV FR1,@-R5
+    .ALIGN 4
+CoupleLimits:
+    .DATA.L H'3E4CCCCD ; projection threshold 0.2
+    .DATA.L H'38D1B717 ; minimum length 0.0001
+
+; R10 walks chains of Vector4 spheres. Restore link length after each hit.
+    .MACRO BodyChain advance,count,next
+    ADD #\advance,R10
+    MOV R12,R5
+    MOV #\count,R6
+    MOV R10,R4
+    BSR _ResolveSphereChainPoint
+    FMOV FR13,FR4
+    TST R0,R0
+    BT \next
+    OR R0,R9
+    MOV R11,R4
+    MOV R12,R5
+    BSR _OSAG_SetEndpointLength
+    FMOV FR12,FR4
+    .ENDM
+
+_OSAG_ConstrainHairToBody:
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    STS.L PR,@-R15
+    MOV R4,R10
+    MOV R5,R11
+    MOV R6,R12
+    FMOV FR4,FR12
+    FMOV FR5,FR13
+    MOV R12,R5
+    MOV #2,R6
+    BSR _ResolveSphereChainPoint
+    FMOV FR13,FR4
+    MOV R0,R9
+    TST R0,R0
+    BT BodyAt2
+    MOV R11,R4
+    MOV R12,R5
+    BSR _OSAG_SetEndpointLength
+    FMOV FR12,FR4
+BodyAt2:
+    BodyChain 32,2,BodyAt4
+BodyAt4:
+    BodyChain 32,4,BodyAt8
+BodyAt8:
+    BodyChain 64,2,BodyAt10
+BodyAt10:
+    BodyChain 32,2,BodyAt12
+BodyAt12:
+    BodyChain 32,2,BodyAt14
+BodyAt14:
+    BodyChain 32,2,BodyAt16
+BodyAt16:
+    BodyChain 32,2,BodyAt18
+BodyAt18:
+    BodyChain 32,2,BodyAt20
+BodyAt20:
+    BodyChain 32,4,BodyAt24
+BodyAt24:
+    BodyChain 64,2,BodyAt26
+BodyAt26:
+    BodyChain 32,2,BodyDone
+BodyDone:
+    MOV R9,R0
+    LDS.L @R15+,PR
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    RTS
+    MOV.L @R15+,R9
+
+    .ALIGN 4
+; Translate to the origin, then choose the more stable rotation plane.
+_OSAG_AlignEndpoint:
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    STS.L PR,@-R15
+    FMOV @R5+,FR12
+    FMOV @R4+,FR4
+    FMOV @R5+,FR13
+    FMOV @R4+,FR5
+    FMOV @R5+,FR14
+    FMOV @R4+,FR6
+    MOV.L AlignTranslate,R0
+    FSUB FR4,FR12
+    FSUB FR5,FR13
+    JSR @R0
+    FSUB FR6,FR14
+    FMOV FR13,FR1
+    FMOV FR12,FR0
+    FMUL FR13,FR1
+    FMOV FR14,FR4
+    FMOV FR1,FR3
+    MOV.L AlignMinimumPtr,R0
+    FMAC FR0,FR12,FR1
+    FMOV @R0+,FR9
+    FMOV FR1,FR2
+    FMUL FR14,FR4
+    FNEG FR13
+    FADD FR4,FR1
+    FNEG FR14
+    FADD FR4,FR3
+    FSQRT FR1
+    FCMP/GT FR3,FR2
+    FMOV FR1,@-R15
+    BF/S AlignXY
+    FMOV FR13,FR5
+    FCMP/GT FR9,FR3
+    FMOV FR3,FR13
+    BF/S AlignLastZ
+    FSQRT FR13
+    FMOV FR14,FR4
+    MOV.L AlignFirstX,R0
+    FDIV FR13,FR5
+    JSR @R0
+    FDIV FR13,FR4
+AlignLastZ:
+    MOV.L AlignFinalZ,R0
+    BRA AlignLast
+    FMOV FR12,FR4
+AlignTranslate:
+    .DATA.L _Matrix4x4_preTranslate
+AlignMinimumPtr:
+    .DATA.L AlignMinimum
+AlignFirstX:
+    .DATA.L _RotateXSinCos
+AlignFinalZ:
+    .DATA.L _RotateZSinCos
+AlignXY:
+    FCMP/GT FR9,FR2
+    FMOV FR2,FR13
+    BF/S AlignLastX
+    FSQRT FR13
+    FMOV FR12,FR4
+    MOV.L AlignFirstZ,R0
+    FDIV FR13,FR5
+    JSR @R0
+    FDIV FR13,FR4
+AlignLastX:
+    MOV.L AlignFinalX,R0
+    FMOV FR14,FR4
+AlignLast:
+    FMOV @R15+,FR1
+    FMOV FR13,FR5
+    LDS.L @R15+,PR
+    FDIV FR1,FR4
+    FMOV @R15+,FR14
+    FDIV FR1,FR5
+    FMOV @R15+,FR13
+    JMP @R0
+    FMOV @R15+,FR12
+AlignFirstZ:
+    .DATA.L _RotateZSinCos
+AlignFinalX:
+    .DATA.L _RotateXSinCos
+AlignMinimum:
+    .DATA.L H'33D6BF95 ; minimum squared length 1.0e-7
+
+; R5 = R4 + (R5 - R4) * desired length / max(distance, minimum).
+_OSAG_SetEndpointLength:
+    FMOV @R4+,FR1
+    FMOV @R5+,FR5
+    FMOV @R4+,FR2
+    FMOV @R5+,FR6
+    FMOV @R4+,FR3
+    FMOV @R5+,FR7
+    FSUB FR1,FR5
+    FSUB FR2,FR6
+    FSUB FR3,FR7
+    FMOV FR5,FR8
+    FMUL FR5,FR8
+    FMOV FR6,FR0
+    FMAC FR0,FR6,FR8
+    FMOV FR7,FR0
+    FMAC FR0,FR7,FR8
+    MOV.L EndpointMinimumPtr,R0
+    FMOV FR4,FR0
+    FSQRT FR8
+    FMOV @R0,FR4
+    FCMP/GT FR4,FR8
+    BT EndpointScale
+    FMOV FR4,FR8
+EndpointScale:
+    FDIV FR8,FR0
+    FMAC FR0,FR7,FR3
+    FMOV FR3,@-R5
+    FMAC FR0,FR6,FR2
+    FMOV FR2,@-R5
+    FMAC FR0,FR5,FR1
+    RTS
+    FMOV FR1,@-R5
+EndpointMinimumPtr:
+    .DATA.L EndpointMinimum
+EndpointMinimum:
+    .DATA.L H'38D1B717 ; minimum length 0.0001
+
+; R4 sphere array, R5 position, R6 count, FR4 extra radius.
+; Interpolate the closest sphere in FR5..FR8, including its radius.
+_ResolveSphereChainPoint:
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    FMOV FR4,@-R15
+    MOV.L SphereLimitsPtr,R2
+    FMOV @R4+,FR5
+    FMOV @R2+,FR12
+    FMOV @R4+,FR6
+    FMOV @R2+,FR13
+    FMOV @R4+,FR7
+    FMOV @R2+,FR14
+    FMOV @R4+,FR8
+    FMOV @R2+,FR15
+    FLDI1 FR11
+    MOV #2,R0
+    MOV #1,R1
+    CMP/GT R0,R6
+    BT SphereNext
+    XOR R1,R1
+SphereNext:
+    ADD #-1,R6
+    CMP/PL R6
+    BF SphereTest
+    FMOV FR5,FR1
+    FMOV FR6,FR2
+    FMOV FR7,FR3
+    FMOV FR8,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FSUB FR5,FR1
+    FMOV @R4+,FR7
+    FSUB FR6,FR2
+    FMOV @R4+,FR8
+    FSUB FR7,FR3
+    FMOV FR1,FR9
+    FSUB FR8,FR4
+    FMUL FR1,FR9
+    FMOV FR2,FR0
+    FMAC FR0,FR2,FR9
+    FMOV FR3,FR0
+    FMAC FR0,FR3,FR9
+    FCMP/GT FR9,FR15
+    BF SphereProject
+    FMOV FR15,FR9
+SphereProject:
+    FMOV @R5+,FR10
+    FMOV @R5+,FR0
+    FSUB FR5,FR10
+    FMUL FR1,FR10
+    FSUB FR6,FR0
+    FMAC FR0,FR2,FR10
+    FMOV @R5+,FR0
+    FSUB FR7,FR0
+    FMAC FR0,FR3,FR10
+    ADD #-12,R5
+    FMOV FR10,FR0
+    FLDI0 FR10
+    FDIV FR9,FR0
+    TST R1,R1
+    BT SphereReduce
+    FCMP/GT FR14,FR0
+    BT SphereReduce
+    FCMP/GT FR0,FR13
+    BF SphereClamp
+    BRA SphereClamp
+    FADD FR12,FR0
+    .ALIGN 4
+SphereLimitsPtr:
+    .DATA.L SphereLimits
+SphereReduce:
+    FSUB FR12,FR0
+SphereClamp:
+    FCMP/GT FR0,FR10
+    BF SphereUpper
+    FMOV FR10,FR0
+SphereUpper:
+    FCMP/GT FR11,FR0
+    BF SphereBlend
+    FMOV FR11,FR0
+SphereBlend:
+    FMAC FR0,FR1,FR5
+    FMAC FR0,FR2,FR6
+    FMAC FR0,FR3,FR7
+    BRA SphereNext
+    FMAC FR0,FR4,FR8
+SphereTest:
+    FMOV @R5+,FR1
+    FMOV @R5+,FR2
+    FSUB FR5,FR1
+    FMOV @R5+,FR3
+    FSUB FR6,FR2
+    FMOV FR1,FR9
+    FSUB FR7,FR3
+    FMUL FR1,FR9
+    FMOV FR2,FR0
+    FMAC FR0,FR2,FR9
+    FMOV FR3,FR0
+    FMAC FR0,FR3,FR9
+    FMOV @R2+,FR10
+    FMOV @R15+,FR0
+    FSQRT FR9
+    FADD FR8,FR0
+    XOR R0,R0
+    FCMP/GT FR9,FR0
+    BF SphereDone
+    FCMP/GT FR9,FR10
+    BF SpherePush
+    FMOV FR10,FR9
+SpherePush:
+    FDIV FR9,FR0
+    MOV #1,R0
+    FMAC FR0,FR3,FR7
+    FMAC FR0,FR2,FR6
+    FMOV FR7,@-R5
+    FMAC FR0,FR1,FR5
+    FMOV FR6,@-R5
+    FMOV FR5,@-R5
+SphereDone:
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .ALIGN 4
+SphereLimits:
+    .DATA.L H'3DCCCCCD ; interpolation bias 0.1
+    .DATA.L H'3ECCCCCD ; lower threshold 0.4
+    .DATA.L H'3F19999A ; upper threshold 0.6
+    .DATA.L H'33D6BF95 ; minimum squared length 1.0e-7
+    .DATA.L H'38D1B717 ; minimum length 0.0001
+    .END

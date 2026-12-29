@@ -22,7 +22,7 @@ void TRWV_SetWaveShapeAndVelocity(int32_t index, float amplitude, float frequenc
     amplitudes = EFFE_ScaleTerrainSpectrum(waveform->amplitude, amplitudes);
     EFFE_SetTerrainSpectrum(waveform->terrainSlot, amplitudes);
     waveform->velocityX = velocity - 0.5f;
-    waveform->velocityZ = waveform->velocityX;
+    waveform->velocityZ = velocity - 0.5f;
     table = g_trwvVelocityTable;
     for (row = 0; row < 8; ++row) {
         int32_t column;

@@ -7,30 +7,29 @@
 
 void FindNearestShadowLights(const Vector3 *position, int32_t *nearest) {
     int32_t index;
-    float best = 1000000.0f;
-    float second = 1000000.0f;
+    float distances[2];
+    distances[0] = distances[1] = 1000000.0f;
     for (index = 0; index < 7; ++index) {
         float distance;
-        if (GetRenderLightEnabled(index) != 1)
-            continue;
-
-        if (GetRenderLightBaseType(index) != 2) {
-            Vector3 lightPosition;
-            GetRenderLightPosition(index, &lightPosition);
-            distance = CalculateDistanceSquaredBetweenPoints(position, &lightPosition);
-        } else {
-            distance = 0.0f;
-        }
-        if (!(second > distance))
-            continue;
-        if (best > distance) {
-            second = best;
-            best = distance;
-            nearest[1] = nearest[0];
-            nearest[0] = index;
-        } else {
-            second = distance;
-            nearest[1] = index;
+        if (GetRenderLightEnabled(index) == 1) {
+            if (GetRenderLightBaseType(index) != 2) {
+                Vector3 lightPosition;
+                GetRenderLightPosition(index, &lightPosition);
+                distance = CalculateDistanceSquaredBetweenPoints(position, &lightPosition);
+            } else {
+                distance = 0.0f;
+            }
+            if (distances[1] > distance) {
+                if (distances[0] > distance) {
+                    distances[1] = distances[0];
+                    distances[0] = distance;
+                    nearest[1] = nearest[0];
+                    nearest[0] = index;
+                } else {
+                    distances[1] = distance;
+                    nearest[1] = index;
+                }
+            }
         }
     }
 }
@@ -44,38 +43,38 @@ void UpdateActiveShadowLightsAndTimers(const int32_t *nearest, CharacterShadowSt
     for (index = 0; index < 2; ++index)
         candidates[index] = ((int32_t)(LGHT_GetShadowSourceIndex(nearest[index])));
     for (slot = 0; slot < 2; ++slot) {
-        if (state->flag[slot] == 1)
-            continue;
-        for (index = 0; index < 2; ++index) {
-            if (state->lightIndex[slot] == candidates[index])
-                break;
-        }
-        if (index == 2)
-            state->flag[slot] = 1;
-    }
-    for (slot = 0; slot < 2; ++slot) {
-        int32_t index;
-        if (state->lightIndex[slot] == -1 || state->flag[slot] != 1)
-            continue;
-        state->fade[slot] -= 0.024999999f;
-        if (!(state->fade[slot] > 0.0f)) {
-            state->fade[slot] = 0.0f;
-            state->lightIndex[slot] = -1;
-        }
-        for (index = 0; index < 2; ++index) {
-            if (candidates[index] == state->lightIndex[slot])
-                state->flag[slot] = 0;
+        if (state->flag[slot] != 1) {
+            for (index = 0; index < 2; ++index) {
+                if (state->lightIndex[slot] == candidates[index])
+                    break;
+            }
+            if (index == 2)
+                state->flag[slot] = 1;
         }
     }
     for (slot = 0; slot < 2; ++slot) {
         int32_t index;
-        if (state->lightIndex[slot] != -1)
-            continue;
-        for (index = 0; index < 2; ++index) {
-            if (state->lightIndex[slot ^ 1] != candidates[index]) {
-                state->lightIndex[slot] = candidates[index];
-                state->flag[slot] = 0;
-                break;
+        if (state->lightIndex[slot] != -1 && state->flag[slot] == 1) {
+            state->fade[slot] -= 0.024999999f;
+            if (!(state->fade[slot] > 0.0f)) {
+                state->fade[slot] = 0.0f;
+                state->lightIndex[slot] = -1;
+            }
+            for (index = 0; index < 2; ++index) {
+                if (candidates[index] == state->lightIndex[slot])
+                    state->flag[slot] = 0;
+            }
+        }
+    }
+    for (slot = 0; slot < 2; ++slot) {
+        int32_t index;
+        if (state->lightIndex[slot] == -1) {
+            for (index = 0; index < 2; ++index) {
+                if (state->lightIndex[slot ^ 1] != candidates[index]) {
+                    state->lightIndex[slot] = candidates[index];
+                    state->flag[slot] = 0;
+                    break;
+                }
             }
         }
     }
@@ -191,7 +190,7 @@ float RecalculateLightParams(
 }
 
 uint32_t ComputeShadowFadeAndActiveLights(
-    const Vector3 *position, float *fade, CharacterShadowState *state, Character *character, int32_t *count, int32_t *mode) {
+    const Vector3 *position, float *fade, CharacterShadowState *state, register Character *character, int32_t *count, int32_t *mode) {
     Vector3 view;
     float distance;
     uint32_t mask;
@@ -232,7 +231,7 @@ void * GetShadowMeshData3(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 void * GetShadowMeshData3(void) {
     return g_shadowMeshData;
 }
@@ -269,7 +268,7 @@ void DrawProjectedMotionShadow(const Vector3 *position, Mt5Object *model, Mt5Obj
     CharacterShadowState *state;
     int32_t slot;
     Vector3 lightPoint;
-    uint32_t mask;
+    register uint32_t mask;
     int32_t mode;
     int32_t count;
     float fade;
@@ -297,7 +296,7 @@ void DrawProjectedMotionShadow(const Vector3 *position, Mt5Object *model, Mt5Obj
     mask = ComputeShadowFadeAndActiveLights(position, &fade, state, character, &count, &mode);
 
     for (slot = 0; slot < count; ++slot) {
-        float opacity;
+        register float opacity;
         if (mode == 0 || (mode == 1 && state->lightIndex[slot] >= 0)) {
             if (((mask >> slot) & 1U) == 1) {
                 opacity = RecalculateLightParams(direction, position, &lightPoint, state, slot, plane, mode) * fade;
@@ -323,7 +322,7 @@ void DrawProjectedCharacterShadowWithState(CharacterDrawCallback draw, const Vec
     int32_t mode;
     uint32_t mask;
     Vector3 lightPoint;
-    int32_t slot;
+    register int32_t slot;
     if (!g_projectedShadowsEnabled || !shadowModel || direction == 0.0f)
         return;
 
@@ -331,7 +330,7 @@ void DrawProjectedCharacterShadowWithState(CharacterDrawCallback draw, const Vec
     if (!(eye.y > groundHeight))
         return;
     plane.point.x = 0.0f;
-    plane.point.y = groundHeight + 0.012999999f;
+    plane.point.y = groundHeight + 0.0129999997f;
     plane.point.z = 0.0f;
     plane.normal.x = 0.0f;
     plane.normal.y = 1.0f;
@@ -354,7 +353,8 @@ void DrawProjectedCharacterShadowWithState(CharacterDrawCallback draw, const Vec
         float opacity;
         if (mode == 0 || (mode == 1 && state->lightIndex[slot] >= 0)) {
             if (((mask >> slot) & 1U) == 1) {
-                opacity = RecalculateLightParams(direction, position, &lightPoint, state, slot, plane, mode) * fade;
+                opacity = RecalculateLightParams(direction, position, &lightPoint, state, slot, plane, mode);
+                opacity *= fade;
                 if (opacity != 0.0f) {
                     BeginProjectedShadow(*position, lightPoint, plane);
                     Matrix4x4_preTranslate(position->x, position->y, position->z);
@@ -386,15 +386,15 @@ void DrawProjectedCharacterShadow(CharacterDrawCallback draw, const Vector3 *pos
 void DrawProjectedBuiltInShadow(
     const Vector3 *position, const Vector3i *rotation, const Vector3 *scale, BuiltInModel *model, Character *character, float groundHeight, float direction) {
     ShadowPlane plane;
-    CharacterShadowState *state;
-    int32_t slot;
+    register CharacterShadowState *state;
+    register int32_t slot;
     Vector3 lightPoint;
-    uint32_t mask;
+    register uint32_t mask;
     int32_t mode;
     int32_t count;
     float fade;
-    float maximumScale;
-    bool scaled;
+    register float maximumScale;
+    register bool scaled;
     Vector3 eye;
     if (!g_framePresentationPermission || !g_projectedShadowsEnabled || !model)
         return;

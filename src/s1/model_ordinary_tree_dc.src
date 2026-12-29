@@ -1,0 +1,737 @@
+    .SECTION P,CODE,ALIGN=8
+    .EXPORT _MT5_DrawOrdinaryOpaque
+    .EXPORT _MT5_DrawOrdinaryTransparent
+    .EXPORT _MT5_DrawOrdinaryHierarchyOpaque
+    .EXPORT _MT5_DrawTransparent
+    .EXPORT _MT5_NoOp_0
+    .EXPORT _kMT5TransparentDrawReferences
+    .EXPORT _MT5_DrawOrdinaryNodeTree
+    .EXPORT _MT5_DrawOrdinaryNodeTreeAlpha
+    .EXPORT _MT5_DrawAnimatedSingleOpaque
+    .EXPORT _MT5_DrawAnimatedSingleTransparent
+    .EXPORT _MT5_DrawAnimatedOpaque
+    .EXPORT _MT5_DrawAnimatedTransparent
+    .EXPORT _MT5_NoOp_1
+    .EXPORT _MT5_NoOp_2
+    .EXPORT _kMT5AnimatedSingleDrawReferences
+    .EXPORT _kMT5AnimatedDrawReferences
+    .IMPORT _Matrix4x4_Scale
+    .IMPORT _PushGraphicsWorkspace
+    .IMPORT _PopGraphicsWorkspace
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _Matrix4x4_RotateAroundX_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundY_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundZ_Wrapper
+    .IMPORT _DrawLitModel
+    .IMPORT _DrawLitModelAlpha
+    .AIF CHECK_PRESENTATION EQ 1
+    .IMPORT _g_framePresentationPermission
+    .AENDI
+
+; All entry points preserve the caller's XMTRX. The recursive walkers inherit
+; the saved matrix in R9 and the alpha bits in R10 for translucent meshes.
+    .MACRO CheckPresentation flag,done
+    .AIF CHECK_PRESENTATION EQ 1
+    MOV.L \flag,R0
+    MOV.L @R0,R0
+    TST R0,R0
+    BT \done
+    .AENDI
+    .ENDM
+
+    .MACRO PresentationFlag name
+    .AIF CHECK_PRESENTATION EQ 1
+\name:
+    .DATA.L _g_framePresentationPermission
+    .AENDI
+    .ENDM
+
+    .MACRO MinimumAlpha name
+    .AIF S1_MODEL EQ 1
+\name:
+    .DATA.L LAlphaThreshold
+    .AENDI
+    .ENDM
+
+    .MACRO SaveDrawRegisters
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FMOV FR12,@-R15
+    .ENDM
+
+    .MACRO SaveAndDraw matrix,push,tree
+    MOV.L \matrix,R9
+    FSCHG
+    FMOV XD14,@-R9
+    FMOV XD12,@-R9
+    FMOV XD10,@-R9
+    FMOV XD8,@-R9
+    FMOV XD6,@-R9
+    FMOV XD4,@-R9
+    FMOV XD2,@-R9
+    MOV.L \push,R0
+    FMOV XD0,@-R9
+    JSR @R0
+    FSCHG
+    BSR \tree
+    MOV R8,R4
+    FSCHG
+    FMOV @R9+,XD0
+    .ENDM
+
+    .MACRO RestoreAfterDraw pop
+    FMOV @R9+,XD2
+    FMOV @R9+,XD4
+    FMOV @R9+,XD6
+    FMOV @R9+,XD8
+    FMOV @R9+,XD10
+    FMOV @R9+,XD12
+    MOV.L \pop,R0
+    FMOV @R9+,XD14
+    JSR @R0
+    FSCHG
+    .ENDM
+
+    .MACRO RestoreDrawRegisters
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    .ENDM
+
+; A single-object draw temporarily detaches the root's siblings.
+_MT5_DrawOrdinaryOpaque:
+    CheckPresentation LOSingleEnabled,LOSingleDone
+    TST R4,R4
+    BT LOSingleDone
+    MOV.L R8,@-R15
+LOSingle:
+    PREF @R4
+    MOV.L R11,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    XOR R0,R0
+    MOV.L @(48,R4),R11
+    STS.L PR,@-R15
+    SaveDrawRegisters
+    MOV.L R0,@(48,R4)
+    SaveAndDraw LOSingleMatrix,LOSinglePush,_MT5_DrawOrdinaryNodeTree
+    MOV.L R11,@(48,R8)
+    RestoreAfterDraw LOSinglePop
+    RestoreDrawRegisters
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    MOV.L @R15+,R11
+    RTS
+    MOV.L @R15+,R8
+LOSingleDone:
+    RTS
+    NOP
+    PresentationFlag LOSingleEnabled
+LOSingleMatrix:
+    .DATA.L LMatrixEnd
+LOSinglePush:
+    .DATA.L _PushGraphicsWorkspace
+LOSinglePop:
+    .DATA.L _PopGraphicsWorkspace
+
+_MT5_DrawOrdinaryTransparent:
+    CheckPresentation LASingleEnabled,LASingleDone
+    .AIF S1_MODEL EQ 1
+    MOV.L LASingleThreshold,R5
+    TST R4,R4
+    FMOV @R5,FR5
+    BT LASingleDone
+    FCMP/GT FR5,FR4
+    BF LASingleDone
+    .AENDI
+    .AIF S1_MODEL EQ 0
+    TST R4,R4
+    BT LASingleDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LASingleDone
+    .AENDI
+    FLDI1 FR5
+    FCMP/EQ FR5,FR4
+    BT/S LOSingle
+    MOV.L R8,@-R15
+    PREF @R4
+    MOV.L R11,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    XOR R0,R0
+    MOV.L @(48,R4),R11
+    STS.L PR,@-R15
+    MOV.L R10,@-R15
+    SaveDrawRegisters
+    MOV.L R0,@(48,R4)
+    FLDS FR4,FPUL
+    STS FPUL,R10
+    SaveAndDraw LASingleMatrix,LASinglePush,_MT5_DrawOrdinaryNodeTreeAlpha
+    MOV.L R11,@(48,R8)
+    RestoreAfterDraw LASinglePop
+    RestoreDrawRegisters
+    MOV.L @R15+,R10
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    MOV.L @R15+,R11
+    RTS
+    MOV.L @R15+,R8
+LASingleDone:
+    RTS
+    NOP
+    .ALIGN 4
+    PresentationFlag LASingleEnabled
+    MinimumAlpha LASingleThreshold
+LASingleMatrix:
+    .DATA.L LMatrixEnd
+LASinglePush:
+    .DATA.L _PushGraphicsWorkspace
+LASinglePop:
+    .DATA.L _PopGraphicsWorkspace
+
+; The hierarchy variants keep the full sibling chain.
+_MT5_DrawOrdinaryHierarchyOpaque:
+    CheckPresentation LOHierarchyEnabled,LOHierarchyDone
+    TST R4,R4
+    BT LOHierarchyDone
+    MOV.L R8,@-R15
+LOHierarchy:
+    PREF @R4
+    MOV.L R9,@-R15
+    MOV R4,R8
+    STS.L PR,@-R15
+    SaveDrawRegisters
+    SaveAndDraw LOHierarchyMatrix,LOHierarchyPush,_MT5_DrawOrdinaryNodeTree
+    RestoreAfterDraw LOHierarchyPop
+    RestoreDrawRegisters
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+LOHierarchyDone:
+    RTS
+    NOP
+    PresentationFlag LOHierarchyEnabled
+LOHierarchyMatrix:
+    .DATA.L LMatrixEnd
+LOHierarchyPush:
+    .DATA.L _PushGraphicsWorkspace
+LOHierarchyPop:
+    .DATA.L _PopGraphicsWorkspace
+
+_MT5_DrawTransparent:
+    CheckPresentation LAHierarchyEnabled,LAHierarchyDone
+    TST R4,R4
+    BT LAHierarchyDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LAHierarchyDone
+    FLDI1 FR5
+    FCMP/EQ FR5,FR4
+    BT/S LOHierarchy
+    MOV.L R8,@-R15
+    PREF @R4
+    MOV.L R9,@-R15
+    MOV R4,R8
+    STS.L PR,@-R15
+    MOV.L R10,@-R15
+    SaveDrawRegisters
+    FLDS FR4,FPUL
+    STS FPUL,R10
+    SaveAndDraw LAHierarchyMatrix,LAHierarchyPush,_MT5_DrawOrdinaryNodeTreeAlpha
+    RestoreAfterDraw LAHierarchyPop
+    RestoreDrawRegisters
+    MOV.L @R15+,R10
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+; Common return when presentation is disabled, the root is null or alpha is zero.
+LAHierarchyDone:
+_MT5_NoOp_0:
+    RTS
+    NOP
+_kMT5TransparentDrawReferences:
+    PresentationFlag LAHierarchyEnabled
+LAHierarchyMatrix:
+    .DATA.L LMatrixEnd
+LAHierarchyPush:
+    .DATA.L _PushGraphicsWorkspace
+LAHierarchyPop:
+    .DATA.L _PopGraphicsWorkspace
+
+; A node with a matrix is positioned relative to the saved root. Otherwise
+; append its local translation and signed Z, Y and X angles to the parent.
+    .MACRO BeginNode push,pushMatrix,transform,local
+    MOV.L R8,@-R15
+    MOV.L @(48,R4),R0
+    STS.L PR,@-R15
+    TST R0,R0
+    BT/S \transform
+    MOV R4,R8
+    MOV.L \push,R0
+    JSR @R0
+    PREF @R0
+    MOV.L \pushMatrix,R0
+    JSR @R0
+    MOV #0,R4
+\transform:
+    MOV.L @(56,R8),R0
+    MOV #32,R2
+    TST R0,R0
+    BT \local
+    .ENDM
+
+    .MACRO MultiplyNodeTransform
+    FSCHG
+    FMOV @R9+,XD0
+    FMOV @R9+,XD2
+    FMOV @R9+,XD4
+    FMOV @R9+,XD6
+    FMOV @R9+,XD8
+    FMOV @R9+,XD10
+    FMOV @R9+,XD12
+    FMOV @R9+,XD14
+    FSCHG
+    ADD #-64,R9
+    FMOV @R0+,FR0
+    FMOV @R0+,FR1
+    FMOV @R0+,FR2
+    FMOV @R0+,FR3
+    FMOV @R0+,FR4
+    FMOV @R0+,FR5
+    FMOV @R0+,FR6
+    FTRV XMTRX,FV0
+    FMOV @R0+,FR7
+    FMOV @R0+,FR8
+    FMOV @R0+,FR9
+    FMOV @R0+,FR10
+    FTRV XMTRX,FV4
+    FMOV @R0+,FR11
+    FMOV @R0+,FR12
+    FMOV @R0+,FR13
+    FMOV @R0+,FR14
+    FTRV XMTRX,FV8
+    FMOV @R0+,FR15
+    FTRV XMTRX,FV12
+    .ENDM
+
+    .MACRO TranslateRotate local,rotZ,rotY,rotX,done,doY,doX
+\local:
+    ADD R8,R2
+    FMOV @R2+,FR4
+    FMOV @R2+,FR5
+    FMOV @R2+,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR4,XD12
+    FMOV DR6,XD14
+    FSCHG
+    MOV.L @(16,R8),R4
+    MOV.L \rotZ,R0
+    TST R4,R4
+    BT \doY
+    JSR @R0
+    EXTS.W R4,R4
+\doY:
+    MOV.L @(12,R8),R4
+    MOV.L \rotY,R0
+    TST R4,R4
+    BT \doX
+    JSR @R0
+    EXTS.W R4,R4
+\doX:
+    MOV.L @(8,R8),R4
+    MOV.L \rotX,R0
+    TST R4,R4
+    BT \done
+    JSR @R0
+    EXTS.W R4,R4
+\done:
+    .ENDM
+
+    .MACRO TransformNode push,pushMatrix,transform,local,rotZ,rotY,rotX,mesh,doY,doX
+    BeginNode \push,\pushMatrix,\transform,\local
+    MultiplyNodeTransform
+    BRA \mesh
+    FRCHG
+    TranslateRotate \local,\rotZ,\rotY,\rotX,\mesh,\doY,\doX
+    MOV.L @(4,R8),R4
+    .ENDM
+
+    .MACRO DrawChildren walker,sibling,pop,popMatrix,done
+    MOV.L @(44,R8),R4
+    TST R4,R4
+    BT \sibling
+    BSR \walker
+    PREF @R4
+\sibling:
+    MOV.L @(48,R8),R4
+    MOV.L \pop,R0
+    TST R4,R4
+    BT \done
+    JSR @R0
+    PREF @R4
+    MOV.L \popMatrix,R0
+    MOV #1,R4
+    JSR @R0
+    NOP
+    BSR \walker
+    MOV.L @(48,R8),R4
+\done:
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .ENDM
+
+_MT5_DrawOrdinaryNodeTree:
+    TransformNode LOPush,LOPushMatrix,LOTransform,LOLocal,LOZ,LOY,LOX,LOMesh,LODoY,LODoX
+    MOV.L LODraw,R0
+    TST R4,R4
+    BT LOChild
+    JSR @R0
+    NOP
+LOChild:
+    DrawChildren _MT5_DrawOrdinaryNodeTree,LOSibling,LOPop,LOPopMatrix,LODone
+    .ALIGN 4
+LOPush:
+    .DATA.L _PushGraphicsWorkspace
+LOPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LOZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LOY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LOX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LODraw:
+    .DATA.L _DrawLitModel
+LOPop:
+    .DATA.L _PopGraphicsWorkspace
+LOPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+
+_MT5_DrawOrdinaryNodeTreeAlpha:
+    TransformNode LAPush,LAPushMatrix,LATransform,LALocal,LAZ,LAY,LAX,LAMesh,LADoY,LADoX
+    MOV.L LADraw,R0
+    TST R4,R4
+    BT LAChild
+    LDS R10,FPUL
+    JSR @R0
+    FSTS FPUL,FR4
+LAChild:
+    DrawChildren _MT5_DrawOrdinaryNodeTreeAlpha,LASibling,LAPop,LAPopMatrix,LADone
+    .ALIGN 4
+LAPush:
+    .DATA.L _PushGraphicsWorkspace
+LAPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LAZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LAY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LAX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LADraw:
+    .DATA.L _DrawLitModelAlpha
+LAPop:
+    .DATA.L _PopGraphicsWorkspace
+LAPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+
+; The animated walkers save FR12 through FR15 only for a matrix multiply.
+_MT5_DrawAnimatedSingleOpaque:
+    CheckPresentation LScaledSingleEnabled,LScaledSingleDone
+    TST R4,R4
+    BT LScaledSingleDone
+    MOV.L R8,@-R15
+LScaledSingle:
+    PREF @R4
+    MOV.L R11,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    XOR R0,R0
+    MOV.L @(48,R4),R11
+    STS.L PR,@-R15
+    MOV.L R0,@(48,R4)
+    SaveAndDraw LScaledSingleMatrix,LScaledSinglePush,_DrawAnimatedModelNodeTree
+    MOV.L R11,@(48,R8)
+    RestoreAfterDraw LScaledSinglePop
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    MOV.L @R15+,R11
+    RTS
+    MOV.L @R15+,R8
+LScaledSingleDone:
+    RTS
+    NOP
+    PresentationFlag LScaledSingleEnabled
+LScaledSingleMatrix:
+    .DATA.L LMatrixEnd
+LScaledSinglePush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledSinglePop:
+    .DATA.L _PopGraphicsWorkspace
+
+_MT5_DrawAnimatedSingleTransparent:
+    CheckPresentation LScaledAlphaSingleEnabled,LScaledAlphaSingleDone
+    .AIF S1_MODEL EQ 1
+    MOV.L LScaledAlphaSingleThreshold,R5
+    TST R4,R4
+    FMOV @R5,FR5
+    BT LScaledAlphaSingleDone
+    FCMP/GT FR5,FR4
+    BF LScaledAlphaSingleDone
+    .AENDI
+    .AIF S1_MODEL EQ 0
+    TST R4,R4
+    BT LScaledAlphaSingleDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LScaledAlphaSingleDone
+    .AENDI
+    FLDI1 FR5
+    FCMP/EQ FR5,FR4
+    BT/S LScaledSingle
+    MOV.L R8,@-R15
+    PREF @R4
+    MOV.L R11,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    XOR R0,R0
+    MOV.L @(48,R4),R11
+    STS.L PR,@-R15
+    MOV.L R0,@(48,R4)
+    FLDS FR4,FPUL
+    STS FPUL,R10
+    SaveAndDraw LScaledAlphaSingleMatrix,LScaledAlphaSinglePush,_DrawAnimatedModelNodeTreeAlpha
+    MOV.L R11,@(48,R8)
+    RestoreAfterDraw LScaledAlphaSinglePop
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    MOV.L @R15+,R11
+    RTS
+    MOV.L @R15+,R8
+LScaledAlphaSingleDone:
+_MT5_NoOp_1:
+    RTS
+    NOP
+    .ALIGN 4
+_kMT5AnimatedSingleDrawReferences:
+    PresentationFlag LScaledAlphaSingleEnabled
+    MinimumAlpha LScaledAlphaSingleThreshold
+LScaledAlphaSingleMatrix:
+    .DATA.L LMatrixEnd
+LScaledAlphaSinglePush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledAlphaSinglePop:
+    .DATA.L _PopGraphicsWorkspace
+
+; TMNM installs these two entry points as character draw callbacks.
+_MT5_DrawAnimatedOpaque:
+    CheckPresentation LScaledTreeEnabled,LScaledTreeDone
+    TST R4,R4
+    BT LScaledTreeDone
+    MOV.L R8,@-R15
+LScaledTree:
+    PREF @R4
+    MOV.L R9,@-R15
+    MOV R4,R8
+    STS.L PR,@-R15
+    SaveAndDraw LScaledTreeMatrix,LScaledTreePush,_DrawAnimatedModelNodeTree
+    RestoreAfterDraw LScaledTreePop
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+LScaledTreeDone:
+    RTS
+    NOP
+    PresentationFlag LScaledTreeEnabled
+LScaledTreeMatrix:
+    .DATA.L LMatrixEnd
+LScaledTreePush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledTreePop:
+    .DATA.L _PopGraphicsWorkspace
+
+_MT5_DrawAnimatedTransparent:
+    CheckPresentation LScaledAlphaTreeEnabled,LScaledAlphaTreeDone
+    TST R4,R4
+    BT LScaledAlphaTreeDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LScaledAlphaTreeDone
+    FLDI1 FR5
+    FCMP/EQ FR5,FR4
+    BT/S LScaledTree
+    MOV.L R8,@-R15
+    PREF @R4
+    MOV.L R9,@-R15
+    MOV R4,R8
+    STS.L PR,@-R15
+    MOV.L R10,@-R15
+    FLDS FR4,FPUL
+    STS FPUL,R10
+    SaveAndDraw LScaledAlphaTreeMatrix,LScaledAlphaTreePush,_DrawAnimatedModelNodeTreeAlpha
+    RestoreAfterDraw LScaledAlphaTreePop
+    MOV.L @R15+,R10
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+; Common return when presentation is disabled, the root is null or alpha is zero.
+LScaledAlphaTreeDone:
+_MT5_NoOp_2:
+    RTS
+    NOP
+_kMT5AnimatedDrawReferences:
+    PresentationFlag LScaledAlphaTreeEnabled
+LScaledAlphaTreeMatrix:
+    .DATA.L LMatrixEnd
+LScaledAlphaTreePush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledAlphaTreePop:
+    .DATA.L _PopGraphicsWorkspace
+
+    .MACRO AnimatedTransform push,pushMatrix,transform,local,trace
+    BeginNode \push,\pushMatrix,\transform,\local
+    FLDS FR12,FPUL
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    MultiplyNodeTransform
+    FRCHG
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    BRA \trace
+    FSTS FPUL,FR12
+    .ENDM
+
+    .MACRO ScaleNode apply,scale,trace
+    MOV #20,R1
+    ADD R8,R1
+    FLDI1 FR1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FCMP/EQ FR4,FR1
+    BF/S \apply
+    FMOV @R1,FR6
+    FCMP/EQ FR5,FR1
+    BF \apply
+    FCMP/EQ FR6,FR1
+    BT \trace
+\apply:
+    MOV.L \scale,R0
+    JSR @R0
+    NOP
+\trace:
+    .ENDM
+
+; S1 skips the current mesh when the trace of the 3 x 3 transform vanishes.
+; The child and sibling traversal still runs.
+    .MACRO AnimatedMesh child
+    .AIF S1_MODEL EQ 1
+    FRCHG
+    FLDS FR0,FPUL
+    FADD FR5,FR0
+    STS FPUL,R1
+    FADD FR10,FR0
+    FLDS FR5,FPUL
+    FABS FR0
+    FLDI0 FR5
+    FCMP/EQ FR0,FR5
+    FSTS FPUL,FR5
+    LDS R1,FPUL
+    FSTS FPUL,FR0
+    FRCHG
+    BT \child
+    .AENDI
+    MOV.L @(4,R8),R4
+    .ENDM
+
+_DrawAnimatedModelNodeTree:
+    AnimatedTransform LScaledPush,LScaledPushMatrix,LScaledTransform,LScaledLocal,LScaledTrace
+    TranslateRotate LScaledLocal,LScaledZ,LScaledY,LScaledX,LScaledMesh,LScaledDoY,LScaledDoX
+    ScaleNode LScaledApplyScale,LScaledScale,LScaledTrace
+    AnimatedMesh LScaledChild
+    MOV.L LScaledDraw,R0
+    TST R4,R4
+    BT LScaledChild
+    JSR @R0
+    NOP
+LScaledChild:
+    DrawChildren _DrawAnimatedModelNodeTree,LScaledSibling,LScaledPop,LScaledPopMatrix,LScaledDone
+    .ALIGN 4
+LScaledPush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LScaledZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LScaledY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LScaledX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LScaledScale:
+    .DATA.L _Matrix4x4_Scale
+LScaledDraw:
+    .DATA.L _DrawLitModel
+LScaledPop:
+    .DATA.L _PopGraphicsWorkspace
+LScaledPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+
+_DrawAnimatedModelNodeTreeAlpha:
+    AnimatedTransform LScaledAlphaPush,LScaledAlphaPushMatrix,LScaledAlphaTransform,LScaledAlphaLocal,LScaledAlphaTrace
+    TranslateRotate LScaledAlphaLocal,LScaledAlphaZ,LScaledAlphaY,LScaledAlphaX,LScaledAlphaMesh,LScaledAlphaDoY,LScaledAlphaDoX
+    ScaleNode LScaledAlphaApplyScale,LScaledAlphaScale,LScaledAlphaTrace
+    AnimatedMesh LScaledAlphaChild
+    MOV.L LScaledAlphaDraw,R0
+    TST R4,R4
+    BT LScaledAlphaChild
+    LDS R10,FPUL
+    JSR @R0
+    FSTS FPUL,FR4
+LScaledAlphaChild:
+    DrawChildren _DrawAnimatedModelNodeTreeAlpha,LScaledAlphaSibling,LScaledAlphaPop,LScaledAlphaPopMatrix,LScaledAlphaDone
+    .ALIGN 4
+LScaledAlphaPush:
+    .DATA.L _PushGraphicsWorkspace
+LScaledAlphaPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LScaledAlphaZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LScaledAlphaY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LScaledAlphaX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LScaledAlphaScale:
+    .DATA.L _Matrix4x4_Scale
+LScaledAlphaDraw:
+    .DATA.L _DrawLitModelAlpha
+LScaledAlphaPop:
+    .DATA.L _PopGraphicsWorkspace
+LScaledAlphaPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+
+; The shared base matrix ends at the S1 alpha cutoff. Paired stores use
+; predecrement addressing from its aligned end.
+    .MACRO MatrixWorkspace
+    .ALIGN 8
+LBaseMatrix:
+    .RES.B 64
+LMatrixEnd:
+    .AIF S1_MODEL EQ 1
+LAlphaThreshold:
+    .DATA.L H'3727C5AC                     ; 1.0e-5f
+    .AENDI
+    .ENDM
+    MatrixWorkspace
+    .END

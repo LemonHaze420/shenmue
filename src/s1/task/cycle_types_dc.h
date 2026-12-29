@@ -309,7 +309,11 @@ struct MobjCycle {
     SHEN_BYTE retained1b9;
     uint8_t snapToPathStart;
     int8_t xformDirty;
+#if defined(SHENMUE_S1_SHC)
+    uint32_t savedContactIKEnabled;
+#else
     SHEN_BYTE retained1bc[4];
+#endif
     uint32_t forcedMotionToken;
     MobjCycle *bikeClearanceOwner;
     uint32_t cycleObjectIdCopy;

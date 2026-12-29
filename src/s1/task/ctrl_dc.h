@@ -108,20 +108,20 @@ MapQuerySet *MAPCTRL_GetMapQuerySet(int32_t section);
 extern uint32_t g_mapInfoSize;
 extern FileState *g_mapInfoFileState;
 
-SHEN_INLINE constexpr shen_name MAPINFO_SNDD = SHEN_NAME4('S', 'N', 'D', 'D');
-SHEN_INLINE constexpr shen_name MAPINFO_MSTS = SHEN_NAME4('M', 'S', 'T', 'S');
-SHEN_INLINE constexpr shen_name MAPINFO_TXMO = SHEN_NAME4('T', 'X', 'M', 'O');
-SHEN_INLINE constexpr shen_name MAPINFO_FOCK = SHEN_NAME4('F', 'O', 'C', 'K');
-SHEN_INLINE constexpr shen_name MAPINFO_SHRG = SHEN_NAME4('S', 'H', 'R', 'G');
-SHEN_INLINE constexpr shen_name MAPINFO_COLS = SHEN_NAME4('C', 'O', 'L', 'S');
-SHEN_INLINE constexpr shen_name MAPINFO_PCDT = SHEN_NAME4('P', 'C', 'D', 'T');
-SHEN_INLINE constexpr shen_name MAPINFO_CHRD = SHEN_NAME4('C', 'H', 'R', 'D');
-SHEN_INLINE constexpr shen_name MAPINFO_END = SHEN_NAME4('E', 'N', 'D', '\0');
-SHEN_INLINE constexpr shen_name MAPINFO_DIRT = SHEN_NAME4('D', 'I', 'R', 'T');
-SHEN_INLINE constexpr shen_name MAPINFO_SCEX = SHEN_NAME4('S', 'C', 'E', 'X');
-SHEN_INLINE constexpr shen_name MAPINFO_SCNF = SHEN_NAME4('S', 'C', 'N', 'F');
-SHEN_INLINE constexpr shen_name MAPINFO_SCN3 = SHEN_NAME4('S', 'C', 'N', '3');
-SHEN_INLINE constexpr shen_name MAPINFO_REGD = SHEN_NAME4('R', 'E', 'G', 'D');
+extern const shen_name MAPINFO_SNDD;
+extern const shen_name MAPINFO_MSTS;
+extern const shen_name MAPINFO_TXMO;
+extern const shen_name MAPINFO_FOCK;
+extern const shen_name MAPINFO_SHRG;
+extern const shen_name MAPINFO_COLS;
+extern const shen_name MAPINFO_PCDT;
+extern const shen_name MAPINFO_CHRD;
+extern const shen_name MAPINFO_END;
+extern const shen_name MAPINFO_DIRT;
+extern const shen_name MAPINFO_SCEX;
+extern const shen_name MAPINFO_SCNF;
+extern const shen_name MAPINFO_SCN3;
+extern const shen_name MAPINFO_REGD;
 #define TASK_INFO ((shen_name)(SHEN_NAME4('I', 'N', 'F', 'O')))
 
 void *MAPINFO_Load(int32_t scene, uint32_t area, uint32_t entry);

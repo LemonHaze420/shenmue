@@ -203,8 +203,6 @@ uint32_t TickPositionApproach(MobjCycle *cycle) {
     direction = Vector3_Subtract(cycle->pathDirection, cycle->position);
     speed = cycle->animMoveSpeedScale;
     distance = Vector3_NormalizeInPlace(&(direction));
-    
-    
 
     if (distance > speed) {
         float stepZ;
@@ -545,48 +543,57 @@ void ApplyActiveAnimAndMotionVariant(MobjCycle *cycle, uint16_t animation, uint8
     if (cycle->obj)
         CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
     cycle->activeAnimId = animation;
-    cycle->pathMoveSpeed = 1.0f;
-    cycle->baseMoveSpeed = 1.0f;
-    cycle->u7.selectedMotionToken = SelectRandomMotionToken(cycle);
+    cycle->baseMoveSpeed = cycle->pathMoveSpeed = 1.0f;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    cycle->u7.selectedMotionToken = cycle->moveConfig->motionParamIds[(int32_t)RandomInt() % 4L + 1];
+#else
+    cycle->u7.selectedMotionToken = cycle->moveConfig->motionParamIds[RandomInt() % 4U + 1U];
+#endif
     cycle->animStateMode = 0;
     cycle->facingConstraintFlag = facingConstraint;
 }
 
 void ApplySecondaryMotionCommand(MobjCycle *cycle, const uint32_t *command) {
+
+    const struct SecondaryMotionCommand *args = (const struct SecondaryMotionCommand *)command;
     if (cycle->obj)
         CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
     if (cycle->mot && cycle->currentAnimToken) {
         MOTN_RequestSecondaryMotionStop(cycle->mot);
         cycle->currentAnimToken = 0;
     }
-    cycle->currentAnimToken = command[1];
-    cycle->pathMoveSpeed = 1.0f;
-    cycle->baseMoveSpeed = 1.0f;
-    cycle->activeCommandRecord = command;
-    cycle->secondaryCommand = command;
+    cycle->currentAnimToken = args->token;
+    cycle->baseMoveSpeed = cycle->pathMoveSpeed = 1.0f;
+    cycle->activeCommandRecord = (const uint32_t *)args;
+    cycle->secondaryCommand = (const uint32_t *)args;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    cycle->u7.selectedMotionToken = cycle->moveConfig->motionParamIds[(int32_t)RandomInt() % 4L + 1];
+#else
     cycle->u7.selectedMotionToken = SelectRandomMotionToken(cycle);
+#endif
     cycle->animStateMode = 0;
     cycle->animHandleActive = 0;
-    if (cycle->mot && command[1]) {
-        MOTN_TryPlaySecondaryMotion(cycle->mot, ((uint16_t)(cycle->currentAnimToken)), ((int16_t)(command[2])), 0.0f, (int32_t)(command[3]));
-        if (command[4])
+    if (cycle->mot && args->token) {
+        MOTN_TryPlaySecondaryMotion(cycle->mot, (uint16_t)cycle->currentAnimToken, (int16_t)args->nodeId, 0.0f, args->flags);
+        if (args->clearSecondaryLookup)
             cycle->mot->secondaryLookupAnimId = 0xffff;
     }
 }
 
 void ApplyAnimationStateCommand(MobjCycle *cycle, const uint32_t *command) {
+
+    const struct AnimationStateCommand *args = (const struct AnimationStateCommand *)command;
     if (cycle->obj)
         CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
-    if (command[1] != 0x618) {
-        cycle->activeAnimId = ((uint16_t)(command[1]));
+    if (args->animation != 0x618) {
+        cycle->activeAnimId = (uint16_t)args->animation;
         cycle->facingConstraintFlag = 0;
     }
-    if (command[2] != 0x618)
-        cycle->u7.selectedMotionToken = (int32_t)(command[2]);
-    cycle->pathMoveSpeed = 1.0f;
-    cycle->baseMoveSpeed = 1.0f;
-    cycle->activeCommandRecord = command;
-    cycle->animStateMode = command[3];
+    if (args->token != 0x618)
+        cycle->u7.selectedMotionToken = (int32_t)args->token;
+    cycle->baseMoveSpeed = cycle->pathMoveSpeed = 1.0f;
+    cycle->activeCommandRecord = (const uint32_t *)args;
+    cycle->animStateMode = args->state;
 }
 
 #if SHENMUE_IS_S1

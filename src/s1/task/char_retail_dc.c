@@ -23,10 +23,6 @@ void CHAR_SetAttachedControlFlags(Character *character, uint8_t flags, int32_t e
     }
 }
 
-uint32_t CHAR_GetEventGroup(Character *character) {
-    return character ? character->eventGroup : 0;
-}
-
 void *CHAR_GetModelCycleData(Character *character) {
     return character->model ? ((Mt5Object *)(character->model))->attachment : nullptr;
 }

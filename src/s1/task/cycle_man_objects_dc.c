@@ -161,6 +161,7 @@ void TransformObjectInteraction(MobjCycle *cycle, const uint32_t *command) {
 }
 #endif
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC)
 static McirChairGroup *LinkedChairGroup(const MobjCycle *cycle) {
     return FindMcirChairGroup(g_mcirCharacterGroups, *((const McirPresetName *)(cycle->moveObjCommand + 1)));
 }
@@ -178,6 +179,7 @@ static McirChair *LinkedChairDefinition(const MobjCycle *cycle) {
                     return &group->chairs[index];
     return nullptr;
 }
+#endif
 
 static Vector3 LinkedChairRigPosition(const MobjCycle *cycle, SHEN_CREF(McirPosition) seat) {
     uint16_t yaw;
@@ -191,6 +193,9 @@ static Vector3 LinkedChairRigPosition(const MobjCycle *cycle, SHEN_CREF(McirPosi
     return result;
 }
 
+#if defined(SHENMUE_S1_SHC)
+uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *facing);
+#else
 static bool LinkedChairFacing(const MobjCycle *cycle, SHEN_CREF(McirPosition) seat) {
     int32_t base;
     int32_t yaw;
@@ -210,7 +215,7 @@ static bool LinkedChairFacing(const MobjCycle *cycle, SHEN_CREF(McirPosition) se
     return base < yaw ? ((yaw - base) & 0xffffU) <= 0x8000U : ((base - yaw) & 0xffffU) > 0x8000U;
 }
 
-static uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *facing) {
+uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *facing) {
     size_t index;
     const float epsilon = 1.1920929e-07f;
     McirPosition *const seat = LinkedChairPosition(cycle);
@@ -230,18 +235,21 @@ static uint16_t LinkedChairAnimation(MobjCycle *cycle, bool entering, int32_t *f
     }
     return cycle->moveConfig->packedMotionParams[index];
 }
+#endif
 
-static void LinkedChairAdjustedPosition(MobjCycle *cycle, McirPosition *seat, int32_t entering, Vector3 *result, McirPresetName group, int16_t *animation, int32_t *facing) {
+void LinkedChairAdjustedPosition(MobjCycle *cycle, McirPosition *seat, int32_t entering, Vector3 *result, McirPresetName group, int16_t *animation, int32_t *facing) {
     Vector3 root;
     Vector3 position;
     uint16_t yaw;
     float sine;
     float cosine;
     (*animation) = LinkedChairAnimation(cycle, entering, facing);
-    memset(&(root), 0, sizeof(root));
-    if (!entering || !cycle->linkedCyclePaused) {
-        const float frame = ((float)(MOTN_GetFrameCountFromAnimId(((uint16_t)(*animation))) - motnGetRootMotionEndMarker(((uint16_t)(*animation))))) - 1.0f;
-        MOTN_ReadRootPositionAtFrame3D(((uint16_t)(*animation)), ((int32_t)(cycle->moveConfig->anchorGroupCode)), frame, &root);
+    if (entering && cycle->linkedCyclePaused) {
+        root.x = 0.0f;
+        root.y = 0.0f;
+        root.z = 0.0f;
+    } else {
+        MOTN_ReadRootPositionAtEnd3D(((uint16_t)(*animation)), ((int32_t)(cycle->moveConfig->anchorGroupCode)), &root);
         if (!(*facing))
             root.x = -root.x;
         root.y = 0.0f;
@@ -255,7 +263,7 @@ static void LinkedChairAdjustedPosition(MobjCycle *cycle, McirPosition *seat, in
     result->z = cosine * root.z - root.x * sine + position.z;
 }
 
-static void SetLinkedChairSteering(MobjCycle *cycle, bool seated) {
+void SetLinkedChairSteering(MobjCycle *cycle, bool seated) {
     if (!seated) {
         if (cycle->steeringProfile == 1)
             cycle->steeringProfile = 2;
@@ -266,7 +274,7 @@ static void SetLinkedChairSteering(MobjCycle *cycle, bool seated) {
 }
 
 float CalculateCyclePointDistance(const Vector3 *first, const Vector3 *second);
-static bool LinkedChairAnchorClear(MobjCycle *cycle, const Vector3 *anchor) {
+bool LinkedChairAnchorClear(MobjCycle *cycle, const Vector3 *anchor) {
     Vector3 player;
     MobjEntry *entry;
     Vector3 *const position = &player;
@@ -274,7 +282,7 @@ static bool LinkedChairAnchorClear(MobjCycle *cycle, const Vector3 *anchor) {
     Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     if (ryo) {
         CHAR_GetPosition(ryo, position);
-        if (cycle->areaID == g_areaIdCopy && CalculateCyclePointDistance(anchor, position) < cycle->steeringHalfWidth + g_fGlobalTurningRadius + 0.099999994f)
+        if (cycle->areaID == g_areaIdCopy && CalculateCyclePointDistance(anchor, position) < cycle->steeringHalfWidth + g_cyclePlayerCollision.radius + 0.099999994f)
             return false;
     }
     entry = g_SimSetHead;
@@ -296,35 +304,39 @@ static bool LinkedChairAnchorClear(MobjCycle *cycle, const Vector3 *anchor) {
     return true;
 }
 
-static bool LinkedChairStandBlocked(const MobjCycle *cycle) {
-    MobjEntry *entry;
-    MobjEntry *heads[4];
-    size_t headIndex;
-    heads[0] = g_SimSetHead;
-    heads[1] = g_FarQueue;
-    heads[2] = g_NearQueue;
-    heads[3] = g_RunningPrograms;
-    for (headIndex = 0; headIndex < 4; ++headIndex)
-        for (entry = heads[headIndex]; entry; entry = entry->nextDormantProgram) {
+bool LinkedChairSharesPresetArea(const MobjCycle *cycle, const MobjCycle *other);
+bool LinkedChairBlockedByDoor(const MobjCycle *cycle, const MobjCycle *other);
+static bool LinkedChairStandBlockedInList(MobjEntry *entry, const MobjCycle *cycle);
+bool LinkedChairStandBlocked(const MobjCycle *cycle) {
+    return LinkedChairStandBlockedInList(g_SimSetHead, cycle) || LinkedChairStandBlockedInList(g_FarQueue, cycle) ||
+        LinkedChairStandBlockedInList(g_NearQueue, cycle) || LinkedChairStandBlockedInList(g_RunningPrograms, cycle);
+}
+
+static bool LinkedChairStandBlockedInList(MobjEntry *entry, const MobjCycle *cycle) {
+    if (entry)
+        do {
             const MobjCycle *const other = entry->ctx;
             if (cycle->areaID != g_areaIdCopy || other->areaID != g_areaIdCopy || other->moveConfig->obj_id == cycle->moveConfig->obj_id ||
-                cycle->currentOpcode != CycleOpcode_StartLinkedCycle)
+                ((int16_t)(cycle->currentOpcode)) != CycleOpcode_StartLinkedCycle)
                 continue;
-            if (other->currentOpcode == CycleOpcode_RequestNearestDoorTransition || other->currentOpcode == CycleOpcode_DoorUse) {
-                if (cycle->areaID != SHEN_NAME4('D', '0', '0', '0') &&
-                    (cycle->areaID != SHEN_NAME4('M', 'F', 'S', 'Y') || GetMcirPresetArea(cycle->moveObjCommand[1]) != SHEN_NAME4('M', 'T', 'E', 'K')))
+            switch (((int16_t)(other->currentOpcode))) {
+            case CycleOpcode_StartLinkedCycle:
+                if (LinkedChairSharesPresetArea(cycle, other)) {
+                    const CycleMoveObjPhase phase = other->moveObjPhase;
+                    if (phase == 1 || phase == 2 || phase == 9 || phase == 10 || phase == 11 || phase == 12)
+                        return true;
+                }
+                break;
+            case CycleOpcode_RequestNearestDoorTransition:
+            case CycleOpcode_DoorUse:
+                if (LinkedChairBlockedByDoor(cycle, other))
                     return true;
-            } else if (other->currentOpcode == CycleOpcode_StartLinkedCycle) {
-                const uint32_t firstArea = GetMcirPresetArea(cycle->moveObjCommand[1]);
-                const uint32_t secondArea = GetMcirPresetArea(other->moveObjCommand[1]);
-                const CycleMoveObjPhase phase = other->moveObjPhase;
-                if (firstArea != SHEN_NAME4('_', '_', '_', '_') && secondArea != SHEN_NAME4('_', '_', '_', '_') && firstArea == secondArea &&
-                    (phase == 1 || phase == 2 || phase == 9 || phase == 10 || phase == 11 || phase == 12))
-                    return true;
+                break;
             }
-        }
+        } while ((entry = entry->nextDormantProgram) != nullptr);
     return false;
 }
+
 void WrapLinkedCycleEndTimes() {
     int32_t index;
     MobjEntry *entry;
@@ -334,330 +346,6 @@ void WrapLinkedCycleEndTimes() {
         if (((int16_t)(cycle->currentOpcode)) == CycleOpcode_StartLinkedCycle && cycle->linkedCycleEndTime >= day)
             cycle->linkedCycleEndTime -= day;
     }
-}
-
-typedef struct {
-    uint8_t b0;
-    uint8_t b1;
-    uint8_t b2;
-    uint8_t bit7 : 1;
-    uint8_t bits : 6;
-    uint8_t bit0 : 1;
-} CycleFlagBytes;
-
-uint32_t ExecuteMoveObjState(MobjCycle *cycle, const Vector3 *player, int32_t time, int32_t active, int32_t skipBlend) {
-    int32_t state;
-    int32_t next;
-    McirChairGroup *chairGroup;
-    McirPosition *seat;
-    int16_t animation;
-    int32_t facing;
-    uint32_t command[3];
-    Vector3 adjusted;
-    Vector2 offset;
-    McirPresetName group;
-    uint8_t *scenarioEnabled;
-    const uint32_t **subcommand;
-    group.value = cycle->moveObjCommand[1];
-    scenarioEnabled = &cycle->linkedCycleScenarioEnabled;
-    subcommand = &cycle->moveObjSubcommandPtr;
-    ((CycleFlagBytes *)&cycle->flags)->bit7 = 0;
-    switch (state = cycle->linkedCycleState) {
-    case 0:
-        break;
-    case 0x21:
-        if (!TickPathFollowMotion(cycle, active))
-            state = 0;
-        break;
-    case 2:
-        if (!active || MOTI_IsAnimationComplete(cycle->mot)) {
-            state = 0;
-        } else if ((cycle->moveObjPhase == 3 || cycle->moveObjPhase == 9) && cycle->areaID == g_areaIdCopy) {
-            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
-            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
-        }
-        break;
-    case 7:
-        if (cycle->mot) {
-            if (time > ((int32_t)(cycle->steeringWaitFrames)) && MOTI_IsAnimationComplete(cycle->mot))
-                state = 0;
-        } else if (time > ((int32_t)(cycle->steeringWaitFrames))) {
-            state = 0;
-        }
-        break;
-    case 0x1a:
-        if (!active || MOTI_IsAnimationComplete(cycle->mot))
-            state = 0;
-        break;
-    case 0x27:
-        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
-    case 0x10:
-    case 0x11:
-    case 0x2d:
-    case 0x2e:
-        state = 0;
-        break;
-    default:
-        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
-        return 0;
-    }
-    if (state)
-        return 1;
-    if (cycle->moveObjPhase == 2) {
-        if (!LinkedChairAnchorClear(cycle, &cycle->moveObjAnchorPos))
-            return 1;
-        if (cycle->areaID == g_areaIdCopy) {
-            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
-            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
-        }
-    } else if (cycle->moveObjPhase == 8) {
-        if (!LinkedChairAnchorClear(cycle, &cycle->moveObjAnchorPos))
-            return 1;
-        if (LinkedChairStandBlocked(cycle))
-            return 1;
-        if (cycle->areaID == g_areaIdCopy) {
-            AddDynamicTurnVolume(&cycle->moveObjAnchorPos, 0, cycle->steeringHalfWidth, 0.0f, 0.0f);
-            ((CycleFlagBytes *)&cycle->flags)->bit0 = 0;
-        }
-    }
-    switch (cycle->moveObjPhase) {
-    case 0:
-        next = 1;
-        break;
-    case 1:
-        next = 2;
-        break;
-    case 2:
-        next = 3;
-        break;
-    case 3:
-        cycle->moveObjSubcommandIndex = 0;
-        (*subcommand) = cycle->moveObjCommand + 5;
-        cycle->pos = cycle->moveObjAnchorPos;
-        if (cycle->obj)
-            CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
-        next = 4;
-        break;
-    case 4:
-    case 5:
-    case 6:
-        if (((int32_t)(cycle->moveObjSubcommandIndex)) < ((int32_t)(cycle->moveObjSubcommandCount)) - 1) {
-            ++cycle->moveObjSubcommandIndex;
-            next = cycle->moveObjPhase;
-        } else if (cycle->moveObjPhase == 5) {
-            cycle->moveObjSubcommandIndex = 0;
-            (*subcommand) = cycle->moveObjCommand + 5;
-            next = time > cycle->linkedCycleEndTime ? 6 : 5;
-        } else if (cycle->moveObjPhase == 6) {
-            next = 7;
-        } else {
-            cycle->moveObjSubcommandIndex = 0;
-            (*subcommand) = cycle->moveObjCommand + 5;
-            next = 5;
-        }
-        break;
-    case 11:
-        next = 12;
-        break;
-    case 12:
-        return 0;
-    case 7:
-        next = 8;
-        break;
-    case 8:
-        next = 9;
-        break;
-    case 9:
-        next = 10;
-        break;
-    case 10:
-        return 0;
-    default:
-        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
-        return 0;
-    }
-    cycle->moveObjPhase = ((CycleMoveObjPhase)(next));
-    switch (next) {
-    case 1:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, false);
-        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
-        if (!chairGroup) {
-            cycle->linkedCycleState = 0;
-            cycle->moveObjPhase = CycleMoveObjPhase_Finished;
-            return 1;
-        }
-        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
-        if (!seat) {
-            cycle->linkedCycleState = 0;
-            cycle->moveObjPhase = CycleMoveObjPhase_Finished;
-            return 1;
-        }
-        cycle->moveObjBaseYaw = seat->yaw;
-        LinkedChairAdjustedPosition(cycle, seat, 1, &adjusted, group, &animation, &facing);
-        GetMcirRigOffset(((int32_t)(cycle->moveConfig->anchorGroupCode)), &offset, group);
-        cycle->moveObjAnchorPos.x = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.x, SHEN_FMA(CalculateFixedSine(seat->yaw), offset.y, seat->position.x));
-        cycle->moveObjAnchorPos.y = seat->position.y;
-        cycle->moveObjAnchorPos.z = SHEN_FMA(CalculateFixedCosine(seat->yaw), offset.y, seat->position.z) - offset.x * CalculateFixedSine(seat->yaw);
-        cycle->linkedCycleState = 0x21;
-        command[0] = 0x21;
-        command[1] = ((uint32_t)(seat->approachCount));
-        command[2] = ((uint32_t)(seat->approach));
-        seat->approach[seat->approachCount - 1] = adjusted;
-        if (!cycle->linkedCyclePaused) {
-            *scenarioEnabled = 1;
-            InitPathFollowMotion(cycle, command, active);
-        } else {
-            cycle->linkedCycleState = 0;
-        }
-        break;
-    case 2:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, false);
-        cycle->linkedCycleState = 0;
-        if (!cycle->linkedCyclePaused)
-            cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
-        break;
-    case 3:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, false);
-        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
-        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
-        LinkedChairAdjustedPosition(cycle, seat, 1, &adjusted, group, &animation, &facing);
-        cycle->pos = adjusted;
-        if (cycle->obj)
-            CHAR_SetWorldPosition(cycle->obj, &cycle->pos);
-        cycle->moveTargetYaw = ((int16_t)(cycle->moveObjBaseYaw));
-        cycle->desiredPathYaw = ((int16_t)(cycle->moveObjBaseYaw));
-        cycle->linkedCycleState = 2;
-        if (!cycle->linkedCyclePaused)
-            ApplyActiveAnimAndMotionVariant(cycle, animation, !facing);
-        else
-            cycle->linkedCycleState = 0;
-        break;
-    case 4:
-    case 5:
-    case 6: {
-        uint32_t op;
-        SetLinkedChairSteering(cycle, true);
-        cycle->linkedCycleState = 0;
-        op = (*subcommand)[0];
-        switch (op) {
-        case 2:
-            if (cycle->moveObjPhase == 5) {
-                *scenarioEnabled = 0;
-                cycle->linkedCycleState = op;
-                ApplyActiveAnimAndMotionVariant(cycle, (*subcommand)[1], 0);
-            }
-            (*subcommand) += 2;
-            break;
-        case 0x1a:
-            if (cycle->moveObjPhase == 5) {
-                *scenarioEnabled = 1;
-                cycle->linkedCycleState = op;
-                ApplyAnimationStateCommand(cycle, (*subcommand));
-            }
-            (*subcommand) += 4;
-            break;
-        case 7:
-            if (cycle->moveObjPhase == 5) {
-                cycle->linkedCycleState = op;
-                cycle->steeringWaitFrames = ((uint32_t)(time)) + (*subcommand)[1];
-            }
-            (*subcommand) += 2;
-            return 1;
-        case 0x10:
-            if (cycle->moveObjPhase == 5) {
-                cycle->linkedCycleState = op;
-                QueueObjectInteraction_MobjCycle(cycle, (*subcommand));
-            }
-            (*subcommand) += 12;
-            break;
-        case 0x11:
-            if (cycle->moveObjPhase == 5) {
-                cycle->linkedCycleState = op;
-                RemoveObjectInteraction(cycle, (*subcommand)[1]);
-            }
-            (*subcommand) += 2;
-            break;
-        case 0x2d:
-            if (cycle->moveObjPhase == 4) {
-                cycle->linkedCycleState = op;
-                QueueObjectInteraction_MobjCycle(cycle, (*subcommand));
-            }
-            (*subcommand) += 12;
-            break;
-        case 0x2e:
-            if (cycle->moveObjPhase == 6) {
-                cycle->linkedCycleState = op;
-                RemoveObjectInteraction(cycle, (*subcommand)[1]);
-            }
-            (*subcommand) += 2;
-            break;
-        case 0x27:
-        default:
-            *scenarioEnabled = 0;
-            RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
-            cycle->moveObjPhase = CycleMoveObjPhase_EndSubcommands;
-            return 1;
-        }
-        break;
-    }
-    case 7:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, true);
-        break;
-    case 8:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, true);
-        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
-        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
-        LinkedChairAdjustedPosition(cycle, seat, 0, &adjusted, group, &animation, &facing);
-        cycle->moveObjAnchorPos = adjusted;
-        cycle->linkedCycleState = 0;
-        break;
-    case 9:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, false);
-        animation = LinkedChairAnimation(cycle, false, &facing);
-        cycle->moveTargetYaw = ((int16_t)(cycle->moveObjBaseYaw));
-        cycle->desiredPathYaw = ((int16_t)(cycle->moveObjBaseYaw));
-        cycle->linkedCycleState = 2;
-        ApplyActiveAnimAndMotionVariant(cycle, animation, !facing);
-        break;
-    case 10:
-        *scenarioEnabled = 1;
-        SetLinkedChairSteering(cycle, false);
-        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
-        seat = FindMcirOccupiedPosition(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), chairGroup);
-        LinkedChairAdjustedPosition(cycle, seat, 0, &adjusted, group, &animation, &facing);
-        cycle->pos = adjusted;
-        SHEN_NAME_VALUE(seat->occupant) = 0;
-        cycle->linkedCycleState = 0x21;
-        command[0] = 0x21;
-        command[1] = ((uint32_t)(seat->returnCount));
-        command[2] = ((uint32_t)(seat->returnPath));
-        InitPathFollowMotion(cycle, command, active);
-        break;
-    case 12:
-        *scenarioEnabled = 1;
-        SetLinkedChairSteering(cycle, false);
-        chairGroup = FindMcirChairGroup(g_mcirCharacterGroups, group);
-        if (!chairGroup)
-            return 0;
-        cycle->linkedCycleState = 0x21;
-        command[0] = 0x21;
-        command[1] = ((uint32_t)(chairGroup->returnCount));
-        command[2] = ((uint32_t)(chairGroup->returnPath));
-        InitPathFollowMotion(cycle, command, active);
-        break;
-    default:
-        *scenarioEnabled = 0;
-        SetLinkedChairSteering(cycle, false);
-        RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
-        return 0;
-    }
-    return 1;
 }
 #endif
 

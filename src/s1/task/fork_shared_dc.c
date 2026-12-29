@@ -13,15 +13,34 @@
 #include "s1/task/scen/arguments_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/char_dc.h"
+
+#if SHENMUE_IS_DEMO
+static const ForkliftDriveProfile kPlayerForkliftDriveProfile = {
+    6553, 327, 109, 0.0029f, 0.18499999f, -0.09f, -0.008f, -0.004f, 0.4884f, 0.39072f, 1.28f};
+#else
+static const ForkliftDriveProfile kPlayerForkliftDriveProfile = {
+    6553, 291, 163, 0.0048999996f, 0.3055f, -0.13f, -0.009f, -0.0045f, 0.4884f, 0.39072f, 1.28f};
+#endif
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "common/math_dc.h"
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/initialization_dc.h"
+#include "s1/model_loader_dc.h"
+
+void CalculateHeadingDeltaXZ(float *delta, int32_t yaw, float speed);
+#endif
 
 ForkliftWork *FLMW_GetWork(Character *character) {
     ForkliftWork *work = ((ForkliftWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_FLMW))));
     return work;
 }
+
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#include "s1/task/fork_setup_dc.inc"
+#include "s1/task/fork_motion_delta_dc.inc"
+#endif
 
 void flmwApplyMotionDeltaToActor(Character *character) {
     Vector3 position;
@@ -33,152 +52,11 @@ void flmwApplyMotionDeltaToActor(Character *character) {
     position.z += work->moveDeltaZ;
     CHAR_SetLocalPosition(character, &position);
 }
-
-void flmwDetachChildChainPreserveWorldYaw(Character *character, ForkliftWork *work) {
-    CharacterNode *node;
-    int32_t yaw;
-    Vector3 position;
-    CHAR_GetPosition(character, &position);
-    yaw = charaGetWorldYaw(character);
-    node = CHAR_GetTransformNode(character);
-    node->child = nullptr;
-    CHAR_SetWorldPosition(character, &position);
-    CHAR_SetWorldYaw(character, yaw);
-}
-
-int32_t flmwDistanceToGoal(Character *character, ForkliftWork *work, float *distance) {
-    Vector3 position;
-    CHAR_GetLocalPosition(character, &position);
-    *distance = CalculatePlanarDistanceBetweenPoints(&position, &work->goalPosition);
-    if (!(*distance > 1.0f))
-        return 0;
-    return 1;
-}
 #endif
 
-void Script_vehiUtils(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    const uint32_t *const words = ((const uint32_t *)(rawParams));
-    int32_t result = -1;
-    Character *character;
-    if (((int32_t)(words[0])) <= 8 || ((int32_t)(words[0])) >= 12)
-        character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, words[1]);
-    switch (words[0]) {
-    case 0:
-        result = vehiAttachRiderToVehicle(character, CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, words[2]), ((int32_t)(words[3])));
-        break;
-    case 1:
-        result = vehiDetachRiderFromVehicle(character);
-        break;
-    case 2:
-        result = vehiSetRiderPoseMode(character, ((int32_t)(words[2])));
-        break;
-    case 3:
-        result = vehiStartFollowPathFromScript(character, ((const Vector2 *)(words[2])), ((int32_t)(words[3])), ((int32_t)(words[4])));
-        break;
-    case 4:
-        result = vehiSetMaximumSpeed(character, ((const float *)(words))[2]);
-        break;
-    case 5:
-        result = vehiSetRideMotion(character, ((int32_t)(words[2])), words[3]);
-        break;
-    case 6:
-        result = vehiSetDriveState(character, ((int32_t)(words[2])), ((const float *)(words))[3]);
-        break;
-    case 7:
-        result = vehiGetDriveState(character);
-        break;
-    case 8:
-        result = vehiSetCenterConstraint(character, ((int32_t)(words[2])));
-        break;
-    case 9:
-        if (g_vehicleStayMountedOnStop)
-            result = 0;
-        break;
-    case 10:
-        if (g_vehicleMountAnimationActive)
-            result = 0;
-        break;
-    case 11:
-        *((float *)(words[1])) = vehiGetGauge();
-        result = 0;
-        break;
-    case 12:
-        result = vehiSetGaugeDecayTier(character, words[2]);
-        LGHT_SetSelectionCapacity(0x18);
-        break;
-    case 13:
-        result = vehiGetLienTransform(character, ((Vector3 *)(words[2])), ((Vector3i *)(words[3])));
-        break;
-    case 14:
-        result = vehiRequestRideExit(character);
-        break;
-    case 15:
-        result = vehiGetRoadEdgePosition(character, ((Vector3 *)(words[2])));
-        break;
-    case 16:
-        result = vehiGetRoadEdgeContact(character);
-        break;
-    case 17:
-        result = vehiGetShadowTransform(character, ((Vector3 *)(words[2])), ((Vector3i *)(words[3])));
-        break;
-    }
-    SCEN_WriteAccumulatorWord(context, result);
-#else
-    int32_t mode;
-    Character *character;
-    int32_t result;
-    const uint32_t *const words = ((const uint32_t *)(rawParams));
-    mode = ((int32_t)(words ? words[0] : 0));
-    character = nullptr;
-    if (mode < 9 || mode > (SHENMUE_IS_S1 ? 11 : 10)) {
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-        character = CHID_Find(control->scenarioTask, (words ? words[1] : 0));
-    }
-    result = -1;
-    switch (mode) {
-    case 0: {
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-        result = vehiAttachRiderToVehicle(character, CHID_Find(control->scenarioTask, (words ? words[2] : 0)), ((int32_t)(words ? words[3] : 0)));
-        break;
-    }
-    case 1:
-        result = vehiDetachRiderFromVehicle(character);
-        break;
-    case 2:
-        result = vehiSetRiderPoseMode(character, ((int32_t)(words ? words[2] : 0)));
-        break;
-    case 3:
-        result = vehiStartFollowPathFromScript(character, ((const Vector2 *)(words ? words[2] : 0)), ((int32_t)(words ? words[3] : 0)), ((int32_t)(words ? words[4] : 0)));
-        break;
-    case 4:
-        result = vehiSetMaximumSpeed(character, u32AsFloat(words ? words[2] : 0));
-        break;
-    case 5:
-        result = vehiSetRideMotion(character, ((int32_t)(words ? words[2] : 0)), (words ? words[3] : 0));
-        break;
-    case 6:
-        result = vehiSetDriveState(character, ((int32_t)(words ? words[2] : 0)), u32AsFloat(words ? words[3] : 0));
-        break;
-    case 7:
-        result = vehiGetDriveState(character);
-        break;
-    case 8:
-        result = vehiSetCenterConstraint(character, ((int32_t)(words ? words[2] : 0)));
-        break;
-    case 9:
-        if (g_vehicleStayMountedOnStop)
-            result = 0;
-        break;
-    case 10:
-        if (g_vehicleMountAnimationActive)
-            result = 0;
-        break;
-    }
-    if (context && context->stack)
-        context->stack->accumulator = ((uint32_t)(result));
+#if !defined(SHENMUE_S1_SHC)
+#include "s1/task/vehicle_script_dc.inc"
 #endif
-}
 
 void flmwAttachLoadActor(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
@@ -270,6 +148,162 @@ void flmwFinalizeLoadDetach(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
+void flmwTriggerInteraction(ScenarioContext *context, void *rawParams) {
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+    Vector3 position;
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+    int32_t yaw;
+#endif
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+    Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[0]);
+    ForkliftWork *const work = FLMW_GetWork(character);
+    if (work->visualOwner)
+        return;
+    work->ownerCharacter = ((shen_name)(((const uint32_t *)(rawParams))[1]));
+    work->visualOwner = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
+    if (CCOW_HasComponent(work->visualOwner))
+        ccowDisableCharaFlags(work->visualOwner, 7);
+    flmwApplyOwnerPosRot(character, work);
+    work->helperActorId0 = 0;
+    work->helperActorId1 = 0;
+    if (((const uint32_t *)(rawParams))[1] != kForkliftPlayerId)
+        return;
+    g_flmwPlayerDriveActive = 1;
+    work->tuning = &kPlayerForkliftDriveProfile;
+    work->goalDriveMode = 3;
+    work->forkHeightStepRate = 0.016666666f;
+    CAME_SetAnalogInputEnabled(0);
+    CAME_SetConversationInactive(0);
+    SetNewAuthorGameState(9);
+    SetNewAuthorGameState(0);
+    CAME_SetDistanceOffset(2.0f);
+    ApplyPendingGameState(0);
+    work->interactionState = 1;
+    work->steerRecenterMode = 0;
+    work->helperActorId0 = kForkliftHelperLeft;
+    work->helperActorId1 = kForkliftHelperRight;
+    work->cameraBlendStep = 0;
+    work->followerLoadNearCab = 0;
+    work->manualCameraProbe = 0;
+    {
+    Character *const left = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId0));
+    CharacterNode *const leftNode = CHAR_GetTransformNode(left);
+    CharacterNode *const parent = CHAR_GetTransformNode(character);
+
+    CHAR_GetPosition(character, &position);
+    yaw = MOTM_GetWorldYaw(character);
+    leftNode->child = parent;
+    CHAR_SetWorldPosition(left, &position);
+    CHAR_SetWorldYaw(left, yaw);
+    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId0)), 0, 0);
+    {
+    Character *const right = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1));
+    CHAR_GetTransformNode(right)->child = parent;
+    CHAR_SetWorldPosition(right, &position);
+    CHAR_SetWorldYaw(right, yaw);
+    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1)), 0, 0);
+    CAME_SetHeightClampBlend(1.0f, 1);
+    work->forwardSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x402)));
+    work->reverseSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x401)));
+    shenExecuteAICACommand(0x10a5, work->forwardSoundBankId, 0x74);
+    shenExecuteAICACommand(0x10a5, work->reverseSoundBankId, 0x74);
+    work->interactionPendingState = 0;
+    work->suppressActionHotkeys = 0;
+    }
+    }
+#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
+    {
+    {
+    {
+Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
+    ForkliftWork *const work = ((ForkliftWork *)(GetHeapMemoryForMODL(character, COMPONENT_FLMW)));
+    if (work->visualOwner)
+        return;
+    work->ownerCharacter = ((shen_name)(((const uint32_t *)(rawParams))[1]));
+    work->visualOwner = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
+    if (CCOW_HasComponent(work->visualOwner))
+        ccowDisableCharaFlags(work->visualOwner, 7);
+    {
+CharacterNodePrefix *const visualNode = CHAR_GetTransformNode(work->visualOwner);
+    CharacterNodePrefix *const vehicleNode = CHAR_GetTransformNode(character);
+    Vector3 position;
+    CHAR_GetPosition(work->visualOwner, &position);
+    visualNode->transformLink = vehicleNode;
+    CHAR_SetWorldPosition(work->visualOwner, &position);
+    CHAR_SetLocalYaw(work->visualOwner, 0);
+    CHAR_SetWorldYaw(work->visualOwner, charaGetWorldYaw(character));
+    work->helperActorId0 = 0;
+    work->helperActorId1 = 0;
+    if (work->ownerCharacter != kForkliftPlayerId)
+        return;
+    work->tuning = &kPlayerForkliftDriveProfile;
+    work->goalDriveMode = 3;
+    work->forkHeightStepRate = 0.024999999f;
+    CAME_SetAnalogInputEnabled(0);
+    CAME_SetOverrideActive(0);
+    ApplyPendingGameState(1);
+    work->suppressHelperActors = 0;
+    work->helperActorId0 = kForkliftHelperLeft;
+    work->helperActorId1 = kForkliftHelperRight;
+    {
+Character *const left = SCEN_FindCharacterByFunctionId(context, (work->helperActorId0));
+    CharacterNodePrefix *const leftNode = CHAR_GetTransformNode(left);
+    CharacterNodePrefix *const parent = CHAR_GetTransformNode(character);
+    CHAR_GetPosition(character, &position);
+    {
+const int32_t yaw = MOTM_GetWorldYaw(character);
+    leftNode->transformLink = parent;
+    CHAR_SetWorldPosition(left, &position);
+    CHAR_SetWorldYaw(left, yaw);
+    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, (work->helperActorId0)), 0, 1);
+    {
+Character *const right = SCEN_FindCharacterByFunctionId(context, (work->helperActorId1));
+    CHAR_GetTransformNode(right)->transformLink = parent;
+    CHAR_SetWorldPosition(right, &position);
+    CHAR_SetWorldYaw(right, yaw);
+    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, (work->helperActorId1)), 0, 1);
+
+}
+
+}
+
+}
+
+}
+
+}
+}
+    }
+#endif
+}
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+void flmwApplyOwnerPosRot(Character *character, ForkliftWork *work) {
+    Vector3 position;
+    CharacterNode *const owner = CHAR_GetTransformNode(work->visualOwner);
+    CharacterNode *const parent = CHAR_GetTransformNode(character);
+
+    CHAR_GetPosition(work->visualOwner, &position);
+    owner->child = parent;
+    CHAR_SetWorldPosition(work->visualOwner, &position);
+    CHAR_SetLocalYaw(work->visualOwner, 0);
+    CHAR_SetWorldYaw(work->visualOwner, charaGetWorldYaw(character));
+}
+
+void flmwDetachChildChainPreserveWorldYaw(Character *character, ForkliftWork *work) {
+    CharacterNode *node;
+    int32_t yaw;
+    Vector3 position;
+    CHAR_GetPosition(character, &position);
+    yaw = charaGetWorldYaw(character);
+    node = CHAR_GetTransformNode(character);
+    node->child = nullptr;
+    CHAR_SetWorldPosition(character, &position);
+    CHAR_SetWorldYaw(character, yaw);
+}
+#endif
+
 void forkSetForkHeightTarget(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[0]);
@@ -277,7 +311,7 @@ void forkSetForkHeightTarget(ScenarioContext *context, void *rawParams) {
     work->forkHeightLerpDone = ((int8_t)(((const uint32_t *)(rawParams))[1]));
     work->previousForkHeight = work->forkHeight;
     if (((const uint32_t *)(rawParams))[1] == 0)
-        work->targetForkHeight = 0.0009999999f;
+        work->targetForkHeight = 0.000999999932f;
     else if (((const uint32_t *)(rawParams))[1] == 1)
         work->targetForkHeight = 1.5f;
     else if (((const uint32_t *)(rawParams))[1] == 2)
@@ -485,11 +519,26 @@ const int32_t yaw = MOTM_GetWorldYaw(character);
 #endif
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/fork_adjust_dc.inc"
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+int32_t flmwDistanceToGoal(Character *character, ForkliftWork *work, float *distance) {
+    Vector3 position;
+    CHAR_GetLocalPosition(character, &position);
+    *distance = CalculatePlanarDistanceBetweenPoints(&position, &work->goalPosition);
+    if (!(*distance > 1.0f))
+        return 0;
+    return 1;
+}
+#endif
+
 void flmwSetFollowerLoadIdList(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     const uint32_t *const words = ((const uint32_t *)(rawParams));
     ForkliftWork *const work = FLMW_GetWork(SCEN_FindCharacterByFunctionId(context, words[0]));
-    uint32_t replaced = 0;
+    int32_t replaced = 0;
     int32_t count = replaced;
     int32_t index;
     shen_name *ids;
@@ -500,7 +549,7 @@ void flmwSetFollowerLoadIdList(ScenarioContext *context, void *rawParams) {
         HLib_FreeTaskDataDefault(((TaskData *)(work->followerLoadIds)));
         ++replaced;
     }
-    ids = ((shen_name *)(HLib_AllocHeapMemBlock(((uint32_t)(count)) * sizeof(shen_name), SHEN_NAME_VALUE(FORKLIFT_LOAD_IDS))));
+    ids = ((shen_name *)(HLib_AllocHeapMemBlock(count * (int32_t)sizeof(shen_name), SHEN_NAME_VALUE(FORKLIFT_LOAD_IDS))));
     work->followerLoadIds = ids;
     {
     const uint32_t *source = &words[1];
@@ -583,17 +632,18 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
         g_flmwForwardInputPressed = 0;
         return;
     case FLMW_MODE_GET_GLOBAL_FLAG:
-        SCEN_WriteAccumulatorWord(context, g_flmwPlayerDriveActive);
+        SCEN_WriteAccumulatorWord(context, (int8_t)g_flmwPlayerDriveActive);
         return;
     case FLMW_MODE_CLEAR_FOLLOWER_SNAPSHOT:
         {
-            uint32_t index;
-            for (index = 0; index < sizeof(g_flmwFollowerLoadSnapshots) / sizeof(g_flmwFollowerLoadSnapshots[0]); ++index)
+            int32_t index;
+            for (index = 0; index < (int32_t)(sizeof(g_flmwFollowerLoadSnapshots) / sizeof(g_flmwFollowerLoadSnapshots[0])); ++index)
                 g_flmwFollowerLoadSnapshots[index].position.y = -1000.0f;
         }
         return;
     }
     {
+    ForkliftLoadSnapshot *const snapshots = g_flmwFollowerLoadSnapshots;
     Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[0]);
     ForkliftWork *const work = FLMW_GetWork(character);
     switch (((int32_t)((const uint32_t *)(rawParams))[1])) {
@@ -652,13 +702,13 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
     case FORK_CMD_RESTORE_LOAD_STATE:
         if (g_flmwSavedLoadSequencePhase < 0) {
             work->loadSequencePhase = 0;
-            work->forkHeight = 0.0009999999f;
+            work->forkHeight = 0.000999999932f;
             SCEN_WriteAccumulatorWord(context, ((uint32_t)(0)));
         } else {
             CHAR_SetWorldPosition(character, &g_flmwSavedForkliftPosition);
             CHAR_SetWorldYaw(character, g_flmwSavedForkliftYaw);
             work->loadSequencePhase = ((uint8_t)(g_flmwSavedLoadSequencePhase));
-            work->forkHeight = work->loadSequencePhase == 0 ? 0.0009999999f : work->loadSequencePhase == 2 ? 1.8f : 1.5f;
+            work->forkHeight = work->loadSequencePhase == 0 ? 0.000999999932f : work->loadSequencePhase == 2 ? 1.8f : 1.5f;
             if (SHEN_NAME_VALUE(g_flmwSavedLoadId)) {
                 Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(g_flmwSavedLoadId));
                 CHAR_SetWorldPosition(load, &g_flmwSavedLoadPosition);
@@ -717,14 +767,13 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
             int32_t index;
             Vector3 position;
             for (index = 0; SHEN_NAME_VALUE(work->followerLoadIds[index]) != kForkliftNoFollowerId; ++index) {
-                const ForkliftLoadSnapshot *snapshot = &(g_flmwFollowerLoadSnapshots[index]);
-                position.y = snapshot->position.y;
+                position.y = snapshots[index].position.y;
                 if (position.y > -300.0f) {
                     Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->followerLoadIds[index]));
-                    position.x = snapshot->position.x;
-                    position.z = snapshot->position.z;
+                    position.x = snapshots[index].position.x;
+                    position.z = snapshots[index].position.z;
                     CHAR_SetWorldPosition(load, &position);
-                    CHAR_SetWorldYaw(load, snapshot->yaw);
+                    CHAR_SetWorldYaw(load, snapshots[index].yaw);
                     CHAR_SetVisibilityEnabled(load, 1);
                     CHAR_SetMotionFlags(load, 0, 1);
                 }
@@ -735,14 +784,12 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
         if (work->followerLoadIds != ((shen_name *)(kForkliftNoFollowerId))) {
             int32_t index;
             for (index = 0; SHEN_NAME_VALUE(work->followerLoadIds[index]) != kForkliftNoFollowerId; ++index) {
-                ForkliftLoadSnapshot *snapshot;
                 Character *const load = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->followerLoadIds[index]));
-                snapshot = &(g_flmwFollowerLoadSnapshots[index]);
                 if (load == work->carriedLoad) {
-                    snapshot->position.y = -500.0f;
+                    snapshots[index].position.y = -500.0f;
                 } else {
-                    CHAR_GetPosition(load, &snapshot->position);
-                    snapshot->yaw = charaGetWorldYaw(load);
+                    CHAR_GetPosition(load, &snapshots[index].position);
+                    snapshots[index].yaw = charaGetWorldYaw(load);
                 }
             }
         }
@@ -903,295 +950,9 @@ float normalizeDifference(const float *start, const float *finish) {
 }
 #endif
 
-void flmwTriggerInteraction(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    Vector3 position;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/task/fork_adjust_dc.inc"
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    int32_t yaw;
-#endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    Character *const character = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[0]);
-    ForkliftWork *const work = FLMW_GetWork(character);
-    if (work->visualOwner)
-        return;
-    work->ownerCharacter = ((shen_name)(((const uint32_t *)(rawParams))[1]));
-    work->visualOwner = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
-    if (CCOW_HasComponent(work->visualOwner))
-        ccowDisableCharaFlags(work->visualOwner, 7);
-    flmwApplyOwnerPosRot(character, work);
-    work->helperActorId0 = 0;
-    work->helperActorId1 = 0;
-    if (((const uint32_t *)(rawParams))[1] != kForkliftPlayerId)
-        return;
-    g_flmwPlayerDriveActive = 1;
-    work->tuning = &kPlayerForkliftDriveProfile;
-    work->goalDriveMode = 3;
-    work->forkHeightStepRate = 0.016666666f;
-    CAME_SetAnalogInputEnabled(0);
-    CAME_SetConversationInactive(0);
-    SetNewAuthorGameState(9);
-    SetNewAuthorGameState(0);
-    CAME_SetDistanceOffset(2.0f);
-    ApplyPendingGameState(0);
-    work->interactionState = 1;
-    work->steerRecenterMode = 0;
-    work->helperActorId0 = kForkliftHelperLeft;
-    work->helperActorId1 = kForkliftHelperRight;
-    work->cameraBlendStep = 0;
-    work->followerLoadNearCab = 0;
-    work->manualCameraProbe = 0;
-    {
-    Character *const left = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId0));
-    CharacterNode *const leftNode = CHAR_GetTransformNode(left);
-    CharacterNode *const parent = CHAR_GetTransformNode(character);
-
-    CHAR_GetPosition(character, &position);
-    yaw = MOTM_GetWorldYaw(character);
-    leftNode->child = parent;
-    CHAR_SetWorldPosition(left, &position);
-    CHAR_SetWorldYaw(left, yaw);
-    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId0)), 0, 0);
-    {
-    Character *const right = SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1));
-    CHAR_GetTransformNode(right)->child = parent;
-    CHAR_SetWorldPosition(right, &position);
-    CHAR_SetWorldYaw(right, yaw);
-    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, SHEN_NAME_VALUE(work->helperActorId1)), 0, 0);
-    CAME_SetHeightClampBlend(1.0f, 1);
-    work->forwardSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x402)));
-    work->reverseSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x401)));
-    shenExecuteAICACommand(0x10a5, work->forwardSoundBankId, 0x74);
-    shenExecuteAICACommand(0x10a5, work->reverseSoundBankId, 0x74);
-    work->interactionPendingState = 0;
-    work->suppressActionHotkeys = 0;
-    }
-    }
-#elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
-    {
-    {
-    {
-Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    ForkliftWork *const work = ((ForkliftWork *)(GetHeapMemoryForMODL(character, COMPONENT_FLMW)));
-    if (work->visualOwner)
-        return;
-    work->ownerCharacter = ((shen_name)(((const uint32_t *)(rawParams))[1]));
-    work->visualOwner = SCEN_FindCharacterByFunctionId(context, ((const uint32_t *)(rawParams))[1]);
-    if (CCOW_HasComponent(work->visualOwner))
-        ccowDisableCharaFlags(work->visualOwner, 7);
-    {
-CharacterNodePrefix *const visualNode = CHAR_GetTransformNode(work->visualOwner);
-    CharacterNodePrefix *const vehicleNode = CHAR_GetTransformNode(character);
-    Vector3 position;
-    CHAR_GetPosition(work->visualOwner, &position);
-    visualNode->transformLink = vehicleNode;
-    CHAR_SetWorldPosition(work->visualOwner, &position);
-    CHAR_SetLocalYaw(work->visualOwner, 0);
-    CHAR_SetWorldYaw(work->visualOwner, charaGetWorldYaw(character));
-    work->helperActorId0 = 0;
-    work->helperActorId1 = 0;
-    if (work->ownerCharacter != kForkliftPlayerId)
-        return;
-    work->tuning = &kPlayerForkliftDriveProfile;
-    work->goalDriveMode = 3;
-    work->forkHeightStepRate = 0.024999999f;
-    CAME_SetAnalogInputEnabled(0);
-    CAME_SetOverrideActive(0);
-    ApplyPendingGameState(1);
-    work->suppressHelperActors = 0;
-    work->helperActorId0 = kForkliftHelperLeft;
-    work->helperActorId1 = kForkliftHelperRight;
-    {
-Character *const left = SCEN_FindCharacterByFunctionId(context, (work->helperActorId0));
-    CharacterNodePrefix *const leftNode = CHAR_GetTransformNode(left);
-    CharacterNodePrefix *const parent = CHAR_GetTransformNode(character);
-    CHAR_GetPosition(character, &position);
-    {
-const int32_t yaw = MOTM_GetWorldYaw(character);
-    leftNode->transformLink = parent;
-    CHAR_SetWorldPosition(left, &position);
-    CHAR_SetWorldYaw(left, yaw);
-    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, (work->helperActorId0)), 0, 1);
-    {
-Character *const right = SCEN_FindCharacterByFunctionId(context, (work->helperActorId1));
-    CHAR_GetTransformNode(right)->transformLink = parent;
-    CHAR_SetWorldPosition(right, &position);
-    CHAR_SetWorldYaw(right, yaw);
-    CHAR_SetMotionFlags(SCEN_FindCharacterByFunctionId(context, (work->helperActorId1)), 0, 1);
-    
-}
-
-}
-
-}
-
-}
-
-}
-}
-    }
-#endif
-}
-
-void forkAdjustCharacterMovementBasedOnDistance(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    Vector3 position;
-    Vector3 relative;
-    Vector2 rotation;
-    float distance;
-    Vector2 *const sinCos = &rotation;
-    int32_t direction;
-    int32_t maximum;
-    int32_t minimum;
-    Character *const character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
-    ForkliftWork *const work = FLMW_GetWork(character);
-
-    CHAR_GetLocalPosition(character, &position);
-    position.x = position.x - work->goalPosition.x;
-    position.z = position.z - work->goalPosition.z;
-    CalculateFixedSinCos(((uint32_t)(-CHAR_GetLocalYaw(character))), sinCos);
-    relative.z = position.z * sinCos->y - position.x * sinCos->x;
-    relative.x = SHEN_FMA(sinCos->x, position.z, position.x * sinCos->y);
-    direction = ArcTan2Fixed(relative.x, relative.z);
-    maximum = work->tuning->maxSteerFixed16;
-    if ((int8_t)work->goalDriveMode == 10 || (int8_t)work->goalDriveMode == 11) {
-        if (work->sideMode && g_flmwPlayerForkProximityFrames) {
-            work->driveSpeed = 0.0f;
-        } else {
-            work->driveSpeed += work->goalDriveSpeedStep;
-            if (work->goalDriveSpeedStep > 0.0f) {
-                const float maximumSpeed = flmwGetMaximumForwardSpeed(work);
-                if (work->driveSpeed > maximumSpeed)
-                    work->driveSpeed = maximumSpeed;
-            } else if (work->goalDriveSpeedStep < 0.0f) {
-                const float minimumSpeed = 0.18519999f;
-                if (work->driveSpeed < minimumSpeed)
-                    work->driveSpeed = minimumSpeed;
-            }
-        }
-    }
-    minimum = -maximum;
-    if (work->driveSpeed >= 0.0f) {
-        if (direction > 0x8000) {
-            if (direction <= 0xc71c) {
-                if (work->steerOffsetAngle > minimum)
-                    work->steerOffsetAngle -= work->tuning->steerStepFixed16;
-                else
-                    work->steerOffsetAngle = minimum;
-            } else {
-                work->steerOffsetAngle = -((0x10000 - direction) / 2);
-            }
-        } else if (direction >= 0x38e3) {
-            if (work->steerOffsetAngle < maximum)
-                work->steerOffsetAngle += work->tuning->steerStepFixed16;
-            else
-                work->steerOffsetAngle = maximum;
-        } else {
-            work->steerOffsetAngle = direction / 2;
-        }
-    } else if (direction > 0x8000) {
-        if (direction >= 0x9c71) {
-            if (work->steerOffsetAngle > minimum)
-                work->steerOffsetAngle -= work->tuning->steerStepFixed16;
-            else
-                work->steerOffsetAngle = minimum;
-        } else {
-            work->steerOffsetAngle = -((direction - 0x8000) / 2);
-        }
-    } else if (direction < 0x638e) {
-        if (work->steerOffsetAngle < maximum)
-            work->steerOffsetAngle += work->tuning->steerStepFixed16;
-        else
-            work->steerOffsetAngle = maximum;
-    } else {
-        work->steerOffsetAngle = (0x8000 - direction) / 2;
-    }
-
-    flmwDistanceToGoal(character, work, &distance);
-    flmwSetMotionDeltaFromThrottleAndSteer(context, character, work->driveSpeed, -work->steerOffsetAngle);
-    flmwApplyMotionDeltaToActor(character);
-    if (work->interactionProfile)
-        flmwApplyForkliftSpacingAssist(context, character);
-    else if (work->ownerCharacter == kForkliftPlayerId)
-        flmwUpdateAuthoredCameraBlend(context, work);
-    if (distance > 1.0f) {
-        SCEN_WriteAccumulatorBoolean(context, 1);
-    } else {
-        if (work->stopOnGoalArrival) {
-            work->throttleDelta = 0.0f;
-            work->driveSpeed = 0.0f;
-        }
-        SCEN_WriteAccumulatorBoolean(context, 0);
-    }
-#else
-    Vector3 position;
-    float x;
-    float z;
-    Vector2 rotation;
-    float relativeZ;
-    float relativeX;
-    int32_t maximum;
-    float distance;
-    const uint32_t *const words = ((const uint32_t *)(rawParams));
-    Character *const character = SCEN_FindCharacterByFunctionId(context, (words ? words[0] : 0));
-    ForkliftWork *const work = ((ForkliftWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_FLMW))));
-
-    CHAR_GetLocalPosition(character, &position);
-    x = position.x - work->goalPosition.x;
-    z = position.z - work->goalPosition.z;
-
-    CalculateFixedSinCos(((uint32_t)(-CHAR_GetLocalYaw(character))), &rotation);
-    relativeZ = z * rotation.y - x * rotation.x;
-    relativeX = SHEN_FMA(rotation.x, z, x * rotation.y);
-    {
-const int32_t direction = Shenmue_Atan2Fixed(-relativeX, -relativeZ);
-    maximum = work->tuning->maxSteerFixed16;
-    if (work->driveSpeed < 0.0f) {
-        if (direction <= 0x8000) {
-            if (direction > 0x638d)
-                work->steerOffsetAngle = (0x8000 - direction) / 2;
-            else if (work->steerOffsetAngle >= maximum)
-                work->steerOffsetAngle = maximum;
-            else
-                work->steerOffsetAngle += work->tuning->steerStepFixed16;
-        } else if (direction < 0x9c71) {
-            work->steerOffsetAngle = -((direction - 0x8000) / 2);
-        } else if (work->steerOffsetAngle <= -maximum) {
-            work->steerOffsetAngle = -maximum;
-        } else {
-            work->steerOffsetAngle -= work->tuning->steerStepFixed16;
-        }
-    } else if (direction <= 0x8000) {
-        if (direction < 0x38e3)
-            work->steerOffsetAngle = direction / 2;
-        else if (work->steerOffsetAngle < maximum)
-            work->steerOffsetAngle += work->tuning->steerStepFixed16;
-        else
-            work->steerOffsetAngle = maximum;
-    } else if (direction > 0xc71c) {
-        work->steerOffsetAngle = -((0x10000 - direction) / 2);
-    } else if (work->steerOffsetAngle > -maximum) {
-        work->steerOffsetAngle -= work->tuning->steerStepFixed16;
-    } else {
-        work->steerOffsetAngle = -maximum;
-    }
-
-    flmwDistanceToGoal(character, work, &distance);
-    flmwSetMotionDeltaFromThrottleAndSteer(context, character, work->driveSpeed, -work->steerOffsetAngle);
-    flmwApplyMotionDeltaToActor(character);
-    if (distance > 1.0f) {
-        if (context && context->stack)
-            context->stack->accumulator = ((uint32_t)(((uint32_t)(0xffffffffU))));
-    } else {
-        if (work->stopOnGoalArrival == 0)
-            work->driveSpeed = 0.0f;
-        if (context && context->stack)
-            context->stack->accumulator = ((uint32_t)(((uint32_t)(0))));
-    }
-
-}
-#endif
-}
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 void flmwHandleScriptInteractionState(ScenarioContext *context, void *rawParams);

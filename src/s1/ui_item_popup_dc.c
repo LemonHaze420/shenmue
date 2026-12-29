@@ -64,31 +64,27 @@ void UI_NoOp_10() {
 #endif
 
 int32_t UI_IconSlideIn(IconMenuPosition *position, float target) {
-    const float delta = target - position->x;
-    const float distance = delta < 0.0f ? position->x - target : delta;
-    const float step = distance / 2.0f;
-    position->speed = step > 64.0f ? position->speed * 2.0f : step;
+    int32_t result = 0;
+    float step = (target - position->x < 0.0f ? position->x - target : target - position->x) / 2.0f;
+    if (step > 64.0f)
+        position->speed *= 2.0f;
+    else
+        position->speed = step;
     if (position->speed < 1.0f)
         position->speed = 1.0f;
     else if (position->speed > 64.0f)
         position->speed = 64.0f;
     position->x += position->speed;
-    if (position->x < target)
-        return 0;
-    position->x = target;
-    return 1;
+    if (!(position->x < target)) {
+        position->x = target;
+        result = 1;
+    }
+    return result;
 }
 
 int32_t UI_IconSlideOut(IconMenuPosition *position, float target) {
     int32_t result = 0;
-    float delta = target - position->x;
-    float distance;
-    float step;
-    if (delta < 0.0f)
-        distance = position->x - target;
-    else
-        distance = delta;
-    step = distance / 2.0f;
+    float step = (target - position->x < 0.0f ? position->x - target : target - position->x) / 2.0f;
     if (step > 64.0f)
         position->speed *= 2.0f;
     else
@@ -99,8 +95,8 @@ int32_t UI_IconSlideOut(IconMenuPosition *position, float target) {
         position->speed = 64.0f;
     position->x -= position->speed;
     if (position->x <= target) {
-        result = 1;
         position->x = target;
+        result = 1;
     }
     return result;
 }
@@ -138,7 +134,11 @@ void UI_ICONStartItemInfoPopup(int16_t item) {
             ++g_itemPopupNameLength;
     }
     icon->pvrSurfaceIndex = entry->iconIndex;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    CollectionGrid_RefreshLabelSurface(&(g_itemInfoPopupSurface), name, 0);
+#else
     CollectionGrid_RefreshLabelSurface(&(g_itemInfoPopupSurface), name);
+#endif
     g_itemPopupPhase = 2;
     g_itemPopupVisible = 1;
     UI_ICONSetInputMode(6);
@@ -304,12 +304,22 @@ void UI_DrawItemInfoPopup(void *unused) {
 void UI_DrawItemInfoPopup() {
 #endif
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    enum { nameOffset = 40 };
+#else
+    enum { nameOffset = 50 };
     if (!g_framePresentationPermission)
         return;
+#endif
     g_itemPopupIcon.halfScreenX = g_iconMenuPosition.x;
     g_itemPopupIcon.halfScreenY = g_iconMenuPosition.y;
     AdjustDefaultScreenSpace(&g_itemPopupIcon);
-    g_itemPopupIcon.halfScreenX -= 33.0f;
+    g_itemPopupIcon.halfScreenX += -33.0f;
+#if defined(SHENMUE_S1_SHC)
+    UI_DrawIconFrame(g_itemPopupIcon.halfScreenX, (&g_iconMenuPosition)->y + -25.0f, 3.0f, (int8_t)g_itemPopupNameLength);
+    CollectionGrid_DrawLabelSurface(&g_itemInfoPopupSurface, 0xff000000U,
+        g_itemPopupIcon.halfScreenX + (float)(((int8_t)g_itemPopupNameLength - 1) * 20) + nameOffset, (&g_iconMenuPosition)->y, 3.0f);
+#else
     UI_DrawIconFrame(g_itemPopupIcon.halfScreenX, g_iconMenuPosition.y - 25.0f, 3.0f, g_itemPopupNameLength);
     g_itemPopupName.halfScreenX = g_itemPopupIcon.halfScreenX + ((float)((g_itemPopupNameLength - 1) * 20)) + 50.0f;
     g_itemPopupName.halfScreenY = g_iconMenuPosition.y;
@@ -317,6 +327,7 @@ void UI_DrawItemInfoPopup() {
     g_itemPopupName.pvrSurfaceIndex = g_itemInfoPopupSurface;
     if (g_itemInfoPopupSurface != -1)
         AdjustScreenSpaceWithParams_0(&g_itemPopupName, ((int32_t)(0xff000000U)));
+#endif
 #else
     g_itemPopupIcon.halfScreenX = g_iconMenuPosition.x;
     g_itemPopupIcon.halfScreenY = g_iconMenuPosition.y;
@@ -324,17 +335,12 @@ void UI_DrawItemInfoPopup() {
     g_itemPopupName.halfScreenY = g_itemPopupIcon.halfScreenY;
     AdjustDefaultScreenSpace(&g_itemPopupIcon);
     UI_DrawIconFrame(g_itemPopupIcon.halfScreenX - 15.0f, g_itemPopupIcon.halfScreenY - 15.0f, 3.0f, 7);
-    AdjustScreenSpaceWithParams_0(&g_itemPopupName, 0);
+    DrawScreenSpaceSprite(&g_itemPopupName);
 #endif
 }
 
+#if SHENMUE_IS_DEMO
 void UI_DrawIconFrame(float x, float y, float depth, int32_t segments) {
-#if SHENMUE_IS_S1
-    CollectionGrid_DrawBorderRow(x, y, depth, segments, 1, 0);
-    CollectionGrid_DrawBorderRow(x, y + 48.0f, depth, segments, 1, 1);
-    CollectionGrid_DrawTiles(x + 35.0f, y + 24.0f, depth - 2.0f, segments, 1);
-    CollectionGrid_DrawFrameFade(x + 15.0f, y + 4.0f, ((float)(segments * 40)), 40.0f, depth - 1.0f);
-#else
     constexpr int16_t sprites[5] = {1, 2, 3, 4, 5};
     constexpr int16_t widths[5] = {32, 40, 40, 40, 32};
     constexpr int16_t heights[5] = {32, 16, 16, 16, 32};
@@ -384,16 +390,12 @@ OriginalStrip fill;
     fill.normalizedY2 = 1.0f;
     fill.normalizedX3 = 1.0f;
     fill.normalizedY3 = 0.0f;
-    AdjustAspectRatioMatrix(&fill, 4, ((int32_t)(x - 11.0f)), ((int32_t)(y + 16.0f)), ((int32_t)(32.0f * ((float)(segments + 1)) - 12.0f)), 54, 0);
+    PlaceScreenQuad(&fill, 4, ((int32_t)(x - 11.0f)), ((int32_t)(y + 16.0f)), ((int32_t)(32.0f * ((float)(segments + 1)) - 12.0f)), 54);
     fill.flags |= 0x400U;
     DrawOriginalStrip(&fill, depth - 1.0f);
-#endif
-
-#if SHENMUE_IS_S1
-#else
+}
 }
 #endif
-}
 
 #endif
 

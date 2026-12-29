@@ -5,10 +5,10 @@
 
 int32_t CHAR_BeginIterator(CharacterIterator *iterator, uint32_t flags) {
     int32_t bucket;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    for (bucket = 0; bucket < 13; ++bucket) {
-        CharacterBucketNode *node;
-        for (node = ((CharacterBucketNode *)(control->characterBuckets[bucket])); node; node = node->next) {
+    const MapControlData *const control = (const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask);
+    for (bucket = 0; bucket != 13; ++bucket) {
+        CharacterBucketNode *node = (CharacterBucketNode *)control->characterBuckets[bucket];
+        while (node) {
             if ((flags & 1U) || CHAR_IsActive(node->character)) {
                 iterator->flags = flags;
                 iterator->bucketIndex = bucket;
@@ -16,6 +16,7 @@ int32_t CHAR_BeginIterator(CharacterIterator *iterator, uint32_t flags) {
                 iterator->current = node->character;
                 return 1;
             }
+            node = node->next;
         }
     }
     iterator->node = nullptr;
@@ -25,27 +26,28 @@ int32_t CHAR_BeginIterator(CharacterIterator *iterator, uint32_t flags) {
 
 int32_t CHAR_NextIterator(CharacterIterator *iterator) {
     CharacterBucketNode *node;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    if (!iterator->node)
-        return 0;
-    node = iterator->node->next;
-    for (;;) {
-        while (!node) {
-            ++iterator->bucketIndex;
-            if (iterator->bucketIndex > 12) {
+    const MapControlData *const control = (const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask);
+    node = iterator->node;
+    if (node) {
+        node = node->next;
+        for (;;) {
+            while (node) {
+                if ((iterator->flags & 1U) || CHAR_IsActive(node->character)) {
+                    iterator->node = node;
+                    iterator->current = node->character;
+                    return 1;
+                }
+                node = node->next;
+            }
+            if (++iterator->bucketIndex >= 13) {
                 iterator->node = nullptr;
                 iterator->current = nullptr;
-                return 0;
+                break;
             }
-            node = ((CharacterBucketNode *)(control->characterBuckets[iterator->bucketIndex]));
+            node = (CharacterBucketNode *)control->characterBuckets[iterator->bucketIndex];
         }
-        if ((iterator->flags & 1U) || CHAR_IsActive(node->character)) {
-            iterator->node = node;
-            iterator->current = node->character;
-            return 1;
-        }
-        node = node->next;
     }
+    return 0;
 }
 
 int32_t ForEachCewpEntityApplyCallback(int32_t parameter, int32_t (*callback)(Character *, int32_t), uint32_t flags) {

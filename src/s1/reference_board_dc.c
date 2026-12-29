@@ -12,8 +12,8 @@
 
 uint32_t g_refBoardActive = 0;
 Vector4 g_refBoardDefaultColour = SHEN_ZERO;
-Vector3 g_refBoardSavedDirection = SHEN_ZERO;
-Vector4 g_refBoardSavedColour = SHEN_ZERO;
+Vector3 g_refBoardSavedDirection;
+Vector4 g_refBoardSavedColour;
 
 int32_t CONV_HasParticipant(Character *character) {
     int32_t index;
@@ -37,8 +37,8 @@ uint32_t g_refBoardActive;
 Vector4 g_refBoardDefaultColour;
 int32_t g_refBoardDefaultType;
 int32_t g_refBoardDefaultAngle;
-Vector3 g_refBoardSavedDirection = SHEN_ZERO;
-Vector4 g_refBoardSavedColour = SHEN_ZERO;
+Vector3 g_refBoardSavedDirection;
+Vector4 g_refBoardSavedColour;
 
 float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
 

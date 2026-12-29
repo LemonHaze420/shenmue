@@ -5,7 +5,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+ScenDialogueTables g_scenDialogueTables;
+#else
 ScenDialogueTables g_scenDialogueTables = SHEN_ZERO;
+#endif
 uint32_t g_scenRuntimeObjectCursor = 0;
 SHEN_ARRAY(ScenRuntimeObject *, 19, g_scenRuntimeObjectBuckets) = SHEN_ZERO;
 

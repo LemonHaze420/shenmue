@@ -1,8 +1,12 @@
 #include "shenmue_dc.h"
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
+#define SHENMUE_VF_HIT_OWNER
 #include "s1/task/vf_internal_dc.h"
+#undef SHENMUE_VF_HIT_OWNER
+#define SHENMUE_VF_REACTION_PAIRS_OWNER
 #include "s1/task/vf_reaction_tables_dc.h"
+#undef SHENMUE_VF_REACTION_PAIRS_OWNER
 
 int32_t vfGetGuardLevelDifference(VFActor *actor, VFActor *opponent);
 void vfStageObjectResetHit(VFActor *actor);
@@ -56,23 +60,23 @@ float VFCL_CalculateGuardKnockbackFactor(uint8_t fighterId) {
 
 void VFCL_ApplyImpact(VFActor *attacker, VFActor *defender) {
     enum SHEN_ENUM_CLASS HitResolution SHEN_ENUM_BASE(uint8_t) { Ignored, Normal, HeavyGuard, LightGuard, ForcedReaction, SpecialCounter };
-    VFMAData *game;
-    uint32_t attackerFlags2;
-    uint32_t defenderMotion;
     uint32_t defenderFlags2;
+    uint32_t defenderMotion;
+    uint32_t attackerFlags2;
+    VFMAData *game;
 
-    uint8_t guard;
-    int16_t facingAngle;
-    float hitDamage;
-    float hitImpulse;
-    float impact;
-    float magnitude;
-    float vertical;
-    float horizontal;
     int16_t contactAngleDifference;
+    float horizontal;
+    float vertical;
+    float magnitude;
+    float impact;
+    float hitImpulse;
+    register float hitDamage;
+    int16_t facingAngle;
+    uint8_t guard;
     HitResolution resolution;
-    uint8_t specialReaction;
     uint16_t fightStyle;
+    uint8_t specialReaction;
 
     game = defender->game;
     attackerFlags2 = attacker->hitStateFlags2;
@@ -122,9 +126,7 @@ accepted:
     fightStyle = attacker->fightStyleIndex;
     resolution = VF_HIT_RESOLUTION_Normal;
     if ((defenderMotion & 0x00004000U) != 0 && contactAngleDifference < 0x2000) {
-        if ((attackerFlags2 & 0x00081010U) == 0 || (attacker->stateFlags2 & 0x00400000U) != 0) {
-            resolution = VF_HIT_RESOLUTION_Ignored;
-        } else {
+        if ((attackerFlags2 & 0x00081010U) != 0 && (attacker->stateFlags2 & 0x00400000U) == 0) {
             switch (attacker->pendingAnimationId & 0x0fffU) {
             case 868:
             case 894:
@@ -147,6 +149,8 @@ accepted:
                     resolution = VF_HIT_RESOLUTION_Ignored;
                 break;
             }
+        } else {
+            resolution = VF_HIT_RESOLUTION_Ignored;
         }
     } else if ((defenderFlags2 & 0x00002000U) != 0 && contactAngleDifference < 0x2000) {
         const uint16_t hitParameter = attacker->hitParameter;
@@ -544,8 +548,8 @@ static const uint16_t kVFLethalReactionBlock[80] = {0x0538U, 0x0538U, 0x0538U, 0
     0x050fU, 0x050fU, 0x050dU, 0x050dU, 0x0511U, 0x0511U, 0x8511U, 0x8511U,
     0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U};
 
-void VFCL_SelectContextReactionAnimation(VFActor *attacker, const VFActor *defender) {
-    VFMAData *game = attacker->game;
+void VFCL_SelectContextReactionAnimation(register VFActor *attacker, const VFActor *defender) {
+    register VFMAData *game = attacker->game;
     uint32_t flags2 = defender->hitStateFlags2;
     int16_t hitParameter;
     const uint16_t *table;
@@ -702,25 +706,41 @@ float VFCL_ResolveImpact(VFActor *attacker, VFActor *defender, float baseImpact)
     const uint32_t flags = defender->hitStateFlags2;
     const uint32_t guarded = flags & 0x00014000U;
     if ((defender->moveFlags & 0x20000000U) != 0) {
+        const float multiplier = 1.19999995f;
         if (!guarded)
             defender->moveFlags &= ~0x20000000U;
-        baseImpact *= 1.19999995f;
-    } else if ((flags & 0x00000100U) != 0) {
+        baseImpact *= multiplier;
+        return baseImpact;
+    }
+    if ((flags & 0x00000100U) != 0) {
         baseImpact *= 1.05f;
         attacker->hitOutcome = 6;
         *(VFActionBitsType *)&attacker->nextAction = 0x14000004U;
-    } else if ((flags & 0x00000010U) != 0 && (flags & 0x00004000U) == 0) {
+        return baseImpact;
+    }
+    if ((flags & 0x00000010U) != 0 && (flags & 0x00004000U) == 0) {
         baseImpact *= 1.1f;
-    } else if ((defender->hitFlags & 0x00000100U) != 0 && (flags & 0x00000001U) != 0) {
+        return baseImpact;
+    }
+    if ((defender->hitFlags & 0x00000100U) != 0 && (flags & 0x00000001U) != 0) {
         baseImpact = baseImpact * 1.03f + 2.0f;
         attacker->hitOutcome = 37;
-    } else if ((defender->motionFlags & 0x00000004U) != 0) {
+        return baseImpact;
+    }
+    if ((defender->motionFlags & 0x00000004U) != 0) {
         baseImpact *= 1.3f;
-    } else if ((defender->hitStateFlags2 & 0x00080000U) != 0) {
+        return baseImpact;
+    }
+    if ((defender->hitStateFlags2 & 0x00080000U) != 0) {
         baseImpact *= 1.25f;
-    } else if (!guarded && ((int16_t)((int16_t)attacker->facingAngle + (int16_t)attacker->hitDirectionAngle - (int16_t)defender->temporaryFacingAngle + 0x4000)) >= 0) {
-        baseImpact *= 1.1f;
-        attacker->hitOutcome = 37;
+        return baseImpact;
+    }
+    if (!guarded) {
+        const int16_t relativeAngle = (int16_t)((int16_t)attacker->facingAngle + (int16_t)attacker->hitDirectionAngle - (int16_t)defender->temporaryFacingAngle + 0x4000);
+        if (relativeAngle >= 0) {
+            baseImpact *= 1.1f;
+            attacker->hitOutcome = 37;
+        }
     }
     return baseImpact;
 }
@@ -742,27 +762,27 @@ void VFCL_PlayImmediateHitCue(float impact, const VFActor *attacker) {
         if (impact >= 40.0f)
             ++level;
         move = attacker->moveId;
-        if (move == 5U || move == 6U) {
+        if (move != 5U && move != 6U) {
+            vfPlayActorSound(0x276abU, (VFActor *)attacker);
+        } else {
             if (level == 0)
                 vfPlayActorSound(0xc76abU, (VFActor *)attacker);
             else
                 vfPlayActorSound(0xd76abU, (VFActor *)attacker);
-        } else {
-            vfPlayActorSound(0x276abU, (VFActor *)attacker);
         }
     }
 }
 
-void vfAssignKnockbackReaction(float impact, float hitImpulse, VFActor *attacker, VFActor *defender) {
+void vfAssignKnockbackReaction(float impact, float hitImpulse, register VFActor *attacker, VFActor *defender) {
     VFMAData *game = attacker->game;
     uint32_t attackerFlags2 = attacker->hitStateFlags2;
     uint32_t defenderFlags2 = defender->hitStateFlags2;
     uint16_t hitParameter = attacker->hitParameter;
-    uint32_t guard = attacker->guardState;
+    uint8_t guard = attacker->guardState;
     uint32_t markerFlags = 0;
     const SHEN_BYTE *marker;
     uint32_t airborne;
-    uint32_t reaction;
+    register uint32_t reaction;
     int16_t damage;
     uint32_t stun;
     if (attacker->knockbackAnimationId != 0) {
@@ -938,7 +958,7 @@ void vfAssignKnockbackReaction(float impact, float hitImpulse, VFActor *attacker
             *(VFActionBitsType *)&defender->FMWP_U hitSourceActor->action = 0x01000000U;
         break;
     case 5: {
-        uint8_t guardType;
+        int32_t guardType;
         static constexpr SHEN_ARRAY(uint16_t, 3, kAdvancedGuardAnimations) = {1080U, 1079U, 1078U};
         switch (attacker->guardState) {
         case 0:
@@ -973,6 +993,12 @@ void vfAssignJumpIfNeeded(const VFActor *attacker, const VFActor *defender) {
         g_vfHitActionContext = defender->FMWP_U2 contactCurrentPosition.y <= attacker->groundY + 0.59999997f ? 521U : 270U;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void vfclApplyImpactBySlot(VFCLTaskData *context, uint8_t attacker, uint8_t defender) {
+    VFMAData *game = context->owner;
+    VFCL_ApplyImpact(game->actors[attacker], game->actors[defender]);
+}
+#else
 void vfclResolveHitVsHitOutcome_VFActor_VFActor(VFActor *actorA, VFActor *actorB) {
     uint32_t actorAHitState;
     uint32_t actorBHitState;
@@ -1040,6 +1066,7 @@ uint8_t outcome;
         break;
     }
 }
+#endif
 
 uint16_t VFCL_SelectReactionAnimation(VFActor *attacker, const VFActor *defender, uint32_t selector) {
     g_vfHitActionContext = selector;

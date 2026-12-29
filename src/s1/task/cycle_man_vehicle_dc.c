@@ -52,12 +52,16 @@ void GetCyclicSplineTangent(const CyclicSplineReader *reader, Vector3 *tangent) 
     tangent->z = reader->tangent.z;
 }
 
-
-
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/cycle_man_dc.h"
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#include "s1/initialization_dc.h"
+#endif
 #include "s1/task/sond_dc.h"
 #include "s1/task/fork_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/came_dc.h"
+#endif
 #include "s1/spline_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <string.h>
@@ -66,6 +70,7 @@ void GetCyclicSplineTangent(const CyclicSplineReader *reader, Vector3 *tangent) 
 #include "s1/model_loader_dc.h"
 #include "s1/dynamic_map_dc.h"
 #include "s1/map_frustum_dc.h"
+#include "s1/map_prelight_dc.h"
 #include "s1/task/char_hand_dc.h"
 #include "s1/task/char_retail_dc.h"
 #include "s1/task/obje_dc.h"
@@ -124,8 +129,12 @@ uint32_t GetCycleVehicleSound(uint32_t index);
 int32_t GetBikeSoundsForArea(MobjCycle *cycle);
 void PerformBikeSoundUpdate(MobjCycle *cycle, float observedSpeed);
 void FinishTargetApproachAndStopSounds(MobjCycle *cycle);
+#if defined(SHENMUE_S1_SHC)
+uint32_t TickVehicleTargetApproach(MobjCycle *cycle, const Vector3 *player, int32_t live);
+#else
 uint32_t TickVehicleTargetApproach(MobjCycle *cycle, int32_t live);
-uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw *target, const Vector3 *unused2, int32_t live);
+#endif
+uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw *target, const Vector3 *player, int32_t live);
 static void UnlinkParkedMoveObject(CycleMoveObjectRuntime *object);
 static CycleMoveObjectRuntime *FindVehicleRuntime(uint32_t owner, uint32_t vehicle);
 static uint32_t GetForkliftLoadToken(MobjCycle *cycle);
@@ -141,8 +150,10 @@ void PublishVisibleParkedMoveObjects();
 void AppendParkedVehicleSteeringVolumes();
 static float SnapshotVehicleMotion(MobjCycle *cycle, bool shown);
 static void UpdateVehicleWheels(MobjCycle *cycle);
+#if !defined(SHENMUE_S1_SHC)
 static void AdvanceClass6DoorCounter(MobjCycle *cycle, int32_t step, int32_t *counter, uint32_t flag);
 static float Class6DoorBlend(int32_t counter);
+#endif
 static void SetClass6DoorNode(Mt5Object *model, int32_t kind, int32_t yaw);
 static void UpdateClass6Doors(MobjCycle *cycle);
 void UpdateVehicleWheelNodes(MobjEntry *entry);
@@ -152,11 +163,12 @@ static void ClearBikeMotionConstraintOwner(MobjCycle *cycle);
 static void InitializeVehicleWaitAnimation(MobjCycle *cycle);
 static void ReleaseVehicleRuntime(MobjCycle *cycle);
 static void UpdatePathSegmentCache(CycleMoveObjectRuntime *runtime, const Vector2 *from, const Vector2 *to);
-static const float *GetBikeSpeedProfile(MobjCycle *cycle);
+static const BikeSpeedProfile *GetBikeSpeedProfile(MobjCycle *cycle);
 static void InitializeBikeMoveObjectPathContext(MobjCycle *cycle);
 uint32_t InitVehiclePath2D_MobjCycle_int32_t(MobjCycle *cycle, const uint32_t *command, int32_t kind);
 static bool ResolveBikeConstraintNodes(MotionInformationWork *motion, int32_t node, MotionNodeRuntime **source, MotionNodeRuntime **active);
-static void WriteBikeConstraintTarget(MotionInformationWork *motion, int32_t node, SHEN_CREF(Vector3) target);
+static void WriteBikeConstraintTarget(MotionInformationWork *motion, int32_t node, const Vector3 *target);
+static void WriteBikeConstraintRotation(MotionInformationWork *motion, int32_t node, const Vector3i *rotation);
 static void BikeMotionConstraintCallback(MotionInformationWork *motion, void *parameter);
 static void SetBikeMotionConstraintOwner(MobjCycle *cycle);
 static int32_t EvaluateBikeAnimCurve(MobjCycle *cycle, const BikeAnimationCurve *curve);
@@ -175,12 +187,19 @@ static bool BikeMountSideOccupied(MobjCycle *cycle, CycleMoveObjectRuntime *runt
 static bool BikeReleaseSideOccupied(MobjCycle *cycle, CycleMoveObjectRuntime *runtime);
 static bool BikeSideOccupied(MobjCycle *cycle, const BikeSideVolume *volume);
 static int32_t FinishBikeRelease(MobjCycle *cycle, int32_t active);
-static bool CheckClearanceAgainstRyoAndCycles(MobjCycle *cycle, bool runStart);
+bool CheckClearanceAgainstRyoAndCycles(MobjCycle *cycle, bool runStart);
 static void UpdateBikeClearanceBlockTimer(MobjCycle *cycle, CycleMoveObjectRuntime *runtime, const Vector3 *player, float speed, int16_t maximum);
 static void BIKE_UpdateCurveLean(MobjCycle *cycle, CycleMoveObjectRuntime *runtime);
+#if defined(SHENMUE_S1_SHC)
+typedef int32_t BikeTurnLimit;
+float SteeringTurnDistance(float travel, int32_t angle);
+#else
+typedef int16_t BikeTurnLimit;
+#endif
 float SteeringDotXZ(const Vector3 *a, const Vector3 *b);
 static BikeWaypointAdvanceResult UpdateRotationBikeWaypointTarget(
-    MobjCycle *cycle, Vector3 *outDirection, Vector3 *outWaypoint, float minWaypointDistSq, int16_t turnAngleLimit, int32_t clampToPathEnd, bool doForwardConeCheck);
+    MobjCycle *cycle, Vector3 *outDirection, Vector3 *outWaypoint, float minWaypointDistSq,
+    BikeTurnLimit turnAngleLimit, int32_t clampToPathEnd, bool doForwardConeCheck);
 static void cmRecalcAngleForPos(MobjCycle *cycle, const Vector3 *direction);
 static bool BIKEStuff(MobjCycle *cycle, Vector3 *direction, const Vector3 *waypoint, Vector3 *moved, int32_t yawLimit, bool avoidCollision);
 static void FindForwardSteeringObstacleInList(
@@ -222,22 +241,230 @@ static float VehicleTargetDirection(Vector3 *direction, const Vector3 *target, c
     return length;
 }
 
+static BikeWaypointAdvanceResult UpdateRotationBikeWaypointTarget(
+    MobjCycle *cycle, Vector3 *outDirection, Vector3 *outWaypoint, float minWaypointDistSq,
+    BikeTurnLimit turnAngleLimit, int32_t clampToPathEnd, bool doForwardConeCheck) {
+    int16_t pathPointIndex;
+    int16_t startIndex;
+    float speed;
+    float speedSq;
+    float speedDistSq;
+    float turnRadiusSq;
+    float distSq;
+    float dot;
+    int32_t advance;
+    BikeWaypointAdvanceResult status;
+    const Vector2 *point;
+    Vector3 *pos;
+    Vector3 forward;
+    Vector3 delta;
+    pos = &cycle->pos;
+    speed = cycle->baseMoveSpeed;
+    speedSq = speed * speed;
+    pathPointIndex = cycle->pathPointIndex;
+    startIndex = pathPointIndex;
+    speedDistSq = speedSq * 100.0f;
+    if (doForwardConeCheck) {
+#if defined(SHENMUE_S1_SHC)
+        turnRadiusSq = SteeringTurnDistance(speed, turnAngleLimit);
+        turnRadiusSq *= turnRadiusSq;
+#else
+        const float radius = (speed / 2.0f) / CalculateFixedCosine(((int16_t)(0x8000 - turnAngleLimit)) / 2);
+        turnRadiusSq = radius * radius;
+#endif
+        forward.x = -CalculateFixedSine(cycle->desiredPathYaw);
+        forward.y = 0.0f;
+        forward.z = -CalculateFixedCosine(cycle->desiredPathYaw);
+        delta.y = 0.0f;
+    }
+    for (;;) {
+        float sx;
+        float sz;
+        point = &((const Vector2 *)(cycle->pathPoints))[(uint16_t)pathPointIndex];
+        delta.x = point->x - pos->x;
+        delta.z = point->y - pos->z;
+        sx = delta.x * delta.x;
+        sz = delta.z * delta.z;
+        distSq = sx + sz;
+        if (doForwardConeCheck) {
+            if (!(1.1920929e-07f > SHEN_FABS(delta.x)) || !(1.1920929e-07f > SHEN_FABS(delta.z))) {
+                njUnitVector(&delta);
+                dot = SteeringDotXZ(&forward, &delta);
+            } else {
+                dot = 1.0f;
+            }
+            if (minWaypointDistSq > distSq || speedDistSq > distSq || (!(distSq > turnRadiusSq) && !(dot > 0.0f)))
+                advance = 1;
+            else
+                advance = 0;
+        } else if (minWaypointDistSq > distSq || speedDistSq > distSq) {
+            advance = 1;
+        } else {
+            advance = 0;
+        }
+        if (!advance) {
+            status = BikeWaypoint_Continuing;
+            break;
+        }
+        cycle->pathSegmentProgress += 1.0f;
+        if (!cycle->reversePathFrames) {
+            if ((uint16_t)pathPointIndex + 1 >= ((uint16_t)(cycle->pathPointCount))) {
+                cycle->bikeSteeringState = BikeSteering_ReachedEnd;
+                if (clampToPathEnd) {
+                    if (distSq > speedSq) {
+                        pos->x -= outDirection->x * speed;
+                        pos->z -= outDirection->z * speed;
+                        status = BikeWaypoint_ReachedStart;
+                        break;
+                    }
+                    pos->x = point->x;
+                    pos->z = point->y;
+                }
+                status = BikeWaypoint_ReachedEnd;
+                break;
+            }
+            if (!doForwardConeCheck && cycle->moveObjRuntime && (uint16_t)pathPointIndex + 5 >= ((uint16_t)(cycle->pathPointCount))) {
+                pos->x = point->x;
+                pos->z = point->y;
+            }
+            cycle->pathPointIndex = ++pathPointIndex;
+        } else {
+            if (!(uint16_t)pathPointIndex) {
+                status = BikeWaypoint_ReachedStart;
+                break;
+            }
+            cycle->pathPointIndex = --pathPointIndex;
+        }
+    }
+    {
+        CycleMoveObjectRuntime *const runtime = cycle->moveObjRuntime;
+        if (runtime && runtime->moveObjectKind != 5u) {
+            if (status == BikeWaypoint_ReachedEnd) {
+                runtime->pathStartX = ((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex].x;
+                runtime->pathStartZ = ((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex].y;
+            }
+            if ((uint16_t)pathPointIndex != (uint16_t)startIndex && status == BikeWaypoint_Continuing)
+                UpdatePathSegmentCache(runtime, &((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex], point);
+        }
+    }
+    outWaypoint->x = point->x;
+    outWaypoint->y = pos->y;
+    outWaypoint->z = point->y;
+    outDirection->x = -delta.x;
+    outDirection->y = 0.0f;
+    outDirection->z = -delta.z;
+    if (outDirection->x > 1.1920929e-07f || -1.1920929e-07f > outDirection->x || outDirection->z > 1.1920929e-07f || -1.1920929e-07f > outDirection->z) {
+        njUnitVector(outDirection);
+    } else {
+        outDirection->x = 0.0f;
+        outDirection->z = 0.0f;
+    }
+    return status;
+}
+
 static float SnapshotVehicleMotion(MobjCycle *cycle, bool shown) {
     float distance;
-    if (!shown) {
-        cycle->baseMoveSpeed = cycle->moveObjSpeedParam;
-        distance = cycle->moveObjSpeedParam;
-    } else {
-        const float x = cycle->lastMoveObjPos.x - cycle->pos.x;
-        const float z = cycle->lastMoveObjPos.z - cycle->pos.z;
+    if (shown) {
+        float x = cycle->lastMoveObjPos.x - cycle->pos.x;
+        float z = cycle->lastMoveObjPos.z - cycle->pos.z;
+#if defined(SHENMUE_S1_SHC)
+        x *= x;
+        z *= z;
+        distance = SHEN_SQRT(x + z);
+#else
         distance = SHEN_SQRT(x * x + z * z);
+#endif
         npcUpdateBaseSpeed_MobjCycle_float(cycle, ((uint16_t)(cycle->pathPointIndex)), distance);
+    } else {
+        distance = cycle->moveObjSpeedParam;
+        cycle->baseMoveSpeed = distance;
     }
     cycle->lastMoveObjPos = cycle->pos;
     cycle->lastMoveObjYaw = cycle->desiredPathYaw;
     return distance;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(SetClass6DoorNode)
+static void SetClass6DoorNode(Mt5Object *model, int32_t kind, int32_t yaw) {
+    Mt5Object *node = shenGetNodeByChildIdx(model, kind);
+    if (node)
+        node->rotation.y = yaw;
+}
+
+static int32_t HasRunningProgram(MobjCycle *cycle) {
+    MobjEntry *entry;
+    int32_t found = 0;
+    for (entry = g_RunningPrograms; entry; entry = entry->nextDormantProgram)
+        if (entry->ctx == cycle) {
+            found = 1;
+            break;
+        }
+    return found;
+}
+
+static void UpdateClass6Doors(MobjCycle *cycle) {
+    Mt5Object *model;
+    float first;
+    float second;
+    int32_t positiveYaw;
+    int32_t negativeYaw;
+
+    if (HasRunningProgram(cycle))
+        return;
+    if (cycle->obj) {
+        void *const *modelSlot = &cycle->obj->model;
+        model = (Mt5Object *)*modelSlot;
+    } else
+        model = nullptr;
+    if (cycle->moveConfig->cycleClassCode != 6)
+        return;
+
+    if (cycle->motionBlendFrames) {
+        if (cycle->motnCycleYawDelta & 1)
+            cycle->u7.selectedMotionToken += cycle->motionBlendFrames;
+        else
+            cycle->u7.selectedMotionToken -= cycle->motionBlendFrames;
+    } else if (cycle->motnCycleYawDelta & 1)
+        ++cycle->u7.selectedMotionToken;
+    else
+        --cycle->u7.selectedMotionToken;
+    if (cycle->u7.selectedMotionToken > 500)
+        cycle->u7.selectedMotionToken = 500;
+    else if (cycle->u7.selectedMotionToken < 0)
+        cycle->u7.selectedMotionToken = 0;
+    first = (1.0f - CalculateFixedCosine((int32_t)(cycle->u7.selectedMotionToken * 65.535995f))) * 0.5f;
+    positiveYaw = (int32_t)(first * 696320.0f / 45.0f) & 0xffff;
+    negativeYaw = (int32_t)(-(first * 1310720.0f) / 45.0f) & 0xffff;
+    if (model) {
+        SetClass6DoorNode(model, 153, positiveYaw);
+        SetClass6DoorNode(model, 154, negativeYaw);
+    }
+
+    if (cycle->motionBlendFrames) {
+        if (cycle->motnCycleYawDelta & 2)
+            cycle->morsSecondaryProgress += cycle->motionBlendFrames;
+        else
+            cycle->morsSecondaryProgress -= cycle->motionBlendFrames;
+    } else if (cycle->motnCycleYawDelta & 2)
+        ++cycle->morsSecondaryProgress;
+    else
+        --cycle->morsSecondaryProgress;
+    if (cycle->morsSecondaryProgress > 500)
+        cycle->morsSecondaryProgress = 500;
+    else if (cycle->morsSecondaryProgress < 0)
+        cycle->morsSecondaryProgress = 0;
+    second = (1.0f - CalculateFixedCosine((int32_t)(cycle->morsSecondaryProgress * 65.535995f))) * 0.5f;
+    positiveYaw = (int32_t)(second * 655360.0f / 45.0f) & 0xffff;
+    negativeYaw = (int32_t)(-(second * 1310720.0f) / 45.0f) & 0xffff;
+    if (model) {
+        SetClass6DoorNode(model, 155, (uint16_t)-positiveYaw);
+        SetClass6DoorNode(model, 156, (uint16_t)-negativeYaw);
+        SetClass6DoorNode(model, 157, positiveYaw);
+        SetClass6DoorNode(model, 158, negativeYaw);
+    }
+}
+#else
 static void SetClass6DoorNode(Mt5Object *model, int32_t kind, int32_t yaw) {
     Mt5Object *node;
     if (model) {
@@ -275,6 +502,7 @@ static void UpdateClass6Doors(MobjCycle *cycle) {
     SetClass6DoorNode(model, 157, eighty);
     SetClass6DoorNode(model, 158, negative160);
 }
+#endif
 
 void UpdateClass6DoorNodes() {
     int32_t index;
@@ -297,12 +525,18 @@ void UpdateClass6DoorNodes() {
 }
 
 static void cmRecalcAngleForPos(MobjCycle *cycle, const Vector3 *direction) {
-    constexpr float epsilon = 1.1920929e-07f;
+    float speed;
     if (cycle->reversePathFrames && !(cycle->pathSegmentProgress > 0.0f))
         return;
-    cycle->pos.x = cycle->pos.x - cycle->baseMoveSpeed * direction->x;
-    cycle->pos.z = cycle->pos.z - cycle->baseMoveSpeed * direction->z;
-    if (direction->x > epsilon || direction->x < -epsilon || direction->z > epsilon || direction->z < -epsilon)
+    speed = cycle->baseMoveSpeed;
+#if defined(SHENMUE_S1_SHC)
+    cycle->pos.x -= direction->x * speed;
+    cycle->pos.z -= direction->z * speed;
+#else
+    cycle->pos.x -= speed * direction->x;
+    cycle->pos.z -= speed * direction->z;
+#endif
+    if (direction->x > 1.1920929e-07f || direction->x < -1.1920929e-07f || direction->z > 1.1920929e-07f || direction->z < -1.1920929e-07f)
         cycle->desiredPathYaw = ArcTan2Fixed(direction->x, direction->z);
 }
 
@@ -343,7 +577,7 @@ static bool BIKEStuff(MobjCycle *cycle, Vector3 *direction, const Vector3 *waypo
         if ((turn < 0 ? -turn : turn) > yawLimit)
             *state = BikeSteering_SharpTurn;
         rate = blocked ? 36 : *state == BikeSteering_ProbeActive ? 16 : 91;
-        step = (int16_t)(int32_t)((float)rate * (cycle->baseMoveSpeed / GetBikeSpeedProfile(cycle)[4]));
+        step = (int16_t)(int32_t)((float)rate * (cycle->baseMoveSpeed / GetBikeSpeedProfile(cycle)->steeringReferenceSpeed));
         if (!step)
             step = 1;
         previousTurn = cycle->moveTargetYaw;
@@ -384,8 +618,8 @@ static void FindForwardSteeringObstacleInList(
 static bool CheckForwardSteeringClearance(MobjCycle *cycle, const Vector3 *player, float reach, float *nearest) {
     Vector3 ryo;
     float boxDepth;
-    float nearestRadius;
     float minAhead;
+    float nearestRadius;
     float halfDepth;
     uint32_t owner;
     float x;
@@ -402,12 +636,12 @@ static bool CheckForwardSteeringClearance(MobjCycle *cycle, const Vector3 *playe
     reach += minAhead;
     Matrix4x4_TransformPoint(player, &ryo);
 #if MATCHING
-    boxDepthHome = g_default_turning_box_half_depth_z;
-    radius = g_fGlobalTurningRadius;
+    boxDepthHome = g_cyclePlayerCollision.halfDepth;
+    radius = g_cyclePlayerCollision.radius;
     boxDepth = boxDepthHome;
 #else
-    boxDepth = g_default_turning_box_half_depth_z;
-    radius = g_fGlobalTurningRadius;
+    boxDepth = g_cyclePlayerCollision.halfDepth;
+    radius = g_cyclePlayerCollision.radius;
 #endif
     if (boxDepth > 0.0f) {
 #if MATCHING
@@ -418,10 +652,10 @@ static bool CheckForwardSteeringClearance(MobjCycle *cycle, const Vector3 *playe
         nearestRadius = radius;
     if (cycle->moveObjRuntime && cycle->moveObjRuntime->moveObjectKind != 5u)
         nearestRadius = nearestRadius * 0.64999998f;
-    x = ryo.x < 0.0f ? -ryo.x : ryo.x;
-    if (halfDepth + nearestRadius >= x && -minAhead >= ryo.z && ryo.z >= -reach) {
-        (*nearest) = ryo.z;
-        nearestRadius = g_fGlobalTurningRadius;
+    x = (&ryo)->x < 0.0f ? -(&ryo)->x : (&ryo)->x;
+    if (halfDepth + nearestRadius >= x && -minAhead >= (&ryo)->z && (&ryo)->z >= -reach) {
+        (*nearest) = (&ryo)->z;
+        nearestRadius = g_cyclePlayerCollision.radius;
     }
     FindForwardSteeringObstacleInList(cycle, owner, minAhead, halfDepth, reach, g_SimSetHead, nearest, &nearestRadius);
     FindForwardSteeringObstacleInList(cycle, owner, minAhead, halfDepth, reach, g_RunningPrograms, nearest, &nearestRadius);
@@ -452,7 +686,193 @@ static bool CheckForwardSteeringClearance(MobjCycle *cycle, const Vector3 *playe
     return result;
 }
 
+static bool CheckSteeringOverlap(MobjCycle *cycle, float *nearest, bool probe) {
+    int32_t sameWay;
+    MobjCycle *overlap;
+    float halfWidth;
+    float stopAt;
+    float scale;
+    bool blocked;
+    (*nearest) = -100.0f;
+    overlap = nullptr;
+    sameWay = 1;
+    halfWidth = cycle->steeringHalfWidth;
+    cycle->cycleObjectIdCopy = cycle->u8.cycleObjectId;
+    FindSteeringOverlapInList(cycle, halfWidth, g_SimSetHead, nearest, &overlap, &sameWay, probe);
+    FindSteeringOverlapInList(cycle, halfWidth, g_RunningPrograms, nearest, &overlap, &sameWay, probe);
+    if (overlap) {
+        if ((int8_t)cycle->bikeSteeringState == BikeSteering_FrontBlocked) {
+            blocked = false;
+        } else {
+            blocked = true;
+            stopAt = -overlap->steeringHalfWidth - halfWidth + -1.5f;
+            if (stopAt > (*nearest)) {
+                scale = (stopAt - (*nearest)) / 5.0f;
+                if (1.1920929e-07f > SHEN_FABS(scale))
+                    cycle->approachStartSpeed = 0.0f;
+                else
+                    cycle->approachStartSpeed = cycle->moveObjSpeedParam * scale + (sameWay ? overlap->baseMoveSpeed * (1.0f - scale) : 0.0f);
+            } else {
+                cycle->approachStartSpeed = 0.0f;
+            }
+            if (cycle->approachStartSpeed > cycle->baseMoveSpeed)
+                cycle->approachStartSpeed = cycle->baseMoveSpeed;
+            cycle->approachStartSpeed = cycle->approachStartSpeed * 0.89999998f;
+            if (sameWay && ((int32_t)(overlap->reversePathFrames)) > 0 && overlap->u8.cycleObjectId != SHEN_NAME_VALUE(cycle->moveConfig->obj_id))
+                cycle->steeringWaitFrames = 15;
+        }
+        if (!probe) {
+            cycle->u8.cycleObjectId = SHEN_NAME_VALUE(overlap->moveConfig->obj_id);
+            cycle->bikeClearanceOwner = overlap;
+        }
+    } else {
+        blocked = false;
+        if (!probe) {
+            cycle->u8.cycleObjectId = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
+            cycle->bikeClearanceOwner = cycle;
+        }
+    }
+    return blocked;
+}
+
 static void FindSteeringOverlapInList(MobjCycle *cycle, float halfWidth, MobjEntry *list, float *nearest, MobjCycle **overlap, int32_t *sameWay, bool probe) {
+#if defined(SHENMUE_S1_SHC)
+    Vector3 local;
+    Vector3 points[5];
+    Vector3 box[4];
+    Vector3 forward;
+    Vector3 delta;
+    OrientedSteeringQuadParams quad;
+    Vector3 *position = &cycle->pos;
+    Vector3 *center;
+    Vector3 *corners;
+    uint32_t objectId = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
+    int32_t yaw = cycle->desiredPathYaw;
+    forward.x = -CalculateFixedSine(yaw);
+    forward.y = 0.0f;
+    forward.z = -CalculateFixedCosine(yaw);
+    delta.y = 0.0f;
+    quad.center = position;
+    quad.yaw = yaw;
+    quad.half_width = 5.0f;
+    quad.half_depth = cycle->steeringHalfDepth;
+    quad.yaw_offset = cycle->steeringHalfWidth + 5.0f;
+    corners = box;
+    quad.out_corners = corners;
+    ApplyRotationMatrix(&quad);
+    quad.out_corners = points;
+    center = &points[4];
+    center->y = 0.0f;
+    if (!list)
+        return;
+    do {
+        int32_t pointIndex;
+        int32_t turn;
+        int32_t difference;
+        int32_t opposite;
+        int32_t vehicle;
+        int32_t together;
+        float width;
+        float reach;
+        float distSq;
+        float dot;
+        float distance;
+        int32_t cone;
+        Vector3 *otherPosition;
+        MobjCycle *const other = list->ctx;
+        if (!other->modelState)
+            continue;
+        if (SHEN_NAME_VALUE(other->moveConfig->obj_id) == objectId)
+            continue;
+        if (other->u.trackedMobj == cycle)
+            continue;
+        if (!other->moveObjRuntime && (int32_t)other->moveConfig->cycleClassCode < 4)
+            continue;
+        if (other->moveConfig->cycleClassCode == 7u && (int16_t)other->currentOpcode != CycleOpcode_DriveVehiclePath2D)
+            continue;
+        if (probe) {
+            if (!other->moveObjRuntime)
+                continue;
+            if (other->moveObjRuntime->moveObjectKind == 5u)
+                continue;
+        }
+        turn = (int16_t)(yaw - other->desiredPathYaw);
+        if (turn < 0)
+            difference = -turn;
+        else
+            difference = turn;
+        opposite = difference > 0x4000;
+        vehicle = 0;
+        if (other->moveObjRuntime) {
+            if (other->moveObjRuntime->moveObjectKind == 5u) {
+                if (opposite)
+                    vehicle = 1;
+            } else
+                vehicle = 1;
+        }
+        if (opposite) {
+            if (!vehicle)
+                continue;
+            together = 0;
+        } else
+            together = 1;
+        if (other->moveConfig->cycleClassCode != 6u && together && other->baseMoveSpeed > cycle->baseMoveSpeed)
+            continue;
+        otherPosition = &other->pos;
+        width = other->steeringHalfWidth;
+        delta.x = otherPosition->x - position->x;
+        delta.z = otherPosition->z - position->z;
+        distSq = SHEN_FMA(delta.x, delta.x, delta.z * delta.z);
+        reach = halfWidth + width + 6.5f;
+        if (!(1.1920929e-07f > SHEN_FABS(delta.x)) || !(1.1920929e-07f > SHEN_FABS(delta.z)))
+            njUnitVector(&delta);
+        dot = SteeringDotXZ(&forward, &delta);
+        if (!(reach * reach > distSq) || !(dot > 0.0f))
+            continue;
+        quad.center = otherPosition;
+        quad.yaw = other->desiredPathYaw;
+        quad.half_width = width;
+        quad.half_depth = other->steeringHalfDepth;
+        quad.yaw_offset = GetMoveObjectCollisionOffset(other);
+        ApplyRotationMatrix(&quad);
+        center->x = otherPosition->x;
+        center->z = otherPosition->z;
+        if (vehicle) {
+            for (pointIndex = 0; pointIndex < 5; ++pointIndex) {
+                if (CAME_IsPointInTerrainQuad(&corners[0], &corners[1], &corners[2], &corners[3], &points[pointIndex])) {
+                    Matrix4x4_TransformPoint(&points[pointIndex], &local);
+                    if (local.z > *nearest) {
+                        *nearest = local.z;
+                        *overlap = other;
+                        *sameWay = together;
+                    }
+                }
+            }
+            continue;
+        }
+        distance = SHEN_SQRT(distSq);
+        if (distance > 20.0f)
+            distance = 20.0f;
+        cone = (int32_t)((SHEN_FMA(1.0f, 20.0f - distance, 50.0f) * 8192.0f) / 45.0f) & 0xffff;
+        for (pointIndex = 0; pointIndex < 5; ++pointIndex) {
+            delta.x = points[pointIndex].x - position->x;
+            delta.z = points[pointIndex].z - position->z;
+            if (!(1.1920929e-07f > SHEN_FABS(delta.x)) || !(1.1920929e-07f > SHEN_FABS(delta.z))) {
+                njUnitVector(&delta);
+                dot = SteeringDotXZ(&forward, &delta);
+            } else
+                dot = 1.0f;
+            if (dot > CalculateFixedCosine(cone)) {
+                Matrix4x4_TransformPoint(&points[pointIndex], &local);
+                if (local.z > *nearest) {
+                    *nearest = local.z;
+                    *overlap = other;
+                    *sameWay = together;
+                }
+            }
+        }
+    } while ((list = list->nextDormantProgram) != nullptr);
+#else
     OrientedSteeringQuadParams quad;
     int16_t yaw;
     float forwardX;
@@ -535,19 +955,19 @@ static void FindSteeringOverlapInList(MobjCycle *cycle, float halfWidth, MobjEnt
             for (pointIndex = 0; pointIndex < sizeof(points) / sizeof((points)[0]); ++pointIndex) {
                 Vector3 local;
                 point = &(points)[pointIndex];
-                if (!IsPointInsideQuadrilateral(point, box))
-                    continue;
-                Matrix4x4_TransformPoint(point, &local);
-                if (local.z > (*nearest)) {
-                    (*nearest) = local.z;
-                    (*overlap) = other;
-                    (*sameWay) = together;
+                if (IsPointInsideQuadrilateral(point, box)) {
+                    Matrix4x4_TransformPoint(point, &local);
+                    if (local.z > (*nearest)) {
+                        (*nearest) = local.z;
+                        (*overlap) = other;
+                        (*sameWay) = together;
+                    }
                 }
             }
             continue;
         }
         distance = SHEN_SQRT(distSq);
-        cone = ((uint16_t)(((int32_t)((((20.0f - (20.0f < distance ? 20.0f : distance)) + 50.0f) * 8192.0f) / 45.0f))));
+        cone = ((int32_t)((((20.0f - (20.0f < distance ? 20.0f : distance)) + 50.0f) * 8192.0f) / 45.0f) & 0xffff);
         for (pointIndex = 0; pointIndex < sizeof(points) / sizeof((points)[0]); ++pointIndex) {
             Vector3 local;
             float px;
@@ -564,65 +984,17 @@ static void FindSteeringOverlapInList(MobjCycle *cycle, float halfWidth, MobjEnt
                 }
                 dot = pz * forwardZ + px * forwardX;
             }
-            if (dot <= CalculateFixedCosine(cone))
-                continue;
-            Matrix4x4_TransformPoint(point, &local);
-            if (local.z > (*nearest)) {
-                (*nearest) = local.z;
-                (*overlap) = other;
-                (*sameWay) = together;
+            if (!(dot <= CalculateFixedCosine(cone))) {
+                Matrix4x4_TransformPoint(point, &local);
+                if (local.z > (*nearest)) {
+                    (*nearest) = local.z;
+                    (*overlap) = other;
+                    (*sameWay) = together;
+                }
             }
         }
     }
-}
-
-static bool CheckSteeringOverlap(MobjCycle *cycle, float *nearest, bool probe) {
-    int32_t sameWay;
-    MobjCycle *overlap;
-    float halfWidth;
-    float stopAt;
-    float scale;
-    bool blocked;
-    (*nearest) = -100.0f;
-    overlap = nullptr;
-    sameWay = 1;
-    halfWidth = cycle->steeringHalfWidth;
-    cycle->cycleObjectIdCopy = cycle->u8.cycleObjectId;
-    FindSteeringOverlapInList(cycle, halfWidth, g_SimSetHead, nearest, &overlap, &sameWay, probe);
-    FindSteeringOverlapInList(cycle, halfWidth, g_RunningPrograms, nearest, &overlap, &sameWay, probe);
-    if (overlap) {
-        if (cycle->bikeSteeringState == BikeSteering_FrontBlocked) {
-            blocked = false;
-        } else {
-            blocked = true;
-            stopAt = -overlap->steeringHalfWidth - halfWidth + -1.5f;
-            if (stopAt > (*nearest)) {
-                scale = (stopAt - (*nearest)) / 5.0f;
-                if (1.1920929e-07f > SHEN_FABS(scale))
-                    cycle->approachStartSpeed = 0.0f;
-                else
-                    cycle->approachStartSpeed = cycle->moveObjSpeedParam * scale + (sameWay ? overlap->baseMoveSpeed * (1.0f - scale) : 0.0f);
-            } else {
-                cycle->approachStartSpeed = 0.0f;
-            }
-            if (cycle->approachStartSpeed > cycle->baseMoveSpeed)
-                cycle->approachStartSpeed = cycle->baseMoveSpeed;
-            cycle->approachStartSpeed = cycle->approachStartSpeed * 0.89999998f;
-            if (sameWay && ((int32_t)(overlap->reversePathFrames)) > 0 && overlap->u8.cycleObjectId != SHEN_NAME_VALUE(cycle->moveConfig->obj_id))
-                cycle->steeringWaitFrames = 15;
-        }
-        if (!probe) {
-            cycle->u8.cycleObjectId = SHEN_NAME_VALUE(overlap->moveConfig->obj_id);
-            cycle->bikeClearanceOwner = overlap;
-        }
-    } else {
-        blocked = false;
-        if (!probe) {
-            cycle->u8.cycleObjectId = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
-            cycle->bikeClearanceOwner = cycle;
-        }
-    }
-    return blocked;
+#endif
 }
 
 bool MOBJ_SetupTaskPointer() {
@@ -671,6 +1043,9 @@ CycleMoveObjectRuntime *AllocateDynamicObject() {
     return object;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(ReleaseDynamicObject)
+#endif
 void ReleaseDynamicObject(CycleMoveObjectRuntime *object) {
     if (!object)
         return;
@@ -717,121 +1092,39 @@ static CycleMoveObjectRuntime *FindVehicleRuntime(uint32_t owner, uint32_t vehic
     return nullptr;
 }
 
-static uint32_t GetForkliftLoadToken(MobjCycle *cycle) {
-    uint32_t token;
-    switch (cycle->moveConfig->obj_id) {
-    case SHEN_NAME4('F', 'L', 'D', '1'):
-        token = SHEN_NAME4('N', 'P', '0', '9');
-        cycle->mapProbePhase = 1;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '2'):
-        token = SHEN_NAME4('N', 'P', '1', '5');
-        cycle->mapProbePhase = 2;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '9'):
-        token = SHEN_NAME4('N', 'P', '3', '5');
-        cycle->mapProbePhase = 4;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'A'):
-        token = SHEN_NAME4('N', 'P', '0', '7');
-        cycle->mapProbePhase = 5;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '4'):
-        token = SHEN_NAME4('N', 'P', '0', '8');
-        cycle->mapProbePhase = 6;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '5'):
-        token = SHEN_NAME4('N', 'P', '1', '6');
-        cycle->mapProbePhase = 7;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '6'):
-        token = SHEN_NAME4('N', 'P', '2', '5');
-        cycle->mapProbePhase = 8;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', '8'):
-        token = SHEN_NAME4('N', 'P', '3', '2');
-        cycle->mapProbePhase = 10;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'B'):
-        token = SHEN_NAME4('N', 'P', '4', '7');
-        cycle->mapProbePhase = 11;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'C'):
-        token = SHEN_NAME4('N', 'P', '5', '1');
-        cycle->mapProbePhase = 12;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'D'):
-        token = SHEN_NAME4('N', 'P', '6', '5');
-        cycle->mapProbePhase = 13;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'E'):
-        token = SHEN_NAME4('N', 'P', '7', '6');
-        cycle->mapProbePhase = 14;
-        break;
-    case SHEN_NAME4('F', 'L', 'D', 'G'):
-        token = SHEN_NAME4('N', 'P', '9', '1');
-        cycle->mapProbePhase = 0;
-        break;
-    case SHEN_NAME4('M', 'A', 'R', 'K'):
-        token = SHEN_NAME4('N', 'P', '0', '6');
-        cycle->mapProbePhase = 1;
-        break;
-    case SHEN_NAME4('T', 'A', 'K', 'E'):
-        token = SHEN_NAME4('N', 'P', '0', '1');
-        cycle->mapProbePhase = 2;
-        break;
-    case SHEN_NAME4('H', 'T', 'S', 'I'):
-        token = SHEN_NAME4('N', 'P', '0', '2');
-        cycle->mapProbePhase = 3;
-        break;
-    case SHEN_NAME4('T', 'Y', 'M', 'K'):
-        token = SHEN_NAME4('N', 'P', '0', '3');
-        cycle->mapProbePhase = 4;
-        break;
-    case SHEN_NAME4('Y', 'O', 'H', 'I'):
-        token = SHEN_NAME4('N', 'P', '0', '4');
-        cycle->mapProbePhase = 5;
-        break;
-    default:
-        token = 0;
-        cycle->mapProbePhase = 0;
-        break;
-    }
-    return token;
-}
-
 uint32_t InitVehiclePath2D_MobjCycle_int32_t(MobjCycle *cycle, const uint32_t *command, int32_t kind) {
+    const VehiclePathCommand *const args = (const VehiclePathCommand *)command;
+    const BikeMoveObjectToken *token;
     CycleMoveObjectRuntime *runtime;
     Vector3 direction;
-    if (((int32_t)(command[3])) < 2) {
+    Vector3 *const dir = &direction;
+    if (((int32_t)(args->count)) < 2) {
         RecordDebugIdentifier(SHEN_NAME_VALUE(cycle->moveConfig->obj_id));
         return 0;
     }
     cycle->u2.savedTransitionOpcode = ((int16_t)(cycle->currentOpcode));
-    cycle->u3.u5.vehiclePathCommand = command;
+    cycle->u3.u5.vehiclePathCommand = (const uint32_t *)args;
     cycle->u3.u5.foundExistingMoveObjRuntime = 0;
     cycle->u3.u5.vehicleMountWalking = 0;
     runtime = cycle->moveObjRuntime;
     if (!runtime) {
-        runtime = FindVehicleRuntime(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), command[2]);
+        runtime = FindVehicleRuntime(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), args->vehicle);
         if (runtime)
             cycle->u3.u5.foundExistingMoveObjRuntime = 1;
     }
     if (!runtime) {
-        const BikeMoveObjectToken *token;
         runtime = AllocateDynamicObject();
         if (!runtime)
             return 0;
         cycle->u3.u5.releasedMoveObjRuntime = runtime;
         runtime->areaId = SHEN_NAME_VALUE(cycle->areaID);
         runtime->ownerObjectId = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
-        runtime->moveObjectId = command[2];
+        runtime->moveObjectId = args->vehicle;
         runtime->model = nullptr;
         runtime->moveObjectKind = kind;
         runtime->token = GetForkliftLoadToken(cycle);
         runtime->auxModel = nullptr;
-        token = GetBikeMoveObjectToken(cycle, runtime);
-        cycle->u3.u5.bikeToken = token;
+        cycle->u3.u5.bikeToken = token = GetBikeMoveObjectToken(cycle, runtime);
         cycle->baseMoveSpeed = 0.0f;
         cycle->animMoveSpeedScale = 1.0f;
         cycle->pathPointIndex = 1;
@@ -841,15 +1134,15 @@ uint32_t InitVehiclePath2D_MobjCycle_int32_t(MobjCycle *cycle, const uint32_t *c
         runtime->bikeBankAngle = 0;
         runtime->wheelSpin = 0;
         runtime->yawVelocity = 0;
-        runtime->slopeAngleX = 0;
-        runtime->animLeanAngle = 0;
-        direction.x = ((const Vector2 *)(command[4]))[1].x - ((const Vector2 *)(command[4]))[0].x;
-        direction.y = 0.0f;
-        direction.z = ((const Vector2 *)(command[4]))[1].y - ((const Vector2 *)(command[4]))[0].y;
-        if (!(0.001f > SHEN_FABS(direction.x)) || !(0.001f > SHEN_FABS(direction.z)))
-            runtime->yaw = ((int32_t)(ArcTan2Fixed(direction.x, direction.z))) + 0x8000;
+        runtime->angles.values[0] = 0;
+        runtime->angles.axis.animLeanAngle = 0;
+        dir->x = ((const Vector2 *)args->points)[1].x - ((const Vector2 *)args->points)[0].x;
+        dir->y = 0.0f;
+        dir->z = ((const Vector2 *)args->points)[1].y - ((const Vector2 *)args->points)[0].y;
+        if (!(0.001f > SHEN_FABS(dir->x)) || !(0.001f > SHEN_FABS(dir->z)))
+            runtime->angles.axis.yaw = ((int32_t)(ArcTan2Fixed(dir->x, dir->z))) + 0x8000;
         else
-            runtime->yaw = cycle->desiredPathYaw;
+            runtime->angles.axis.yaw = cycle->desiredPathYaw;
         if (kind == 5) {
             runtime->tokenLocalOffset.x = 0.0f;
             runtime->tokenLocalOffset.y = 0.0f;
@@ -857,60 +1150,66 @@ uint32_t InitVehiclePath2D_MobjCycle_int32_t(MobjCycle *cycle, const uint32_t *c
         } else {
             runtime->tokenLocalOffset = token->pos;
         }
-        cycle->pos.x = ((const Vector2 *)(command[4]))[0].x;
-        cycle->pos.z = ((const Vector2 *)(command[4]))[0].y;
-        runtime->pathStartX = ((const Vector2 *)(command[4]))[0].x;
-        runtime->pathStartZ = ((const Vector2 *)(command[4]))[0].y;
+        cycle->pos.x = ((const Vector2 *)args->points)[0].x;
+        cycle->pos.z = ((const Vector2 *)args->points)[0].y;
+        runtime->pathStartX = ((const Vector2 *)args->points)[0].x;
+        runtime->pathStartZ = ((const Vector2 *)args->points)[0].y;
         runtime->pos.x = cycle->pos.x;
         runtime->pos.z = cycle->pos.z;
         runtime->overrideTransform = nullptr;
         runtime->shadowState.lightIndex[0] = -1;
         runtime->shadowState.lightIndex[1] = -1;
     } else {
-        const BikeMoveObjectToken *const token = GetBikeMoveObjectToken(cycle, runtime);
-        cycle->u3.u5.bikeToken = token;
-        if (cycle->u3.u5.foundExistingMoveObjRuntime) {
-            Vector3 mount;
-            float distance;
-            cycle->currentOpcode = CycleOpcode_BikeDismountInteraction;
-            cycle->u3.u5.releasedMoveObjRuntime = runtime;
-            cycle->u3.u5.savedVehicleYaw = runtime->renderEuler.y;
-            PushUnitMatrix();
-            MATRIX_CALL(preTranslate)(runtime->pos.x, 0.0f, runtime->pos.z);
-            MATRIX_CALL(RotateAroundY_Wrapper)(runtime->yaw);
-            mount.x = token->mount_target_x;
-            mount.y = 0.0f;
-            mount.z = token->mount_target_z;
-            Matrix4x4_TransformPoint(&mount, &mount);
-            MATRIX_CALL(Pop)(1);
-            direction.x = mount.x - cycle->pos.x;
-            direction.y = 0.0f;
-            direction.z = mount.z - cycle->pos.z;
-            if (direction.x > 1.1920929e-07f || direction.x < -1.1920929e-07f || direction.z > 1.1920929e-07f || direction.z < -1.1920929e-07f) {
-                distance = Vector3_NormalizeInPlace(&direction);
-                cycle->desiredPathYaw = ((int16_t)(ArcTan2Fixed(direction.x, direction.z) - 0x8000));
-            } else {
-                distance = 0.0f;
-            }
-            if (0.001f > distance) {
-                cycle->pos.y = 100.0f;
-                cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&cycle->pos);
-                cycle->desiredPathYaw = ((int16_t)(runtime->yaw + token->mount_yaw_delta));
-                cycle->activeAnimId = ((uint16_t)(token->anims->anim[0]));
-                if (cycle->mot && cycle->obj) {
-                    MOTM_SetActive(cycle->obj, 1);
-                    MOTI_SetPendingAnimation(cycle->mot, cycle->activeAnimId);
-                }
-            } else {
-                cycle->u3.u5.vehicleMountWalking = 1;
-                cycle->moveTargetPos = mount;
-                cycle->moveTargetYaw = ((int16_t)(runtime->yaw + token->mount_yaw_delta));
-                BeginPositionAndHeadingMove(cycle, nullptr, cycle->modelState, cycle->moveConfig->motionParamIds[0], 16.0f);
-            }
-            return 1;
-        }
+        cycle->u3.u5.bikeToken = token = GetBikeMoveObjectToken(cycle, runtime);
+        if (cycle->u3.u5.foundExistingMoveObjRuntime)
+            goto mount;
     }
     InitializeBikeMoveObjectPathContext(cycle);
+    return 1;
+mount:
+    {
+        Vector3 mount;
+        float distance;
+        cycle->currentOpcode = CycleOpcode_BikeDismountInteraction;
+        cycle->u3.u5.releasedMoveObjRuntime = runtime;
+        cycle->u3.u5.savedVehicleYaw = runtime->renderEuler.y;
+        PushUnitMatrix();
+        MATRIX_CALL(preTranslate)(runtime->pos.x, 0.0f, runtime->pos.z);
+        MATRIX_CALL(RotateAroundY_Wrapper)(runtime->angles.axis.yaw);
+        mount.x = token->mount_target_x;
+        mount.y = 0.0f;
+        mount.z = token->mount_target_z;
+        Matrix4x4_TransformPoint(&mount, &mount);
+        MATRIX_CALL(Pop)(1);
+        dir->x = mount.x - cycle->pos.x;
+        dir->y = 0.0f;
+        dir->z = mount.z - cycle->pos.z;
+        if (dir->x > 1.1920929e-07f || dir->x < -1.1920929e-07f || dir->z > 1.1920929e-07f || dir->z < -1.1920929e-07f) {
+            distance = Vector3_NormalizeInPlace(dir);
+            cycle->desiredPathYaw = ((int16_t)(ArcTan2Fixed(dir->x, dir->z) - 0x8000));
+        } else {
+            distance = 0.0f;
+        }
+        if (0.001f > distance) {
+            cycle->pos.y = 100.0f;
+            cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&cycle->pos);
+            cycle->desiredPathYaw = ((int16_t)(runtime->angles.axis.yaw + token->mount_yaw_delta));
+            cycle->activeAnimId = ((uint16_t)(token->anims->anim[0]));
+            if (cycle->mot && cycle->obj) {
+                MOTM_SetActive(cycle->obj, 1);
+                MOTI_SetPendingAnimation(cycle->mot, cycle->activeAnimId);
+            }
+        } else {
+            cycle->u3.u5.vehicleMountWalking = 1;
+            cycle->moveTargetPos = mount;
+            cycle->moveTargetYaw = ((int16_t)(runtime->angles.axis.yaw + token->mount_yaw_delta));
+#if defined(SHENMUE_S1_SHC)
+            BeginPositionAndHeadingMove(cycle, nullptr, (int8_t)cycle->modelState, cycle->moveConfig->motionParamIds[0], 16.0f);
+#else
+            BeginPositionAndHeadingMove(cycle, nullptr, cycle->modelState, cycle->moveConfig->motionParamIds[0], 16.0f);
+#endif
+        }
+    }
     return 1;
 }
 
@@ -934,7 +1233,7 @@ int32_t TickBikeMoveObjectTransition(MobjCycle *cycle, int32_t active) {
         if (!active || MOTI_IsAnimationComplete(cycle->mot)) {
             if (cycle->activeAnimId == ((uint16_t)(token->anims->anim[0]))) {
                 cycle->activeAnimId = ((uint16_t)(token->anims->anim[3]));
-                cycle->desiredPathYaw = ((int16_t)(runtime->yaw));
+                cycle->desiredPathYaw = ((int16_t)(runtime->angles.axis.yaw));
                 if (cycle->mot && cycle->obj) {
                     MOTI_SetPendingAnimation(cycle->mot, cycle->activeAnimId);
                     CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
@@ -952,66 +1251,87 @@ int32_t TickBikeMoveObjectTransition(MobjCycle *cycle, int32_t active) {
 }
 
 static void InitializeBikeMoveObjectPathContext(MobjCycle *cycle) {
-    const uint32_t *command;
+    const struct CycleVehicleReleaseState *const state = &cycle->u3.u5;
+    const VehiclePathCommand *command;
     const BikeMoveObjectToken *token;
     uint32_t kind;
     float dx;
     float dz;
     float distanceSquared;
-    CycleMoveObjectRuntime *const runtime = cycle->u3.u5.releasedMoveObjRuntime;
-    command = cycle->u3.u5.vehiclePathCommand;
+    CycleMoveObjectRuntime *const runtime = state->releasedMoveObjRuntime;
+    command = (const VehiclePathCommand *)state->vehiclePathCommand;
     cycle->moveObjRuntime = runtime;
     kind = runtime->moveObjectKind;
     token = cycle->u3.u5.bikeToken;
-    dx = runtime->pos.x - ((const Vector2 *)(command[4]))[0].x;
-    dz = runtime->pos.z - ((const Vector2 *)(command[4]))[0].y;
+#if defined(SHENMUE_S1_SHC)
+    dz = runtime->pos.z - ((const Vector2 *)command->points)[0].y;
+    dx = runtime->pos.x - ((const Vector2 *)command->points)[0].x;
+#else
+    dx = runtime->pos.x - ((const Vector2 *)command->points)[0].x;
+    dz = runtime->pos.z - ((const Vector2 *)command->points)[0].y;
+#endif
     distanceSquared = SHEN_FMA(dx, dx, dz * dz);
     if (cycle->snapToPathStart || distanceSquared > 2500.0f) {
-        runtime->pos.x = ((const Vector2 *)(command[4]))[0].x;
-        runtime->pos.z = ((const Vector2 *)(command[4]))[0].y;
+        runtime->pos.x = ((const Vector2 *)command->points)[0].x;
+        runtime->pos.z = ((const Vector2 *)command->points)[0].y;
         cycle->pathPointIndex = 1;
         cycle->pathSegmentProgress = 1.0f;
-        UpdatePathSegmentCache(runtime, &((const Vector2 *)(command[4]))[0], &((const Vector2 *)(command[4]))[1]);
+        UpdatePathSegmentCache(runtime, &((const Vector2 *)command->points)[0], &((const Vector2 *)command->points)[1]);
     } else if (distanceSquared < 1.0f) {
         cycle->pathPointIndex = 1;
         cycle->pathSegmentProgress = 1.0f;
-        UpdatePathSegmentCache(runtime, ((const Vector2 *)(&runtime->pathStartX)), &((const Vector2 *)(command[4]))[1]);
+        UpdatePathSegmentCache(runtime, ((const Vector2 *)(&runtime->pathStartX)), &((const Vector2 *)command->points)[1]);
     } else {
         cycle->pathPointIndex = 0;
         cycle->pathSegmentProgress = 0.0f;
-        UpdatePathSegmentCache(runtime, ((const Vector2 *)(&runtime->pathStartX)), &((const Vector2 *)(command[4]))[0]);
+        UpdatePathSegmentCache(runtime, ((const Vector2 *)(&runtime->pathStartX)), &((const Vector2 *)command->points)[0]);
     }
     cycle->pos.x = runtime->pos.x;
     cycle->pos.z = runtime->pos.z;
     cycle->pos.y = runtime->pos.y;
-    cycle->activeAnimId = kind == 5 ? ((uint16_t)(command[1])) : ((uint16_t)(token->anims->anim[2]));
-    cycle->pathPoints = ((Vector3 *)(command[4]));
-    cycle->pathPointCount = ((uint16_t)(command[3]));
+    cycle->activeAnimId = kind == 5 ? command->animation : token->anims->anim[2];
+    cycle->pathPoints = ((Vector3 *)(command->points));
+    cycle->pathPointCount = ((uint16_t)(command->count));
     cycle->pathMoveSpeed = 1.0f;
-    if (!(BITS_TO_FLOAT(command[5]) < 0.0f)) {
-        cycle->moveObjSpeedParam = BITS_TO_FLOAT(command[5]) * 0.009259258f;
+    if (!(0.0f > command->speed)) {
+        cycle->moveObjSpeedParam = command->speed * 0.009259258f;
     } else {
-        const float *profile = GetBikeSpeedProfile(cycle);
-        cycle->moveObjSpeedParam = BITS_TO_FLOAT(command[5]) == -10.0f ? profile[0]
-            : BITS_TO_FLOAT(command[5]) == -20.0f                     ? profile[1]
-            : BITS_TO_FLOAT(command[5]) == -21.0f                     ? profile[2]
-            : BITS_TO_FLOAT(command[5]) == -22.0f                     ? profile[3]
-            : BITS_TO_FLOAT(command[5]) == -30.0f                     ? profile[4]
-                                                                      : 0.18518516f;
+        const BikeSpeedProfile *profile = GetBikeSpeedProfile(cycle);
+#if defined(SHENMUE_S1_SHC)
+        if (command->speed == -10.0f)
+            cycle->moveObjSpeedParam = profile->presetA;
+        else if (command->speed == -20.0f)
+            cycle->moveObjSpeedParam = profile->presetB;
+        else if (command->speed == -21.0f)
+            cycle->moveObjSpeedParam = profile->presetC;
+        else if (command->speed == -22.0f)
+            cycle->moveObjSpeedParam = profile->presetD;
+        else if (command->speed == -30.0f)
+            cycle->moveObjSpeedParam = profile->steeringReferenceSpeed;
+        else
+            cycle->moveObjSpeedParam = 0.18518516f;
+#else
+        cycle->moveObjSpeedParam = command->speed == -10.0f ? profile->presetA
+            : command->speed == -20.0f ? profile->presetB
+            : command->speed == -21.0f ? profile->presetC
+            : command->speed == -22.0f ? profile->presetD
+            : command->speed == -30.0f ? profile->steeringReferenceSpeed
+            : 0.18518516f;
+#endif
     }
     if (cycle->baseMoveSpeed >= 0.74074066f)
         cycle->baseMoveSpeed = 0.0f;
     cycle->pos.y = 100.0f;
     cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&cycle->pos);
     if (kind == 5) {
-        const Vector2 *target = &(((const Vector2 *)(command[4]))[cycle->pathPointIndex]);
+        const Vector2 *target = &(((const Vector2 *)command->points)[cycle->pathPointIndex]);
         cycle->desiredPathYaw = ArcTan2Fixed(cycle->pos.x - target->x, cycle->pos.z - target->y);
-        runtime->slopeAngleX = 0;
-        runtime->renderEuler.x = runtime->slopeAngleX;
-        runtime->animLeanAngle = 0;
+        runtime->angles.axis.slopeAngleX = 0;
+        runtime->renderEuler.x = runtime->angles.axis.slopeAngleX;
+        runtime->angles.axis.animLeanAngle = 0;
         runtime->renderEuler.z = 0;
     } else {
-        cycle->desiredPathYaw = ((int16_t)(runtime->yaw));
+        cycle->desiredPathYaw = ((int16_t)(runtime->angles.axis.yaw));
     }
     cycle->dist = 10.0f;
     cycle->range = 3.0f;
@@ -1060,13 +1380,12 @@ static bool BikeMountSideOccupied(MobjCycle *cycle, CycleMoveObjectRuntime *runt
     BikeSideVolume volume;
     volume.pos = &runtime->pos;
     volume.offset = &runtime->tokenLocalOffset;
-    volume.yaw = runtime->yaw;
-    volume.halfX = 1.1999999f;
+    volume.yaw = runtime->angles.axis.yaw;
+    volume.halfX = 1.19999993f;
     volume.halfZ = 0.48999998f;
     volume.shift = 0.0f;
     return BikeSideOccupied(cycle, &volume);
 }
-
 
 int32_t BeginBikeMoveObjectRelease(MobjCycle *cycle) {
     const BikeMoveObjectToken *const token = GetBikeMoveObjectToken(cycle, cycle->moveObjRuntime);
@@ -1127,12 +1446,12 @@ int32_t TickBikeMoveObjectRelease(MobjCycle *cycle, int32_t active) {
         }
         PushUnitMatrix();
         TranslateVector(&runtime->pos);
-        MATRIX_CALL(RotateAroundY_Wrapper)(runtime->yaw);
+        MATRIX_CALL(RotateAroundY_Wrapper)(runtime->angles.axis.yaw);
         TranslateVector(&runtime->tokenLocalOffset);
         MATRIX_CALL(preTranslate)(0.0f > token->mount_target_x ? lateral : -lateral, 0.0f, 0.0f);
         GetTranslation(&point);
         MATRIX_CALL(Pop)(1);
-        AddDynamicTurnVolume(&point, runtime->yaw, extentX, extentZ, 0.0f);
+        AddDynamicTurnVolume(&point, runtime->angles.axis.yaw, extentX, extentZ, 0.0f);
     }
     ((uint8_t *)(&cycle->flags))[3] &= ~1;
     return 1;
@@ -1181,7 +1500,7 @@ static bool BikeReleaseSideOccupied(MobjCycle *cycle, CycleMoveObjectRuntime *ru
     const BikeMoveObjectToken *token;
     volume.pos = &runtime->pos;
     volume.offset = &runtime->tokenLocalOffset;
-    volume.yaw = runtime->yaw;
+    volume.yaw = runtime->angles.axis.yaw;
     token = cycle->u3.u5.bikeToken;
     if (runtime->moveObjectId == SHEN_NAME4('H', 'A', 'L', '1')) {
         volume.halfX = 0.8f;
@@ -1196,7 +1515,6 @@ static bool BikeReleaseSideOccupied(MobjCycle *cycle, CycleMoveObjectRuntime *ru
         volume.shift = -volume.shift;
     return BikeSideOccupied(cycle, &volume);
 }
-
 
 static bool BikeSideOccupied(MobjCycle *cycle, const BikeSideVolume *volume) {
     MobjEntry *entry;
@@ -1227,7 +1545,6 @@ static bool BikeSideOccupied(MobjCycle *cycle, const BikeSideVolume *volume) {
     return result;
 }
 
-
 static bool CharacterInBikeSideVolume(MobjCycle *cycle, Character *character, const BikeSideVolume *volume) {
     Vector3 position;
     CHAR_GetPosition(character, &position);
@@ -1242,6 +1559,24 @@ static bool CharacterInBikeSideVolume(MobjCycle *cycle, Character *character, co
         position.z > -volume->halfZ + -0.5f;
 }
 
+int32_t ResetVehicleSteeringAndSounds(MobjCycle *cycle) {
+    Vector3i *rotation = &cycle->moveObjRuntime->renderEuler;
+    rotation->x = 0;
+    cycle->moveObjRuntime->renderEuler.y = (int16_t)cycle->desiredPathYaw;
+    cycle->moveObjRuntime->renderEuler.z = 0;
+    RecomputeSteeringExtents(cycle);
+    if (cycle->environmentSoundBanks[0] >= 0) {
+        ReleaseEnvironmentAicaBank(cycle->environmentSoundBanks[0]);
+        cycle->environmentSoundBanks[0] = -1;
+    }
+    if (cycle->environmentSoundBanks[1] >= 0) {
+        ReleaseEnvironmentAicaBank(cycle->environmentSoundBanks[1]);
+        cycle->environmentSoundBanks[1] = -1;
+    }
+    cycle->dist = 3.0f;
+    cycle->range = 1.5f;
+    return 1;
+}
 
 static void InitializeVehicleWaitAnimation(MobjCycle *cycle) {
     CycleMoveObjectRuntime *const runtime = cycle->moveObjRuntime;
@@ -1267,16 +1602,48 @@ void PublishVisibleMoveObject(MobjCycle *cycle) {
 }
 
 static float GetVehicleModelAttachOffset(CycleMoveObjectRuntime *object, uint8_t axis) {
-    const uint32_t vehicle = object->moveObjectId;
-    if (vehicle == SHEN_NAME4('K', '0', '1', '3'))
-        return axis == 0 ? -0.049999998f : axis == 1 ? 0.9424f : -0.8624f;
-    if (vehicle == SHEN_NAME4('B', 'I', 'K', 'E'))
-        return axis == 0 ? -0.0f : axis == 1 ? 0.89369994f : -0.81369996f;
-    if ((vehicle & 0xffffffU) == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU))
-        return axis == 0 ? -0.0f : axis == 1 ? 1.0207f : -0.9407f;
-    if ((vehicle & 0xffffffU) == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU))
-        return axis == 0 ? -0.0f : axis == 1 ? 0.9381f : -0.8581f;
-    return -100.0f;
+    float offset = -100.0f;
+    register uint32_t vehicle = object->moveObjectId;
+    do {
+        if (vehicle == SHEN_NAME4('K', '0', '1', '3')) {
+            if (axis == 0)
+                offset = -0.049999998f;
+            else if (axis == 1)
+                offset = 0.9424f;
+            else
+                offset = -0.8624f;
+            break;
+        }
+        if (vehicle == SHEN_NAME4('B', 'I', 'K', 'E')) {
+            if (axis == 0)
+                offset = -0.0f;
+            else if (axis == 1)
+                offset = 0.89369995f;
+            else
+                offset = -0.81369997f;
+            break;
+        }
+        vehicle &= 0xffffffU;
+        if (vehicle == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+            if (axis == 0)
+                offset = -0.0f;
+            else if (axis == 1)
+                offset = 1.0207f;
+            else
+                offset = -0.9407f;
+            break;
+        }
+        if (vehicle == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU)) {
+            if (axis == 0)
+                offset = -0.0f;
+            else if (axis == 1)
+                offset = 0.9381f;
+            else
+                offset = -0.8581f;
+            break;
+        }
+    } while (0);
+    return offset;
 }
 
 void RenderMoveObjects() {
@@ -1341,7 +1708,7 @@ void RenderMoveObjects() {
                         node->position.y = -100.0f;
                     } else {
                         node->position.y = runtime->u.u.modelAttachHeight;
-                        node->rotation.z = ((int32_t)(0U - ((uint32_t)(runtime->animLeanAngle))));
+                        node->rotation.z = ((int32_t)(0U - ((uint32_t)(runtime->angles.axis.animLeanAngle))));
                     }
                 }
             } break;
@@ -1387,26 +1754,12 @@ void RenderMoveObjects() {
     }
 }
 
-static int32_t EvaluateBikeAnimCurve(MobjCycle *cycle, const BikeAnimationCurve *curve) {
-    float value;
-    const float start = curve->startFrame;
-    const float end = curve->endFrame;
-    const float frame = cycle->mot ? cycle->mot->frameTimer : 1000.0f;
-    if (!(frame > start))
-        value = curve->startValue;
-    else if (!(end > frame))
-        value = curve->endValue;
-    else
-        value = SHEN_FMA((frame - start) / (end - start), ((float)(curve->endValue - curve->startValue)), ((float)(curve->startValue)));
-    return ((int32_t)(value));
-}
-
 static void UpdateBikeAnimCurveOutputs(MobjCycle *cycle, CycleMoveObjectRuntime *runtime, bool composeEuler) {
     const BikeAnimationCurve *curves;
     int32_t angles[3];
     const BikeMoveObjectToken *const token = cycle->u3.u5.bikeToken;
     angles[0] = 0;
-    angles[1] = runtime->yaw;
+    angles[1] = runtime->angles.values[1];
     angles[2] = 0;
     runtime->animOutput = 0;
     curves = nullptr;
@@ -1444,37 +1797,39 @@ static void UpdateBikeAnimCurveOutputs(MobjCycle *cycle, CycleMoveObjectRuntime 
     if (composeEuler) {
         RotateForBike(cycle, runtime, angles);
     } else {
-        runtime->slopeAngleX = angles[0];
-        runtime->yaw = angles[1];
-        runtime->animLeanAngle = angles[2];
+        runtime->angles.values[0] = angles[0];
+        runtime->angles.values[1] = angles[1];
+        runtime->angles.values[2] = angles[2];
     }
 }
 
 static void BIKE_Init(MobjCycle *cycle, CycleMoveObjectRuntime *runtime) {
     int32_t angles[3];
+    int32_t phase;
     runtime->steeringAngle = 0;
     runtime->leanHistory[0] = 0;
     runtime->leanHistory[1] = 0;
     runtime->pathCurveDelta = 0;
-    runtime->pathYaw = runtime->yaw;
+    runtime->pathYaw = runtime->angles.axis.yaw;
+    phase = 0x4000;
     if (runtime->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E')) {
-        runtime->animOutput = 0x4000;
+        runtime->animOutput = phase;
         runtime->renderEuler.x = -910;
-        runtime->renderEuler.y = runtime->yaw;
+        runtime->renderEuler.y = runtime->angles.axis.yaw;
         runtime->renderEuler.z = 0;
         runtime->tokenLocalOffset.y = CalculateFixedSine(910) * 0.83f;
     } else {
         if ((runtime->moveObjectId & 0xffffffU) == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU)) {
             angles[0] = 0;
-            angles[1] = runtime->yaw;
+            angles[1] = runtime->angles.axis.yaw;
             angles[2] = 0x1555;
             RotateForBike(cycle, runtime, angles);
         } else {
             runtime->renderEuler.x = 0;
-            runtime->renderEuler.y = runtime->yaw;
+            runtime->renderEuler.y = runtime->angles.axis.yaw;
             runtime->renderEuler.z = 0;
         }
-        runtime->animOutput = 0x4000;
+        runtime->animOutput = phase;
     }
 }
 
@@ -1490,201 +1845,45 @@ static void RotateForBike(MobjCycle *cycle, CycleMoveObjectRuntime *runtime, con
     Matrix4x4_ExtractEulerAngles(&matrix, &runtime->renderEuler);
 }
 
-static bool CheckClearanceAgainstRyoAndCycles(MobjCycle *cycle, bool runStart) {
-    OrientedSteeringQuadParams quad;
-    size_t headIndex;
-    MobjEntry *head;
-    MobjEntry *headValues[2];
-    const MapControlData *control;
-    Character *player;
-    SteeringShapeXZ other;
-    Vector3 push;
-    float scale;
-    SteeringShapeXZ shape;
-    shape.center = cycle->pos;
-    shape.yaw = cycle->desiredPathYaw;
-    shape.push_resistance = 0;
-    if (cycle->steeringHalfDepth > 0.0f) {
-        shape.radius = 0.0f;
-        quad.center = &shape.center;
-        quad.yaw = shape.yaw;
-        quad.half_width = cycle->steeringHalfWidth;
-        quad.half_depth = cycle->steeringHalfDepth;
-        quad.yaw_offset = GetMoveObjectCollisionOffset(cycle);
-        quad.out_corners = shape.quad_corners;
-        ApplyRotationMatrix(&quad);
-    } else
-        shape.radius = cycle->steeringHalfWidth;
-
-    control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    player = control->ryo;
-    CHAR_GetPosition(player, &other.center);
-    other.yaw = ((int16_t)(charaGetWorldYaw(player)));
-    other.radius = g_fGlobalTurningRadius;
-    other.push_resistance = 127;
-
-    if (shape.radius > 0.0f ? Vector3_CalculateUnitVectorBetweenPoints(&(push), &shape.center, shape.yaw, &other.center, other.radius, other.yaw) + shape.radius > 0.0f :
-                              CalculatePointVectorRelativeToTwoPoints(&(push), &other, &shape))
-        return true;
-    scale = runStart ? 3.0f : 1.0f;
-    headValues[0] = g_SimSetHead;
-    headValues[1] = g_RunningPrograms;
-    for (headIndex = 0; headIndex < 2; ++headIndex) {
-        MobjEntry *entry;
-        head = headValues[headIndex];
-        for (entry = head; entry; entry = entry->nextDormantProgram) {
-            bool collision;
-            MobjCycle *const actor = entry->ctx;
-            if (!actor->obj || actor->moveConfig->obj_id == cycle->moveConfig->obj_id || actor->u.trackedMobj == cycle)
-                continue;
-            CHAR_GetPosition(actor->obj, &other.center);
-            other.yaw = actor->desiredPathYaw;
-            if (actor->steeringHalfDepth > 0.0f) {
-                other.radius = 0.0f;
-                quad.center = &other.center;
-                quad.yaw = other.yaw;
-                quad.half_width = scale * actor->steeringHalfWidth;
-                quad.half_depth = scale * actor->steeringHalfDepth;
-                quad.yaw_offset = GetMoveObjectCollisionOffset(actor);
-                quad.out_corners = other.quad_corners;
-                ApplyRotationMatrix(&quad);
-            } else
-                other.radius = actor->steeringHalfWidth;
-
-            if (shape.radius > 0.0f)
-                collision = other.radius > 0.0f ?
-                    Vector3_CalculateUnitVectorBetweenPoints(&(push), &shape.center, shape.yaw, &other.center, other.radius, other.yaw) + shape.radius > 0.0f :
-                    CalculatePointVectorRelativeToTwoPoints(&(push), &shape, &other);
-            else
-                collision = other.radius > 0.0f ? CalculatePointVectorRelativeToTwoPoints(&(push), &other, &shape) :
-                                                  CalculateNormalVectorForQuadrilateral(&(push), &shape, &other);
-            if (collision)
-                return true;
-        }
-    }
-    return false;
+static int32_t EvaluateBikeAnimCurve(MobjCycle *cycle, const BikeAnimationCurve *curve) {
+    float value;
+    const float start = curve->startFrame;
+    const float end = curve->endFrame;
+    const float frame = cycle->mot ? cycle->mot->frameTimer : 1000.0f;
+    if (!(frame > start))
+        value = curve->startValue;
+    else if (!(end > frame))
+        value = curve->endValue;
+    else
+        value = SHEN_FMA((frame - start) / (end - start), ((float)(curve->endValue - curve->startValue)), ((float)(curve->startValue)));
+    return ((int32_t)(value));
 }
 
-static BikeWaypointAdvanceResult UpdateRotationBikeWaypointTarget(
-    MobjCycle *cycle, Vector3 *outDirection, Vector3 *outWaypoint, float minWaypointDistSq, int16_t turnAngleLimit, int32_t clampToPathEnd, bool doForwardConeCheck) {
-    int16_t pathPointIndex;
-    int16_t startIndex;
-    float speed;
-    float speedSq;
-    float speedDistSq;
-    float turnRadiusSq;
-    float distSq;
-    float dot;
-    int32_t advance;
-    BikeWaypointAdvanceResult status;
-    const Vector2 *point;
-    Vector3 *pos;
-    Vector3 forward;
-    Vector3 delta;
-    constexpr float epsilon = 1.1920929e-07f;
-    pos = &cycle->pos;
-    speed = cycle->baseMoveSpeed;
-    speedSq = speed * speed;
-    pathPointIndex = cycle->pathPointIndex;
-    startIndex = pathPointIndex;
-    speedDistSq = speedSq * 100.0f;
-    if (doForwardConeCheck) {
-        const float radius = (speed / 2.0f) / CalculateFixedCosine(((int16_t)(0x8000 - turnAngleLimit)) / 2);
-        turnRadiusSq = radius * radius;
-        forward.x = -CalculateFixedSine(cycle->desiredPathYaw);
-        forward.y = 0.0f;
-        forward.z = -CalculateFixedCosine(cycle->desiredPathYaw);
-        delta.y = 0.0f;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#pragma inline(ScaleVehiclePositionForPal)
+static void ScaleVehiclePositionForPal(Vector3 *position, Vector3 *start, int32_t frameMode) {
+    const float dx = position->x - start->x;
+    const float dz = position->z - start->z;
+    const float dy = position->y - start->y;
+    if (SHEN_FMA(dx, dx, dz * dz) < 1.0f) {
+        const float scale = frameMode != 0 ? 1.1875f : 0.0625f;
+        start->x = SHEN_FMA(scale, dx, start->x);
+        start->y = SHEN_FMA(scale, dy, start->y);
+        start->z = SHEN_FMA(scale, dz, start->z);
+        *position = *start;
     }
-    for (;;) {
-        float sx;
-        float sz;
-        point = &((const Vector2 *)(cycle->pathPoints))[(uint16_t)pathPointIndex];
-        delta.x = point->x - pos->x;
-        delta.z = point->y - pos->z;
-        sx = delta.x * delta.x;
-        sz = delta.z * delta.z;
-        distSq = sx + sz;
-        if (doForwardConeCheck) {
-            if (!(epsilon > SHEN_FABS(delta.x)) || !(epsilon > SHEN_FABS(delta.z))) {
-                njUnitVector(&delta);
-                dot = SteeringDotXZ(&forward, &delta);
-            } else {
-                dot = 1.0f;
-            }
-            if (minWaypointDistSq > distSq || speedDistSq > distSq || (!(distSq > turnRadiusSq) && !(dot > 0.0f)))
-                advance = 1;
-            else
-                advance = 0;
-        } else if (minWaypointDistSq > distSq || speedDistSq > distSq) {
-            advance = 1;
-        } else {
-            advance = 0;
-        }
-        if (!advance) {
-            status = BikeWaypoint_Continuing;
-            break;
-        }
-        cycle->pathSegmentProgress += 1.0f;
-        if (cycle->reversePathFrames) {
-            if (!(uint16_t)pathPointIndex) {
-                status = BikeWaypoint_ReachedStart;
-                break;
-            }
-            cycle->pathPointIndex = --pathPointIndex;
-            continue;
-        }
-        if ((uint16_t)pathPointIndex + 1 >= ((uint16_t)(cycle->pathPointCount))) {
-            cycle->bikeSteeringState = BikeSteering_ReachedEnd;
-            if (clampToPathEnd) {
-                if (distSq > speedSq) {
-                    pos->x -= outDirection->x * speed;
-                    pos->z -= outDirection->z * speed;
-                    status = BikeWaypoint_ReachedStart;
-                    break;
-                }
-                pos->x = point->x;
-                pos->z = point->y;
-            }
-            status = BikeWaypoint_ReachedEnd;
-            break;
-        }
-        if (!doForwardConeCheck && cycle->moveObjRuntime && (uint16_t)pathPointIndex + 5 >= ((uint16_t)(cycle->pathPointCount))) {
-            pos->x = point->x;
-            pos->z = point->y;
-        }
-        cycle->pathPointIndex = ++pathPointIndex;
-    }
-    {
-        CycleMoveObjectRuntime *const runtime = cycle->moveObjRuntime;
-        if (runtime && runtime->moveObjectKind != 5u) {
-            if (status == BikeWaypoint_ReachedEnd) {
-                runtime->pathStartX = ((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex].x;
-                runtime->pathStartZ = ((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex].y;
-            }
-            if ((uint16_t)pathPointIndex != (uint16_t)startIndex && status == BikeWaypoint_Continuing)
-                UpdatePathSegmentCache(runtime, &((const Vector2 *)(cycle->pathPoints))[(uint16_t)startIndex], point);
-        }
-    }
-    outWaypoint->x = point->x;
-    outWaypoint->y = pos->y;
-    outWaypoint->z = point->y;
-    outDirection->x = -delta.x;
-    outDirection->y = 0.0f;
-    outDirection->z = -delta.z;
-    if (outDirection->x > epsilon || -epsilon > outDirection->x || outDirection->z > epsilon || -epsilon > outDirection->z) {
-        njUnitVector(outDirection);
-    } else {
-        outDirection->x = 0.0f;
-        outDirection->z = 0.0f;
-    }
-    return status;
 }
+#endif
 
 static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t live) {
     bool ticking;
+    int32_t status;
     float speed;
     Vector3 waypoint;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    int32_t frameMode;
+    Vector3 startPosition;
+#endif
     Vector3 *wp = &waypoint;
     Vector3 *moveTarget;
     int16_t *yaw;
@@ -1698,6 +1897,9 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
     yaw = &cycle->desiredPathYaw;
     pos = &cycle->pos;
     state = (int8_t *)&cycle->bikeSteeringState;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    startPosition = *pos;
+#endif
     if (live && *state == BikeSteering_PathOnly && CheckClearanceAgainstRyoAndCycles(cycle, true)) {
         live = 0;
         cycle->u10.bikeClearanceBlocked = true;
@@ -1707,7 +1909,8 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
     speed = SnapshotVehicleMotion(cycle, live);
     if (cycle->environmentSoundBanks[0] >= 0)
         PerformBikeSoundUpdate(cycle, speed);
-    if (UpdateRotationBikeWaypointTarget(cycle, moveTarget, wp, 9.0f, 273, 0, live) == BikeWaypoint_ReachedEnd) {
+    status = UpdateRotationBikeWaypointTarget(cycle, moveTarget, wp, 9.0f, 273, 0, live);
+    if (status == BikeWaypoint_ReachedEnd) {
         SyncVehiclePathEndState(cycle, runtime, live);
         cycle->u10.bikeClearanceBlocked = false;
         cycle->bikeClearanceTimer = 0;
@@ -1723,18 +1926,36 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
             int32_t turn;
             int32_t step;
             int32_t angle;
+            Vector3 *frontPoint;
+            Vector3 *backPoint;
+            uint32_t currentAnimId;
+            int32_t turnStep;
+#if defined(SHENMUE_S1_SHC)
+            Vector3 moved[2];
+            float dx;
+            float dz;
+#endif
             Vector3 forward;
             float along;
             float halfX;
             float alongX;
             float halfZ;
             float alongZ;
+#if defined(SHENMUE_S1_SHC)
+            Vector3 back;
+            Vector3 front;
+#else
             Vector3 front;
             Vector3 back;
+#endif
             float distance;
             int16_t slopeStep;
-            int32_t steeringClamp;
-            runtime->renderOpacity = cycle->obj ? cycle->obj->renderOpacity : 0.0f;
+            int16_t steeringClamp;
+            const BikeMoveObjectToken *token;
+            if (cycle->obj)
+                runtime->renderOpacity = cycle->obj->renderOpacity;
+            else
+                runtime->renderOpacity = 0.0f;
             cycle->activeAnimId = ((uint16_t)(runtime->activeAnim));
             previousYaw = *yaw;
             *state = BikeSteering_ProbeActive;
@@ -1743,7 +1964,9 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
                 *state = BikeSteering_FrontBlocked;
                 cycle->activeAnimId = ((uint16_t)(runtime->waitAnim));
             } else {
+#if !defined(SHENMUE_S1_SHC)
                 Vector3 moved[2];
+#endif
                 PushUnitMatrix();
                 MATRIX_CALL(RotateAroundY_Wrapper)(-*yaw);
                 TranslateInverseVector(pos);
@@ -1783,26 +2006,29 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
             turn = ((int16_t)(*yaw - previousYaw));
             if (turn * step < 0)
                 step = 0;
+            turnStep = 364;
             if (!turn) {
                 step = 0;
-                angle = runtime->steeringAngle;
-                if (angle) {
-                    turn = angle < 0 ? 364 : -364;
+                turn = runtime->steeringAngle;
+                angle = turn;
+                if (turn) {
+                    turn = turn < 0 ? turnStep : -turnStep;
                     if ((turn + angle) * angle < 0)
                         turn = 0;
                 }
-            } else if ((turn < 0 ? -turn : turn) > (step < 0 ? -step : step) + 364) {
+            } else if ((turn < 0 ? -turn : turn) > (step < 0 ? -step : step) + turnStep) {
                 if (turn > 0)
-                    step += 364;
+                    step += turnStep;
                 else
-                    step -= 364;
+                    step -= turnStep;
                 turn = step;
             } else {
                 step = turn;
             }
             runtime->steeringStep = step;
             runtime->steeringAngle += ((int16_t)(turn));
-            if (cycle->activeAnimId == runtime->waitAnim && tickAnimId == cycle->activeAnimId)
+            currentAnimId = cycle->activeAnimId;
+            if (currentAnimId == runtime->waitAnim && tickAnimId == currentAnimId)
                 UpdateBikeAnimCurveOutputs(cycle, runtime, false);
             else
                 BIKE_UpdateCurveLean(cycle, runtime);
@@ -1810,25 +2036,41 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
             forward.z = -CosFixed(*yaw);
             along = GetMoveObjectCollisionOffset(cycle);
             halfX = cycle->steeringHalfWidth * forward.x;
+#if defined(SHENMUE_S1_SHC)
+            alongX = forward.x * along;
+            halfZ = cycle->steeringHalfWidth * forward.z;
+            alongZ = forward.z * along;
+#else
             halfZ = cycle->steeringHalfWidth * forward.z;
             alongZ = forward.z * along;
             alongX = forward.x * along;
-            front.x = pos->x + halfX + alongX;
-            front.y = pos->y;
-            front.z = pos->z + halfZ + alongZ;
-            front.y = MapProbe_UpdateIntersectionStateAtPoint(&front);
-            back.x = (pos->x - halfX) + alongX;
-            back.y = pos->y;
-            back.z = (pos->z - halfZ) + alongZ;
-            back.y = MapProbe_UpdateIntersectionStateAtPoint(&back);
-            distance = SHEN_SQRT((front.z - back.z) * (front.z - back.z) + (front.x - back.x) * (front.x - back.x));
-            slopeStep = ((int16_t)(ArcTan2Fixed(front.y - back.y, distance) - runtime->slopeAngleX));
+#endif
+            frontPoint = &front;
+            frontPoint->x = pos->x + halfX + alongX;
+            frontPoint->y = pos->y;
+            frontPoint->z = pos->z + halfZ + alongZ;
+            frontPoint->y = MapProbe_UpdateIntersectionStateAtPoint(frontPoint);
+            backPoint = &back;
+            backPoint->x = (pos->x - halfX) + alongX;
+            backPoint->y = pos->y;
+            backPoint->z = (pos->z - halfZ) + alongZ;
+            backPoint->y = MapProbe_UpdateIntersectionStateAtPoint(backPoint);
+#if defined(SHENMUE_S1_SHC)
+            dx = frontPoint->x - backPoint->x;
+            dz = frontPoint->z - backPoint->z;
+            distance = SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
+#else
+            distance = SHEN_SQRT((frontPoint->z - backPoint->z) * (frontPoint->z - backPoint->z) +
+                (frontPoint->x - backPoint->x) * (frontPoint->x - backPoint->x));
+#endif
+            slopeStep = ((int16_t)(ArcTan2Fixed(frontPoint->y - backPoint->y, distance) - runtime->angles.values[0]));
             if (slopeStep < 0) {
                 if (slopeStep < -182)
                     slopeStep = -182;
             }
-            runtime->slopeAngleX += slopeStep;
-            steeringClamp = GetBikeMoveObjectToken(cycle, runtime)->steering_clamp;
+            runtime->angles.values[0] += slopeStep;
+            token = GetBikeMoveObjectToken(cycle, runtime);
+            steeringClamp = token->steering_clamp;
             if (runtime->steeringAngle > steeringClamp)
                 runtime->steeringAngle = steeringClamp;
             else if (runtime->steeringAngle < -steeringClamp)
@@ -1837,8 +2079,8 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
                 speed = 0.0f;
             runtime->yawVelocity += ((int32_t)((speed / 2.1979998f) * 65536.0f));
             DoBikeAngles(cycle, runtime, speed);
-            runtime->yaw = *yaw;
-            RotateForBike(cycle, runtime, &runtime->slopeAngleX);
+            runtime->angles.values[1] = *yaw;
+            RotateForBike(cycle, runtime, runtime->angles.values);
             runtime->retaineda0 = 0;
             runtime->yawRuntime[0] = ((uint32_t)(((int32_t)(*yaw))));
             runtime->yawRuntime[1] = 0;
@@ -1856,7 +2098,12 @@ static bool TickBikeRuntime(MobjEntry *entry, const Vector3 *player, int32_t liv
         }
         ticking = true;
     }
-    runtime->yaw = *yaw;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    frameMode = g_framePresentationPermission;
+    if (frameMode >= 0)
+        ScaleVehiclePositionForPal(pos, &startPosition, frameMode);
+#endif
+    runtime->angles.values[1] = *yaw;
     if (live ||
         (SHEN_NAME_VALUE(cycle->areaID) != SHEN_NAME4('M', 'F', 'S', 'Y') && SHEN_NAME_VALUE(cycle->moveConfig->obj_id) != SHEN_NAME4('B', 'I', 'K', 'A') &&
             SHEN_NAME_VALUE(cycle->moveConfig->obj_id) != SHEN_NAME4('B', 'I', 'K', 'B'))) {
@@ -1891,10 +2138,10 @@ static void BIKE_UpdateCurveLean(MobjCycle *cycle, CycleMoveObjectRuntime *runti
         break;
     case 1:
     case 3:
-        scale = (cycle->baseMoveSpeed / 0.18055554f) * 0.59999996f;
+        scale = (cycle->baseMoveSpeed / 0.18055554f) * 0.59999999f;
         break;
     case 2:
-        scale = cycle->baseMoveSpeed / 0.18518516f;
+        scale = cycle->baseMoveSpeed / 0.18518517f;
         break;
     }
     if (scale > 1.0f)
@@ -1905,13 +2152,134 @@ static void BIKE_UpdateCurveLean(MobjCycle *cycle, CycleMoveObjectRuntime *runti
     else
         runtime->u1.pathCurveBaseValue = runtime->pathCurveDelta;
     runtime->leanHistory[1] = runtime->leanHistory[0];
-    runtime->leanHistory[0] = runtime->animLeanAngle;
-    runtime->animLeanAngle = ((int32_t)(((float)(runtime->u1.pathCurveBaseValue)) * scale));
-    if (runtime->animLeanAngle > 6371)
-        runtime->animLeanAngle = 6371;
-    else if (runtime->animLeanAngle < -6371)
-        runtime->animLeanAngle = -6371;
-    runtime->animLeanAngle = (runtime->leanHistory[1] + runtime->leanHistory[0] + runtime->animLeanAngle) / 3;
+    runtime->leanHistory[0] = runtime->angles.axis.animLeanAngle;
+    runtime->angles.axis.animLeanAngle = ((int32_t)(((float)(runtime->u1.pathCurveBaseValue)) * scale));
+    if (runtime->angles.axis.animLeanAngle > 6371)
+        runtime->angles.axis.animLeanAngle = 6371;
+    else if (runtime->angles.axis.animLeanAngle < -6371)
+        runtime->angles.axis.animLeanAngle = -6371;
+    runtime->angles.axis.animLeanAngle = (runtime->leanHistory[1] + runtime->leanHistory[0] + runtime->angles.axis.animLeanAngle) / 3;
+}
+
+static void BikeMotionConstraintCallback(MotionInformationWork *motion, void *parameter) {
+#if !defined(SHENMUE_S1_SHC)
+    CycleMoveObjectRuntime *runtime;
+    Vector4 transformed;
+    bool soba;
+#endif
+    const BikeMoveObjectToken *token;
+    Vector3 left;
+    Vector3 right;
+    MobjCycle *const cycle = ((MobjCycle *)(parameter));
+    if (!cycle || !cycle->moveObjRuntime)
+        return;
+#if defined(SHENMUE_S1_SHC)
+    token = GetBikeMoveObjectToken(cycle, cycle->moveObjRuntime);
+#else
+    runtime = cycle->moveObjRuntime;
+    token = GetBikeMoveObjectToken(cycle, runtime);
+#endif
+    if (!token)
+        return;
+    left = token->left_ankle_local;
+    right = token->right_ankle_local;
+    PushUnitMatrix();
+#if defined(SHENMUE_S1_SHC)
+    {
+        const Vector3 *const root = &cycle->mot->rootPreTranslate;
+        MATRIX_CALL(preTranslate)(root->x, cycle->moveObjRuntime->pos.y, root->z);
+    }
+    MATRIX_CALL(RotateAroundZ_Wrapper)(cycle->moveObjRuntime->renderEuler.z);
+    MATRIX_CALL(RotateAroundY_Wrapper)(cycle->moveObjRuntime->renderEuler.y);
+    {
+        const Vector3i *const rotation = &cycle->moveObjRuntime->renderEuler;
+        MATRIX_CALL(RotateAroundX_Wrapper)(rotation->x);
+    }
+    MATRIX_CALL(preTranslate)(token->wheel_pivot_local.x, token->wheel_pivot_local.y, token->wheel_pivot_local.z);
+    MATRIX_CALL(RotateAroundX_Wrapper)(token->wheel_pitch);
+    MATRIX_CALL(RotateAroundY_Wrapper)(cycle->moveObjRuntime->steeringAngle);
+    MATRIX_CALL(RotateAroundX_Wrapper)(-token->wheel_pitch);
+    MATRIX_CALL(preTranslate)(-token->wheel_pivot_local.x, -token->wheel_pivot_local.y, -token->wheel_pivot_local.z);
+
+    Matrix4x4_TransformPoint(&left, &left);
+    Matrix4x4_TransformPoint(&right, &right);
+#else
+    MATRIX_CALL(preTranslate)(cycle->mot->rootPreTranslate.x, runtime->pos.y, cycle->mot->rootPreTranslate.z);
+    MATRIX_CALL(RotateAroundZ_Wrapper)(((uint16_t)(runtime->renderEuler.z)));
+    MATRIX_CALL(RotateAroundY_Wrapper)(runtime->renderEuler.y);
+    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(runtime->renderEuler.x)));
+    MATRIX_CALL(preTranslate)(token->wheel_pivot_local.x, token->wheel_pivot_local.y, token->wheel_pivot_local.z);
+    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(token->wheel_pitch)));
+    MATRIX_CALL(RotateAroundY_Wrapper)(runtime->steeringAngle);
+    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(-token->wheel_pitch)));
+    MATRIX_CALL(preTranslate)(-token->wheel_pivot_local.x, -token->wheel_pivot_local.y, -token->wheel_pivot_local.z);
+
+    TransformPosition(&left, &transformed);
+    left.x = transformed.x;
+    left.y = transformed.y;
+    left.z = transformed.z;
+    TransformPosition(&right, &transformed);
+    right.x = transformed.x;
+    right.y = transformed.y;
+    right.z = transformed.z;
+#endif
+    MATRIX_CALL(Pop)(1);
+    if (!cycle->obj)
+        return;
+#if defined(SHENMUE_S1_SHC)
+    if (!(cycle->moveConfig->obj_id == SHEN_NAME4('S', 'O', 'B', 'A') && cycle->moveObjRuntime->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E')))
+        WriteBikeConstraintTarget(motion, 11, &left);
+    WriteBikeConstraintTarget(motion, 17, &right);
+    if (cycle->moveConfig->obj_id == SHEN_NAME4('S', 'O', 'B', 'A') && cycle->moveObjRuntime->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E')) {
+#else
+    soba = cycle->moveConfig->obj_id == SHEN_NAME4('S', 'O', 'B', 'A') && runtime->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E');
+    if (!soba)
+        WriteBikeConstraintTarget(motion, 11, &left);
+    WriteBikeConstraintTarget(motion, 17, &right);
+    if (soba) {
+#endif
+        const Vector3i rotation = {-3713, 892, -8537};
+        WriteBikeConstraintRotation(motion, 18, &rotation);
+    }
+}
+
+static void WriteBikeConstraintTarget(MotionInformationWork *motion, int32_t node, const Vector3 *target) {
+    MotionNodeRuntime *source, *active;
+    if (!ResolveBikeConstraintNodes(motion, node, &source, &active))
+        return;
+    if (!motion->interpolationMode) {
+        source->effectorPosition.x = target->x;
+        source->effectorPosition.y = target->y;
+        source->effectorPosition.z = target->z;
+    } else {
+        source->effectorPosition.x = target->x;
+        source->effectorPosition.y = target->y;
+        source->effectorPosition.z = target->z;
+        active->effectorPosition.x = target->x;
+        active->effectorPosition.y = target->y;
+        active->effectorPosition.z = target->z;
+    }
+}
+
+static void WriteBikeConstraintRotation(MotionInformationWork *motion, int32_t node, const Vector3i *rotation) {
+    MotionNodeRuntime *source, *active;
+    const int32_t *x = &rotation->x;
+    const int32_t *y = &rotation->y;
+    const int32_t *z = &rotation->z;
+    if (!ResolveBikeConstraintNodes(motion, node, &source, &active))
+        return;
+    if (!motion->interpolationMode) {
+        source->bindEuler.x = *x;
+        source->bindEuler.y = *y;
+        source->bindEuler.z = *z;
+    } else {
+        source->bindEuler.x = *x;
+        source->bindEuler.y = *y;
+        source->bindEuler.z = *z;
+        active->bindEuler.x = *x;
+        active->bindEuler.y = *y;
+        active->bindEuler.z = *z;
+    }
 }
 
 static bool ResolveBikeConstraintNodes(MotionInformationWork *motion, int32_t node, MotionNodeRuntime **source, MotionNodeRuntime **active) {
@@ -1947,6 +2315,55 @@ static const BikeMoveObjectToken *GetBikeMoveObjectToken(MobjCycle *cycle, Cycle
     uint32_t owner;
     const BikeMoveObjectToken *token;
     vehicle = runtime->moveObjectId;
+#if defined(SHENMUE_S1_SHC)
+    do {
+        if (vehicle == SHEN_NAME4('K', '0', '1', '3')) {
+            token = &kS1BikeTokenK013;
+            break;
+        }
+        owner = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
+        if (vehicle == SHEN_NAME4('B', 'I', 'K', 'E')) {
+            if (owner == SHEN_NAME4('Y', 'K', 'H', 'I')) {
+                token = &kS1BikeTokenYKHI;
+                break;
+            }
+            if (owner == SHEN_NAME4('S', 'O', 'B', 'A')) {
+                token = &kS1BikeTokenSOBA;
+                break;
+            }
+        }
+        if (vehicle == SHEN_NAME4('H', 'A', 'L', '0')) {
+            token = &kS1BikeTokenHAL0;
+            break;
+        }
+        vehicle &= 0xffffffU;
+        if (vehicle == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+            if (owner == SHEN_NAME4('S', 'N', 'K', 'C')) {
+                token = &kS1BikeTokenHAL;
+                break;
+            }
+            if (owner == SHEN_NAME4('Y', 'M', 'S', 'T') || owner == SHEN_NAME4('K', 'W', 'M', 'T')) {
+                token = &kS1BikeTokenHALAlt;
+                break;
+            }
+            if (owner == SHEN_NAME4('Y', 'A', 'M', 'O')) {
+                token = &kS1BikeTokenHAL;
+                break;
+            }
+        }
+        if (vehicle == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU)) {
+            if (owner == SHEN_NAME4('T', 'S', 'U', 'C') || owner == SHEN_NAME4('K', 'J', 'I', 'Y')) {
+                token = &kS1BikeTokenHAL0Alt;
+                break;
+            }
+            if (owner == SHEN_NAME4('B', 'I', 'K', 'A') || owner == SHEN_NAME4('B', 'I', 'K', 'B')) {
+                token = &kS1BikeTokenHAL0;
+                break;
+            }
+        }
+        token = &kS1BikeTokenHAL;
+    } while (0);
+#else
     if (vehicle == SHEN_NAME4('K', '0', '1', '3')) {
         token = &kS1BikeTokenK013;
     } else {
@@ -1979,35 +2396,48 @@ static const BikeMoveObjectToken *GetBikeMoveObjectToken(MobjCycle *cycle, Cycle
         }
     }
 done:
+#endif
     return token;
 }
 
-static const float g_bikeSpeedProfileBike[5] = {0.13888887f, 0.23148145f, 0.23148145f, 0.23148145f, 0.23148145f};
-static const float g_bikeSpeedProfileHal[5] = {0.13888887f, 0.32407403f, 0.37037033f, 0.4629629f, 0.55555546f};
-static const float g_bikeSpeedProfileCab[5] = {0.13888887f, 0.32407403f, 0.37037033f, 0.4629629f, 0.55555546f};
-static const float g_bikeSpeedProfileDefault[5] = {0.18518516f, 0.18518516f, 0.18518516f, 0.18518516f, 0.18518516f};
-static const float g_bikeSpeedProfileNoRuntime[5] = {0.55555546f, 0.55555546f, 0.55555546f, 0.55555546f, 0.55555546f};
+static const BikeSpeedProfile g_bikeSpeedProfileBike = {0.13888887f, 0.23148145f, 0.23148145f, 0.23148145f, 0.23148145f};
+static const BikeSpeedProfile g_bikeSpeedProfileHal = {0.13888887f, 0.32407403f, 0.37037033f, 0.4629629f, 0.55555546f};
+static const BikeSpeedProfile g_bikeSpeedProfileCab = {0.13888887f, 0.32407403f, 0.37037033f, 0.4629629f, 0.55555546f};
+static const BikeSpeedProfile g_bikeSpeedProfileDefault = {0.18518516f, 0.18518516f, 0.18518516f, 0.18518516f, 0.18518516f};
+static const BikeSpeedProfile g_bikeSpeedProfileNoRuntime = {0.55555546f, 0.55555546f, 0.55555546f, 0.55555546f, 0.55555546f};
 
-static const float *GetBikeSpeedProfile(MobjCycle *cycle) {
-    const float *profile;
+static const BikeSpeedProfile *GetBikeSpeedProfile(MobjCycle *cycle) {
+    const BikeSpeedProfile *profile;
     uint32_t vehicle;
-    if (!cycle->moveObjRuntime) {
-        profile = g_bikeSpeedProfileNoRuntime;
-    } else {
+    do {
+        if (!cycle->moveObjRuntime) {
+            profile = &g_bikeSpeedProfileNoRuntime;
+            break;
+        }
         vehicle = cycle->moveObjRuntime->moveObjectId;
-        if (vehicle == SHEN_NAME4('B', 'I', 'K', 'E'))
-            profile = g_bikeSpeedProfileBike;
-        else if (vehicle == SHEN_NAME4('K', '0', '1', '3'))
-            profile = g_bikeSpeedProfileCab;
-        else if ((vehicle &= 0xffffffU) == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU))
-            profile = g_bikeSpeedProfileHal;
-        else if (vehicle == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU))
-            profile = g_bikeSpeedProfileCab;
-        else if (vehicle == (SHEN_NAME4('F', 'K', '0', '0') & 0xffffffU))
-            profile = g_bikeSpeedProfileDefault;
-        else
-            profile = g_bikeSpeedProfileDefault;
-    }
+        if (vehicle == SHEN_NAME4('B', 'I', 'K', 'E')) {
+            profile = &g_bikeSpeedProfileBike;
+            break;
+        }
+        if (vehicle == SHEN_NAME4('K', '0', '1', '3')) {
+            profile = &g_bikeSpeedProfileCab;
+            break;
+        }
+        vehicle &= 0xffffffU;
+        if (vehicle == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU)) {
+            profile = &g_bikeSpeedProfileHal;
+            break;
+        }
+        if (vehicle == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+            profile = &g_bikeSpeedProfileCab;
+            break;
+        }
+        if (vehicle == (SHEN_NAME4('F', 'K', '0', '0') & 0xffffffU)) {
+            profile = &g_bikeSpeedProfileDefault;
+            break;
+        }
+        profile = &g_bikeSpeedProfileDefault;
+    } while (0);
     return profile;
 }
 
@@ -2015,13 +2445,17 @@ static bool TickForkliftRuntime(MobjEntry *entry, const Vector3 *player, int32_t
     bool ticking;
     float speed;
     Vector3 waypoint;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    int32_t frameMode;
+    Vector3 startPosition;
+#endif
     Vector3 *waypointRef = &waypoint;
     BikeWaypointAdvanceResult status;
     int32_t reversing;
     Vector3 *moveTarget;
     Vector3 *pos;
     int16_t *yaw;
-    BikeSteeringState *steering;
+    int8_t *steering;
     MobjCycle *const cycle = entry->ctx;
     CycleMoveObjectRuntime *const runtime = cycle->moveObjRuntime;
     if (!runtime)
@@ -2029,7 +2463,10 @@ static bool TickForkliftRuntime(MobjEntry *entry, const Vector3 *player, int32_t
     moveTarget = &cycle->moveTargetPos;
     pos = &cycle->pos;
     yaw = &cycle->desiredPathYaw;
-    steering = &cycle->bikeSteeringState;
+    steering = (int8_t *)&cycle->bikeSteeringState;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    startPosition = *pos;
+#endif
     if (live && *steering == BikeSteering_PathOnly && CheckClearanceAgainstRyoAndCycles(cycle, true)) {
         live = 0;
         cycle->u10.bikeClearanceBlocked = true;
@@ -2053,12 +2490,12 @@ static bool TickForkliftRuntime(MobjEntry *entry, const Vector3 *player, int32_t
         ticking = false;
     } else {
         if (live) {
-            int16_t previousYaw;
+            int32_t previousYaw;
             float nearest;
             int32_t roll;
             Vector3 moved[2];
-            int16_t travelYaw;
-            int16_t steer;
+            int32_t travelYaw;
+            int32_t steer;
             if (cycle->obj)
                 runtime->renderOpacity = cycle->obj->renderOpacity;
             else
@@ -2097,11 +2534,12 @@ static bool TickForkliftRuntime(MobjEntry *entry, const Vector3 *player, int32_t
                 *steering = BikeSteering_Normal;
             MATRIX_CALL(Pop)(1);
             UpdateBikeClearanceBlockTimer(cycle, runtime, player, speed, 150);
-            if (moved[0].x == pos->x && moved[0].z == pos->z)
-                travelYaw = previousYaw;
-            else
+            if (moved[0].x != pos->x || moved[0].z != pos->z)
                 travelYaw = ArcTan2Fixed(moved[0].x - pos->x, moved[0].z - pos->z);
-            steer = (int16_t)((int16_t)(travelYaw - previousYaw) - (int16_t)runtime->steeringAngle);
+            else
+                travelYaw = previousYaw;
+            travelYaw = (int16_t)(travelYaw - previousYaw);
+            steer = (int16_t)(travelYaw - (int16_t)runtime->steeringAngle);
             if (steer > 182)
                 steer = 182;
             else if (steer < -182)
@@ -2131,7 +2569,12 @@ static bool TickForkliftRuntime(MobjEntry *entry, const Vector3 *player, int32_t
         }
         ticking = true;
     }
-    runtime->yaw = *yaw;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    frameMode = g_framePresentationPermission;
+    if (frameMode >= 0)
+        ScaleVehiclePositionForPal(pos, &startPosition, frameMode);
+#endif
+    runtime->angles.axis.yaw = *yaw;
     if (live && ((int8_t)(--cycle->mapProbePhase)) <= 0) {
         cycle->mapProbePhase = 15;
         pos->y = MapProbe_UpdateIntersectionStateAtPoint(pos);
@@ -2247,7 +2690,11 @@ static bool TickDriveRuntime(MobjCycle *cycle, const Vector3 *player, int32_t li
     float speed;
     Vector3 points[4];
     Vector3 *pointBase = points;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
     Vector3 *pathTarget = &pointBase[2];
+#else
+    Vector3 *pathTarget;
+#endif
     Vector3 delta;
     float nearest;
     int32_t previousYaw;
@@ -2258,6 +2705,24 @@ static bool TickDriveRuntime(MobjCycle *cycle, const Vector3 *player, int32_t li
     Vector3 *pos;
     int8_t *state;
     bool ticking;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    int32_t frameMode;
+    Vector3 startPosition;
+    int16_t startYaw;
+    Vector3 *start;
+    const Vector2 *adjacent;
+#endif
+#if defined(SHENMUE_S1_SHC)
+    ((SteeringFlagBits *)&cycle->flags)->mapFacing = 0;
+    if (cycle->moveConfig->cycleClassCode == 6u) {
+        ((SteeringFlagBits *)&cycle->flags)->cycleActors = 0;
+        ((SteeringFlagBits *)&cycle->flags)->moveObjects = 0;
+    }
+    if (cycle->pathPointIndex == 0 || cycle->moveConfig->cycleClassCode == 6u) {
+        ((SteeringFlagBits *)&cycle->flags)->cycleActors = 0;
+        ((SteeringFlagBits *)&cycle->flags)->moveObjects = 0;
+    }
+#else
     *((uint8_t *)&cycle->flags + 3) &= 0xbfU;
     if (cycle->moveConfig->cycleClassCode == 6u) {
         *((uint8_t *)&cycle->flags + 3) &= 0xfbU;
@@ -2267,10 +2732,19 @@ static bool TickDriveRuntime(MobjCycle *cycle, const Vector3 *player, int32_t li
         *((uint8_t *)&cycle->flags + 3) &= 0xfbU;
         *((uint8_t *)&cycle->flags + 3) &= 0xfdU;
     }
+#endif
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_EU)
+    pathTarget = &pointBase[2];
+#endif
     moveTarget = &cycle->moveTargetPos;
     yaw = &cycle->desiredPathYaw;
     pos = &cycle->pos;
     state = (int8_t *)&cycle->bikeSteeringState;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    start = &startPosition;
+    *start = *pos;
+    startYaw = *yaw;
+#endif
     if (live && *state == BikeSteering_PathOnly)
         AdjustDrivePathForClearance(cycle);
     speed = SnapshotVehicleMotion(cycle, live);
@@ -2295,34 +2769,58 @@ static bool TickDriveRuntime(MobjCycle *cycle, const Vector3 *player, int32_t li
             *state = BikeSteering_ProbeActive;
             previousYaw = *yaw;
             if (cycle->baseMoveSpeed > 0.001f) {
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_EU)
                 constexpr float epsilon = 1.1920929e-07f;
+#endif
                 p = &points[0];
                 p->x = pos->x + SinFixed(*yaw);
                 p->y = pos->y;
                 p->z = pos->z + CosFixed(*yaw);
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_EU)
+                points[1].x = pos->x;
+                points[1].y = pos->y;
+                points[1].z = pos->z;
+#else
                 points[1] = *pos;
+#endif
                 p = &points[3];
                 if (!cycle->reversePathFrames) {
                     if (cycle->pathPointIndex + 1 >= ((int32_t)(cycle->pathPointCount))) {
                         p->x = pathTarget->x - SinFixed(*yaw);
                         p->z = pathTarget->z - CosFixed(*yaw);
                     } else {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+                        adjacent = &((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex + 1];
+                        p->x = adjacent->x;
+                        p->z = adjacent->y;
+#else
                         p->x = ((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex + 1].x;
                         p->z = ((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex + 1].y;
+#endif
                     }
                 } else if (cycle->pathPointIndex - 1 < 0) {
                     p->x = pathTarget->x - SinFixed(*yaw);
                     p->z = pathTarget->z - CosFixed(*yaw);
                 } else {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+                    adjacent = &((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex - 1];
+                    p->x = adjacent->x;
+                    p->z = adjacent->y;
+#else
                     p->x = ((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex - 1].x;
                     p->z = ((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex - 1].y;
+#endif
                 }
                 points[3].y = pos->y;
                 UpdateAnimationCurvePoints(points);
                 CalculateCubicPolynomial(pos, cycle->baseMoveSpeed, 0.0f);
                 delta.x = points[1].x - pos->x;
                 delta.z = points[1].z - pos->z;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+                if (!(1.1920929e-07f > SHEN_FABS(delta.x)) || !(1.1920929e-07f > SHEN_FABS(delta.z))) {
+#else
                 if (!(epsilon > SHEN_FABS(delta.x)) || !(epsilon > SHEN_FABS(delta.z))) {
+#endif
                     int32_t turn;
                     *yaw = ArcTan2Fixed(delta.x, delta.z);
                     turn = (int16_t)(*yaw - previousYaw);
@@ -2387,6 +2885,18 @@ static bool TickDriveRuntime(MobjCycle *cycle, const Vector3 *player, int32_t li
         }
         ticking = true;
     }
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    frameMode = g_framePresentationPermission;
+    if (frameMode >= 0) {
+        int16_t turn;
+        ScaleVehiclePositionForPal(pos, start, frameMode);
+        turn = (int16_t)(*yaw - startYaw);
+        if (turn > -910 && turn < 910) {
+            const float scale = g_framePresentationPermission != 0 ? 1.1875f : 0.0625f;
+            *yaw = (int16_t)(startYaw + (int32_t)(turn * scale));
+        }
+    }
+#endif
     if (cycle->activeAnimId == 1u || ((int32_t)(cycle->reversePathFrames)) > 0)
         *yaw = ((int16_t)(*yaw + 0x8000));
     if (live && ((int8_t)(--cycle->mapProbePhase)) <= 0) {
@@ -2453,33 +2963,33 @@ static void UpdateVehicleWheels(MobjCycle *cycle) {
 }
 
 uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int32_t replay) {
+
+    const VehicleCommand *const args = (const VehicleCommand *)command;
     CycleMoveObjectRuntime *object = cycle->moveObjRuntime;
-    if (object && object->moveObjectId == command[1]) {
+    if (object && object->moveObjectId == args->objectId) {
         if (cycle->obj) {
-            object->renderEuler.x = 0;
-            object->renderEuler.y = cycle->desiredPathYaw;
-            object->renderEuler.z = 0;
-            CHAR_SetWorldRotation(cycle->obj, &object->renderEuler);
+            Vector3i *rotation = &object->renderEuler;
+            rotation->x = 0;
+            rotation->y = cycle->desiredPathYaw;
+            object->renderEuler.z = object->renderEuler.x;
+            CHAR_SetWorldRotation(cycle->obj, rotation);
         }
-        if (!command[6]) {
+        if (!args->active) {
             if (cycle->environmentSoundBanks[0] >= 0) {
                 ReleaseEnvironmentAicaBank(cycle->environmentSoundBanks[0]);
                 cycle->environmentSoundBanks[0] = -1;
             }
-            if (object) {
-                object->next = g_cycleDynamicFreeList;
-                g_cycleDynamicFreeList = object;
-            }
+            ReleaseDynamicObject(object);
         } else {
             cycle->moveObjSpeedParam = 0.0f;
             object->areaId = SHEN_NAME_VALUE(cycle->areaID);
             if (replay) {
-                object->pos.x = BITS_TO_FLOAT(command[2]);
+                object->pos.x = args->position.x;
                 object->pos.y = 100.0f;
-                object->pos.z = BITS_TO_FLOAT(command[4]);
+                object->pos.z = args->position.z;
                 object->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&object->pos);
-                object->yaw = ((int32_t)(command[5]));
-                object->pathYaw = object->yaw;
+                object->angles.axis.yaw = args->yaw;
+                object->pathYaw = object->angles.axis.yaw;
                 object->visibilityState = 2;
                 BIKE_Init(cycle, object);
                 if (cycle->environmentSoundBanks[0] >= 0) {
@@ -2488,26 +2998,28 @@ uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int3
                 }
                 ParkDynamicObject(object);
             } else {
-                cycle->u3.u2.vehicleTargetX = BITS_TO_FLOAT(command[2]);
-                cycle->u3.u2.vehicleTargetZ = BITS_TO_FLOAT(command[4]);
-                cycle->moveTargetYaw = ((int16_t)(command[5]));
+                cycle->u3.u2.vehicleTargetX = args->position.x;
+                cycle->u3.u2.vehicleTargetZ = args->position.z;
+                cycle->moveTargetYaw = (int16_t)args->yaw;
                 return 1;
             }
         }
         cycle->moveObjRuntime = nullptr;
         return 0;
     }
-    object = FindVehicleRuntime(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), command[1]);
-    if (!command[6]) {
+    object = FindVehicleRuntime(SHEN_NAME_VALUE(cycle->moveConfig->obj_id), args->objectId);
+#if defined(SHENMUE_S1_SHC)
+    if (!args->active)
+        goto deactivate;
+#else
+    if (!args->active) {
         if (object) {
             UnlinkParkedMoveObject(object);
-            if (object) {
-                object->next = g_cycleDynamicFreeList;
-                g_cycleDynamicFreeList = object;
-            }
+            ReleaseDynamicObject(object);
         }
         return 0;
     }
+#endif
     if (!object) {
         const BikeMoveObjectToken *offset;
         object = AllocateDynamicObject();
@@ -2515,7 +3027,7 @@ uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int3
             return 0;
         ParkDynamicObject(object);
         object->ownerObjectId = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
-        object->moveObjectId = command[1];
+        object->moveObjectId = args->objectId;
         object->model = nullptr;
         object->token = GetForkliftLoadToken(cycle);
         object->auxModel = nullptr;
@@ -2532,10 +3044,9 @@ uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int3
         if (object->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E'))
             SetBikeWheelSpinForRider(cycle, object);
         object->yawVelocity = 0;
-        object->slopeAngleX = 0;
-        object->animLeanAngle = 0;
-        object->u1.u.pathCurveBase = 0;
-        object->u1.u.retainedf2 = 0;
+        object->angles.axis.slopeAngleX = 0;
+        object->angles.axis.animLeanAngle = 0;
+        object->u1.pathCurveBaseValue = 0;
         object->overrideTransform = nullptr;
         switch (object->moveObjectId) {
         case SHEN_NAME4('F', 'K', '0', '0'):
@@ -2573,26 +3084,34 @@ uint32_t BeginVehicleActiveState(MobjCycle *cycle, const uint32_t *command, int3
         object->activeFlag = 1;
     }
     object->areaId = SHEN_NAME_VALUE(cycle->areaID);
-    object->pos.x = BITS_TO_FLOAT(command[2]);
+    object->pos.x = args->position.x;
     object->pos.y = 100.0f;
-    object->pos.z = BITS_TO_FLOAT(command[4]);
+    object->pos.z = args->position.z;
     object->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&object->pos);
-    object->yaw = ((int32_t)(command[5]));
-    object->pathYaw = object->yaw;
-    object->renderEuler.x = object->slopeAngleX;
-    object->renderEuler.y = object->yaw;
-    object->renderEuler.z = object->animLeanAngle;
+    object->angles.axis.yaw = args->yaw;
+    object->pathYaw = object->angles.axis.yaw;
+    object->renderEuler.x = object->angles.axis.slopeAngleX;
+    object->renderEuler.y = object->angles.axis.yaw;
+    object->renderEuler.z = object->angles.axis.animLeanAngle;
     object->visibilityState = 2;
     object->pathStartX = object->pos.x;
     object->pathStartZ = object->pos.z;
     BIKE_Init(cycle, object);
+#if defined(SHENMUE_S1_SHC)
+    return 0;
+deactivate:
+    if (object) {
+        UnlinkParkedMoveObject(object);
+        ReleaseDynamicObject(object);
+    }
+#endif
     return 0;
 }
 
 static bool TickActiveVehicleRuntime(MobjCycle *cycle, const Vector3 *player, int32_t live) {
     Vector3 next;
     Vector3 points[4];
-    float observedSpeed;
+    register float observedSpeed;
     float speed;
     float distance;
     Vector3 *const nextPoint = &next;
@@ -2622,8 +3141,8 @@ static bool TickActiveVehicleRuntime(MobjCycle *cycle, const Vector3 *player, in
             pos->y = 100.0f;
             pos->y = MapProbe_UpdateIntersectionStateAtPoint(pos);
             runtime->pos = *pos;
-            runtime->yaw = *yaw;
-            runtime->animLeanAngle = 0;
+            runtime->angles.axis.yaw = *yaw;
+            runtime->angles.axis.animLeanAngle = 0;
             runtime->renderEuler.x = 0;
             runtime->renderEuler.y = *yaw;
             runtime->renderEuler.z = 0;
@@ -2635,8 +3154,8 @@ static bool TickActiveVehicleRuntime(MobjCycle *cycle, const Vector3 *player, in
         pos->y = MapProbe_UpdateIntersectionStateAtPoint(pos);
         *yaw = cycle->moveTargetYaw;
         runtime->pos = *pos;
-        runtime->yaw = *yaw;
-        runtime->animLeanAngle = 0;
+        runtime->angles.axis.yaw = *yaw;
+        runtime->angles.axis.animLeanAngle = 0;
         runtime->renderEuler.x = 0;
         runtime->renderEuler.y = *yaw;
         runtime->renderEuler.z = 0;
@@ -2670,7 +3189,7 @@ static bool TickActiveVehicleRuntime(MobjCycle *cycle, const Vector3 *player, in
         else if (runtime->steeringAngle < -5461)
             runtime->steeringAngle = -5461;
         DoBikeAngles(cycle, runtime, speed);
-        runtime->animLeanAngle = 0;
+        runtime->angles.axis.animLeanAngle = 0;
         turn = (int16_t)(ArcTan2Fixed(pos->x - nextPoint->x, pos->z - nextPoint->z) - *yaw);
         if (turn > 364)
             turn = 364;
@@ -2678,17 +3197,17 @@ static bool TickActiveVehicleRuntime(MobjCycle *cycle, const Vector3 *player, in
             turn = -364;
         *yaw += turn;
         *pos = *nextPoint;
-        runtime->yaw = *yaw;
-        runtime->renderEuler.x = runtime->slopeAngleX;
+        runtime->angles.axis.yaw = *yaw;
+        runtime->renderEuler.x = runtime->angles.axis.slopeAngleX;
         runtime->renderEuler.y = *yaw;
-        runtime->renderEuler.z = runtime->animLeanAngle;
+        runtime->renderEuler.z = runtime->angles.axis.animLeanAngle;
         runtime->animOutput = 0;
     } else {
         pos->x = target->x;
         pos->z = target->z;
         *yaw = cycle->moveTargetYaw;
     }
-    runtime->yaw = *yaw;
+    runtime->angles.axis.yaw = *yaw;
     pos->y = 100.0f;
     pos->y = MapProbe_UpdateIntersectionStateAtPoint(pos);
     runtime->pos = *pos;
@@ -2723,60 +3242,92 @@ void SetBikeWheelSpinForRider(MobjCycle *cycle, CycleMoveObjectRuntime *runtime)
 void PublishVisibleParkedMoveObjects() {
     CycleMoveObjectRuntime *object;
     for (object = g_parkedMoveObjects; object; object = object->next) {
-        if (object->areaId != SHEN_NAME_VALUE(g_areaIdCopy))
-            continue;
-        if (object->visibilityState == 2) {
-            object->pos.y = GetBikeGroundOffset(object);
-            --object->visibilityState;
-        }
-        if (MT5_TestPrimaryClipSphere(&object->pos, 2.0f) && COLS_TestWorldOcclusionSphere(&object->pos, 2.0f)) {
-            ResolveVisibleBikeModels(object);
-            if (object->model) {
-                object->renderOpacity = 1.0f;
-                object->visibleNext = g_visibleMoveObjects;
-                g_visibleMoveObjects = object;
+        if (object->areaId == SHEN_NAME_VALUE(g_areaIdCopy)) {
+            if (object->visibilityState == 2) {
+                object->pos.y = GetBikeGroundOffset(object);
+                --object->visibilityState;
+            }
+            if (MT5_TestPrimaryClipSphere(&object->pos, 2.0f) && COLS_TestWorldOcclusionSphere(&object->pos, 2.0f)) {
+                ResolveVisibleBikeModels(object);
+                if (object->model) {
+                    object->renderOpacity = 1.0f;
+                    object->visibleNext = g_visibleMoveObjects;
+                    g_visibleMoveObjects = object;
+                }
             }
         }
     }
 }
 
 static float GetBikeGroundOffset(const CycleMoveObjectRuntime *object) {
-    if (object->moveObjectKind == 5)
-        return 0.0f;
-    if (object->moveObjectId == SHEN_NAME4('H', 'A', 'L', '1')) {
+    float offset;
+    if (object->moveObjectKind == 5) {
+        offset = 0.0f;
+    } else if (object->moveObjectId == SHEN_NAME4('H', 'A', 'L', '1')) {
         if (object->pos.x > 18.0f && object->pos.x < 21.0f && object->pos.z > 30.0f && object->pos.z < 33.0f)
-            return 0.0f;
-        if (object->pos.x > 25.0f && object->pos.x < 28.0f && object->pos.z > 27.0f && object->pos.z < 29.0f)
-            return 0.0f;
-        return 0.072f;
+            offset = 0.0f;
+        else if (object->pos.x > 25.0f && object->pos.x < 28.0f && object->pos.z > 27.0f && object->pos.z < 29.0f)
+            offset = 0.0f;
+        else
+            offset = 0.072f;
+#if defined(SHENMUE_S1_SHC)
+    } else if (object->moveObjectId == SHEN_NAME4('C', 'A', 'B', 'U')) {
+        offset = 0.072f;
+    } else if (object->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E')) {
+
+        if (object->ownerObjectId == SHEN_NAME4('S', 'O', 'B', 'A'))
+            offset = 0.0f;
+        else
+            offset = 0.0f;
+    } else {
+        offset = 0.0f;
+#else
+    } else {
+        offset = object->moveObjectId == SHEN_NAME4('C', 'A', 'B', 'U') ? 0.072f : 0.0f;
+#endif
     }
-    return object->moveObjectId == SHEN_NAME4('C', 'A', 'B', 'U') ? 0.072f : 0.0f;
+    return offset;
 }
 
 static void ResolveVisibleBikeModels(CycleMoveObjectRuntime *object) {
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+    Character *character;
+    Mt5Object *node;
+#if !defined(SHENMUE_S1_SHC)
+    const MapControlData *control = (const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask);
+#endif
     if (!object->model) {
-        Character *const character = CHID_Find(control->scenarioTask, object->moveObjectId);
+#if defined(SHENMUE_S1_SHC)
+        character = CHID_Find(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask, object->moveObjectId);
+#else
+        character = CHID_Find(control->scenarioTask, object->moveObjectId);
+#endif
         if (character) {
-            object->model = ((Mt5Object *)(character->model));
+            void *const *modelSlot = &character->model;
+            object->model = (Mt5Object *)*modelSlot;
             object->shadowOrAuxModel = character->shadowModel;
-            if (!shenGetNodeByChildIdx(object->model, 196)) {
-                object->u.modelAttachOffset.x = -100.0f;
-                object->u.modelAttachOffset.y = -100.0f;
-                object->u.modelAttachOffset.z = -100.0f;
-            } else {
+            node = shenGetNodeByChildIdx(object->model, 196);
+            if (node) {
                 object->u.modelAttachOffset.x = GetVehicleModelAttachOffset(object, 0);
                 object->u.modelAttachOffset.y = GetVehicleModelAttachOffset(object, 1);
                 object->u.modelAttachOffset.z = GetVehicleModelAttachOffset(object, 2);
+            } else {
+                object->u.modelAttachOffset.x = -100.0f;
+                object->u.modelAttachOffset.y = -100.0f;
+                object->u.modelAttachOffset.z = -100.0f;
             }
         }
     }
     if (object->moveObjectKind == 5 && object->token) {
-        Character *character;
         object->auxModel = nullptr;
+#if defined(SHENMUE_S1_SHC)
+        character = CHID_Find(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask, object->token);
+#else
         character = CHID_Find(control->scenarioTask, object->token);
-        if (character)
-            object->auxModel = ((Mt5Object *)(character->model));
+#endif
+        if (character) {
+            void *const *modelSlot = &character->model;
+            object->auxModel = (Mt5Object *)*modelSlot;
+        }
     }
 }
 
@@ -2798,29 +3349,40 @@ static void AppendParkedVehicleSteeringVolume(const CycleMoveObjectRuntime *obje
     float backOffset = object->tokenLocalOffset.z;
     position = &object->pos;
     switch (object->moveObjectKind) {
+#if defined(SHENMUE_S1_SHC)
+    case 5:
+        halfWidth = 1.5f;
+        halfDepth = 0.7999999524f;
+        break;
+    case 4:
+        halfWidth = 2.3999999f;
+        halfDepth = 1.4f;
+        break;
+#else
     case 4:
         halfWidth = 2.3999999f;
         halfDepth = 1.4f;
         break;
     case 5:
         halfWidth = 1.5f;
-        halfDepth = 0.79999995f;
+        halfDepth = 0.7999999524f;
         break;
+#endif
     default:
         if (object->moveObjectId == SHEN_NAME4('H', 'A', 'L', '0')) {
             halfWidth = 1.3f;
-            halfDepth = 0.47499996f;
+            halfDepth = 0.4749999643f;
             backOffset = object->tokenLocalOffset.z + -0.20000005f;
-            center.x = object->pos.x - CosFixed(object->yaw) * 0.32499996f;
+            center.x = object->pos.x - CosFixed(object->angles.axis.yaw) * 0.32499996f;
             center.y = object->pos.y;
             center.z = object->pos.z;
             position = &center;
         } else if (object->moveObjectId == SHEN_NAME4('H', 'A', 'L', '1')) {
             halfWidth = 1.0f;
             halfDepth = 0.45f;
-            center.x = object->pos.x - CosFixed(object->yaw) * 0.25f;
+            center.x = object->pos.x - CosFixed(object->angles.axis.yaw) * 0.25f;
             center.y = object->pos.y;
-            center.z = object->pos.z + SinFixed(object->yaw) * 0.25f;
+            center.z = object->pos.z + SinFixed(object->angles.axis.yaw) * 0.25f;
             position = &center;
         } else if (object->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E')) {
             halfWidth = 0.9f;
@@ -2834,10 +3396,10 @@ static void AppendParkedVehicleSteeringVolume(const CycleMoveObjectRuntime *obje
         }
         break;
     }
-    AddDynamicTurnVolume(position, ((uint32_t)(object->yaw)), halfWidth, halfDepth, backOffset);
+    AddDynamicTurnVolume(position, ((uint32_t)(object->angles.axis.yaw)), halfWidth, halfDepth, backOffset);
 }
 
-uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw *target, const Vector3 *unused2, int32_t live) {
+uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw *target, const Vector3 *player, int32_t live) {
     Vector3 direction;
     float speed;
     float distance;
@@ -2858,11 +3420,15 @@ uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw 
         result = 0;
     } else {
         cycle->workFloat4C = distance;
+#if defined(SHENMUE_S1_SHC)
+        result = TickVehicleTargetApproach(cycle, player, live);
+#else
         result = TickVehicleTargetApproach(cycle, live);
+#endif
     }
     if (live && cycle->moveConfig->cycleClassCode == 6) {
-        float maxDistance = 60.0f;
         float minDistance = 6.0f;
+        float maxDistance = 60.0f;
         uint32_t sound;
         sound = GetCycleVehicleSound(0);
         if (sound != 0xffffffffU)
@@ -2882,7 +3448,11 @@ uint32_t BeginVehicleTargetApproach(MobjCycle *cycle, const CyclePositionAndYaw 
     return result;
 }
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t TickVehicleTargetApproach(MobjCycle *cycle, const Vector3 *player, int32_t live) {
+#else
 uint32_t TickVehicleTargetApproach(MobjCycle *cycle, int32_t live) {
+#endif
     Vector3 direction;
     Vector3 *dir = &direction;
     Vector3 *pos;
@@ -2890,34 +3460,44 @@ uint32_t TickVehicleTargetApproach(MobjCycle *cycle, int32_t live) {
     float speed;
     int32_t turn;
     uint32_t result;
+    Character *object;
     if (live) {
         ((uint8_t *)&cycle->flags)[3] &= 0xbfU;
         if (cycle->environmentSoundBanks[0] >= 0)
             PerformBikeSoundUpdate(cycle, cycle->baseMoveSpeed);
         pos = &cycle->pos;
         distance = VehicleTargetDirection(dir, &cycle->moveTargetPos, pos);
-        speed = cycle->approachStartSpeed * (distance / cycle->workFloat4C);
-        if (!(speed > 0.009259258f))
-            speed = 0.009259258f;
+        speed = distance / cycle->workFloat4C;
+        speed = cycle->approachStartSpeed * speed;
+        if (!(speed > 0.0092592584f))
+            speed = 0.0092592584f;
         if (speed > distance) {
             FinishTargetApproachAndStopSounds(cycle);
             result = 0;
         } else {
+            float dx;
+            float dz;
             cycle->baseMoveSpeed = speed;
-            pos->x += speed * dir->x;
-            pos->z += speed * dir->z;
+            dx = speed * dir->x;
+            pos->x += dx;
+            dz = speed * dir->z;
+            pos->z += dz;
             pos->y = MapProbe_UpdateIntersectionStateAtPoint(pos);
             turn = ((int16_t)(cycle->moveTargetYaw - cycle->desiredPathYaw));
             if (turn > 364)
                 turn = 364;
             else if (turn < -364)
                 turn = -364;
-            cycle->desiredPathYaw += turn;
+            cycle->desiredPathYaw = turn + cycle->desiredPathYaw;
             result = 1;
         }
-        if (cycle->obj) {
-            CHAR_SetWorldPosition(cycle->obj, pos);
-            CHAR_SetWorldYaw(cycle->obj, cycle->desiredPathYaw);
+        object = cycle->obj;
+        if (object) {
+            CHAR_SetWorldPosition(object, pos);
+#if !defined(SHENMUE_S1_SHC)
+            object = cycle->obj;
+#endif
+            CHAR_SetWorldYaw(object, cycle->desiredPathYaw);
         }
     } else {
         FinishTargetApproachAndStopSounds(cycle);
@@ -2945,65 +3525,92 @@ void FinishTargetApproachAndStopSounds(MobjCycle *cycle) {
 int32_t GetBikeSoundsForArea(MobjCycle *cycle) {
     uint32_t token;
     int32_t result = -1;
-    if (cycle->areaID == g_areaIdCopy) {
+    for (;;) {
+        if (cycle->areaID != g_areaIdCopy)
+            break;
         if (!cycle->moveObjRuntime) {
             result = GetBikeSoundCommand(3);
-        } else {
-            token = cycle->moveObjRuntime->moveObjectId;
-            if (token == SHEN_NAME4('K', '0', '1', '3')) {
-                result = GetBikeSoundCommand(6);
-            } else if (token == SHEN_NAME4('B', 'I', 'K', 'E')) {
-                result = GetBikeSoundCommand(0);
-            } else {
-                token &= 0xffffffU;
-                if (token == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU))
-                    result = GetBikeSoundCommand(1);
-                else if (token == (SHEN_NAME4('F', 'K', '0', '0') & 0xffffffU))
-                    result = GetBikeSoundCommand(4);
-                else if (token == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU))
-                    result = GetBikeSoundCommand(2);
-            }
+            break;
         }
+        token = cycle->moveObjRuntime->moveObjectId;
+        if (token == SHEN_NAME4('K', '0', '1', '3')) {
+            result = GetBikeSoundCommand(6);
+            break;
+        }
+        if (token == SHEN_NAME4('B', 'I', 'K', 'E')) {
+            result = GetBikeSoundCommand(0);
+            break;
+        }
+        token &= 0xffffffU;
+        if (token == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+            result = GetBikeSoundCommand(1);
+            break;
+        }
+        if (token == (SHEN_NAME4('F', 'K', '0', '0') & 0xffffffU)) {
+            result = GetBikeSoundCommand(4);
+            break;
+        }
+        if (token == (SHEN_NAME4('H', 'A', 'L', '0') & 0xffffffU))
+            result = GetBikeSoundCommand(2);
+        break;
     }
     return result;
 }
 
 uint32_t GetCycleVehicleSound(uint32_t index) {
+    uint32_t sound = 0xffffffffU;
     const uint32_t *d000 = &cycleVehicleSoundSetD000.commands[index];
     const uint32_t *mfsy = &cycleVehicleSoundSetMFSY.commands[index];
     const uint32_t *jd00 = &cycleVehicleSoundSetJD00.commands[index];
     const uint32_t *ju00 = &cycleVehicleSoundSetJU00.commands[index];
-    uint32_t sound = 0xffffffffU;
-    if (index < 5) {
-        if (g_areaIdCopy == SHEN_NAME4('D', '0', '0', '0'))
-            sound = *d000;
-        else if (g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y'))
-            sound = *mfsy;
-        else if (g_areaIdCopy == SHEN_NAME4('J', 'D', '0', '0'))
-            sound = *jd00;
-        else if (g_areaIdCopy == SHEN_NAME4('J', 'U', '0', '0'))
-            sound = *ju00;
-    }
+    do {
+        if (index < 5) {
+            if (g_areaIdCopy == SHEN_NAME4('D', '0', '0', '0')) {
+                sound = *d000;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y')) {
+                sound = *mfsy;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('J', 'D', '0', '0')) {
+                sound = *jd00;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('J', 'U', '0', '0')) {
+                sound = *ju00;
+            }
+        }
+    } while (0);
     return sound;
 }
 
 int32_t GetBikeSoundCommand(uint32_t index) {
+    int32_t result = -1;
+    int32_t sound = -1;
     const int32_t *d000 = &cycleVehicleSoundSetD000.banks[index];
     const int32_t *mfsy = &cycleVehicleSoundSetMFSY.banks[index];
     const int32_t *jd00 = &cycleVehicleSoundSetJD00.banks[index];
     const int32_t *ju00 = &cycleVehicleSoundSetJU00.banks[index];
-    int32_t result = -1;
-    int32_t sound = -1;
-    if (index < 8) {
-        if (g_areaIdCopy == SHEN_NAME4('D', '0', '0', '0'))
-            sound = *d000;
-        else if (g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y'))
-            sound = *mfsy;
-        else if (g_areaIdCopy == SHEN_NAME4('J', 'D', '0', '0'))
-            sound = *jd00;
-        else if (g_areaIdCopy == SHEN_NAME4('J', 'U', '0', '0'))
-            sound = *ju00;
-    }
+    do {
+        if (index < 8) {
+            if (g_areaIdCopy == SHEN_NAME4('D', '0', '0', '0')) {
+                sound = *d000;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('M', 'F', 'S', 'Y')) {
+                sound = *mfsy;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('J', 'D', '0', '0')) {
+                sound = *jd00;
+                break;
+            }
+            if (g_areaIdCopy == SHEN_NAME4('J', 'U', '0', '0')) {
+                sound = *ju00;
+            }
+        }
+    } while (0);
     if (sound != -1)
         result = ReserveEnvironmentAicaBank(((uint32_t)(sound)));
     return result;
@@ -3013,8 +3620,17 @@ void PerformBikeSoundUpdate(MobjCycle *cycle, float observedSpeed) {
     float minimum = 0.0f;
     float fade = 0.0f;
     uint32_t volume = 0;
+#if defined(SHENMUE_S1_SHC)
+    do {
+        CycleMoveObjectRuntime *runtime;
+        if (cycle->areaID != g_areaIdCopy)
+            break;
+        runtime = cycle->moveObjRuntime;
+        if (!runtime) {
+#else
     if (cycle->areaID == g_areaIdCopy) {
         if (!cycle->moveObjRuntime) {
+#endif
             if (cycle->moveConfig->cycleClassCode == 6) {
                 minimum = 10.0f;
                 fade = 100.0f;
@@ -3025,15 +3641,31 @@ void PerformBikeSoundUpdate(MobjCycle *cycle, float observedSpeed) {
                 volume = 64;
             }
         } else {
+#if defined(SHENMUE_S1_SHC)
+            const uint32_t token = runtime->moveObjectId;
+            if (token == SHEN_NAME4('K', '0', '1', '3')) {
+#else
             const uint32_t token = cycle->moveObjRuntime->moveObjectId;
             if (token == SHEN_NAME4('K', '0', '1', '3') || (token & 0xffffffU) == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+#endif
                 minimum = 3.0f;
                 fade = cycle->dist + 1.0f;
                 volume = 127;
             } else if (token == SHEN_NAME4('B', 'I', 'K', 'E')) {
                 minimum = 2.0f;
                 fade = cycle->dist;
+#if defined(SHENMUE_S1_SHC)
+                if (!(observedSpeed > 0.001f))
+                    volume = 0;
+                else
+                    volume = 127;
+            } else if ((token & 0xffffffU) == (SHEN_NAME4('C', 'A', 'B', '0') & 0xffffffU)) {
+                minimum = 3.0f;
+                fade = cycle->dist + 1.0f;
+                volume = 127;
+#else
                 volume = observedSpeed > 0.001f ? 127U : 0U;
+#endif
             } else if ((token & 0xffffffU) == (SHEN_NAME4('F', 'K', '0', '0') & 0xffffffU)) {
                 minimum = 2.0f;
                 fade = cycle->dist;
@@ -3044,32 +3676,55 @@ void PerformBikeSoundUpdate(MobjCycle *cycle, float observedSpeed) {
                 volume = 127;
             }
         }
+#if defined(SHENMUE_S1_SHC)
+    } while (0);
+#else
     }
+#endif
     Execute3DSoundCommand(0xffffffffU, ((uint32_t)(cycle->environmentSoundBanks[0])), &cycle->pos, minimum, fade, volume);
 }
 
 static bool CheckRyoFacingCycleBlockingBox(MobjCycle *cycle, const Vector3 *player) {
-    OrientedSteeringQuadParams quad;
-    Vector3 points[5];
-    Vector3 dir;
     Vector3 forward;
+    Vector3 dir;
+    Vector3 points[5];
+    OrientedSteeringQuadParams quad;
     Vector3 *center;
     bool result;
-    int8_t pointIndex;
+    int32_t pointIndex;
+#if defined(SHENMUE_S1_SHC)
+    int32_t ryoYaw;
+#else
     int16_t ryoYaw;
+#endif
     int16_t yawDifference;
     float dx;
     float dz;
+#if defined(SHENMUE_S1_SHC)
+    float xSquared;
+    float zSquared;
+#endif
     float dot;
     float coneCosine;
     result = false;
     center = &points[4];
+#if defined(SHENMUE_S1_SHC)
+    do {
+        if (!flmwIsForwardInputPressed())
+            break;
+        dx = player->x - cycle->pos.x;
+        dz = player->z - cycle->pos.z;
+        xSquared = dx * dx;
+        zSquared = dz * dz;
+        if (100.0f > xSquared + zSquared) {
+#else
     if (g_flmwForwardInputPressed) {
         dx = player->x - cycle->pos.x;
         dz = player->z - cycle->pos.z;
         dx *= dx;
         dz *= dz;
         if (100.0f > dx + dz) {
+#endif
             forward.x = -CalculateFixedSine(cycle->desiredPathYaw);
             forward.y = 0.0f;
             forward.z = -CalculateFixedCosine(cycle->desiredPathYaw);
@@ -3081,7 +3736,7 @@ static bool CheckRyoFacingCycleBlockingBox(MobjCycle *cycle, const Vector3 *play
                 if (0.0f > SteeringDotXZ(&forward, &dir))
                     goto done;
             }
-            ryoYaw = ((int16_t)(charaGetWorldYaw(((Character *)(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo)))));
+            ryoYaw = charaGetWorldYaw(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo);
             yawDifference = ((int16_t)(cycle->desiredPathYaw - ryoYaw));
             if ((yawDifference < 0 ? -yawDifference : yawDifference) < 0x4000) {
                 if (((int32_t)(cycle->reversePathFrames)) > 1)
@@ -3117,7 +3772,11 @@ static bool CheckRyoFacingCycleBlockingBox(MobjCycle *cycle, const Vector3 *play
                 }
             }
         }
+#if defined(SHENMUE_S1_SHC)
+    } while (0);
+#else
     }
+#endif
 done:
     if (result)
         cycle->u9.ryoBlockingCooldownFrames = 30;
@@ -3134,12 +3793,19 @@ static void UpdateBikeReverseAvoidance(MobjCycle *cycle, float observedSpeed, bo
         reverseCapable = 1;
     else
         reverseCapable = 0;
-    if (cycle->steeringCollisionResult == 0u)
+    if (!cycle->steeringCollisionResult)
         forceWait = 0;
-    else if (((*((uint8_t *)&cycle->steeringCollisionResult + 3) & 0x20U) != 0) != 1 || !(g_default_turning_box_half_depth_z > 0.0f))
+#if defined(SHENMUE_S1_SHC)
+    else if (((SteeringFlagBits *)&cycle->steeringCollisionResult)->player == 1) {
+#else
+    else if (((cycle->steeringCollisionResult & 0x20000000U) != 0) == 1) {
+#endif
+        if (g_cyclePlayerCollision.halfDepth > 0.0f)
+            forceWait = 0;
+        else
+            forceWait = 1;
+    } else
         forceWait = 1;
-    else
-        forceWait = 0;
     if (reverseCapable && doForwardConeCheck)
         ryoBlocking = CheckRyoFacingCycleBlockingBox(cycle, player);
     else
@@ -3150,7 +3816,8 @@ static void UpdateBikeReverseAvoidance(MobjCycle *cycle, float observedSpeed, bo
         cycle->steeringWaitFrames = 0;
         cycle->u9.ryoBlockingCooldownFrames = 0;
     } else if (doForwardConeCheck && cycle->reversePathFrames == 0u && cycle->pathSegmentProgress > 0.0f) {
-        if (((int32_t)(cycle->steeringWaitFrames)) == 15.0f || (cycle->bikeSteeringState == BikeSteering_FrontBlocked && SHEN_FABS(observedSpeed) < 1.1920929e-07f) ||
+        if (((int32_t)(cycle->steeringWaitFrames)) == 15.0f ||
+            ((int8_t)cycle->bikeSteeringState == BikeSteering_FrontBlocked && SHEN_FABS(observedSpeed) < 1.1920929e-07f) ||
             (reverseCapable && cycle->steeringCollisionResult != 0u) || ryoBlocking) {
             if (forceWait || ryoBlocking)
                 cycle->steeringWaitFrames = 15;
@@ -3176,27 +3843,32 @@ static void UpdateBikeReverseAvoidance(MobjCycle *cycle, float observedSpeed, bo
     if (((int32_t)(cycle->reversePathFrames)) > 0) {
         if (((int8_t)(cycle->u9.ryoBlockingCooldownFrames)) > 0) {
             --cycle->u9.ryoBlockingCooldownFrames;
-            observedSpeed = cycle->baseMoveSpeed + (cycle->moveObjSpeedParam - cycle->baseMoveSpeed) * 0.01f;
+            observedSpeed = cycle->moveObjSpeedParam - cycle->baseMoveSpeed;
+            observedSpeed *= 0.01f;
+            observedSpeed = cycle->baseMoveSpeed + observedSpeed;
             if (((int32_t)(cycle->reversePathFrames)) > 1)
                 cycle->reversePathFrames = 2;
         } else if (cycle->moveConfig->cycleClassCode == 7u) {
             const float frame = ((int32_t)(cycle->reversePathFrames));
             const float duration = ((int32_t)(cycle->steeringBlockedFrames));
-            if (frame <= duration / 2.0f)
-                observedSpeed = cycle->moveObjSpeedParam * (frame / duration);
+            const float half = duration / 2.0f;
+            if (frame <= half)
+                observedSpeed = (frame / duration) * cycle->moveObjSpeedParam;
             else
-                observedSpeed = cycle->moveObjSpeedParam * ((duration - frame) / duration);
+                observedSpeed = ((duration - frame) / duration) * cycle->moveObjSpeedParam;
             observedSpeed *= 2.0f;
         } else if (doForwardConeCheck && ((int32_t)(cycle->reversePathFrames)) > 1) {
+            float stopped;
             float current;
             float nearest;
             PushUnitMatrix();
             current = observedSpeed <= 0.001f ? 0.009259259f : observedSpeed;
             MATRIX_CALL(RotateAroundY_Wrapper)(-cycle->desiredPathYaw);
             TranslateInverseVector(&cycle->pos);
+            stopped = 0.0f;
             if (!CheckForwardSteeringClearance(cycle, player, 4.5f, &nearest)) {
                 if (!CheckSteeringOverlap(cycle, &nearest, false) || SHEN_NAME_VALUE(cycle->moveConfig->obj_id) == cycle->bikeClearanceOwner->u8.cycleObjectId) {
-                    observedSpeed = 0.0f;
+                    observedSpeed = stopped;
                 } else {
                     observedSpeed = cycle->moveObjSpeedParam * ((nearest + 4.5f) / 3.5f);
                     if (observedSpeed > current)
@@ -3210,7 +3882,7 @@ static void UpdateBikeReverseAvoidance(MobjCycle *cycle, float observedSpeed, bo
                 cycle->reversePathFrames = 2;
             }
             if (0.0f > observedSpeed)
-                observedSpeed = 0.0f;
+                observedSpeed = stopped;
             MATRIX_CALL(Pop)(1);
         }
         cycle->baseMoveSpeed = observedSpeed;
@@ -3269,10 +3941,56 @@ static void StepBikePathIndexForward(MobjCycle *cycle) {
     } while (!(SteeringDotXZ(&forward, &delta) > 0.0f));
 }
 
+uint32_t PrelightCycleMoveObject(register CycleMoveObjectRuntime *runtime) {
+    MapSpotLightRenderRecord lights[kMapSpotLightCapacity];
+    register MapSpotLightRenderRecord *active;
+    register int32_t count;
+    uint32_t prepared = 0;
+    Matrix4x4_Push(nullptr);
+    active = lights;
+    count = BuildActiveSpotLightRenderParams_MapSpotLightRenderRecord(active);
+    if (count) {
+        TransformPrelightLights(active, count);
+        if (runtime->model) {
+            hmdlNormalizeNodeCommandHeaders(runtime->model);
+            if (!runtime->overrideTransform)
+                runtime->overrideTransform = hmdlAllocateAttachmentTables(runtime->model);
+            TranslateVector(&runtime->pos);
+            MATRIX_CALL(RotateAroundZ_Wrapper)(runtime->renderEuler.z);
+            MATRIX_CALL(RotateAroundY_Wrapper)(runtime->renderEuler.y);
+            {
+                register const Vector3i *rotation = &runtime->renderEuler;
+                MATRIX_CALL(RotateAroundX_Wrapper)(rotation->x);
+            }
+            hmdlPrelightSpotLights(runtime->model, active, count);
+            prepared = 1;
+        }
+    }
+    MATRIX_CALL(Pop)(1);
+    return prepared;
+}
+
+void ClearCycleMoveObjectPrelight(CycleMoveObjectRuntime *runtime) {
+    if (runtime->overrideTransform) {
+        if (runtime->model)
+            hmdlClearPrelitNodeFlags(runtime->model);
+        HLib_FreeTaskDataDefault((TaskData *)runtime->overrideTransform);
+        runtime->overrideTransform = nullptr;
+    }
+}
+
+void HideVehicleNode(Character *character, int32_t kind) {
+    Mt5Object *const node = shenGetNodeByChildIdx(*((Mt5Object **)(((uintptr_t)(character)) + offsetof(Character, model))), kind);
+    if (node)
+        node->mesh = nullptr;
+}
+
 static void AdjustDrivePathForClearance(MobjCycle *cycle) {
     const Vector2 *point;
     bool moved = false;
-    while (CheckClearanceAgainstRyoAndCycles(cycle, true) && cycle->pathPointIndex) {
+    do {
+        if (!CheckClearanceAgainstRyoAndCycles(cycle, true) || !cycle->pathPointIndex)
+            break;
         --cycle->pathPointIndex;
         point = &((const Vector2 *)(cycle->pathPoints))[cycle->pathPointIndex];
         cycle->pos.x = point->x;
@@ -3281,13 +3999,97 @@ static void AdjustDrivePathForClearance(MobjCycle *cycle) {
         cycle->desiredPathYaw = ArcTan2Fixed(cycle->pos.x - point->x, cycle->pos.z - point->y);
         cycle->baseMoveSpeed = 0.0f;
         moved = true;
-    }
+    } while (true);
     if (moved) {
         cycle->pos.y = 100.0f;
         cycle->pos.y = MapProbe_UpdateIntersectionStateAtPoint(&cycle->pos);
     }
 }
 
+static uint32_t GetForkliftLoadToken(MobjCycle *cycle) {
+    uint32_t token;
+    switch (cycle->moveConfig->obj_id) {
+    case SHEN_NAME4('F', 'L', 'D', '1'):
+        token = SHEN_NAME4('N', 'P', '0', '9');
+        cycle->mapProbePhase = 1;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '2'):
+        token = SHEN_NAME4('N', 'P', '1', '5');
+        cycle->mapProbePhase = 2;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '9'):
+        token = SHEN_NAME4('N', 'P', '3', '5');
+        cycle->mapProbePhase = 4;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'A'):
+        token = SHEN_NAME4('N', 'P', '0', '7');
+        cycle->mapProbePhase = 5;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '4'):
+        token = SHEN_NAME4('N', 'P', '0', '8');
+        cycle->mapProbePhase = 6;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '5'):
+        token = SHEN_NAME4('N', 'P', '1', '6');
+        cycle->mapProbePhase = 7;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '6'):
+        token = SHEN_NAME4('N', 'P', '2', '5');
+        cycle->mapProbePhase = 8;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', '8'):
+        token = SHEN_NAME4('N', 'P', '3', '2');
+        cycle->mapProbePhase = 10;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'B'):
+        token = SHEN_NAME4('N', 'P', '4', '7');
+        cycle->mapProbePhase = 11;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'C'):
+        token = SHEN_NAME4('N', 'P', '5', '1');
+        cycle->mapProbePhase = 12;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'D'):
+        token = SHEN_NAME4('N', 'P', '6', '5');
+        cycle->mapProbePhase = 13;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'E'):
+        token = SHEN_NAME4('N', 'P', '7', '6');
+        cycle->mapProbePhase = 14;
+        break;
+    case SHEN_NAME4('F', 'L', 'D', 'G'):
+        token = SHEN_NAME4('N', 'P', '9', '1');
+        cycle->mapProbePhase = 0;
+        break;
+    case SHEN_NAME4('M', 'A', 'R', 'K'):
+        token = SHEN_NAME4('N', 'P', '0', '6');
+        cycle->mapProbePhase = 1;
+        break;
+    case SHEN_NAME4('T', 'A', 'K', 'E'):
+        token = SHEN_NAME4('N', 'P', '0', '1');
+        cycle->mapProbePhase = 2;
+        break;
+    case SHEN_NAME4('H', 'T', 'S', 'I'):
+        token = SHEN_NAME4('N', 'P', '0', '2');
+        cycle->mapProbePhase = 3;
+        break;
+    case SHEN_NAME4('T', 'Y', 'M', 'K'):
+        token = SHEN_NAME4('N', 'P', '0', '3');
+        cycle->mapProbePhase = 4;
+        break;
+    case SHEN_NAME4('Y', 'O', 'H', 'I'):
+        token = SHEN_NAME4('N', 'P', '0', '4');
+        cycle->mapProbePhase = 5;
+        break;
+    default:
+        token = 0;
+        cycle->mapProbePhase = 0;
+        break;
+    }
+    return token;
+}
+
+#if !defined(SHENMUE_S1_SHC)
 static void AdvanceClass6DoorCounter(MobjCycle *cycle, int32_t step, int32_t *counter, uint32_t flag) {
     *counter += (cycle->motnCycleYawDelta & flag) ? step : -step;
     if (*counter > 500)
@@ -3299,72 +4101,7 @@ static void AdvanceClass6DoorCounter(MobjCycle *cycle, int32_t step, int32_t *co
 static float Class6DoorBlend(int32_t counter) {
     return (1.0f - cos_fixed16(((uint16_t)(((int32_t)(((float)(counter)) * 65.535995f)))))) * 0.5f;
 }
-
-static void WriteBikeConstraintTarget(MotionInformationWork *motion, int32_t node, SHEN_CREF(Vector3) target) {
-    MotionNodeRuntime *source, *active;
-    if (!ResolveBikeConstraintNodes(motion, node, &(source), &(active)))
-        return;
-    source->effectorPosition = target;
-    if (active)
-        active->effectorPosition = target;
-}
-
-static void BikeMotionConstraintCallback(MotionInformationWork *motion, void *parameter) {
-    CycleMoveObjectRuntime *runtime;
-    const BikeMoveObjectToken *token;
-    Vector3 left;
-    Vector3 right;
-    Vector4 transformed;
-    bool soba;
-    MobjCycle *const cycle = ((MobjCycle *)(parameter));
-    if (!cycle || !cycle->moveObjRuntime)
-        return;
-    runtime = cycle->moveObjRuntime;
-    token = GetBikeMoveObjectToken(cycle, runtime);
-    if (!token)
-        return;
-    left = token->left_ankle_local;
-    right = token->right_ankle_local;
-    PushUnitMatrix();
-    MATRIX_CALL(preTranslate)(cycle->mot->rootPreTranslate.x, runtime->pos.y, cycle->mot->rootPreTranslate.z);
-    MATRIX_CALL(RotateAroundZ_Wrapper)(((uint16_t)(runtime->renderEuler.z)));
-    MATRIX_CALL(RotateAroundY_Wrapper)(runtime->renderEuler.y);
-    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(runtime->renderEuler.x)));
-    MATRIX_CALL(preTranslate)(token->wheel_pivot_local.x, token->wheel_pivot_local.y, token->wheel_pivot_local.z);
-    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(token->wheel_pitch)));
-    MATRIX_CALL(RotateAroundY_Wrapper)(runtime->steeringAngle);
-    MATRIX_CALL(RotateAroundX_Wrapper)(((uint16_t)(-token->wheel_pitch)));
-    MATRIX_CALL(preTranslate)(-token->wheel_pivot_local.x, -token->wheel_pivot_local.y, -token->wheel_pivot_local.z);
-
-    TransformPosition(&left, &transformed);
-    left.x = transformed.x;
-    left.y = transformed.y;
-    left.z = transformed.z;
-    TransformPosition(&right, &transformed);
-    right.x = transformed.x;
-    right.y = transformed.y;
-    right.z = transformed.z;
-    MATRIX_CALL(Pop)(1);
-    if (!cycle->obj)
-        return;
-    soba = cycle->moveConfig->obj_id == SHEN_NAME4('S', 'O', 'B', 'A') && runtime->moveObjectId == SHEN_NAME4('B', 'I', 'K', 'E');
-    if (!soba)
-        WriteBikeConstraintTarget(motion, 11, left);
-    WriteBikeConstraintTarget(motion, 17, right);
-    if (soba) {
-        MotionNodeRuntime *source, *active;
-        if (ResolveBikeConstraintNodes(motion, 18, &(source), &(active))) {
-            source->bindEuler.x = -3713;
-            source->bindEuler.y = 892;
-            source->bindEuler.z = -8537;
-            if (active) {
-                active->bindEuler.x = -3713;
-                active->bindEuler.y = 892;
-                active->bindEuler.z = -8537;
-            }
-        }
-    }
-}
+#endif
 
 uint32_t TickBikeMoveObjectRuntime(MobjEntry *entry, const Vector3 *unused1, int32_t active) {
     return TickBikeRuntime(entry, unused1, active);

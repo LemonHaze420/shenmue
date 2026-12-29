@@ -20,12 +20,24 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 #include <stdio.h>
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#include <string.h>
+#endif
 
 static const char *g_gachaponModelTable = nullptr;
 
+void GCPN_ResetModelTable() {
+    g_gachaponModelTable = nullptr;
+}
+
 static void Destroy(Character *character, void *payload) {
     GCPNWork *work = ((GCPNWork *)(payload));
+#if defined(SHENMUE_S1_SHC)
+    void **const model = &character->model;
+    *model = nullptr;
+#else
     character->model = nullptr;
+#endif
     CHAR_SetRenderOpacity(character, 0.0f);
     if (work->modelOwner) {
         PAKF_ReleaseCharacterModel(work->modelOwner);
@@ -37,7 +49,13 @@ static PackModel *LoadModel(int32_t index) {
     PakChunkHeader *chunk;
     shen_name area;
     char directory[64];
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    char filename[16];
+#endif
     int32_t prefix;
+#if defined(SHENMUE_S1_SHC)
+    const char *item;
+#endif
     PackModel *result = nullptr;
     const char *selected = nullptr;
     const char *cursor = g_gachaponModelTable;
@@ -51,6 +69,11 @@ static PackModel *LoadModel(int32_t index) {
     if (selected) {
         prefix = 1;
         switch (*selected) {
+#if defined(SHENMUE_S1_SHC)
+        case '@':
+            sprintf(directory, "scene/%02d/model/chara", ((int)(g_sceneId)));
+            break;
+#endif
         case '#':
             sprintf(directory, "scene/%02d/model/item", ((int)(g_sceneId)));
             break;
@@ -64,40 +87,39 @@ static PackModel *LoadModel(int32_t index) {
         case '%':
             sprintf(directory, "model/item");
             break;
+#if !defined(SHENMUE_S1_SHC)
         case '@':
             sprintf(directory, "scene/%02d/model/chara", ((int)(g_sceneId)));
             break;
+#endif
         default:
             sprintf(directory, "model/chara");
             prefix = 0;
             break;
         }
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        item = selected + prefix;
+        strncpy(filename, item, sizeof(filename) - 1);
+        filename[sizeof(filename) - 1] = '\0';
+        if (!memcmp(filename, "GACRCASG", 8))
+            strcpy(filename, "GAPRCASG.MT5");
+        if (!memcmp(filename, "GACGSHEG", 8))
+            strcpy(filename, "GACGSHPG.MT5");
+        chunk = ((PakChunkHeader *)(ReadFile(directory, filename, SHEN_NAME_VALUE(COMPONENT_GCPN))));
+#elif defined(SHENMUE_S1_SHC)
+        item = selected + prefix;
+        chunk = ((PakChunkHeader *)(ReadFile(directory, item, SHEN_NAME_VALUE(COMPONENT_GCPN))));
+#else
         chunk = ((PakChunkHeader *)(ReadFile(directory, selected + prefix, SHEN_NAME_VALUE(COMPONENT_GCPN))));
+#endif
         if (chunk)
             result = PAKF_ReadStandalone(chunk);
     }
     return result;
 }
 
-void GCPN_ResetModelTable() {
-    g_gachaponModelTable = nullptr;
-}
-
 GCPNWork *GCPN_Find(Character *character) {
     return ((GCPNWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_GCPN))));
-}
-
-static float SmoothedInputDelta(float current, float target) {
-    float delta = target - current;
-    if (delta > 3.0f || delta < -3.0f)
-        delta *= 0.033329997f;
-    else {
-        if (delta > 0.099999994f)
-            delta = 0.099999994f;
-        if (delta < -0.099999994f)
-            delta = -0.099999994f;
-    }
-    return delta;
 }
 
 static void ApplyCamera(Character *character, GCPNWork *work) {
@@ -115,19 +137,26 @@ static void ApplyCamera(Character *character, GCPNWork *work) {
     position.x = SHEN_FMA(amount, position.x - work->actorPosition.x, work->actorPosition.x);
     position.y = SHEN_FMA(amount, position.y - work->actorPosition.y, work->actorPosition.y);
     position.z = SHEN_FMA(amount, position.z - work->actorPosition.z, work->actorPosition.z);
-    horizontal = work->horizontalOffset * 0.00039062498f;
-    vertical = work->verticalOffset * 0.00039062498f;
+    horizontal = work->horizontalOffset;
+    vertical = work->verticalOffset;
+    horizontal *= 0.00039062498f;
+    vertical *= 0.00039062498f;
     negativeVertical = -vertical;
     position.x += horizontal * work->directionZ - vertical * work->directionX;
     position.y += negativeVertical;
-    position.z += SHEN_FMA(work->directionX, horizontal, vertical * work->directionZ);
+    {
+        float directionX = work->directionX;
+        float directionZ = work->directionZ;
+        position.z += SHEN_FMA(directionX, horizontal, vertical * directionZ);
+    }
     horizontal *= 0.5f;
     vertical *= 0.5f;
     negativeVertical *= 0.5f;
     eye.x = SHEN_FMA(horizontal, work->directionZ, work->cameraTarget.x) - vertical * work->directionX;
     eye.y = work->cameraTarget.y + negativeVertical;
-    eye.z = SHEN_FMA(horizontal, work->directionX, work->cameraTarget.z) + work->directionZ * vertical;
-    fieldOfView = SHEN_FMA(0.0078125f, work->fovOffset, 1.0f) * 10922.0f;
+    eye.z = SHEN_FMA(horizontal, work->directionX, work->cameraTarget.z) + vertical * work->directionZ;
+    fieldOfView = SHEN_FMA(0.0078125f, work->fovOffset, 1.0f);
+    fieldOfView *= 10922.0f;
     perspective = ((int32_t)(fieldOfView));
     work->noisePhaseX += 728U;
     work->noisePhaseY += 546U;
@@ -139,6 +168,19 @@ static void ApplyCamera(Character *character, GCPNWork *work) {
     CAME_SetEyePosition(&eye);
     CAME_SetTargetPosition(&position);
     CAME_SetFieldOfView(perspective);
+}
+
+static float SmoothedInputDelta(float current, float target) {
+    float delta = target - current;
+    if (delta > 3.0f || delta < -3.0f)
+        delta *= 0.033329998f;
+    else {
+        if (delta > 0.099999995f)
+            delta = 0.099999995f;
+        if (delta < -0.099999995f)
+            delta = -0.099999995f;
+    }
+    return delta;
 }
 
 static void Update(Character *character, void *payload) {
@@ -158,11 +200,21 @@ static void Update(Character *character, void *payload) {
 }
 
 void Script_gachaponUtils(ScenarioContext *context, void *parameters) {
+#if defined(SHENMUE_S1_SHC)
+    GCPNScriptParameters *arguments;
+    int32_t *model;
+    int32_t *identifier;
+    const char **const modelTableSlot = &g_gachaponModelTable;
+    int32_t result;
+    register int32_t reflection = 0;
+    arguments = ((GCPNScriptParameters *)(parameters));
+#else
     GCPNScriptParameters *const arguments = ((GCPNScriptParameters *)(parameters));
     int32_t *model;
     int32_t *identifier;
     int32_t result;
     int32_t reflection = 0;
+#endif
     if (arguments->mode == 5) {
         reflection = 1;
         arguments->mode = 1;
@@ -172,7 +224,11 @@ void Script_gachaponUtils(ScenarioContext *context, void *parameters) {
     result = 0;
     switch (arguments->mode) {
     case 0:
+#if defined(SHENMUE_S1_SHC)
+        *modelTableSlot = ((const char *)(*identifier));
+#else
         g_gachaponModelTable = ((const char *)(*identifier));
+#endif
         break;
     case 1: {
         Character *character;
@@ -237,9 +293,13 @@ void Script_gachaponUtils(ScenarioContext *context, void *parameters) {
         CHAR_GetWorldRotation(character, &rotation);
         offset = ((const Vector3 *)(*model));
         Matrix4x4_Push(nullptr);
+#if defined(SHENMUE_S1_SHC)
+        UnitCurrentMatrix();
+#else
         njUnitMatrix(nullptr);
+#endif
         Matrix4x4_preTranslate(work->actorPosition.x, work->actorPosition.y, work->actorPosition.z);
-        CHAR_RotateHierarchyXYZ(rotation.x, rotation.y, rotation.z);
+        Matrix4x4_SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
         Matrix4x4_preTranslate(offset->x, offset->y, offset->z);
         GetTranslation(&work->cameraTarget);
         Matrix4x4_Pop(1);

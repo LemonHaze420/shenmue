@@ -22,12 +22,14 @@
 #include <mathf.h>
 #include "s1/task/scen/scen_dc.h"
 
+#if !defined(SHENMUE_S1_SHC)
 uint8_t g_tmex_val = 0;
 uint32_t g_TMEX_CurrentMode = 0;
 uint8_t g_TMEX_Flag = 5;
 uint32_t g_tmexRequestFrames = 0;
 uint32_t g_tmexTransitionFrames = 0;
 uint32_t g_tmexAuthorFrames = 0;
+#endif
 struct TMEXWork g_tmexWork;
 
 void shenRefreshUI();
@@ -44,6 +46,15 @@ void Script_TMEXUtilities(ScenarioContext *context, void *params) {
         break;
     }
     SCEN_WriteAccumulatorWord(*(&context), result);
+}
+
+void TMEX_NoOp_0() {
+}
+
+void TMEX_NoOp_1() {
+}
+
+void TMEX_NoOp_2() {
 }
 
 void EnqueueTMEX() {
@@ -190,7 +201,8 @@ int32_t TMEX_LoadModel() {
     int16_t nodes[5] = {150, 151, 162, 152, 153};
     int32_t index;
     struct TMEXWork *work;
-    void *const data = ReadFile("model/item", "YKBT2U2G.MT5", SHEN_NAME_VALUE(WATCH_MODEL_DATA));
+    void *data;
+    data = UI_LoadFile("model/item", "YKBT2U2G.MT5", SHEN_NAME_VALUE(WATCH_MODEL_DATA), 0);
     if (!data)
         return 0;
     work = &g_tmexWork;
@@ -201,7 +213,8 @@ int32_t TMEX_LoadModel() {
     }
     work->model = ((Mt5Object *)(work->owner->model));
     for (index = 0; index < 5; ++index) {
-        if (!shenGetNodeByChildIdx(work->model, nodes[index]))
+        Mt5Object *const node = shenGetNodeByChildIdx(work->model, nodes[index]);
+        if (!node)
             return 0;
     }
     return 1;
@@ -220,13 +233,15 @@ bool TMEX_Process() {
     Mt5Object *date;
     struct TMEXWork *work;
     Character *const player = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
-    if (!player)
+    if (player) {
+        work = &g_tmexWork;
+        work->savedMotionVisible = CHAR_HasMotionFlags(player, 3);
+        work->savedShadowVisible = CHAR_IsShadowVisible(player);
+        CHAR_SetMotionFlags(player, 3, 0);
+        CHAR_SetShadowVisible(player, 0);
+    } else {
         return false;
-    work = &g_tmexWork;
-    work->savedMotionVisible = CHAR_HasMotionFlags(player, 3);
-    work->savedShadowVisible = CHAR_IsShadowVisible(player);
-    CHAR_SetMotionFlags(player, 3, 0);
-    CHAR_SetShadowVisible(player, 0);
+    }
     hour = shenGetNodeByChildIdx(work->model, 150);
     minute = shenGetNodeByChildIdx(work->model, 151);
     date = shenGetNodeByChildIdx(work->model, 162);
@@ -236,11 +251,10 @@ bool TMEX_Process() {
     CAME_GetTargetPosition(&work->savedTarget);
     work->savedBaseFieldOfView = CAME_GetBaseFieldOfView();
     work->savedFieldOfView = CAME_GetFieldOfView();
-    work->savedPendingState = CAME_GetPendingGameState();
-    if (work->savedPendingState)
-        work->savedAuthorState = 0;
-    else
+    if (!(work->savedPendingState = CAME_GetPendingGameState()))
         work->savedAuthorState = CAME_GetAuthorGameState();
+    else
+        work->savedAuthorState = 0;
     {
         Vector3 *const scale = &date->scale;
         scale->z = 0.0f;
@@ -432,6 +446,12 @@ void TMEX_ClosePresentation() {
     work->phase = ENUM_VALUE(TMEXLifecycleState, Inactive);
 }
 
+#if defined(SHENMUE_S1_SHC)
+int32_t TMEX_GetResult() {
+    return ((int8_t)(g_tmex_val));
+}
+#endif
+
 void TMEX_ForceClosePresentation() {
     struct TMEXWork *const work = &g_tmexWork;
     if (work->model) {
@@ -445,59 +465,6 @@ void TMEX_ForceClosePresentation() {
         work->displayFlag = 0;
     }
     work->phase = ENUM_VALUE(TMEXLifecycleState, Inactive);
-}
-
-uint32_t TMEXUtilities(uint32_t mode) {
-    if (mode == 3 || mode == 4) {
-        if (mode == 4)
-            PAUS_SetFreeState();
-        DestroyTMEX();
-        shenRefreshUI();
-        UI_ResetConversationDetailsState();
-        shenExecuteAICACommand(0x30bab, 0, 0);
-        SetScenarioFlagOrStat(12, 800, 0);
-        SetScenarioFlagOrStat(12, 0xc2, 0);
-        g_TMEX_Flag = 5;
-        g_tmex_val = mode == 4 ? 1 : 0;
-        g_TMEX_CurrentMode = 0;
-        g_tmexValHigh = 0;
-        return 1;
-    }
-    if (g_TMEX_Flag != 5 || (g_tmex_val != 0 && g_tmex_val != 1))
-        return 0;
-    SetScenarioFlagOrStat(12, 800, 1);
-    g_TMEX_Flag = ((uint8_t)(mode));
-    g_tmex_val = 2;
-    g_tmexRequestFrames = 0;
-    g_tmexTransitionFrames = 0;
-    g_TMEX_CurrentMode = mode ? 1 : 0;
-    g_tmexAuthorFrames = 0;
-    CPCT_FilterPlayerInput(1);
-    ProcessTMEXState(g_pControlPadController);
-    return 1;
-}
-
-#if SHENMUE_IS_S1
-void TMEX_NoOp_0() {
-}
-#endif
-
-#if SHENMUE_IS_S1
-void TMEX_NoOp_1() {
-}
-#endif
-
-#if SHENMUE_IS_S1
-void TMEX_NoOp_2() {
-}
-#endif
-
-int32_t TMEX_GetResult() {
-    return ((int8_t)(g_tmex_val));
-}
-
-bool TMEX_IsTimedModeActive() {
-    return ((int32_t)(g_TMEX_CurrentMode)) > 0;
 }
 
 #elif SHENMUE_IS_DC && SHENMUE_IS_DEMO
@@ -624,4 +591,3 @@ int32_t TMEX_Update() {
     return result;
 }
 #endif
-

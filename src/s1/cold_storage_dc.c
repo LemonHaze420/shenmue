@@ -18,7 +18,7 @@ void AllocFONTs() {
     memset(font->kanjiName, 0, sizeof(font->kanjiName));
     memset(font->kanaName, 0, sizeof(font->kanaName));
     memset(font->ryoName, 0, sizeof(font->ryoName));
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN
     memset(font->japaneseRyoName, 0, sizeof(font->japaneseRyoName));
 #endif
     font->kana = AllocateColdStorageAsset(COLD_STORAGE_ASSET(KanaFont), 0, fontName);
@@ -27,7 +27,7 @@ void AllocFONTs() {
     strcpy(((FontStorage *)(g_pFont))->kanjiName, "DC_KANJI.FON");
     font->ryo = AllocateColdStorageAsset(COLD_STORAGE_ASSET(RyoFont), 0, fontName);
     strcpy(((FontStorage *)(g_pFont))->ryoName, "RYOU.FON");
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN
     font->japaneseRyo = AllocateColdStorageAsset(COLD_STORAGE_ASSET(JapaneseRyoFont), 0, fontName);
     strcpy(((FontStorage *)(g_pFont))->japaneseRyoName, "RYOU_JPN.FON");
 #endif
@@ -41,6 +41,16 @@ void LoadFont(const char *name) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+void LoadRyoFont(const char *name) {
+    FontStorage *const *const font = ((FontStorage *const *)(&g_pFont));
+    if (!strlen((*font)->ryoName) || SIMM_CompareNames(name, (*font)->ryoName)) {
+        shenLoadFile("/font", name, (*font)->ryo, 0x55c46);
+        strcpy((*font)->ryoName, name);
+    }
+}
+#endif
+
 void LoadKanaFont(const char *name) {
     FontStorage *const *const font = ((FontStorage *const *)(&g_pFont));
     if (!strlen((*font)->kanaName) || SIMM_CompareNames(name, (*font)->kanaName)) {
@@ -48,5 +58,19 @@ void LoadKanaFont(const char *name) {
         strcpy((*font)->kanaName, name);
     }
 }
+
+#if defined(SHENMUE_S1_SHC)
+char *GetKanjiFontName() {
+    return ((FontStorage *)g_pFont)->kanjiName;
+}
+
+char *GetRyoFontName() {
+    return ((FontStorage *)g_pFont)->ryoName;
+}
+
+char *GetKanaFontName() {
+    return ((FontStorage *)g_pFont)->kanaName;
+}
+#endif
 
 #endif

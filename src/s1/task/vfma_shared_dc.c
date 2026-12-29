@@ -47,13 +47,6 @@
 #endif
 
 #if SHENMUE_IS_S1
-void vfUpdateWorldTransformAndFacingAngle(FightingMotionWork *actor);
-void vfUpdateMain(FightingMotionWork *actor);
-void vfmaUpdateNextReaction(FightingMotionWork *actor);
-void vfResolvePairInteraction(FightingMotionWork *actor);
-void vfUpdatePoseWithSfx(FightingMotionWork *actor);
-void vfApplyYawRecursive(FightingMotionWork *actor);
-
 int16_t g_lcdmScoreBlinkTimer = 0;
 uint8_t g_lcdmScoreBlinkPhase = 0;
 int32_t g_vfLcdmEndShown = 0;
@@ -61,16 +54,9 @@ uint8_t g_b70MBState = 0;
 extern uint8_t g_prevHelpIconFlag;
 extern uint32_t g_mfbtCurrentDefeatedEnemies;
 void vfUpdateRenderOpacityForAll(VFMAData *game);
-void MFBT_ReleaseResources();
-void MFBT_DrawFightResultTransition(void *parameter);
-void vfUpdateInputTimers(VFMAData *game);
 void vfUpdateSoundTimers(VFMAData *game);
-void vfUpdateDefeatAndRecycleSlotsOnDownedActors(VFMAData *game);
 void vfUpdateEnemySlotFormationAndYaw(VFMAData *game);
-void vfUpdateAliveCounters(VFMAData *game);
-void vfSetupRefb(VFMAData *game);
 void vfmaUpdateActorTriggerFlags(VFMAData *game);
-void vfmaUpdateEnemyPriority(VFMAData *game);
 void vfmaAccumulatePlayerCombatStats(VFMAData *game);
 void vfMonitorDrawMode(VFMAData *game);
 
@@ -132,9 +118,6 @@ void vfHandleAggroStateChange(VFMAData *game, VFEnemySlot *slot, VFFormationGrou
 
 void vfUpdateFormationGroupRenderOpacity(VFEnemySlot *slot);
 
-void UpdateFightDrawMode(void *unused0);
-void SetFightResultHelp(uint8_t visible, uint8_t frames, int16_t x, int16_t y);
-
 extern uint32_t g_70mbBestTimesTicks[5];
 
 #pragma inline(vfmaAddSaturated16)
@@ -144,23 +127,8 @@ static uint32_t vfmaAddSaturated16(uint32_t total) {
     return (uint16_t)total;
 }
 
-void vfFreeStageObjects();
-
-void vfUpdateUI(VFMAData *game);
-
-void vfTransitionUnteamedEnemySlotsToInactive(VFMAData *game);
-void MFBT_ReleaseTextSurfaces();
-
-void EnablePalPresentationOverride();
-void ClearPalPresentationOverride();
-void vfRequestBattlePackActivation(VFMAData *game);
-void vfDeactivateEnemySlots(VFMAData *game);
-void vfReleaseFightGroundEffects();
 void vfFreeFighterSlotData(void *data);
 void vfFreeFighterWork(void *data);
-void vfFreeAreaMasks();
-Matrix4x4 *IMGM_SetSelectedModelTransform(Character *character, Matrix4x4 *transform);
-void CLMD_RequestRebind(Character *character);
 void vfFreeFightStage();
 void vfFreeEnemySlots();
 void vfFreeFormations();
@@ -171,8 +139,13 @@ void vfFreeFighterStyles();
 
 void Script_vfSetup(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    const uint32_t *params = (const uint32_t *)rawParams;
+    SCEN_WriteAccumulatorWord(context, (int8_t)shenStartFGST(params[0], params[1], params[2], params[3], params[4]));
+#else
     const int8_t result = ((int8_t)(shenStartFGST(((uint8_t)(((const uint32_t *)(rawParams))[1])), ((uint8_t)(((const uint32_t *)(rawParams))[2])), ((int8_t)(((const uint32_t *)(rawParams))[3])), ((uint8_t)(((const uint32_t *)(rawParams))[4])))));
     context->stack->accumulator = ((int32_t)(result));
+#endif
 #else
     vfInitializeStage();
 #endif
@@ -211,10 +184,10 @@ void Script_vfUtils(ScenarioContext *context, void *rawParams) {
     command = params->command;
 
 #if SHENMUE_IS_S1
-    switch (command) {
+    switch (params->command) {
     case 0xffffffffU:
-        yaw = ((int16_t)(params->yaw));
         animation = params->animation;
+        yaw = ((int16_t)(params->yaw));
         x = params->position.x;
         y = params->position.y;
         z = params->position.z;
@@ -493,521 +466,74 @@ void Script_vfStageObjectUtils(ScenarioContext *context, void *rawParams) {
 
 #if SHENMUE_IS_S1
 
-void vfm_Callback_FightTaskEntry_Callback(VFMAData *game) {
-    uint8_t index;
-    uint8_t subIndex;
-    uint8_t rank;
-    uint8_t results[2];
-    int8_t playerSlot;
-    uint16_t animation;
-    int32_t result;
-    FightingMotionWork *actor;
-    Task *film;
-    VFFormationGroup *formation;
-    VFEnemySlot *slot;
-    Vector3 scratch;
-    MotionInformationWork *motion;
-    int32_t stat;
-    float health;
-    FightingMotionWork *fighter;
-    static void (*const callbacks[7])(FightingMotionWork *) = {
-        vfUpdateWorldTransformAndFacingAngle, vfUpdateMain, vfmaUpdateNextReaction, vfResolvePairInteraction, vfUpdatePoseWithSfx, vfApplyYawRecursive, nullptr};
-    for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
-        slot = &(g_pFightStage->enemySlots[index]);
-        if (slot->character)
-            slot->isRunning &= ~1U;
-    }
-    for (index = 0; index < 6; ++index) {
-        if (game->characters[index])
-            game->actors[index]->triggerState &= ~0xf00U;
-    }
-    game->extraValue = 0;
-    if (game->state < 4) {
-        for (subIndex = 0; callbacks[subIndex]; ++subIndex) {
-            for (index = 0; index < 6; ++index) {
-                if (game->characters[index])
-                    callbacks[subIndex](game->actors[index]);
-            }
-        }
-    }
-    vfUpdateInputTimers(game);
-    film = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask;
-    switch (game->state) {
-    case 0:
-        if ((game->u2.savedFilmExtent = FILM_GetExtent(film)) != 0.0f)
-            FILM_SetExtent(film, 0, ((int32_t)(game->u2.savedFilmExtent)));
-        game->state = 1;
-        game->helpIconId = ((uint8_t)(UI_GetDefaultHelp(1)));
-        if (game->battleType == 2)
-            UI_SetDefaultHelp(55, 0);
-        else if (game->helpIconId != 15)
-            UI_SetDefaultHelp(20, 0);
-        if (g_areaId == SHEN_NAME4('M', 'F', 'B', 'T') && game->battleType != 3 && (g_inputState.slots[3].held & 0xc0U) == 0xc0U) {
-            game->gameFlags |= 0x400000U;
-            game->flags |= 0x200U;
-        }
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-        if (((int8_t)(GetVideoMode())) == 'P')
-            EnablePalPresentationOverride();
-#endif
-        SHEN_ATTR(fallthrough);
-    case 1:
-        game->state = 2;
-        vfRequestBattlePackActivation(game);
-        SHEN_ATTR(fallthrough);
-    case 2:
-        InitVFGW_s1();
-        if (FILM_GetExtent(film) != 0.0f)
-            break;
-        for (index = 0; index < 6; ++index) {
-            if (game->characters[index])
-                vfUpdateGuardLevel_s1(game, index);
-        }
-        game->state = 3;
-        SHEN_ATTR(fallthrough);
-    case 3:
-        vfUpdateRenderOpacityForAll(game);
-        vfUpdateDefeatAndRecycleSlotsOnDownedActors(game);
-        vfUpdateEnemySlotFormationAndYaw(game);
-        vfTransitionUnteamedEnemySlotsToInactive(game);
-        vfUpdateAliveCounters(game);
-        SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
-        if ((!g_pFightStage->activeFightersByTeam[0] && !g_pFightStage->teamRespawnTimer[0]) ||
-            (!g_pFightStage->activeFightersByTeam[1] && !g_pFightStage->teamRespawnTimer[1])) {
-            for (index = 0; index < g_pFightStage->enemyCount; ++index) {
-                formation = &(g_pFightStage->formations[index]);
-                if (formation->character && formation->state == 1) {
-                    formation->state = 3;
-                    g_vfFightRegistry[formation->slot->registryIndex].slot = 3;
-                }
-            }
-            game->state = 4;
-        } else if (!game->guardEffectTimer) {
-            if (!g_pFightStage->aliveByTeam[1]) {
-                if (!g_pFightStage->aliveByTeam[0]) {
-                    results[0] = 4;
-                    results[1] = 4;
-                } else {
-                    results[0] = 3;
-                    results[1] = 2;
-                }
-            } else if (!g_pFightStage->aliveByTeam[0]) {
-                results[0] = 2;
-                results[1] = 3;
-            } else if (g_pFightStage->activeFightersByTeam[0] > g_pFightStage->activeFightersByTeam[1]) {
-                results[0] = 6;
-                results[1] = 5;
-            } else if (g_pFightStage->activeFightersByTeam[0] < g_pFightStage->activeFightersByTeam[1]) {
-                results[0] = 5;
-                results[1] = 6;
-            } else {
-                results[0] = results[1] = 7;
-            }
-            for (index = 0; index < g_pFightStage->enemyCount; ++index) {
-                formation = &(g_pFightStage->formations[index]);
-                if (formation->character && formation->state == 1) {
-                    formation->state = results[formation->teamId];
-                    g_vfFightRegistry[formation->slot->registryIndex].slot = results[formation->teamId];
-                }
-            }
-            game->state = 4;
-        } else {
-            vfAssignNearestOpponents_s1(game);
-            vfUpdateBattleCamTargets(game);
-        }
-        vfmaUpdateActorTriggerFlags(game);
-        vfmaUpdateEnemyPriority(game);
-        for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
-            slot = &(g_pFightStage->enemySlots[index]);
-            if (slot->character && slot->state == 3) {
-                slot->triggerFlags &= ~8U;
-                if (slot->triggerFlags & 4U)
-                    slot->triggerFlags |= 8U;
-                slot->triggerFlags &= ~4U;
-            }
-        }
-        if (g_areaId == SHEN_NAME4('M', 'F', 'B', 'T') && game->defeatedEnemies != g_mfbtCurrentDefeatedEnemies) {
-            if (game->battleType == 1)
-                lcdmSetValues(((int8_t)(g_defaultHpRegenProfile)), game->defeatedEnemies);
-            else if (game->battleType == 5)
-                lcdmSetValues(0, game->defeatedEnemies);
-        }
-        if (g_vfStageControlFlags && !(game->flags & 1U))
-            MFBT_DrawElapsedTime(game->runtimeTicks);
-        for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
-            slot = &(g_pFightStage->enemySlots[index]);
-            if (slot->character) {
-                fighter = slot->fighter;
-                switch (slot->state) {
-                case 2:
-                    if (fighter->maximumHp) {
-                        health = ((float)(fighter->currentHp)) / ((float)(fighter->maximumHp));
-                        if (SHEN_FABS(health) < 1.1920929e-07f)
-                            health = 0.0f;
-                    } else {
-                        health = 0.0f;
-                    }
-                    break;
-                case 3:
-                case 4:
-                    health = 0.0f;
-                    break;
-                default:
-                    health = 1.0f;
-                    break;
-                }
-                g_vfFightRegistry[index].health = health;
-            }
-        }
-        SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-        if (game->battleType == 4 && !(game->flags & 2U)) {
-            SubmitRenderCallback(UpdateFightDrawMode, game);
-            stat = GetScenarioFlagOrStat(11, 800);
-            if ((!PAUS_GetMenuPauseState() && g_prevHelpIconFlag == 1) || (game->activeBattleFrames && game->activeBattleFrames % 1920U == 0) ||
-                game->actors[game->playerSlot]->cameraIdleCounterFrames > 320 || stat) {
-                if (!(game->flags & 0x18U)) {
-                    game->flags |= 2U;
-                    shenUpdateInputsInto(((PadCaptureEntry *)(game->inputBuffer)));
-                    ryoBlockControl();
-                    game->actors[game->playerSlot]->cameraActiveCounterFrames = 0;
-                    game->actors[game->playerSlot]->cameraIdleCounterFrames = 0;
-                }
-                g_prevHelpIconFlag = 0;
-            }
-        }
-        if (!(game->flags & 1U))
-            ++game->runtimeTicks;
-        break;
-    case 4:
-        PAUS_SetFreeState();
-        if (shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-            rank = 99;
-            if (g_vfStageControlFlags) {
-                MFBT_DrawElapsedTime(game->runtimeTicks);
-                if (game->flags & 0x200U)
-                    rank = 99;
-                else
-                    rank = MFBT_InsertTime(game->runtimeTicks);
-            }
-            playerSlot = game->playerSlot;
-            if (playerSlot != -1 && !(game->actors[playerSlot]->hitStateFlags2 & 0x1d010U) && game->actors[playerSlot]->previousHitStateFlags != 4) {
-                slot = game->battleMeta.groups[playerSlot];
-                motion = ((MotionInformationWork *)(slot->motion));
-                motion->motionFlags &= ~8U;
-                motion->mobjCallback = nullptr;
-                if (rank == 0) {
-                    animation = 0x4eb;
-                } else {
-                    switch (game->frameCount % 3U) {
-                    case 0:
-                        animation = 0x4ac;
-                        break;
-                    case 1:
-                        animation = 0x4ae;
-                        break;
-                    case 2:
-                        animation = 0x482;
-                        break;
-                    }
-                }
-                vfUpdateDefaultReactionAnim_s1(slot, animation);
-                FIGP_SetMode(slot->character, 0);
-            }
-        }
-        g_vfPostBtlWaitFrms = 0;
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-        if (game->battleType == 5) {
-            if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3 && rank < 5)
-                g_b70MBState = 5;
-            else
-                g_b70MBState = 6;
-        } else {
-            g_b70MBState = 0;
-        }
-#endif
-        SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
-        SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-        game->state = 5;
-        break;
-    case 5:
-        SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
-        SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-        if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-            MFBT_DrawElapsedTime(game->runtimeTicks);
-            if (!(game->flags & 0x200U))
-                MFBT_DrawRankResult();
-            if (++g_vfPostBtlWaitFrms > 90)
-                game->state = 6;
-        } else {
-            game->state = 6;
-        }
-#else
-        switch (g_b70MBState) {
-        case 1:
-            if (!(game->flags & 0x200U))
-                MFBT_DrawElapsedTime(game->runtimeTicks);
-            if (!g_vfPostBtlWaitFrms)
-                shenLoadSprite(1, 30, 6);
-            if (++g_vfPostBtlWaitFrms > 105) {
-                g_b70MBState = 2;
-                g_vfPostBtlWaitFrms = 0;
-            }
-            break;
-        case 2:
-            if (!g_vfPostBtlWaitFrms)
-                shenLoadSprite(0, 30, 6);
-            if (++g_vfPostBtlWaitFrms > 30) {
-                g_b70MBState = game->runtimeTicks < 5400 ? 5 : 6;
-                g_vfPostBtlWaitFrms = 0;
-            }
-            break;
-        case 3:
-            if (!g_vfPostBtlWaitFrms)
-                shenLoadSprite(1, 30, 1);
-            if (++g_vfPostBtlWaitFrms > 105) {
-                g_b70MBState = 4;
-                g_vfPostBtlWaitFrms = 0;
-            }
-            break;
-        case 4:
-            if (!g_vfPostBtlWaitFrms)
-                shenLoadSprite(0, 30, 1);
-            if (++g_vfPostBtlWaitFrms > 30) {
-                g_b70MBState = 6;
-                g_vfPostBtlWaitFrms = 0;
-            }
-            break;
-        case 5:
-            MFBT_DrawRankResult();
-            if (++g_vfPostBtlWaitFrms > 90)
-                game->state = 6;
-            break;
-        case 6:
-            MFBT_DrawResult();
-            if (++g_vfPostBtlWaitFrms > 90)
-                game->state = 6;
-            break;
-        default:
-            game->state = 6;
-            break;
-        }
-#endif
-        break;
-    case 6:
-        PAUS_SetFreeState();
-        game->state = 7;
-        g_vfPostBtlWaitFrms = 0;
-        SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
-        SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-        if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-            MFBT_DrawElapsedTime(game->runtimeTicks);
-            if (!(game->flags & 0x200U))
-                MFBT_DrawRankResult();
-        }
-#else
-        if (game->battleType == 5) {
-            if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-                MFBT_DrawElapsedTime(game->runtimeTicks);
-                if (!(game->flags & 0x200U))
-                    MFBT_DrawRankResult();
-            } else {
-                MFBT_DrawResult();
-            }
-        }
-#endif
-        break;
-    case 7:
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-        if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-            MFBT_DrawElapsedTime(game->runtimeTicks);
-            if (!(game->flags & 0x200U))
-                MFBT_DrawRankResult();
-        }
-#else
-        if (game->battleType == 5) {
-            if (g_vfStageControlFlags && shenQueryFightTaskOrRegistryValue(game->playerCharacter) == 3) {
-                MFBT_DrawElapsedTime(game->runtimeTicks);
-                if (!(game->flags & 0x200U))
-                    MFBT_DrawRankResult();
-            } else {
-                MFBT_DrawResult();
-            }
-        }
-#endif
-        subIndex = 0;
-        for (index = 0; index < 6; ++index) {
-            if (!game->characters[index]) {
-                ++subIndex;
-            } else {
-                actor = game->actors[index];
-                if (!(MOTN_getMOTM(game->characters[index])->motionFlags & 0x400U)) {
-                    if (!(actor->hitStateFlags2 & 0x40000U) ||
-                        !(((MotionInformationWork *)(actor->motion))->frameEnd > ((MotionInformationWork *)(actor->motion))->frameTimer))
-                        ++subIndex;
-                }
-            }
-        }
-        if (subIndex == 6 || ++g_vfPostBtlWaitFrms > 90) {
-            game->state = 8;
-            g_vfPostBtlWaitFrms = 60;
-            if (g_vfStageControlFlags)
-                SetFightResultHelp(1, 0, 342, 128);
-        }
-        if (g_areaId == SHEN_NAME4('M', 'F', 'B', 'T') && (game->battleType == 1 || game->battleType == 5)) {
-            LCDM_SetVibrationPattern(1);
-            g_vfPostBtlWaitFrms = 90;
-            g_lcdmScoreBlinkTimer = 15;
-            g_vfLcdmEndShown = 0;
-            g_lcdmScoreBlinkPhase = 0;
-            for (index = 0; index < g_pFightStage->enemyCount; ++index) {
-                formation = &(g_pFightStage->formations[index]);
-                if (formation->character == game->playerCharacter) {
-                    if (formation->state == 3) {
-                        g_vfLcdmEndShown = 1;
-                        LCDM_ShowFightEndText();
-                    }
-                    break;
-                }
-            }
-        }
-        SubmitRenderCallback(((RenderCallback)(vfSetupRefb)), game);
-        SubmitRenderCallback(((RenderCallback)(vfgwUpdateGauge_FightingMotionWork)), game->actors[game->playerSlot]);
-        break;
-    case 8:
-        PAUS_SetFreeState();
-        if (--g_vfPostBtlWaitFrms == 0) {
-            vfmaAccumulatePlayerCombatStats(game);
-            if (game->battleType == 5)
-                SAVE_OpenDisplayModule(7);
-            game->state = 9;
-            LCDM_SetVibrationPattern(0);
-            result = shenQueryFightTaskOrRegistryValue(game->playerCharacter);
-            g_playerStats.vfHpRegenerationProfile = g_defaultHpRegenProfile;
-            switch (game->battleType) {
-            case 2:
-            case 4:
-            case 5:
-                g_defaultHpRegenProfile = 0;
-                break;
-            default:
-                if (result == 2 || result == 5)
-                    ++g_activeHpRegenProfile;
-                else
-                    g_defaultHpRegenProfile = 0;
-                break;
-            }
-        }
-        if (g_areaId == SHEN_NAME4('M', 'F', 'B', 'T') && (game->battleType == 1 || game->battleType == 5) && !g_vfLcdmEndShown) {
-            if (--g_lcdmScoreBlinkTimer < 0) {
-                g_lcdmScoreBlinkTimer = 15;
-                if (++g_lcdmScoreBlinkPhase > 3)
-                    g_lcdmScoreBlinkPhase = 0;
-            }
-            switch (g_lcdmScoreBlinkPhase) {
-            case 0:
-                lcdmInit(((uintptr_t)(g_lcdmBlankBitmap)));
-                ++g_lcdmScoreBlinkPhase;
-                break;
-            case 2:
-                if (game->battleType == 5)
-                    lcdmSetValues(0, game->defeatedEnemies);
-                else
-                    lcdmSetValues(g_defaultHpRegenProfile, game->defeatedEnemies);
-                ++g_lcdmScoreBlinkPhase;
-                break;
-            }
-        }
-        if (g_vfStageControlFlags)
-            SubmitRenderCallback(MFBT_DrawFightResultTransition, nullptr);
-        shenRefreshUI();
-        break;
-    case 9:
-        if (g_vfStageControlFlags) {
-            MFBT_ReleaseResources();
-            MFBT_ReleaseTextSurfaces();
-            SetFightResultHelp(1, 0, 0, 0);
-        }
-        g_vfStageControlFlags = 0;
-        CAME_SetCombatCameraActive(0);
-        SetNewAuthorGameState(9);
-        SetNewAuthorGameState(0);
-        shenUpdateInputsInto(((PadCaptureEntry *)(game->inputBuffer)));
-        PADC_ReleaseEntry(game->u.padCapture);
-        if (game->inputLockOnStart == 1)
-            ryoReleaseControlBlock();
-        vfDeactivateEnemySlots(game);
-        vfReleaseFightGroundEffects();
-        vfFreeStageObjects();
-        vfFreeFighterStyles();
-        vfReleaseGauge();
-        vfFreeBattlePack(game);
-        if (g_vfBattlePlayerModel) {
-            PAKF_ReleaseCharacterModel(g_vfBattlePlayerModel);
-            g_vfBattlePlayerModel = nullptr;
-        }
-        if (g_vfBattlePlayerHierarchy) {
-            PAKF_ReleaseModelInstance(g_vfBattlePlayerHierarchy);
-            g_vfBattlePlayerHierarchy = nullptr;
-        }
-        if (g_vfSavedPlayerHierarchy) {
-            MHND_Disable(game->playerCharacter);
-            CLMD_RestoreVertexBindings(game->playerCharacter);
-            game->playerCharacter->model = g_vfSavedPlayerHierarchy;
-            if (g_vfPlayerModelRestoreState) {
-                IMGM_SetSelectedModelTransform(game->playerCharacter, ((Matrix4x4 *)(g_vfPlayerModelRestoreState)));
-                g_vfPlayerModelRestoreState = 0;
-            }
-            CLMD_RequestRebind(game->playerCharacter);
-            g_vfSavedPlayerHierarchy = nullptr;
-        }
-        CAME_SetLookAroundEnabled(1);
-        vfUpdateUI(game);
-        if (game->battleType == 5)
-            UI_SICNClearAll();
-        g_motionSoundEnabled = 1;
-        g_bIsFighting = 0;
-        UI_SetDefaultHelp(((int8_t)(game->helpIconId)), 0);
-        lcdmInit(0);
-        if (game->u2.savedFilmExtent != 0.0f)
-            FILM_SetExtent(film, 1, ((int32_t)(game->u2.savedFilmExtent)));
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-        if (((int8_t)(GetVideoMode())) == 'P')
-            ClearPalPresentationOverride();
-#endif
-        HLib_DestroyTask(game->gameInfoTask);
-        HLib_DestroyTask(game->collisionTask);
-        HLib_DestroyCurrentTask();
-        vfFreeEnemySlots();
-        vfFreeFormations();
-        vfFreeAreaMasks();
-        vfFreeAnchors();
-        vfFreeFightStage();
-        return;
-    default:
-        break;
-    }
-    ++game->frameCount;
-    if (!(game->flags & 0x18U))
-        ++game->activeBattleFrames;
-    g_mfbtCurrentDefeatedEnemies = ((int32_t)(game->defeatedEnemies));
-    for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
-        slot = &(g_pFightStage->enemySlots[index]);
-        if (slot->character) {
-            if (((uint16_t)(slot->tickFrames)) < 65500)
-                ++slot->tickFrames;
-            if (slot->isRunning & 1U) {
-                if (slot->fighter && slot->state == 2)
-                    motCalcDeltaXZFromAnimTime(((MotionInformationWork *)(slot->motion)), slot->fighter->knockbackStrength * 1.0f, &slot->fighter->moveDelta);
-                else
-                    motCalcDeltaXZFromAnimTime(((MotionInformationWork *)(slot->motion)), 1.0f, &scratch);
-            }
-        }
-    }
-    vfQueueVoiceReaction_VFMADataPtr(game);
-    HLib_TransferTaskData(game->task, game->gameInfoTask);
+#if SHENMUE_IS_S1
+
+void vfInitializeStage() {
+    uint8_t i;
+    g_pFightStage = ((VFFightStage *)(HLib_AllocHeapMemBlock(sizeof(VFFightStage), SHEN_NAME4('F', 'G', 'S', 'T'))));
+    HLib_EnableTokenCheck(g_pFightStage);
+    g_pFightStage->ringBoundary.y = 0.0f;
+    g_pFightStage->ringBoundary.z = 0.0f;
+    g_pFightStage->ringBoundary.x = 0.0f;
+    g_pFightStage->enemySlotCount = 0;
+    g_pFightStage->formationCount[0] = g_pFightStage->formationCount[1] = 0;
+    g_pFightStage->readyEnemySlots[0] = g_pFightStage->readyEnemySlots[1] = 0;
+    g_pFightStage->activeFightersByTeam[0] = g_pFightStage->activeFightersByTeam[1] = 0;
+    g_pFightStage->cooldownByTeam[0] = g_pFightStage->cooldownByTeam[1] = 0;
+    g_pFightStage->inactiveByTeam[0] = g_pFightStage->inactiveByTeam[1] = 0;
+    g_pFightStage->teamRespawnTimer[0] = g_pFightStage->teamRespawnTimer[1] = 0;
+    g_pFightStage->tail[0] = g_pFightStage->tail[1] = (SHEN_BYTE)0;
+    g_pFightStage->useCenterBias = 0;
+    g_pFightStage->accumulatedHp = 0;
+    for (i = 0; i < 64; ++i)
+        g_pFightStage->styles[i] = nullptr;
 }
+
+void vfAllocateEnemySlots(uint8_t count) {
+    uint8_t i;
+    const uint8_t clamped = count > 16 ? 16 : count;
+    const uint8_t n = clamped >= 1 ? clamped : 1;
+    g_pFightStage->enemySlots = ((VFEnemySlot *)(HLib_AllocHeapMemBlock(sizeof(VFEnemySlot) * n, SHEN_NAME4('F', 'C', 'M', 'G'))));
+    HLib_EnableTokenCheck(g_pFightStage->enemySlots);
+    g_pFightStage->maxEnemies = n;
+    for (i = 0; i < n; ++i)
+        g_pFightStage->enemySlots[i].character = nullptr;
+}
+
+void vfAllocateFormationGroups(uint8_t count) {
+    uint8_t i;
+    const uint8_t clamped = count > 127 ? 127 : count;
+    const uint8_t n = clamped >= 1 ? clamped : 1;
+    g_pFightStage->formations = ((VFFormationGroup *)(HLib_AllocHeapMemBlock(sizeof(VFFormationGroup) * n, SHEN_NAME4('F', 'R', 'M', 'G'))));
+    HLib_EnableTokenCheck(g_pFightStage->formations);
+    g_pFightStage->enemyCount = n;
+    for (i = 0; i < n; ++i) {
+        VFFormationGroup *formation = &(g_pFightStage->formations[i]);
+        formation->character = nullptr;
+        formation->contactType = 0;
+        formation->stageObjectIndex = -1;
+        formation->scriptParameter = 0;
+        formation->fighterRankMax = -1;
+        formation->fighterRankMin = -1;
+        formation->pairedSlotIndex = 0xff;
+        formation->startType = -1;
+    }
+    g_vfPlayerFormationIndex = 99;
+}
+
+void vfAllocateAnchors(uint8_t count) {
+    uint8_t i;
+    const uint8_t clamped = count > 127 ? 127 : count;
+    const uint8_t n = clamped >= 1 ? clamped : 1;
+    g_pFightStage->anchors = ((VFAnchor *)(HLib_AllocHeapMemBlock(sizeof(VFAnchor) * n, SHEN_NAME4('F', 'G', 'E', 'N'))));
+    HLib_EnableTokenCheck(g_pFightStage->anchors);
+    g_pFightStage->unknown013 = n;
+    for (i = 0; i < n; ++i)
+        g_pFightStage->anchors[i].enabled = 0;
+    g_vfAnchorCount = 0;
+}
+
+#endif
 
 void vfFreeFightStage() {
     HLib_DisableTokenCheck(g_pFightStage);
@@ -1107,7 +633,11 @@ void vfUpdateFormationGroupRenderOpacity(VFEnemySlot *slot) {
     CHAR_SetRenderOpacity(slot->character, alpha < 0.0f ? 0.0f : alpha);
 }
 
+#if defined(SHENMUE_S1_SHC)
+bool vfCanWarpBetweenQuadrants(int8_t first, int8_t second);
+#else
 bool VFAreaCanReachQuadrant(int8_t facingQuadrant, int8_t quadrant);
+#endif
 
 void vfmaWarpEntityToFormationAnchor(VFMAData *game, VFEnemySlot *slot, VFFormationGroup *formation) {
     FightingMotionWork *player;
@@ -1116,7 +646,11 @@ void vfmaWarpEntityToFormationAnchor(VFMAData *game, VFEnemySlot *slot, VFFormat
         return;
     resolved = vfStageResolveQuadrantForPointXZ(slot->position.x, slot->position.z, slot->quadrant);
     player = game->actors[game->playerSlot];
+#if defined(SHENMUE_S1_SHC)
+    if ((uint8_t)vfCanWarpBetweenQuadrants((int8_t)player->cachedQuadrant, resolved) != 1)
+#else
     if (((uint8_t)(VFAreaCanReachQuadrant(((int8_t)(player->cachedQuadrant)), resolved))) != 1)
+#endif
         return;
     vfUpdateFormationSlotFromNearestAnchor(formation, player->position.x, player->position.z);
     CHAR_SetWorldPosition(formation->character, &formation->spawnPosition);
@@ -1190,7 +724,7 @@ void vfmaAccumulatePlayerCombatStats(VFMAData *game) {
     case 4:
         return;
     case 5: {
-        uint16_t defeated;
+        int32_t defeated;
         uint32_t time;
         uint8_t index;
         if (game->flags & 0x200U)

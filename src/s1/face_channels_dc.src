@@ -1,0 +1,885 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _FACE_AccumulateVertexOffsets
+    .EXPORT _FACE_CompareVertexPositions
+    .EXPORT _FACE_AimAt
+    .EXPORT _FACE_SolveSingleSegment
+    .EXPORT _FACE_SolveTwoSegments
+    .EXPORT _FACE_FindChannelKey
+    .EXPORT _FACE_DecodeKey
+    .EXPORT _FACE_BuildChannelTransforms
+    .EXPORT _FACE_PrecomputeBlendDeltasForVariant
+    .EXPORT _FACE_AccumulateOrFinalizeBlends
+    .IMPORT _RotateZSinCos
+    .IMPORT _RotateYSinCos
+    .IMPORT _Matrix4x4_preTranslate
+    .IMPORT _GetTranslation
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _UnitCurrentMatrix
+    .IMPORT _Matrix4x4_SetViewMatrixFromEuler
+    .IMPORT _GetMatrix
+
+; Destination, source, channel deltas and blend header in R4..7. The vertex count is on the stack.
+_FACE_AccumulateVertexOffsets:
+    MOV.L @R15,R1
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    STS.L FPSCR,@-R15
+    MOV #4,R3
+    SHLL16 R3
+    MOV.L @R15,R0
+    OR R3,R0
+    LDS R0,FPSCR
+    MOV.L @(0,R7),R2
+    MOV.L @(8,R7),R3
+    MOV.L @(4,R7),R7
+    ADD #12,R4
+Lvertex:
+    MOV.L @R2+,R9
+    FLDI0 FR1
+    TST R9,R9
+    FMOV FR1,FR2
+    BT/S Lrest
+    FMOV FR1,FR3
+Lweight:
+    MOV.L @R7+,R0
+    FMOV @R3+,FR0
+    MOV R0,R8
+    SHLL R0
+    ADD R8,R0
+    SHLL2 R0
+    ADD R6,R0
+    FMOV @R0+,FR4
+    FMOV @R0+,FR5
+    FMAC FR0,FR4,FR1
+    FMOV @R0,FR6
+    FMAC FR0,FR5,FR2
+    DT R9
+    BF/S Lweight
+    FMAC FR0,FR6,FR3
+Lrest:
+    FMOV @R5+,FR4
+    FMOV @R5+,FR5
+    FMOV @R5+,FR6
+    FADD FR4,FR1
+    FADD FR6,FR3
+    FADD FR5,FR2
+    FMOV FR3,@-R4
+    FMOV FR2,@-R4
+    FMOV FR1,@-R4
+    DT R1
+    BF/S Lvertex
+    ADD #24,R4
+    LDS.L @R15+,FPSCR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+
+; Flag exactly the vertices moved by the eye pass.
+_FACE_CompareVertexPositions:
+    XOR R0,R0
+    MOV #1,R1
+Lcompare:
+    CMP/PL R4
+    BF Lcompared
+    FMOV @R5+,FR0
+    FMOV @R5+,FR1
+    FMOV @R5+,FR2
+    ADD #-1,R4
+    FMOV @R6+,FR3
+    FMOV @R6+,FR4
+    FMOV @R6+,FR5
+    FCMP/EQ FR0,FR3
+    BF Lchanged
+    FCMP/EQ FR1,FR4
+    BF Lchanged
+    FCMP/EQ FR2,FR5
+    BF Lchanged
+    MOV.B R0,@R7
+    BRA Lcompare
+    ADD #1,R7
+Lchanged:
+    MOV.B R1,@R7
+    BRA Lcompare
+    ADD #1,R7
+Lcompared:
+    RTS
+    NOP
+    .ALIGN 4
+
+; Project the target displacement onto the basis axes. Apply yaw and pitch, returning length in FR0.
+_FACE_AimAt:
+    MOV R4,R0
+    FMOV @R5+,FR1
+    ADD #48,R0
+    FMOV @R5+,FR2
+    FMOV @R0+,FR0
+    FMOV @R5+,FR3
+    FSUB FR0,FR1
+    FMOV @R0+,FR0
+    FSUB FR0,FR2
+    FMOV @R0+,FR0
+    FSUB FR0,FR3
+    FMOV @R4+,FR0
+    FMOV FR1,FR5
+    FMUL FR0,FR5
+    FMOV @R4+,FR0
+    FMAC FR0,FR2,FR5
+    FMOV @R4+,FR0
+    FMAC FR0,FR3,FR5
+    ADD #4,R4
+    FMOV @R4+,FR0
+    FMOV FR1,FR4
+    FMUL FR0,FR4
+    FMOV @R4+,FR0
+    FMAC FR0,FR2,FR4
+    FMOV @R4+,FR0
+    FMAC FR0,FR3,FR4
+    ADD #4,R4
+    FMOV @R4+,FR0
+    FMOV FR1,FR6
+    FMUL FR0,FR6
+    FMOV @R4+,FR0
+    FMAC FR0,FR2,FR6
+    FMOV @R4+,FR0
+    FMAC FR0,FR3,FR6
+    FMOV FR4,FR2
+    FMOV FR5,FR0
+    FMUL FR4,FR2
+    FMAC FR0,FR5,FR2
+    FMOV FR2,FR3
+    FSQRT FR3
+    FMOV FR6,FR0
+    FMAC FR0,FR6,FR2
+    FLDI1 FR1
+    FSQRT FR2
+    FLDI0 FR0
+    FMOV FR2,@-R15
+    STS.L PR,@-R15
+    FCMP/GT FR0,FR2
+    BF LzeroLength
+    FMOV FR1,FR7
+    FMOV FR3,FR8
+    FDIV FR2,FR7
+    FNEG FR6
+    FMUL FR7,FR8
+    FMOV FR8,@-R15
+    FMUL FR7,FR6
+    BRA Lyaw
+    FMOV FR6,@-R15
+LzeroLength:
+    FMOV FR1,@-R15
+    FMOV FR0,@-R15
+Lyaw:
+    FCMP/GT FR0,FR3
+    BF Lvertical
+    FDIV FR3,FR1
+    FMUL FR1,FR5
+    BRA Lrotate
+    FMUL FR1,FR4
+Lvertical:
+    FMOV FR1,FR5
+    FMOV FR0,FR4
+Lrotate:
+    MOV.L LrotateZ,R0
+    JSR @R0
+    NOP
+    FMOV @R15+,FR4
+    MOV.L LrotateY,R0
+    JSR @R0
+    FMOV @R15+,FR5
+    LDS.L @R15+,PR
+    RTS
+    FMOV @R15+,FR0
+LrotateZ:
+    .DATA.L _RotateZSinCos
+LrotateY:
+    .DATA.L _RotateYSinCos
+
+; Move along the first segment and store the resulting matrix translation in the target.
+_FACE_SolveSingleSegment:
+    ADD #40,R6
+    STS.L PR,@-R15
+    FMOV @R6,FR4
+    MOV.L R5,@-R15
+    BSR _FACE_AimAt
+    FMOV FR4,@-R15
+    FLDI0 FR5
+    MOV.L LsingleTranslate,R1
+    FMOV @R15+,FR4
+    JSR @R1
+    FMOV FR5,FR6
+    MOV.L LsingleResult,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+    RTS
+    XOR R0,R0
+    .ALIGN 4
+LsingleTranslate:
+    .DATA.L _Matrix4x4_preTranslate
+LsingleResult:
+    .DATA.L _GetTranslation
+
+; Use the reference segment lengths for the cosine rule and the active rig for translation.
+_FACE_SolveTwoSegments:
+    ADD #40,R6
+    STS.L PR,@-R15
+    FMOV @R6+,FR4
+    MOV.L R5,@-R15
+    FMOV @R6+,FR5
+    ADD #40,R7
+    FMOV FR5,@-R15
+    FMOV @R7+,FR6
+    FMOV FR4,@-R15
+    FMOV @R7+,FR5
+    FMOV FR6,@-R15
+    BSR _FACE_AimAt
+    FMOV FR5,@-R15
+    FMOV FR0,FR1
+    FMOV @R15+,FR4
+    FMUL FR0,FR1
+    FMOV @R15+,FR3
+    FMOV FR4,FR5
+    FMOV FR3,FR6
+    FMUL FR5,FR5
+    FMUL FR0,FR3
+    FMOV FR5,FR2
+    FMUL FR6,FR4
+    FADD FR3,FR3
+    FMUL FR6,FR6
+    FADD FR4,FR4
+    FSUB FR1,FR2
+    FADD FR6,FR1
+    FLDI1 FR0
+    FADD FR6,FR2
+    FSUB FR5,FR1
+    FDIV FR4,FR2
+    MOV.L LbendZ,R0
+    FMOV @R15+,FR6
+    FMOV FR0,FR4
+    FDIV FR3,FR1
+    FCMP/GT FR0,FR2
+    BF Lupper2
+    FMOV FR0,FR2
+Lupper2:
+    FCMP/GT FR0,FR1
+    BF Lupper1
+    FMOV FR0,FR1
+Lupper1:
+    FNEG FR0
+    FCMP/GT FR2,FR0
+    BF Llower2
+    FMOV FR0,FR2
+Llower2:
+    FCMP/GT FR1,FR0
+    BF Llower1
+    FMOV FR0,FR1
+Llower1:
+    FMOV FR1,FR5
+    FNEG FR2
+    FMUL FR1,FR1
+    FMOV FR2,@-R15
+    FSUB FR1,FR4
+    FMOV FR6,@-R15
+    FSQRT FR4
+    JSR @R0
+    FNEG FR4
+    FLDI0 FR5
+    MOV.L LbendTranslate,R0
+    FMOV @R15+,FR4
+    JSR @R0
+    FMOV FR5,FR6
+    FMOV @R15+,FR5
+    FMOV FR5,FR1
+    FLDI1 FR4
+    FMUL FR1,FR1
+    MOV.L LbendZ,R0
+    FSUB FR1,FR4
+    JSR @R0
+    FSQRT FR4
+    FLDI0 FR5
+    MOV.L LbendTranslate,R0
+    FMOV @R15+,FR4
+    JSR @R0
+    FMOV FR5,FR6
+    MOV.L LbendResult,R0
+    JSR @R0
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+    RTS
+    XOR R0,R0
+LbendZ:
+    .DATA.L _RotateZSinCos
+LbendTranslate:
+    .DATA.L _Matrix4x4_preTranslate
+LbendResult:
+    .DATA.L _GetTranslation
+
+; Binary search eight-byte keys. Return the selected value at the ends, otherwise interpolate the tangents.
+_FACE_FindChannelKey:
+    MOV R4,R1
+    XOR R2,R2
+Lsearch:
+    MOV R2,R3
+    ADD R1,R2
+    SHLR R2
+    MOV R2,R0
+    SHLL2 R0
+    SHLL R0
+    MOV.W @(R0,R5),R0
+    CMP/GE R6,R0
+    BF Ladvance
+    MOV R2,R1
+    MOV R3,R2
+Ladvance:
+    MOV R2,R3
+    ADD #1,R3
+    CMP/GT R3,R1
+    BT Lsearch
+    MOV #6,R0
+    TST R1,R1
+    BF Lprevious
+    BRA _FACE_DecodeKey
+    MOV.W @(R0,R5),R4
+Lprevious:
+    MOV R1,R2
+    ADD #-1,R2
+    SHLL2 R2
+    SHLL R2
+    ADD R2,R5
+    CMP/GE R4,R1
+    BF LinRange
+    BRA _FACE_DecodeKey
+    MOV.W @(R0,R5),R4
+LinRange:
+    MOV.W @R5,R3
+    CMP/EQ R6,R3
+    BF Linterpolate
+    BRA _FACE_DecodeKey
+    MOV.W @(R0,R5),R4
+Linterpolate:
+    STS.L PR,@-R15
+    ADD #4,R5
+    BSR _FACE_DecodeKey
+    MOV.W @R5+,R4
+    FMOV FR0,FR4
+    BSR _FACE_DecodeKey
+    MOV.W @R5+,R4
+    FMOV FR0,FR5
+    MOV.W @R5+,R7
+    BSR _FACE_DecodeKey
+    MOV.W @R5+,R4
+    FMOV FR0,FR6
+    ADD #2,R5
+    BSR _FACE_DecodeKey
+    MOV.W @R5,R4
+    SUB R3,R7
+    FMOV FR0,FR7
+    LDS R7,FPUL
+    SUB R3,R6
+    FLOAT FPUL,FR0
+    LDS R6,FPUL
+    FLOAT FPUL,FR1
+    LDS.L @R15+,PR
+    FDIV FR0,FR1
+    FMOV FR1,FR2
+    FMUL FR1,FR2
+    FMOV FR2,FR3
+    FMUL FR1,FR3
+    FSUB FR2,FR3
+    FMUL FR3,FR6
+    FSUB FR2,FR1
+    FADD FR3,FR1
+    FMUL FR1,FR4
+    FADD FR3,FR3
+    FSUB FR3,FR2
+    FMUL FR2,FR7
+    FLDI1 FR1
+    FSUB FR2,FR1
+    FMUL FR1,FR5
+    FADD FR6,FR4
+    FADD FR7,FR5
+    FMUL FR4,FR0
+    RTS
+    FADD FR5,FR0
+
+; Expand the signed motion key into FR0. Preserve R3 and R5..7 for the interpolation loop.
+_FACE_DecodeKey:
+    SHLL16 R4
+    SHLL R4
+    ROTCL R0
+    TST R4,R4
+    BT LzeroKey
+    XOR R2,R2
+    SHLL R4
+    ROTCR R2
+    SHLR2 R2
+    SHLR R2
+    MOV.L LkeyBias,R1
+    SUB R2,R1
+    SHLR2 R4
+    SHLR R4
+    SHLR R0
+    ROTCR R4
+    ADD R1,R4
+    LDS R4,FPUL
+    RTS
+    FSTS FPUL,FR0
+LzeroKey:
+    RTS
+    FLDI0 FR0
+LkeyBias:
+    .DATA.L H'38000000
+
+; R8 frame, R9 remaining, R10 and R11 reference and active rigs. Program, descriptors and output on stack.
+_FACE_BuildChannelTransforms:
+    MOV.L @R15,R1
+    MOV.L @(4,R15),R2
+    MOV.L @(8,R15),R3
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV R5,R9
+    MOV R6,R10
+    MOV R7,R11
+    MOV.L Lpush,R0
+    MOV R1,R12
+    MOV R2,R13
+    MOV R3,R14
+    JSR @R0
+    MOV #0,R4
+    ADD #-12,R14
+    MOV.L LangleScale,R0
+    ADD #-64,R15
+    FMOV @R0,FR15
+Lchannel:
+    CMP/PL R9
+    BF Lcomplete
+    MOV.W @R13+,R4
+    ADD #-1,R9
+    ADD #24,R14
+    TST R4,R4
+    BF Lsample
+    FLDI0 FR0
+    ADD #10,R13
+    FMOV FR0,@-R14
+    ADD #48,R11
+    FMOV FR0,@-R14
+    ADD #48,R10
+    BRA Lchannel
+    FMOV FR0,@-R14
+Lpush:
+    .DATA.L _Matrix4x4_Push
+LangleScale:
+    .DATA.L LunitsPerRadian
+Lcomplete:
+    MOV.L Lpop,R0
+    ADD #64,R15
+    JSR @R0
+    MOV #1,R4
+    LDS.L @R15+,PR
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    FMOV @R15+,FR12
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+Lpop:
+    .DATA.L _Matrix4x4_Pop
+Lsample:
+    MOV.W @R13+,R5
+    MOV R8,R6
+    SHLL2 R5
+    SHLL2 R5
+    BSR _FACE_FindChannelKey
+    ADD R12,R5
+    MOV.W @R13+,R4
+    FMOV FR0,FR12
+    MOV.W @R13+,R5
+    MOV R8,R6
+    SHLL2 R5
+    SHLL2 R5
+    BSR _FACE_FindChannelKey
+    ADD R12,R5
+    MOV.W @R13+,R4
+    FMOV FR0,FR13
+    MOV.W @R13+,R5
+    MOV R8,R6
+    SHLL2 R5
+    SHLL2 R5
+    BSR _FACE_FindChannelKey
+    ADD R12,R5
+    MOV.L Lidentity,R0
+    FMOV FR0,FR14
+    JSR @R0
+    ADD #16,R10
+    FMOV @R10+,FR4
+    MOV.L Ltranslate,R0
+    FMOV @R10+,FR5
+    JSR @R0
+    FMOV @R10+,FR6
+    FMOV @R10+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R4
+    FMOV @R10+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R5
+    MOV.L Leuler,R0
+    FMOV @R10+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    JSR @R0
+    STS FPUL,R6
+    MOV.L LstoreBasis,R0
+    ADD #8,R10
+    JSR @R0
+    MOV R15,R4
+    MOV.L Lidentity,R0
+    JSR @R0
+    ADD #16,R11
+    FMOV @R11+,FR4
+    MOV.L Ltranslate,R0
+    FMOV @R11+,FR5
+    JSR @R0
+    FMOV @R11+,FR6
+    FMOV @R11+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R4
+    FMOV @R11+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    STS FPUL,R5
+    MOV.L Leuler,R0
+    FMOV @R11+,FR1
+    FMUL FR15,FR1
+    FTRC FR1,FPUL
+    JSR @R0
+    STS FPUL,R6
+    ADD #8,R11
+    MOV R10,R7
+    MOV R15,R4
+    ADD #-48,R7
+    FMOV FR14,@-R15
+    MOV.L @(12,R7),R0
+    FMOV FR13,@-R15
+    MOV R11,R6
+    FMOV FR12,@-R15
+    ADD #-48,R6
+    CMP/EQ #1,R0
+    BF Ltwo
+    BSR _FACE_SolveSingleSegment
+    MOV R15,R5
+    BRA Ldelta
+    NOP
+    .ALIGN 4
+Lidentity:
+    .DATA.L _UnitCurrentMatrix
+Ltranslate:
+    .DATA.L _Matrix4x4_preTranslate
+Leuler:
+    .DATA.L _Matrix4x4_SetViewMatrixFromEuler
+LstoreBasis:
+    .DATA.L _GetMatrix
+Ltwo:
+    BSR _FACE_SolveTwoSegments
+    MOV R15,R5
+Ldelta:
+    FMOV @R15+,FR4
+    MOV R11,R0
+    FMOV @R15+,FR5
+    ADD #-48,R0
+    FMOV @R15+,FR6
+    FMOV @R0+,FR1
+    FMOV @R0+,FR2
+    FSUB FR1,FR4
+    FMOV @R0+,FR3
+    FSUB FR2,FR5
+    FSUB FR3,FR6
+    FMOV FR6,@-R14
+    FMOV FR5,@-R14
+    BRA Lchannel
+    FMOV FR4,@-R14
+    .ALIGN 4
+LunitsPerRadian:
+    .DATA.L H'4622F983
+
+; R4 points to FaceWork.channelRigs, R5 to blink control, R6 to clip state and R7 to the blend state.
+_FACE_PrecomputeBlendDeltasForVariant:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    FLDI1 FR4
+    FMOV FR4,FR5
+    FMOV FR4,FR6
+    ADD #3,R5
+    MOV #1,R1
+    MOV.B @R5,R0
+    CMP/GT R1,R0
+    BF Lblink
+    LDS R0,FPUL
+    FLOAT FPUL,FR0
+    FDIV FR0,FR4
+Lblink:
+    ADD #-2,R5
+    ADD #16,R7
+    MOV.B @R5,R0
+    CMP/EQ #1,R0
+    BF Lmouth
+    MOV #2,R0
+    MOV.B R0,@R5
+    ADD #5,R5
+    MOV.W @R5,R0
+    LDS R0,FPUL
+    MOV.W R0,@R7
+    XOR R0,R0
+    FLOAT FPUL,FR0
+    MOV.W R0,@-R7
+    FDIV FR0,FR5
+    ADD #2,R7
+    MOV #1,R5
+Lmouth:
+    ADD #17,R6
+    ADD #4,R7
+    MOV.B @R6,R0
+    CMP/EQ #1,R0
+    BF Lsetup
+    MOV #2,R0
+    MOV.B R0,@R6
+    ADD #5,R6
+    MOV.W @R6,R0
+    LDS R0,FPUL
+    MOV.W R0,@R7
+    XOR R0,R0
+    FLOAT FPUL,FR0
+    MOV.W R0,@-R7
+    FDIV FR0,FR6
+    ADD #2,R7
+    MOV #0,R6
+Lsetup:
+    ADD #8,R4
+    ADD #-8,R7
+    MOV.L @R4,R8
+    ADD #16,R4
+    MOV.L @R4+,R9
+    MOV.L @R4+,R1
+    MOV.L @R4+,R2
+    MOV.L @R4+,R3
+    MOV.W R8,@R7
+    MOV.L R2,@-R7
+    MOV.L R3,@-R7
+    MOV.L R1,@-R7
+    ADD #-12,R3
+Ldeltas:
+    CMP/PL R8
+    BF Lready
+    MOV.B @R9+,R0
+    ADD #-1,R8
+    CMP/EQ R6,R0
+    BT LmouthDelta
+    CMP/EQ R5,R0
+    BT LeyeDelta
+    ADD #24,R1
+    ADD #12,R2
+    BRA Ldeltas
+    ADD #12,R3
+LmouthDelta:
+    ADD #24,R3
+    FMOV @R1+,FR1
+    FMOV @R2+,FR7
+    FMOV @R1+,FR2
+    FSUB FR1,FR7
+    FMOV @R2+,FR8
+    FMOV @R1+,FR3
+    FSUB FR2,FR8
+    FMUL FR6,FR7
+    FMOV @R2+,FR9
+    FMUL FR6,FR8
+    FSUB FR3,FR9
+    ADD #12,R1
+    FMUL FR6,FR9
+    FMOV FR9,@-R3
+    FMOV FR8,@-R3
+    BRA Ldeltas
+    FMOV FR7,@-R3
+LeyeDelta:
+    ADD #24,R3
+    FMOV @R1+,FR1
+    FMOV @R2+,FR7
+    FMOV @R1+,FR2
+    FSUB FR1,FR7
+    FMOV @R2+,FR8
+    FMOV @R1+,FR3
+    FSUB FR2,FR8
+    FMOV @R2+,FR9
+    ADD #12,R1
+    FSUB FR3,FR9
+    FMUL FR4,FR9
+    FMUL FR4,FR8
+    FADD FR9,FR3
+    FMUL FR4,FR7
+    FMOV FR3,@-R2
+    FADD FR8,FR2
+    FADD FR7,FR1
+    FMOV FR2,@-R2
+    FMUL FR5,FR9
+    FMOV FR1,@-R2
+    FMUL FR5,FR8
+    ADD #12,R2
+    FMOV FR9,@-R3
+    FMUL FR5,FR7
+    FMOV FR8,@-R3
+    BRA Ldeltas
+    FMOV FR7,@-R3
+Lready:
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+
+; Advance the two independent counters. R1 returns the completion bits for mouth and blink.
+_FACE_AccumulateOrFinalizeBlends:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    ADD #24,R4
+    XOR R1,R1
+    MOV.L @R4,R4
+    MOV.L @R7+,R10
+    MOV.L @R7+,R11
+    MOV.L @R7+,R12
+    MOV.W @R7+,R13
+    ADD #1,R5
+    MOV #1,R8
+    MOV.B @R5,R0
+    MOV R8,R9
+    CMP/EQ #0,R0
+    BT LnoEye
+    CMP/EQ #3,R0
+    BT LnoEye
+    MOV.W @R7,R2
+    ADD #1,R2
+    MOV.W R2,@R7
+    ADD #2,R7
+    MOV.W @R7+,R3
+    CMP/GE R3,R2
+    BF LstepEye
+    ADD #2,R5
+    MOV #1,R2
+    MOV.B @R5,R0
+    ADD #2,R1
+    CMP/GE R0,R2
+    BF LskipEye
+    BRA LtestMouth
+    SHLL16 R9
+LstepEye:
+    BRA LtestMouth
+    SHLL16 R8
+LnoEye:
+    ADD #4,R7
+    ADD #2,R1
+LskipEye:
+    SHLL16 R8
+    SHLL16 R9
+LtestMouth:
+    MOV #1,R5
+    ADD #17,R6
+    SHLL16 R5
+    MOV.B @R6,R0
+    MOV R5,R6
+    CMP/EQ #0,R0
+    BT LnoMouth
+    MOV.W @R7,R2
+    ADD #1,R2
+    MOV.W R2,@R7
+    ADD #2,R7
+    MOV.W @R7+,R3
+    CMP/GE R3,R2
+    BF LstepMouth
+    ADD #1,R1
+    BRA Lblend
+    XOR R5,R5
+LstepMouth:
+    BRA Lblend
+    XOR R6,R6
+LnoMouth:
+    ADD #1,R1
+Lblend:
+    CMP/PL R13
+    BF Ldone
+    MOV.B @R4+,R0
+    ADD #-1,R13
+    CMP/EQ R5,R0
+    BT Lcopy
+    CMP/EQ R6,R0
+    BT Lstep
+    CMP/EQ R8,R0
+    BT Lcopy
+    CMP/EQ R9,R0
+    BT Lstep
+    ADD #24,R10
+    ADD #12,R11
+    BRA Lblend
+    ADD #12,R12
+Lcopy:
+    ADD #12,R10
+    FMOV @R12+,FR1
+    FMOV @R12+,FR2
+    FMOV @R12+,FR3
+    FMOV FR3,@-R10
+    FMOV FR2,@-R10
+    ADD #12,R11
+    FMOV FR1,@-R10
+    BRA Lblend
+    ADD #24,R10
+Lstep:
+    FMOV @R10+,FR1
+    FMOV @R10+,FR2
+    FMOV @R10+,FR3
+    FMOV @R11+,FR4
+    FADD FR4,FR1
+    FMOV @R11+,FR5
+    FADD FR5,FR2
+    FMOV @R11+,FR6
+    FADD FR6,FR3
+    FMOV FR3,@-R10
+    FMOV FR2,@-R10
+    ADD #12,R12
+    FMOV FR1,@-R10
+    BRA Lblend
+    ADD #24,R10
+Ldone:
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    MOV.L @R15+,R8
+    RTS
+    MOV R1,R0
+
+; Align the following hand motion code to a cache line relative to the aligned FACE entry.
+    .RES.B ((32-($-_FACE_AccumulateVertexOffsets))&31)
+    .END

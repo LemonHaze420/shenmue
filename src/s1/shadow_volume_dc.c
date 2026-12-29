@@ -613,3 +613,10 @@ SHEN_BYTE *textureData = nullptr;
 }
 }
 #endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/char_hand_dc.h"
+#include "s1/model_types_dc.h"
+#include "common/matrix_stack_dc.h"
+#include "s1/hand_shadow_dc.inc"
+#endif

@@ -2,6 +2,7 @@
 #include "s1/collision_dc.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+#include "s1/task/char_dc.h"
 #include "s1/player_control_dc.h"
 #include "s1/motion_dc.h"
 #include "s1/task/cycle_man_dc.h"
@@ -11,6 +12,12 @@
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
+
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+constexpr CollisionIntersection kCollisionIntersections[] = {
+#include "s1/collision_intersections_dc.inc"
+};
+#endif
 
 AuxiliaryCollisionRecord g_auxiliaryCollisionRecords[kAuxiliaryCollisionCapacity] = SHEN_ZERO;
 int32_t g_auxiliaryCollisionCount = 0;
@@ -41,6 +48,7 @@ const int32_t *COLS_ResolveSelectedCollisionFunction() {
     return g_selectedCollisionFunction;
 }
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 int32_t COLS_TestShapeIntersection(const void *first, const void *second) {
     int32_t high = *((const int32_t *)(first));
     int32_t low = *((const int32_t *)(second));
@@ -59,18 +67,49 @@ int32_t COLS_TestShapeIntersection(const void *first, const void *second) {
     high -= low;
     return kCollisionIntersections[low * 9 + high - (((uint32_t)((low - 1) * low)) >> 1)](first, second);
 }
+#endif
+
+void CHAR_WorldToLocalPoint(Character *character, const Vector3 *world, Vector3 *local) {
+    CharacterNode *node;
+    const float *source = &world->x;
+    local->x = *source++;
+    local->y = *source++;
+    local->z = *source;
+    node = character->entity.node.child;
+    if (!node)
+        return;
+    WorldToEntityLocalPoint(node, local);
+}
+
+void CHAR_LocalToWorldPoint(Character *character, const Vector3 *local, Vector3 *world) {
+    CharacterNode *node;
+#if defined(SHENMUE_S1_SHC)
+    const float *source = &local->x;
+    world->x = *source++;
+    world->y = *source++;
+    world->z = *source;
+    node = character->entity.node.child;
+    if (node)
+        LocalToEntityWorldPoint(node, world);
+#else
+    *world = *local;
+    node = CHAR_GetTransformNode(character);
+    if (node->child)
+        LocalToEntityWorldPoint(node->child, world);
+#endif
+}
 
 void COLS_TransformCharacterParallelogram(Character *character, const CollisionQuery *input, CollisionQuery *output) {
     Vector3 origin;
+    Vector3 endpoint;
     Vector3 transformedOrigin;
     Vector3 transformedEndpoint;
-    Vector3 endpoint;
     output->mode = input->mode;
-    origin.x = input->shape.parallelogram.origin.x;
     origin.y = 0.0f;
+    origin.x = input->shape.parallelogram.origin.x;
     origin.z = input->shape.parallelogram.origin.y;
-    endpoint.x = input->shape.parallelogram.origin.x + input->shape.parallelogram.edgeA.x;
     endpoint.y = 0.0f;
+    endpoint.x = input->shape.parallelogram.origin.x + input->shape.parallelogram.edgeA.x;
     endpoint.z = input->shape.parallelogram.origin.y + input->shape.parallelogram.edgeA.y;
 
     CHAR_WorldToLocalPoint(character, &origin, &transformedOrigin);
@@ -111,10 +150,10 @@ void COLS_CollectCharacterCollisionShapes() {
 }
 
 void COLS_CollectCycleCollisionShapes(Character *character) {
-    const uint32_t group = CHAR_GetEventGroup(character);
+    const int32_t group = CHAR_GetLayer(character);
     MobjCycle *cycle = GetFirstCollisionCycle();
     while (cycle && g_auxiliaryCollisionCount < kAuxiliaryCollisionCapacity) {
-        if (CHAR_GetEventGroup(cycle->obj) == group) {
+        if (CHAR_GetLayer(cycle->obj) == group) {
             AuxiliaryCollisionRecord *record;
             CollisionQuery *query;
             Vector3 position;
@@ -188,7 +227,7 @@ void COLS_CollectIntersectionCollisionShapes() {
                 zOffset = 0.0f;
                 xOffset = 0.0f;
             } else {
-                zOffset = angle.y * volume->yawOffset;
+                zOffset = volume->yawOffset * angle.y;
                 xOffset = volume->yawOffset * angle.x;
             }
             query->shape.parallelogram.origin.x = (volume->position.x + xOffset) - (query->shape.parallelogram.edgeA.x + query->shape.parallelogram.edgeB.x) * 0.5f;
@@ -203,6 +242,32 @@ void COLS_NoOp_7() {
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC)
+void CPCT_StorePlayerCollisionCache(SHEN_CONST CollisionQuery *shape, int32_t source, int32_t result);
+
+#endif
+
+int32_t navTestCharacterCollision(SHEN_CONST CollisionQuery *query, SHEN_CONST CollisionQuery **hit) {
+    Character *character;
+    const CollisionQuery *shape = COLS_BeginMovingCharacterCollisionShape(&character);
+    while (shape) {
+        if (COLS_TestShapeIntersection(shape, query) == 1) {
+            *hit = shape;
+#if defined(SHENMUE_S1_SHC)
+            CPCT_StorePlayerCollisionCache(shape, 2, 0);
+#else
+            g_playerCollisionCache.shape = shape;
+            g_playerCollisionCache.source = 2;
+            g_playerCollisionCache.result = 0;
+            g_navigationHitCacheValid = 1;
+#endif
+            return 1;
+        }
+        shape = COLS_NextMovingCharacterCollisionShape(&character);
+    }
+    return 0;
+}
+
 int32_t navTestAuxiliaryCollision(SHEN_CONST CollisionQuery *query, SHEN_CONST CollisionQuery **hit) {
     const CollisionQuery *shape;
     g_auxiliaryCollisionIndex = 0;
@@ -210,14 +275,61 @@ int32_t navTestAuxiliaryCollision(SHEN_CONST CollisionQuery *query, SHEN_CONST C
     while (shape) {
         if (COLS_TestShapeCircle(shape, &query->shape.circle) == 1) {
             *hit = shape;
+#if defined(SHENMUE_S1_SHC)
+            CPCT_StorePlayerCollisionCache(shape, 2, 0);
+#else
             g_playerCollisionCache.shape = shape;
             g_playerCollisionCache.source = 2;
             g_playerCollisionCache.result = 0;
             g_navigationHitCacheValid = 1;
+#endif
             return 1;
         }
         shape = COLS_NextAuxiliaryCollisionShape();
     }
+    return 0;
+}
+
+int32_t navGetCollisionFacingDifference(SHEN_CONST CollisionQuery *shape) {
+    int32_t facing;
+    Vector3 position;
+    float x;
+    float z;
+    Vector2 point;
+    if (!COLS_GetShapeRepresentativePoint(&point, shape))
+        return 0x8000;
+    facing = charaGetWorldYaw(g_playerCharacter);
+
+    CHAR_GetPosition(g_playerCharacter, &position);
+    x = position.x - point.x;
+    z = position.z - point.y;
+    if (SHEN_FABS(x) < 0.001f && SHEN_FABS(z) < 0.001f)
+        return 0x8000;
+    return ((int16_t)(ArcTan2Fixed(x, z) - ((int16_t)(facing))));
+}
+
+int32_t navTestCollisionAtPoint(const Vector3 *position, const uint8_t *mask, float radius) {
+    SHEN_CONST CollisionQuery *hit;
+    CollisionQuery query;
+    query.mode = CQ_Circle;
+    query.shape.circle.center.x = position->x;
+    query.shape.circle.center.y = position->z;
+    query.shape.circle.radius = radius;
+    if (g_navigationMapCollisionEnabled && navTestCollisionCache(&query, 1, nullptr) >= 0)
+        return 1;
+
+    if (g_navigationCharacterCollisionEnabled &&
+        (navTestCollisionCache(&query, 2, &hit) >= 0 || navTestCharacterCollision(&query, &hit) == 1 || navTestAuxiliaryCollision(&query, &hit) == 1)) {
+        int32_t limit;
+        if (hit->mode == CQ_Circle)
+            limit = 0x4000;
+        else
+            limit = 0x6000;
+        if ((navGetCollisionFacingDifference(hit) < 0 ? -navGetCollisionFacingDifference(hit) : navGetCollisionFacingDifference(hit)) < limit)
+            return 1;
+    }
+    if (g_navigationMapCollisionEnabled && navTestMapCollisionQuery(&query, mask) >= 0)
+        return 1;
     return 0;
 }
 
@@ -235,6 +347,16 @@ int32_t navTestCollisionCache(SHEN_CONST CollisionQuery *query, uint32_t flags, 
     }
     return -1;
 }
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#pragma inline(CPCT_StorePlayerCollisionCache)
+void CPCT_StorePlayerCollisionCache(SHEN_CONST CollisionQuery *shape, int32_t source, int32_t result) {
+    g_playerCollisionCache.shape = shape;
+    g_playerCollisionCache.source = (int16_t)source;
+    g_playerCollisionCache.result = (int16_t)result;
+    g_navigationHitCacheValid = 1;
+}
+#endif
 
 int32_t navTestMapCollisionQuery(SHEN_CONST CollisionQuery *query, SHEN_CONST uint8_t *mask) {
     const int32_t result = COLS_QueryMapShape(query, mask);
@@ -327,12 +449,12 @@ int32_t COLS_TestMapSegment(const Vector2 *start, const Vector2 *end, const uint
 }
 
 uint32_t COLS_GetSoundMaterialAt(float x, float z) {
-    uint32_t material;
-    CollisionQuery query;
-    int32_t cell;
-    MapQueryGridBinding *binding;
-    const int32_t *entry;
     Vector3 point;
+    const int32_t *entry;
+    MapQueryGridBinding *binding;
+    int32_t cell;
+    CollisionQuery query;
+    uint32_t material;
     point.x = x;
     point.y = 0.0f;
     point.z = z;

@@ -25,14 +25,14 @@ float g_tempExtentNearClip = 0.0f;
 #endif
 
 void Matrix4x4_SetupCameraProjectionMatrix(int32_t pitch, float aspectRatio, float nearClip, float farClip) {
-    int32_t frustumHorizontalHalfAngle;
+    float frustumHorizontalHalfAngle;
     float horizontalCosine;
     float horizontalSine;
     float verticalCosine;
     float verticalSine;
     float depth;
     const int32_t halfPitch = pitch >> 1;
-    const float scaleY = 1.0f / TanFixed(halfPitch);
+    register const float scaleY = 1.0f / TanFixed(halfPitch);
     const int32_t horizontalHalfAngle = ((int32_t)(ArcTanFixed(aspectRatio / scaleY)));
     const float inverseHorizontalCosine = 1.0f / CosFixed(horizontalHalfAngle);
     const float inverseVerticalCosine = 1.0f / CosFixed(halfPitch);
@@ -42,15 +42,15 @@ void Matrix4x4_SetupCameraProjectionMatrix(int32_t pitch, float aspectRatio, flo
     g_projectionPixelScaleX = g_projectionViewportWidth * g_projectionSphereScaleX;
     g_projectionPixelScaleY = g_projectionViewportHeight * g_projectionSphereScaleY;
     g_projectionMaximumPixelScale = g_projectionPixelScaleX > g_projectionPixelScaleY ? g_projectionPixelScaleX : g_projectionPixelScaleY;
-    frustumHorizontalHalfAngle = ((int32_t)(ArcTanFixed(TanFixed(halfPitch) * aspectRatio)));
+    frustumHorizontalHalfAngle = (float)(int32_t)ArcTanFixed(TanFixed(halfPitch) * aspectRatio);
     g_projectionFrustumPlanes[1].y = 0.0f;
     g_projectionFrustumPlanes[0].y = 0.0f;
     g_projectionFrustumPlanes[3].x = 0.0f;
     g_projectionFrustumPlanes[2].x = 0.0f;
-    horizontalCosine = CosFixed(frustumHorizontalHalfAngle);
+    horizontalCosine = CosFixed((int32_t)frustumHorizontalHalfAngle);
     g_projectionFrustumPlanes[0].x = horizontalCosine;
     g_projectionFrustumPlanes[1].x = -horizontalCosine;
-    horizontalSine = SinFixed(frustumHorizontalHalfAngle);
+    horizontalSine = SinFixed((int32_t)frustumHorizontalHalfAngle);
     g_projectionFrustumPlanes[1].z = horizontalSine;
     g_projectionFrustumPlanes[0].z = horizontalSine;
     verticalCosine = CosFixed(halfPitch);

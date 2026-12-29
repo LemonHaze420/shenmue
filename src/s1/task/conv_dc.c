@@ -1,4 +1,5 @@
 #include "shenmue_dc.h"
+#include "s1/vector_copy_dc.h"
 #include "s1/task/conv_dc.h"
 #include "s1/motion_manager_dc.h"
 
@@ -11,6 +12,10 @@
 #include "s1/collision_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include <string.h>
+
+#if defined(SHENMUE_S1_SHC)
+float Vector3_Distance(const Vector3 *first, const Vector3 *second);
+#endif
 
 int32_t g_conversationCameraMode = 0;
 
@@ -36,9 +41,9 @@ ConversationVectorSmoothingState g_conversationTargetSmoothing = SHEN_ZERO;
 
 void CONV_ResetVectorSmoothing(ConversationVectorSmoothingState *state) {
     memset(state, 0, sizeof(*state));
-    state->deadZone = 0.29999998f;
+    state->deadZone = 0.299999983f;
     state->stopDistanceRatio = 0.19999999f;
-    state->forwardAcceleration = 0.59999996f;
+    state->forwardAcceleration = 0.599999965f;
     state->reverseAcceleration = 0.16999999f;
     state->damping = 0.16999999f;
     state->speedLimitRatio = 0.19999999f;
@@ -404,7 +409,11 @@ float CONV_GetCharacterDistance(Character *first, Character *second) {
     Vector3 secondPosition;
     CHAR_GetPosition(first, &firstPosition);
     CHAR_GetPosition(second, &secondPosition);
+#if defined(SHENMUE_S1_SHC)
+    return Vector3_Distance(&firstPosition, &secondPosition);
+#else
     return CalculateDistanceBetweenPoints(&firstPosition, &secondPosition);
+#endif
 }
 
 void CONV_ComputeCartesianShot(uint32_t slot, Vector3 *eye, Vector3 *target, Character *first, Character *second, float mirrorSign, float alpha) {
@@ -1533,24 +1542,9 @@ static Vector3 ConversationEntityPosition(Character *character) {
     return result;
 }
 
-static void ApplyPrePassTransform(const Vector3 *localPoint, Vector3 *worldPoint) {
-    TransformPointByInverseYawFrame(g_Conv.initialRyoWorldPos, g_Conv.initialRyoYaw, *localPoint, worldPoint);
-}
+static void ApplyPrePassTransform(const Vector3 *localPoint, Vector3 *worldPoint);
 
-static bool IsInteractionCueOutsideForwardArc() {
-    Vector3 forward;
-    Vector3 ryo;
-    Vector3 other;
-    Vector3 cue = SHEN_ZERO;
-    ryo = ConversationEntityPosition(g_Conv.cachedRyo);
-    other = ConversationEntityPosition(g_Conv.selectedOtherParticipant);
-    MatrixStack_WorldToYawFrame(&ryo, &other, &g_Conv.interactionCueLocation, &cue);
-    forward.x = 0.0f;
-    forward.y = 0.0f;
-    forward.z = -1.0f;
-    cue.y = 0.0f;
-    return Vector3_AngleBetween(&forward, &cue) > 21845;
-}
+static bool IsInteractionCueOutsideForwardArc();
 
 static ConversationEntityQuadrant shenGetEntityQuadrant() {
     Vector3 position;
@@ -1559,39 +1553,6 @@ static ConversationEntityQuadrant shenGetEntityQuadrant() {
     if (position.x < 0.0f)
         return position.z >= 0.0f ? kQuadrantFrontLeft : kQuadrantBackLeft;
     return position.z < 0.0f ? kQuadrantBackRight : kQuadrantFrontRight;
-}
-
-static float GetTransformedDistanceBetweenTwoEntities() {
-    Vector3 head;
-    Vector3 root;
-    float headHeight;
-    float clearance;
-    Vector3 eye;
-    Vector3 target;
-    const bool crossAxis = g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] != 0;
-    Character *const anchor = crossAxis ? g_Conv.anchorEntityA : g_Conv.anchorEntityB;
-    head = ConversationBonePosition(anchor, kMotnHeadBase);
-    root = ConversationBonePosition(anchor, kMotnRoot);
-    headHeight = head.y - root.y;
-    clearance = ((float)(((double)(SHEN_SQRT((head.x - root.x) * (head.x - root.x) + (head.z - root.z) * (head.z - root.z)))) + 0.3));
-    if (clearance <= 0.42)
-        clearance = 0.41999999f;
-    eye.x = 0.0f;
-    eye.y = 0.0f;
-    eye.z = 0.0f;
-    target.x = 0.0f;
-    target.y = 0.0f;
-    target.z = 0.0f;
-    convBuildCamera(&eye, &target, g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex], g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex], 0.0f);
-    if (crossAxis) {
-        MatrixStack_WorldToYawFrame(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &eye, &eye);
-        if (headHeight > 0.25 || eye.z <= 0.0f)
-            return 0.41999999f;
-        return ((float)(((double)(clearance)) * 1.5));
-    }
-    MatrixStack_WorldToYawFrame(&eye, &target, &head, &head);
-    MatrixStack_WorldToYawFrame(&eye, &target, &root, &root);
-    return SHEN_FABS(head.z) > SHEN_FABS(root.z) ? clearance : 0.41999999f;
 }
 
 static void convLoadCueStream() {
@@ -1642,6 +1603,39 @@ static void convLoadCueStream() {
             MOTM_SetBudgeted(character, 0);
         MOTM_SetPoseEvaluationStage(character, 0);
     }
+}
+
+static float GetTransformedDistanceBetweenTwoEntities() {
+    Vector3 head;
+    Vector3 root;
+    float headHeight;
+    float clearance;
+    Vector3 eye;
+    Vector3 target;
+    const bool crossAxis = g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] != 0;
+    Character *const anchor = crossAxis ? g_Conv.anchorEntityA : g_Conv.anchorEntityB;
+    head = ConversationBonePosition(anchor, kMotnHeadBase);
+    root = ConversationBonePosition(anchor, kMotnRoot);
+    headHeight = head.y - root.y;
+    clearance = ((float)(((double)(SHEN_SQRT((head.x - root.x) * (head.x - root.x) + (head.z - root.z) * (head.z - root.z)))) + 0.3));
+    if (clearance <= 0.42)
+        clearance = 0.41999999f;
+    eye.x = 0.0f;
+    eye.y = 0.0f;
+    eye.z = 0.0f;
+    target.x = 0.0f;
+    target.y = 0.0f;
+    target.z = 0.0f;
+    convBuildCamera(&eye, &target, g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex], g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex], 0.0f);
+    if (crossAxis) {
+        MatrixStack_WorldToYawFrame(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &eye, &eye);
+        if (headHeight > 0.25 || eye.z <= 0.0f)
+            return 0.41999999f;
+        return ((float)(((double)(clearance)) * 1.5));
+    }
+    MatrixStack_WorldToYawFrame(&eye, &target, &head, &head);
+    MatrixStack_WorldToYawFrame(&eye, &target, &root, &root);
+    return SHEN_FABS(head.z) > SHEN_FABS(root.z) ? clearance : 0.41999999f;
 }
 
 static int8_t CountConversationCueParticipants() {
@@ -1751,7 +1745,7 @@ static void UpdateSubsTime() {
                 g_Conv.cueCameraSlotTable.domains[cue] = cue % 2 ? 0 : 1;
             }
         }
-        if (!doorCueFound && ((int8_t)(g_Conv.conversationCues[cue]->flags)) & 2) {
+        if (!doorCueFound && (g_Conv.conversationCues[cue]->flags & 2)) {
             ++doorCueFound;
             g_Conv.cueDoorInteractionFlags[cue] = 1;
         }
@@ -1791,13 +1785,42 @@ static void IncrementCamCounter() {
         g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] = 0;
 }
 
-static float convAnchorDistanceXZ(const Vector3 *b, const Vector3 *a) {
+#if !defined(SHENMUE_S1_SHC)
+static
+#endif
+float convAnchorDistanceXZ(const Vector3 *b, const Vector3 *a) {
     const float dx = b->x - a->x;
     const float dz = b->z - a->z;
     return SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
 }
 
 static void convUpdateCameraCollisionLock(Vector3 *eye, Vector3 *lockedEye) {
+#if defined(SHENMUE_S1_SHC)
+    float alpha;
+    Vector3 nextEye;
+    Vector3 nextTarget;
+    Vector3 hit;
+    if (!g_Conv.targetCollisionLockActive) {
+        int32_t collision;
+        alpha = ComputeConversationCameraSlotSpanAlpha(((int16_t)(g_Conv.activeCueBlendFrame + 1)));
+        convBuildCamera(&nextEye, &nextTarget, g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex],
+                        g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex], alpha);
+        collision = coliTestPlane(eye, &nextEye, 0.19799998f, CONV_OUT(hit));
+        if (collision == 1) {
+            g_Conv.targetCollisionLockActive = 1;
+            lockedEye->x = hit.x;
+            lockedEye->z = hit.z;
+            lockedEye->y = eye->y;
+            g_Conv.targetCollisionLockPos = hit;
+        } else {
+            *lockedEye = *eye;
+        }
+    } else {
+        lockedEye->x = g_Conv.targetCollisionLockPos.x;
+        lockedEye->z = g_Conv.targetCollisionLockPos.z;
+        lockedEye->y = eye->y;
+    }
+#else
     uint8_t activeCue;
     float alpha;
     Vector3 nextEye;
@@ -1832,10 +1855,18 @@ static void convUpdateCameraCollisionLock(Vector3 *eye, Vector3 *lockedEye) {
     } else {
         *lockedEye = *eye;
     }
+#endif
 }
 
+#if defined(SHENMUE_S1_SHC)
+static int8_t convHasDistinctFlaggedParticipants() {
+    if (!cewpGetFlag(g_Conv.cueParticipant0) || !cewpGetFlag(g_Conv.cueParticipant1) || g_Conv.cueParticipant0 == g_Conv.cueParticipant1)
+        return 0;
+    return 1;
+}
+#endif
+
 void ResolveConversationCameraParticipants() {
-    Character *small;
     g_Conv.ryoCharaId = SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_Conv.cachedRyo);
     if (SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_Conv.cueParticipant0) == g_Conv.ryoCharaId) {
         g_Conv.selectedOtherParticipant = g_Conv.cueParticipant1;
@@ -1876,14 +1907,17 @@ void ResolveConversationCameraParticipants() {
         }
     }
     if (g_Conv.selectedOtherCharaId == SHEN_NAME4('R', 'K', 'K', 'I') && GetCycleFlagForSpecificChara(g_Conv.selectedOtherCharaId)) {
-        small = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('S', 'M', 'A', 'L'));
-        if (small && CHAR_HasMotionFlags(small, 3)) {
-            if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == 0) {
-                g_Conv.anchorEntityB = g_Conv.cachedRyo;
-                g_Conv.anchorEntityA = g_Conv.selectedOtherParticipant;
-            } else {
-                g_Conv.anchorEntityB = g_Conv.selectedOtherParticipant;
-                g_Conv.anchorEntityA = g_Conv.cachedRyo;
+        Character *small = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('S', 'M', 'A', 'L'));
+        if (small) {
+            int32_t active = CHAR_HasMotionFlags(small, 3);
+            if (active) {
+                if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == 0) {
+                    g_Conv.anchorEntityB = g_Conv.cachedRyo;
+                    g_Conv.anchorEntityA = g_Conv.selectedOtherParticipant;
+                } else {
+                    g_Conv.anchorEntityB = g_Conv.selectedOtherParticipant;
+                    g_Conv.anchorEntityA = g_Conv.cachedRyo;
+                }
             }
         }
     }
@@ -1898,7 +1932,7 @@ void ResolveConvCamAnchorsFromSelectionHistory() {
         return;
     if (g_Conv.anchorCharaIdB != g_convActiveConversation[g_recentConvCamAnchorPairReadCursor].anchorB)
         return;
-    (*domain) = (*domain) == 0 ? 1U : 0U;
+    *domain = *domain ? 0 : 1;
     if (g_Conv.selectedOtherCharaId == SHEN_NAME4('D', 'O', 'O', 'R')) {
         if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == 0) {
             g_Conv.anchorEntityB = g_Conv.cachedRyo;
@@ -1925,7 +1959,9 @@ void ResolveConvCamAnchorsFromSelectionHistory() {
     if (g_Conv.selectedOtherCharaId != SHEN_NAME4('R', 'K', 'K', 'I') || !GetCycleFlagForSpecificChara(g_Conv.selectedOtherCharaId))
         return;
     small = CHID_Find(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, SHEN_NAME4('S', 'M', 'A', 'L'));
-    if (!small || !CHAR_HasMotionFlags(small, 3))
+    if (!small)
+        return;
+    if (!CHAR_HasMotionFlags(small, 3))
         return;
     if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == 0) {
         g_Conv.anchorEntityB = g_Conv.cachedRyo;
@@ -1937,6 +1973,44 @@ void ResolveConvCamAnchorsFromSelectionHistory() {
     g_Conv.anchorCharaIdB = SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_Conv.anchorEntityB);
     g_Conv.anchorCharaIdA = SCEN_PromoteCharacterIndexNode(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_Conv.anchorEntityA);
 }
+
+#if defined(SHENMUE_S1_SHC)
+void RecordConvCamSelectionHistory() {
+    ConversationCameraCandidate *const entry = &g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor];
+    int8_t domain = (int8_t)g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex];
+    if (domain == kConvDomainSameAxis || domain == kConvDomainCrossAxis) {
+        entry->enabled = 1;
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].domain = g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex];
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].index = g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex];
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].reserved = 4;
+        g_recentConvCamSelectionReadCursor = g_recentConvCamSelectionWriteCursor;
+        ++g_recentConvCamSelectionWriteCursor;
+        if (g_recentConvCamSelectionWriteCursor >= 4)
+            g_recentConvCamSelectionWriteCursor = 0;
+        if (g_recentConvCamSelectionReadCursor >= 4)
+            g_recentConvCamSelectionReadCursor = 0;
+    } else {
+        entry->enabled = 1;
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].domain = kConvDomainCrossAxis;
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].index = 3;
+        g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].reserved = 4;
+        g_recentConvCamSelectionReadCursor = g_recentConvCamSelectionWriteCursor;
+        ++g_recentConvCamSelectionWriteCursor;
+        if (g_recentConvCamSelectionWriteCursor >= 4)
+            g_recentConvCamSelectionWriteCursor = 0;
+        if (g_recentConvCamSelectionReadCursor >= 4)
+            g_recentConvCamSelectionReadCursor = 0;
+    }
+    g_convActiveConversation[g_recentConvCamAnchorPairWriteCursor].anchorB = g_Conv.anchorCharaIdB;
+    g_convActiveConversation[g_recentConvCamAnchorPairWriteCursor].anchorA = g_Conv.anchorCharaIdA;
+    g_recentConvCamAnchorPairReadCursor = g_recentConvCamAnchorPairWriteCursor;
+    ++g_recentConvCamAnchorPairWriteCursor;
+    if (g_recentConvCamAnchorPairWriteCursor >= 3)
+        g_recentConvCamAnchorPairWriteCursor = 0;
+    if (g_recentConvCamAnchorPairReadCursor >= 3)
+        g_recentConvCamAnchorPairReadCursor = 0;
+}
+#endif
 
 bool convShouldFlipSide() {
     Vector3 frame;
@@ -1953,7 +2027,62 @@ bool convShouldFlipSide() {
     return false;
 }
 
+#if defined(SHENMUE_S1_SHC)
+static int8_t convOtherParticipantOnPositiveZSide();
+static const ConversationAuthorSetup *g_conversationAuthorSlots[32] = {
+    &kConversationAuthorSetups[0], &kConversationAuthorSetups[1], &kConversationAuthorSetups[2], &kConversationAuthorSetups[3],
+    &kConversationAuthorSetups[4], &kConversationAuthorSetups[5], &kConversationAuthorSetups[6], &kConversationAuthorSetups[7],
+    &kConversationAuthorSetups[8], &kConversationAuthorSetups[9], &kConversationAuthorSetups[10], &kConversationAuthorSetups[11],
+    &kConversationAuthorSetups[12], &kConversationAuthorSetups[13], &kConversationAuthorSetups[14], &kConversationAuthorSetups[15],
+    &kConversationAuthorSetups[16], &kConversationAuthorSetups[17], &kConversationAuthorSetups[18], &kConversationAuthorSetups[19],
+    &kConversationAuthorSetups[20], &kConversationAuthorSetups[21], &kConversationAuthorSetups[22], &kConversationAuthorSetups[23],
+    &kConversationAuthorSetups[24], &kConversationAuthorSetups[25], &kConversationAuthorSetups[26], &kConversationAuthorSetups[27],
+    &kConversationAuthorSetups[28], &kConversationAuthorSetups[29], &kConversationAuthorSetups[30], &kConversationAuthorSetups[31],
+};
+#endif
+
 void UpdateConversationMirrorState() {
+#if defined(SHENMUE_S1_SHC)
+    const ConversationCameraCandidate *selection = &(g_recentConvCamSelections[g_recentConvCamSelectionReadCursor]);
+    if ((int8_t)selection->domain == kConvDomainSameAxis) {
+        if (((const ConversationSameAxisShot *)((const SHEN_BYTE *)&kConversationSameAxisShots +
+                                                (int16_t)((int8_t)selection->index * sizeof(ConversationSameAxisShot))))->flippedSign == 1)
+            g_Conv.sideFlipSign *= -1;
+    } else if ((int8_t)selection->domain == kConvDomainCrossAxis) {
+        const ConversationAuthorSetup *setup = g_conversationAuthorSlots[(int8_t)selection->index];
+        if (setup->closeRange.flippedSign == 1)
+            g_Conv.sideFlipSign *= -1;
+    }
+    if ((int8_t)convShouldFlipSide() == 1)
+        g_Conv.sideFlipSign *= -1;
+
+    if (!convOtherParticipantOnPositiveZSide()) {
+        if (g_Conv.sideFlipSign == 1) {
+            if (g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
+                g_Conv.mirrorSign = 1;
+            else
+                g_Conv.mirrorSign = -1;
+        } else if (g_Conv.sideFlipSign == -1) {
+            if (g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
+                g_Conv.mirrorSign = -1;
+            else
+                g_Conv.mirrorSign = 1;
+        }
+    } else {
+        if (g_Conv.sideFlipSign == 1) {
+            if (g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
+                g_Conv.mirrorSign = -1;
+            else
+                g_Conv.mirrorSign = 1;
+        } else if (g_Conv.sideFlipSign == -1) {
+            if (g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
+                g_Conv.mirrorSign = 1;
+            else
+                g_Conv.mirrorSign = -1;
+        }
+    }
+    g_Conv.mirrorSecondaryEnabled = 1;
+#else
     Vector3 other;
     bool ryoAnchorA;
     const ConversationCameraCandidate *selection = &(g_recentConvCamSelections[g_recentConvCamSelectionReadCursor]);
@@ -1981,11 +2110,15 @@ void UpdateConversationMirrorState() {
     } else if (g_Conv.sideFlipSign == -1) {
         g_Conv.mirrorSign = ryoAnchorA ? -1 : 1;
     }
+#endif
 }
 
 float ComputeConversationTransitionEase() {
     ConversationCameraState *const conv = &g_Conv;
     int16_t span;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    float frame;
+#endif
     float spanFrames;
     float ratio;
     ++conv->transitionStepCounter;
@@ -2009,6 +2142,29 @@ float ComputeConversationTransitionEase() {
     span = ((int16_t)(conv->totalConversationDurationFrames30Hz - conv->conversationDeltaFrameCounter));
     if (span >= 60)
         span = 60;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (conv->doorInteractionTransitionArmed == 0) {
+        const int16_t counter = conv->conversationFrameCounter;
+        if (counter <= span) {
+            int32_t ticks;
+            ++conv->conversationFrameCounter;
+            frame = (float)conv->conversationFrameCounter;
+            ticks = g_framePresentationPermission;
+            if (ticks > 0 && conv->conversationFrameCounter < span)
+                frame += 0.2f * (float)ticks;
+        } else {
+            frame = (float)counter;
+        }
+    } else {
+        conv->conversationFrameCounter = 0;
+        frame = 0.0f;
+    }
+    spanFrames = (float)span;
+    if (1.1920929e-07f > SHEN_FABS(spanFrames))
+        ratio = 0.0f;
+    else
+        ratio = frame / spanFrames;
+#else
     if (conv->doorInteractionTransitionArmed == 0) {
         if (conv->conversationFrameCounter <= span)
             ++conv->conversationFrameCounter;
@@ -2020,8 +2176,194 @@ float ComputeConversationTransitionEase() {
         ratio = 0.0f;
     else
         ratio = ((float)(conv->conversationFrameCounter)) / spanFrames;
+#endif
     return ConversationHalfCosineEase(ratio);
 }
+
+#if defined(SHENMUE_S1_SHC)
+float ConversationHalfCosineEase(float ratio) {
+    const float frame = ratio;
+    return (1.0f - CosFixed((int32_t)((frame * 1474560.0f) / 45.0f) & 0xffff)) * 0.5f;
+}
+
+static void convAdvanceActiveCueBlendFrame() {
+    if (g_Conv.activeCueBlendFrame <= g_Conv.activeCueDurationFrames30Hz)
+        ++g_Conv.activeCueBlendFrame;
+    if ((int8_t)g_Conv.invertedCueSetup == 1) {
+        int16_t duration = g_Conv.activeCueDurationFrames30Hz;
+        if (g_Conv.activeCueBlendFrame >= duration)
+            g_Conv.activeCueBlendFrame = duration;
+    }
+}
+
+float ComputeConversationCameraSlotSpanAlpha(int16_t duration) {
+    const float transition = 0.6f;
+    const float initialScale = 0.9f;
+    float frame = (float)duration;
+    float ratio;
+    const float cueFrames = (float)g_Conv.activeCueDurationFrames30Hz;
+    float offset;
+    float value;
+    float scale;
+    int8_t type;
+    int8_t spanIndex;
+
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    if (duration < g_Conv.activeCueDurationFrames30Hz) {
+        const int32_t ticks = g_framePresentationPermission;
+        if (ticks > 0)
+            frame += 0.2f * (float)ticks;
+    }
+#endif
+    ratio = frame / cueFrames;
+    if ((int8_t)g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == kConvDomainDirect0 ||
+        (int8_t)g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == kConvDomainDirect1) {
+        if (ratio <= transition)
+            value = initialScale * ConversationHalfCosineEase(ratio / transition);
+        else
+            value = SHEN_FMA(ConversationHalfCosineEase((frame - cueFrames * transition) / (cueFrames * (1.0f - transition))),
+                             1.0f - initialScale, initialScale);
+    } else {
+        const float durationScale = cueFrames / 180.0f;
+        if (durationScale >= 1.0f)
+            value = ConversationHalfCosineEase(ratio);
+        else
+            value = durationScale * ConversationHalfCosineEase(ratio);
+    }
+    if (SHEN_FABS(value) < 1.1920929e-07f)
+        value = 0.0f;
+
+    type = kConvSpanNone;
+    for (spanIndex = 0; spanIndex < 32; ++spanIndex) {
+        if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == g_secondarySlotPathSpanEntries[spanIndex].domain &&
+            g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex] == g_secondarySlotPathSpanEntries[spanIndex].slot)
+            type = g_secondarySlotPathSpanEntries[spanIndex].type;
+    }
+
+    switch (type) {
+    case kConvSpan00To25:
+        offset = 0.0f;
+        scale = 0.25f;
+        break;
+    case kConvSpan25To50:
+        offset = 0.25f;
+        scale = 0.25f;
+        break;
+    case kConvSpan50To75:
+        offset = 0.5f;
+        scale = 0.25f;
+        break;
+    case kConvSpan75To100:
+        offset = 0.75f;
+        scale = 0.25f;
+        break;
+    case kConvSpan00To75:
+        offset = 0.0f;
+        scale = 0.75f;
+        break;
+    case kConvSpan25To100:
+        offset = 0.25f;
+        scale = 0.75f;
+        break;
+    case kConvSpan00To50:
+        offset = 0.0f;
+        scale = 0.5f;
+        break;
+    case kConvSpan25To75:
+        offset = 0.25f;
+        scale = 0.5f;
+        break;
+    case kConvSpan50To100:
+        offset = 0.5f;
+        scale = 0.5f;
+        break;
+    case kConvSpan00To100:
+    default:
+        offset = 0.0f;
+        scale = 1.0f;
+        break;
+    }
+    return SHEN_FMA(value, scale, offset);
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+void shenCalcTargetForEntityAB_Neck() {
+    Vector3 anchorA;
+    Vector3 anchorB;
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, 4, &g_Conv.smoothedAnchorB);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, 4, &g_Conv.smoothedAnchorA);
+    CHAR_GetPosition(g_Conv.anchorEntityB, &anchorB);
+    CHAR_GetPosition(g_Conv.anchorEntityA, &anchorA);
+    if (g_Conv.anchorCharaIdB == g_Conv.ryoCharaId) {
+        g_Conv.smoothedAnchorB.x = anchorB.x;
+        g_Conv.smoothedAnchorB.z = anchorB.z;
+    } else if (g_Conv.anchorCharaIdA == g_Conv.ryoCharaId) {
+        g_Conv.smoothedAnchorA.x = anchorA.x;
+        g_Conv.smoothedAnchorA.z = anchorA.z;
+    }
+}
+
+void convUpdateAnchorSmoothing() {
+    float stopThreshold;
+    float verticalScale;
+    Vector3 offsetB;
+    Vector3 offsetA;
+    Vector3 anchorB;
+    Vector3 anchorA;
+    float ease;
+    float horizontalThreshold;
+    const float zero = 0.0f;
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+    MatrixStack_WorldToYawFrame(&anchorB, &anchorA, &g_Conv.smoothedAnchorB, &offsetB);
+    horizontalThreshold = 0.29999998f;
+    verticalScale = CONV_IsCameraEnabled() ? 0.79999995f : horizontalThreshold;
+    stopThreshold = 0.01f;
+    if (!g_Conv.anchorBSmoothingActive) {
+        if (SHEN_FABS(offsetB.x) > horizontalThreshold || SHEN_FABS(offsetB.y) > verticalScale * horizontalThreshold || SHEN_FABS(offsetB.z) > horizontalThreshold) {
+            g_Conv.anchorBSmoothingActive = 1;
+            g_Conv.anchorBSmoothingStartFrame = g_Conv.activeCueBlendFrame;
+        }
+    } else if (SHEN_FABS(offsetB.x) < stopThreshold && SHEN_FABS(offsetB.y) < stopThreshold && SHEN_FABS(offsetB.z) < stopThreshold) {
+        g_Conv.anchorBSmoothingActive = 0;
+    }
+    if (g_Conv.anchorBSmoothingActive == 1)
+        ++g_Conv.anchorBSmoothingProgressFrames;
+    else
+        g_Conv.anchorBSmoothingProgressFrames = 0;
+    if (g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorBSmoothingStartFrame <= 0 || SHEN_FABS((float)(g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorBSmoothingStartFrame)) < 1.1920929e-7f)
+        ease = zero;
+    else
+        ease = ConversationHalfCosineEase((float)g_Conv.anchorBSmoothingProgressFrames / (float)(g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorBSmoothingStartFrame));
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &offsetB);
+    Vector3_CalculatePartialVectorSubtraction(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorB, &offsetB, ease);
+
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    MatrixStack_WorldToYawFrame(&anchorA, &anchorB, &g_Conv.smoothedAnchorA, &offsetA);
+    if (!g_Conv.anchorASmoothingActive) {
+        if (SHEN_FABS(offsetA.x) > horizontalThreshold || SHEN_FABS(offsetA.y) > verticalScale * horizontalThreshold || SHEN_FABS(offsetA.z) > horizontalThreshold) {
+            g_Conv.anchorASmoothingActive = 1;
+            g_Conv.anchorASmoothingStartFrame = g_Conv.activeCueBlendFrame;
+        }
+    } else if (SHEN_FABS(offsetA.x) < stopThreshold && SHEN_FABS(offsetA.y) < stopThreshold && SHEN_FABS(offsetA.z) < stopThreshold) {
+        g_Conv.anchorASmoothingActive = 0;
+    }
+    if (!g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex])
+        g_Conv.anchorASmoothingActive = 0;
+    if (g_Conv.anchorASmoothingActive == 1)
+        ++g_Conv.anchorASmoothingProgressFrames;
+    else
+        g_Conv.anchorASmoothingProgressFrames = 0;
+    if (g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorASmoothingStartFrame <= 0 || SHEN_FABS((float)(g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorASmoothingStartFrame)) < 1.1920929e-7f)
+        ease = zero;
+    else
+        ease = ConversationHalfCosineEase((float)g_Conv.anchorASmoothingProgressFrames / (float)(g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorASmoothingStartFrame));
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &offsetA);
+    Vector3_CalculatePartialVectorSubtraction(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorA, &offsetA, ease);
+}
+#endif
 
 bool shenConvCamIsAnchorBOnSameRyoZSideAsPairA() {
     Vector3 anchorB;
@@ -2045,14 +2387,17 @@ bool shenConvCamShouldUseSecondaryRearParticipantShot() {
     return g_Conv.activeCueIndex != 0;
 }
 
+#if !defined(SHENMUE_S1_SHC)
 static int8_t convHasDistinctFlaggedParticipants();
 static void convAdvanceActiveCueBlendFrame();
+#endif
 
 void CONV_UpdateCameraTimeline() {
     Vector3 eye;
     Vector3 target;
     Vector3 boneA;
     Vector3 boneB;
+    const int32_t groupSize = 3;
     g_Conv.cachedRyo = (Character *)((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     g_Conv.dynamicInteractionCameraActive = 0;
     g_Conv.elapsedCueFrames30Hz = (((float)(g_conversationCueStartTicks - *((volatile uint32_t *)(kTimerCounterRegister)))) * 30.0f) / 12500000.0f;
@@ -2067,8 +2412,8 @@ void CONV_UpdateCameraTimeline() {
         CAME_GetEyePosition(&g_Conv.transitionStartEye);
         CAME_GetTargetPosition(&g_Conv.transitionStartTarget);
         g_Conv.transitionStartFovAngle16 = CAME_GetFieldOfView();
-        g_Conv.previousAnchorB = g_Conv.smoothedAnchorB;
-        g_Conv.previousAnchorA = g_Conv.smoothedAnchorA;
+        S1_COPY_VECTOR3(g_Conv.previousAnchorB, g_Conv.smoothedAnchorB);
+        S1_COPY_VECTOR3(g_Conv.previousAnchorA, g_Conv.smoothedAnchorA);
         ++g_Conv.timelineCueIndex;
         if (!g_Conv.invertedCueSetup)
             g_Conv.activeCueBlendFrame = 0;
@@ -2105,7 +2450,7 @@ void CONV_UpdateCameraTimeline() {
             BuildEligibleConversationCameraSlots();
             BuildEnabledConvCamCandidateList();
             SelectConversationCameraSlot();
-            if (g_Conv.activeCueIndex && g_Conv.participantCount >= 3 && shenConvCamShouldUseSecondaryRearParticipantShot() == 1)
+            if (g_Conv.activeCueIndex && g_Conv.participantCount >= groupSize && shenConvCamShouldUseSecondaryRearParticipantShot() == 1)
                 g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] = kConvDomainDirect0;
             shenCalcTargetForEntityAB_Neck();
             RecordConvCamSelectionHistory();
@@ -2119,7 +2464,7 @@ void CONV_UpdateCameraTimeline() {
         }
     }
     if (!g_Conv.singleParticipantFallbackActive) {
-        if (g_Conv.participantCount < 3 && !g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] && g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
+        if (g_Conv.participantCount < groupSize && !g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] && g_Conv.anchorCharaIdA == g_Conv.ryoCharaId)
             g_Conv.cachedRyo->renderOpacity = 0.0f;
         else
             g_Conv.cachedRyo->renderOpacity = 1.0f;
@@ -2152,7 +2497,11 @@ void CONV_UpdateCameraTimeline() {
         g_Conv.activeCuePathAlpha = ComputeConversationCameraSlotSpanAlpha(g_Conv.activeCueBlendFrame);
         convBuildCamera(&eye, &target, g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex], g_Conv.cueCameraSlotTable.slots[g_Conv.activeCueIndex],
             g_Conv.activeCuePathAlpha);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        if (!g_Conv.suppressCameraApply && (!CONV_IsCameraEnabled() || g_framePresentationPermission != 1)) {
+#else
         if (!g_Conv.suppressCameraApply) {
+#endif
             CAME_SetEyePosition(&eye);
             CAME_SetTargetPosition(&target);
             CAME_SetFieldOfView(g_Conv.conversationFovAngle16);
@@ -2160,6 +2509,7 @@ void CONV_UpdateCameraTimeline() {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 static int8_t convHasDistinctFlaggedParticipants() {
     if (!cewpGetFlag(g_Conv.cueParticipant0) || !cewpGetFlag(g_Conv.cueParticipant1) || g_Conv.cueParticipant0 == g_Conv.cueParticipant1)
         return 0;
@@ -2169,13 +2519,17 @@ static int8_t convHasDistinctFlaggedParticipants() {
 static void convAdvanceActiveCueBlendFrame() {
     if (g_Conv.activeCueBlendFrame <= g_Conv.activeCueDurationFrames30Hz)
         ++g_Conv.activeCueBlendFrame;
-    if (g_Conv.invertedCueSetup == 1 && g_Conv.activeCueBlendFrame >= g_Conv.activeCueDurationFrames30Hz)
-        g_Conv.activeCueBlendFrame = g_Conv.activeCueDurationFrames30Hz;
+    if ((int8_t)g_Conv.invertedCueSetup == 1) {
+        int16_t duration = g_Conv.activeCueDurationFrames30Hz;
+        if (g_Conv.activeCueBlendFrame >= duration)
+            g_Conv.activeCueBlendFrame = duration;
+    }
 }
+#endif
 
 void CONV_BeginCameraWork(const void *markers) {
     int8_t cue;
-    int32_t authorState;
+    register int32_t authorState;
     g_Conv.activeCueDurationFrames30Hz = 0;
     g_Conv.activeCueBlendFrame = 0;
     g_Conv.activeCuePathAlpha = 0.0f;
@@ -2303,10 +2657,10 @@ int8_t g_enabledConvCamCandidateCount = 0;
 int8_t g_enabledPrimaryConvCamCandidateCount = 0;
 int8_t g_enabledSecondaryConvCamCandidateCount = 0;
 
+#if !defined(SHENMUE_S1_SHC)
 void RecordConvCamSelectionHistory() {
-    int32_t domain;
     ConversationCameraCandidate *const entry = &g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor];
-    domain = g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex];
+    int8_t domain = (int8_t)g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex];
     if (domain == kConvDomainSameAxis || domain == kConvDomainCrossAxis) {
         entry->enabled = 1;
         g_recentConvCamSelections[g_recentConvCamSelectionWriteCursor].domain = g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex];
@@ -2339,7 +2693,9 @@ void RecordConvCamSelectionHistory() {
     if (g_recentConvCamAnchorPairReadCursor >= 3)
         g_recentConvCamAnchorPairReadCursor = 0;
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC)
 void shenCalcTargetForEntityAB_Neck() {
     Vector3 anchorA;
     Vector3 anchorB;
@@ -2357,7 +2713,7 @@ void shenCalcTargetForEntityAB_Neck() {
 }
 
 float ConversationHalfCosineEase(float ratio) {
-    const uint16_t angle = ((uint16_t)(((int32_t)((ratio * 1474560.0f) / 45.0f))));
+    const uint16_t angle = ((int32_t)((ratio * 1474560.0f) / 45.0f) & 0xffff);
     return (1.0f - CosFixed(angle)) * 0.5f;
 }
 
@@ -2392,6 +2748,7 @@ float ComputeConversationCameraSlotSpanAlpha(int16_t duration) {
     }
     return SHEN_FMA(kConversationSpanScale[type], value, kConversationSpanOffset[type]);
 }
+#endif
 
 void HandleDynamicInteractionState() {
     Vector3 eye;
@@ -2459,20 +2816,16 @@ int32_t convShouldComputeBetweenTwoEntities() {
     return 0;
 }
 
-void TransformConversationLocalPointForChara(Character *character, const Vector3 *input, Vector3 *output) {
-    Vector3 origin;
-    mtwkGetCharaBonePosition(character, 4, &origin);
-    PushUnitMatrix();
-    TranslateVector(&origin);
-    CONV_MATRIX(RotateAroundY_Wrapper)(CHAR_GetLocalYaw(character));
-    CONV_TRANSFORM_POINT(*input, *output);
-    CONV_MATRIX(Pop)(1);
-}
-
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(FlushConversationEpsilon)
+#endif
 float FlushConversationEpsilon(float value) {
     return SHEN_FABS(value) < kConvEpsilon ? 0.0f : value;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(BlendConversationValue)
+#endif
 float BlendConversationValue(float from, float to, float alpha) {
     const float delta = from - to;
     return SHEN_FABS(delta) >= kConvEpsilon ? from - delta * alpha : from;
@@ -2484,31 +2837,70 @@ Vector3 ConversationBonePosition(Character *character, int32_t nodeId) {
     return position;
 }
 
+#define CONV_INVERSE_FRAME(translation, angle, source, destination) \
+    do { \
+        Matrix4x4 inverse; \
+        PushUnitMatrix(); \
+        TranslateVector(translation); \
+        CONV_MATRIX(RotateAroundY_Wrapper)(angle); \
+        GetMatrix(&inverse); \
+        InvertMatrix(&inverse); \
+        CONV_MATRIX(Pop)(1); \
+        PushUnitMatrix(); \
+        LoadMatrix(&inverse); \
+        CONV_TRANSFORM_POINT(*(source), *(destination)); \
+        CONV_MATRIX(Pop)(1); \
+    } while (0)
+
+#if !defined(SHENMUE_S1_SHC)
 void TransformPointByInverseYawFrame(SHEN_CREF(Vector3) origin, int32_t yaw, SHEN_CREF(Vector3) input, Vector3 *output) {
-    Matrix4x4 inverse;
-    PushUnitMatrix();
-    TranslateVector(&origin);
-    CONV_MATRIX(RotateAroundY_Wrapper)(((uint16_t)(yaw)));
-    GetMatrix(&inverse);
-    InvertMatrix(&inverse);
-    CONV_MATRIX(Pop)(1);
-    PushUnitMatrix();
-    LoadMatrix(&inverse);
-    CONV_TRANSFORM_POINT(input, (*output));
-    CONV_MATRIX(Pop)(1);
+    CONV_INVERSE_FRAME(&origin, (uint16_t)yaw, &input, output);
 }
 
 uint16_t ConversationPairYaw(SHEN_CREF(Vector3) pointA, SHEN_CREF(Vector3) pointB) {
     return Shenmue_Atan2Fixed(pointA.x - pointB.x, pointA.z - pointB.z);
 }
+#endif
 
 void ApplyEntityTransformWithInverse(Character *character, const Vector3 *input, Vector3 *output) {
     Vector3 origin;
     CHAR_GetPosition(character, &origin);
+#if defined(SHENMUE_S1_SHC)
+    CONV_INVERSE_FRAME(&origin, CHAR_GetLocalYaw(character), input, output);
+#else
     TransformPointByInverseYawFrame(origin, character ? character->entity.node.rotation.y : 0, *input, output);
+#endif
+}
+
+void TransformConversationLocalPointForChara(Character *character, const Vector3 *input, Vector3 *output) {
+    Vector3 origin;
+    mtwkGetCharaBonePosition(character, 4, &origin);
+    PushUnitMatrix();
+    TranslateVector(&origin);
+    CONV_MATRIX(RotateAroundY_Wrapper)(CHAR_GetLocalYaw(character));
+    CONV_TRANSFORM_POINT(*input, *output);
+    CONV_MATRIX(Pop)(1);
+}
+
+void TransformForEntity(Character *character, const Vector3 *input, Vector3 *output) {
+    Vector3 origin;
+#if defined(SHENMUE_S1_SHC)
+    mtwkGetCharaBonePosition(character, kMotnHeadBase, &origin);
+    CONV_INVERSE_FRAME(&origin, CHAR_GetLocalYaw(character), input, output);
+#else
+    origin = ConversationBonePosition(character, kMotnHeadBase);
+    TransformPointByInverseYawFrame(origin, character ? character->entity.node.rotation.y : 0, *input, output);
+#endif
 }
 
 void Vector3_ApplyTransRotY(const Vector3 *pointA, const Vector3 *pointB, const Vector3 *localPoint, Vector3 *output) {
+#if defined(SHENMUE_S1_SHC)
+    PushUnitMatrix();
+    TranslateVector(pointA);
+    CONV_MATRIX(RotateAroundY_Wrapper)(Shenmue_Atan2Fixed(pointA->x - pointB->x, pointA->z - pointB->z));
+    CONV_TRANSFORM_POINT(*localPoint, *output);
+    CONV_MATRIX(Pop)(1);
+#else
     Vector3 local;
     uint16_t yaw;
     local = *localPoint;
@@ -2518,12 +2910,85 @@ void Vector3_ApplyTransRotY(const Vector3 *pointA, const Vector3 *pointB, const 
     CONV_MATRIX(RotateAroundY_Wrapper)(yaw);
     CONV_TRANSFORM_POINT(local, *output);
     CONV_MATRIX(Pop)(1);
+#endif
 }
 
 void MatrixStack_WorldToYawFrame(const Vector3 *pointA, const Vector3 *pointB, const Vector3 *input, Vector3 *output) {
+#if defined(SHENMUE_S1_SHC)
+    CONV_INVERSE_FRAME(pointA, Shenmue_Atan2Fixed(pointA->x - pointB->x, pointA->z - pointB->z), input, output);
+#else
     Vector3 origin;
     origin = *pointA;
     TransformPointByInverseYawFrame(origin, ConversationPairYaw(*pointA, *pointB), *input, output);
+#endif
+}
+
+static void ApplyPrePassTransform(const Vector3 *localPoint, Vector3 *worldPoint) {
+#if defined(SHENMUE_S1_SHC)
+    CONV_INVERSE_FRAME(&g_Conv.initialRyoWorldPos, g_Conv.initialRyoYaw, localPoint, worldPoint);
+#else
+    TransformPointByInverseYawFrame(g_Conv.initialRyoWorldPos, g_Conv.initialRyoYaw, *localPoint, worldPoint);
+#endif
+}
+
+#undef CONV_INVERSE_FRAME
+
+bool CheckAngleDifference() {
+    Vector3 ryoHead;
+    Vector3 forward;
+    int32_t angle;
+#if defined(SHENMUE_S1_SHC)
+    mtwkGetCharaBonePosition(g_Conv.cachedRyo, kMotnHeadBase, &ryoHead);
+#else
+    ryoHead = ConversationBonePosition(g_Conv.cachedRyo, kMotnHeadBase);
+#endif
+    ApplyEntityTransformWithInverse(g_Conv.selectedOtherParticipant, &ryoHead, &ryoHead);
+#if defined(SHENMUE_S1_SHC)
+    ryoHead.y = 0.0f;
+#endif
+    forward.x = 0.0f;
+    forward.y = 0.0f;
+    forward.z = -1.0f;
+#if !defined(SHENMUE_S1_SHC)
+    ryoHead.y = 0.0f;
+#endif
+    angle = Vector3_AngleBetween(&ryoHead, &forward);
+    if (angle > 16384)
+        return false;
+    return true;
+}
+
+static bool IsInteractionCueOutsideForwardArc() {
+    int32_t angle;
+#if defined(SHENMUE_S1_SHC)
+    Vector3 cue;
+    Vector3 ryo;
+    Vector3 other;
+    Vector3 forward;
+    CHAR_GetPosition(g_Conv.cachedRyo, &ryo);
+    CHAR_GetPosition(g_Conv.selectedOtherParticipant, &other);
+#else
+    Vector3 forward;
+    Vector3 ryo;
+    Vector3 other;
+    Vector3 cue = SHEN_ZERO;
+    ryo = ConversationEntityPosition(g_Conv.cachedRyo);
+    other = ConversationEntityPosition(g_Conv.selectedOtherParticipant);
+#endif
+    MatrixStack_WorldToYawFrame(&ryo, &other, &g_Conv.interactionCueLocation, &cue);
+#if defined(SHENMUE_S1_SHC)
+    cue.y = 0.0f;
+#endif
+    forward.x = 0.0f;
+    forward.y = 0.0f;
+    forward.z = -1.0f;
+#if !defined(SHENMUE_S1_SHC)
+    cue.y = 0.0f;
+#endif
+    angle = Vector3_AngleBetween(&forward, &cue);
+    if (angle > 21845)
+        return true;
+    return false;
 }
 
 void Vector3_CalculatePartialVectorSubtraction(Vector3 *output, const Vector3 *from, const Vector3 *to, float alpha) {
@@ -2534,6 +2999,9 @@ void Vector3_CalculatePartialVectorSubtraction(Vector3 *output, const Vector3 *f
 }
 
 int32_t Vector3_AngleBetween(const Vector3 *a, const Vector3 *b) {
+#if defined(SHENMUE_S1_SHC)
+    return acos_fixed16(njInnerProduct(a, b) / (njScalor(a) * njScalor(b)));
+#else
     const float dot = njInnerProduct(a, b);
     const float lengthA = njScalor(a);
     const float lengthB = njScalor(b);
@@ -2541,19 +3009,19 @@ int32_t Vector3_AngleBetween(const Vector3 *a, const Vector3 *b) {
     if (SHEN_FABS(cosine) > 1.0f)
         return 0;
     return (0x4000U - ArcSinFixed(cosine)) & 0xffffU;
+#endif
 }
 
-bool CheckAngleDifference() {
-    Vector3 ryoHead;
-    Vector3 forward;
-    ryoHead = ConversationBonePosition(g_Conv.cachedRyo, kMotnHeadBase);
-    ApplyEntityTransformWithInverse(g_Conv.selectedOtherParticipant, &ryoHead, &ryoHead);
-    forward.x = 0.0f;
-    forward.y = 0.0f;
-    forward.z = -1.0f;
-    ryoHead.y = 0.0f;
-    return Vector3_AngleBetween(&ryoHead, &forward) <= 16384;
+#if defined(SHENMUE_S1_SHC)
+static int8_t convOtherParticipantOnPositiveZSide() {
+    Vector3 position;
+    CHAR_GetPosition(g_Conv.selectedOtherParticipant, &position);
+    ApplyPrePassTransform(&position, &position);
+    if (position.z > 0.0f)
+        return 1;
+    return 0;
 }
+#endif
 
 float ConversationSmoothingEase(int16_t progress, int32_t span) {
     if (span <= 0 || SHEN_FABS(((float)(span))) < kConvEpsilon)
@@ -2563,6 +3031,55 @@ float ConversationSmoothingEase(int16_t progress, int32_t span) {
 
 void ComputeCorrectedPointPosition(
     const Vector3 *anchorA, const Vector3 *anchorB, const Vector3 *pointA, const Vector3 *pointB, const Vector3 *input, Vector3 *output, float scale) {
+#if defined(SHENMUE_S1_SHC)
+    ConversationCameraState *conv;
+    Vector3 anchored;
+    Vector3 origin;
+    Vector3 direction;
+    Vector3 corrected;
+    float magnitude;
+    float x;
+    float z;
+    MatrixStack_WorldToYawFrame(pointA, pointB, input, &origin);
+    conv = &g_Conv;
+    x = origin.x;
+    z = origin.z;
+    magnitude = SHEN_SQRT(SHEN_FMA(x, x, z * z));
+    if (!(scale < magnitude)) {
+        direction.x = origin.x / magnitude;
+        direction.z = origin.z / magnitude;
+        direction.y = origin.y;
+        origin.x = direction.x * scale;
+        origin.z = direction.z * scale;
+        origin.y = direction.y;
+        Vector3_ApplyTransRotY(pointA, pointB, &origin, &corrected);
+        MatrixStack_WorldToYawFrame(anchorA, anchorB, &corrected, &anchored);
+        magnitude = SHEN_SQRT(SHEN_FMA(anchored.x, anchored.x, anchored.z * anchored.z));
+        if (!CONV_IsCameraEnabled() && conv->anchorCorrectionMagnitude > magnitude)
+            conv->anchorCorrectionHoldFlags = 1;
+        if ((int8_t)conv->anchorCorrectionHoldFlags == 1) {
+            origin.x = direction.x * conv->anchorCorrectionScale;
+            origin.z = direction.z * conv->anchorCorrectionScale;
+            origin.y = direction.y;
+            Vector3_ApplyTransRotY(pointA, pointB, &origin, &corrected);
+        } else {
+            conv->anchorCorrectionMagnitude = magnitude;
+            conv->anchorCorrectionScale = scale;
+        }
+        *output = corrected;
+    } else if ((int8_t)conv->anchorCorrectionHoldFlags == 1) {
+        direction.x = origin.x / magnitude;
+        direction.z = origin.z / magnitude;
+        direction.y = origin.y;
+        origin.x = direction.x * conv->anchorCorrectionScale;
+        origin.z = direction.z * conv->anchorCorrectionScale;
+        origin.y = direction.y;
+        Vector3_ApplyTransRotY(pointA, pointB, &origin, &corrected);
+        *output = corrected;
+    } else {
+        *output = *input;
+    }
+#else
     Vector3 origin = SHEN_ZERO;
     float magnitude;
     float directionX = 0.0f;
@@ -2601,62 +3118,163 @@ void ComputeCorrectedPointPosition(
     origin.z = g_Conv.anchorCorrectionScale * directionZ;
     Vector3_ApplyTransRotY(pointA, pointB, &origin, &corrected);
     *output = corrected;
+#endif
 }
 
+static void TransformConversationCamera(const Vector3 *localEye, const Vector3 *localTarget, Vector3 *eye, Vector3 *target, int8_t domain);
+
 void convBuildCamera(Vector3 *eye, Vector3 *target, uint8_t domain, uint8_t slot, float pathAlpha) {
-    Vector3 localEye = SHEN_ZERO;
-    Vector3 localTarget = SHEN_ZERO;
+    Vector3 localEye;
+    Vector3 localTarget;
     shenBuildConversationCameraLocalTargetEyeAndFov(&localEye, &localTarget, domain, slot, pathAlpha);
-    if (domain == kConvDomainSameAxis) {
+    TransformConversationCamera(&localEye, &localTarget, eye, target, domain);
+}
+
+static void TransformConversationCamera(const Vector3 *localEye, const Vector3 *localTarget, Vector3 *eye, Vector3 *target, int8_t domain) {
+    switch (domain) {
+    case kConvDomainSameAxis:
         if (g_Conv.singleParticipantFallbackActive) {
-            TransformConversationLocalPointForChara(g_Conv.cachedRyo, &localTarget, target);
-            TransformConversationLocalPointForChara(g_Conv.cachedRyo, &localEye, eye);
+            TransformConversationLocalPointForChara(g_Conv.cachedRyo, localTarget, target);
+            TransformConversationLocalPointForChara(g_Conv.cachedRyo, localEye, eye);
         } else {
-            Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &localTarget, target);
-            Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &localEye, eye);
+            Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, localTarget, target);
+            Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, localEye, eye);
         }
-    } else if (domain <= kConvDomainCrossAxisSpan) {
-        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &localTarget, target);
-        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &localEye, eye);
-    } else if (domain <= kConvDomainDirect1) {
-        *eye = localEye;
-        *target = localTarget;
+        break;
+    case kConvDomainCrossAxis:
+    case kConvDomainCrossAxisSpan:
+        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, localTarget, target);
+        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, localEye, eye);
+        break;
+    case kConvDomainDirect0:
+    case kConvDomainDirect1:
+        *eye = *localEye;
+        *target = *localTarget;
+        break;
     }
 }
 
 void convUpdateCamera(Vector3 *eye, Vector3 *target, int32_t fieldOfView) {
-    Vector3 anchorB;
     Vector3 anchorA;
+    Vector3 anchorB;
     float scale;
-    float clearance;
+    register float clearance;
     float ground;
     float minimumHeight;
+#if defined(SHENMUE_S1_SHC)
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+#else
     anchorB = ConversationBonePosition(g_Conv.anchorEntityB, kMotnHeadBase);
     anchorA = ConversationBonePosition(g_Conv.anchorEntityA, kMotnHeadBase);
+#endif
     if (!g_Conv.anchorCorrectionHoldFlags) {
         g_Conv.anchorBCorrectionRef = anchorB;
         g_Conv.anchorACorrectionRef = anchorA;
     }
+#if defined(SHENMUE_S1_SHC)
+    scale = g_Conv.cameraClearanceScale * 1.1f;
+#else
     scale = g_Conv.cameraClearanceScale * 1.0999999f;
-    if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex]) {
-        ComputeCorrectedPointPosition(
-            &g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &g_Conv.anchorACorrectionRef, &g_Conv.anchorBCorrectionRef, eye, eye, scale);
-    } else {
+#endif
+    if (!g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex]) {
         ComputeCorrectedPointPosition(
             &g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &g_Conv.anchorBCorrectionRef, &g_Conv.anchorACorrectionRef, eye, eye, scale);
+    } else {
+        ComputeCorrectedPointPosition(
+            &g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &g_Conv.anchorACorrectionRef, &g_Conv.anchorBCorrectionRef, eye, eye, scale);
     }
+#if defined(SHENMUE_S1_SHC)
+    clearance = !CheckPositionDifference() || CheckAngleDifference() ? 0.6f : 0.9f;
+    ground = mapUpdateIntersectionStateAtLocalPoint(eye);
+#else
     clearance = !CheckPositionDifference() || CheckAngleDifference() ? 0.59999996f : 0.9f;
     ground = MapProbe_UpdateIntersectionStateAtPoint(eye);
+#endif
     minimumHeight = ground + clearance;
     if (minimumHeight > eye->y)
         eye->y = minimumHeight;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (!CONV_IsCameraEnabled() || g_framePresentationPermission != 1) {
+        CAME_SetEyePosition(eye);
+        CAME_SetTargetPosition(target);
+    }
+#else
     CAME_SetEyePosition(eye);
     CAME_SetTargetPosition(target);
+#endif
     UpdateConversationAutoFov(eye, target);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (!CONV_IsCameraEnabled() || g_framePresentationPermission != 1)
+        CAME_SetFieldOfView(fieldOfView);
+#else
     CAME_SetFieldOfView(fieldOfView);
+#endif
 }
 
 void UpdateConversationAutoFov(Vector3 *eye, Vector3 *target) {
+#if defined(SHENMUE_S1_SHC)
+    Matrix4x4 view;
+    Vector3 anchorA;
+    Vector3 anchorB;
+    Vector3 screenA;
+    Vector3 screenB;
+    float deltaZX[2];
+    float projection;
+    int32_t maxFov;
+
+    PushUnitMatrix();
+    TranslateVector(eye);
+    CONV_MATRIX(RotateAroundY_Wrapper)(Shenmue_Atan2Fixed(eye->x - target->x, eye->z - target->z));
+    deltaZX[1] = eye->x - target->x;
+    deltaZX[0] = eye->z - target->z;
+    CONV_MATRIX(RotateAroundX_Wrapper)(Shenmue_Atan2Fixed(target->y - eye->y, SHEN_SQRT(deltaZX[1] * deltaZX[1] + deltaZX[0] * deltaZX[0])));
+    GetMatrix(&view);
+    InvertMatrix(&view);
+    CONV_MATRIX(Pop)(1);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+    PushUnitMatrix();
+    LoadMatrix(&view);
+    CONV_TRANSFORM_POINT(anchorB, anchorB);
+    CONV_TRANSFORM_POINT(anchorA, anchorA);
+    CONV_MATRIX(Pop)(1);
+
+    g_Conv.conversationFovAngle16 += g_Conv.autoFovWidenAngle16;
+    projection = 320.0f / TanFixed(g_Conv.conversationFovAngle16 / 2);
+    screenA.x = anchorA.x * projection / SHEN_SQRT(anchorA.z * anchorA.z);
+    screenA.y = anchorA.y * projection / SHEN_SQRT(anchorA.z * anchorA.z);
+    screenB.x = anchorB.x * projection / SHEN_SQRT(anchorB.z * anchorB.z);
+    screenB.y = anchorB.y * projection / SHEN_SQRT(anchorB.z * anchorB.z);
+    maxFov = 12743;
+    if ((int8_t)g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == kConvDomainCrossAxis) {
+        if (CONV_IsCameraEnabled()) {
+            if (SHEN_FABS(screenA.x) > 383.99997f || SHEN_FABS(screenA.y) > 287.99997f) {
+                if (!g_Conv.autoFovWideningActive)
+                    g_Conv.autoFovWideningActive = 1;
+            }
+            if (SHEN_FABS(screenA.x) <= 303.99997f && SHEN_FABS(screenA.y) <= 227.999985f) {
+                if ((int8_t)g_Conv.autoFovWideningActive == 1)
+                    g_Conv.autoFovWideningActive = 0;
+            }
+            if (g_Conv.autoFovWideningActive && g_Conv.conversationFovAngle16 <= maxFov)
+                g_Conv.autoFovWidenAngle16 += 60;
+        }
+    } else if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex] == kConvDomainSameAxis && !g_Conv.cueDoorInteractionFlags[g_Conv.activeCueIndex]) {
+        if (SHEN_FABS(screenB.x) > 320.0f || SHEN_FABS(screenB.y) > 240.0f) {
+            if (!g_Conv.autoFovWideningActive)
+                g_Conv.autoFovWideningActive = 1;
+        }
+        if (SHEN_FABS(screenB.x) <= 303.99997f && SHEN_FABS(screenB.y) <= 227.999985f) {
+            if ((int8_t)g_Conv.autoFovWideningActive == 1)
+                g_Conv.autoFovWideningActive = 0;
+        }
+        if (g_Conv.autoFovWideningActive && g_Conv.conversationFovAngle16 <= maxFov)
+            g_Conv.autoFovWidenAngle16 += 60;
+    }
+    if (g_Conv.conversationFovAngle16 >= maxFov)
+        g_Conv.conversationFovAngle16 = maxFov;
+#else
     Vector3 eyePosition;
     uint16_t yaw;
     float x;
@@ -2748,13 +3366,27 @@ void UpdateConversationAutoFov(Vector3 *eye, Vector3 *target) {
         g_Conv.autoFovWidenAngle16 = widenAngle + 60;
     }
     g_Conv.conversationFovAngle16 = fov >= 12743 ? 12743 : fov;
+#endif
 }
+
+#if defined(SHENMUE_S1_SHC)
+#define CONV_AUTHOR_EPSILON 1.1920929e-07f
+#endif
 
 int32_t BlendConversationAngle(int32_t from, int32_t to, float alpha) {
+#if defined(SHENMUE_S1_SHC)
+    if (SHEN_FABS((float)(from - to)) >= CONV_AUTHOR_EPSILON)
+        return (int32_t)((float)from - alpha * (float)(from - to));
+    return from;
+#else
     const float delta = ((float)(from - to));
     return SHEN_FABS(delta) >= kConvEpsilon ? ((int32_t)(((float)(from)) - delta * alpha)) : from;
+#endif
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(ComputeConversationAuthorPair)
+#endif
 void ComputeConversationAuthorPair(SHEN_CREF(ConversationAuthorPoint) closeEye, SHEN_CREF(ConversationAuthorPoint) farEye,
     SHEN_CREF(ConversationAuthorPoint) closeTarget, SHEN_CREF(ConversationAuthorPoint) farTarget, float distance, float heightDelta,
     ConversationAuthorPoint *eye, ConversationAuthorPoint *target) {
@@ -2773,18 +3405,90 @@ void ComputeConversationAuthorPair(SHEN_CREF(ConversationAuthorPoint) closeEye, 
     target->angle = ((int32_t)(targetAngle * mirror));
 }
 
+#if defined(SHENMUE_S1_SHC)
+#define CONV_SAMPLE_AUTHOR_PAIR(dstEye, dstTarget, distanceXZ, heightDiff, setupIndex, eyeField, targetField) \
+    do { \
+        const ConversationAuthorSetup *shots = g_conversationAuthorSlots[(int8_t)(setupIndex)]; \
+        ConversationAuthorPoint closePoint; \
+        ConversationAuthorPoint farPoint; \
+        const ConversationAuthorShot *farShot; \
+        float closeAngle; \
+        float farAngle; \
+        float slope; \
+        float blend; \
+        float mirror = 1.0f; \
+        if (g_Conv.mirrorSign == -1) \
+            mirror = -1.0f; \
+        blend = (3.0f - (distanceXZ)) / 2.1f; \
+        slope = (heightDiff) / (distanceXZ); \
+        if (SHEN_FABS(blend) < CONV_AUTHOR_EPSILON) \
+            blend = 0.0f; \
+        if (SHEN_FABS(slope) < CONV_AUTHOR_EPSILON) \
+            slope = 0.0f; \
+        closePoint = shots->closeRange.eyeField; \
+        farPoint = (farShot = &shots->farRange)->eyeField; \
+        closeAngle = (float)closePoint.angle; \
+        farAngle = (float)farPoint.angle; \
+        if (SHEN_FABS(farPoint.distance - closePoint.distance) >= CONV_AUTHOR_EPSILON) \
+            (dstEye)->distance = farPoint.distance - blend * (farPoint.distance - closePoint.distance); \
+        else \
+            (dstEye)->distance = farPoint.distance; \
+        if (SHEN_FABS(farPoint.height - closePoint.height) >= CONV_AUTHOR_EPSILON) \
+            (dstEye)->height = farPoint.height - blend * (farPoint.height - closePoint.height) + slope * (dstEye)->distance; \
+        else \
+            (dstEye)->height = farPoint.height + slope * (dstEye)->distance; \
+        if (SHEN_FABS(farAngle - closeAngle) >= CONV_AUTHOR_EPSILON) \
+            farAngle -= (farAngle - closeAngle) * blend; \
+        (dstEye)->angle = (int32_t)(farAngle * mirror); \
+        closePoint = shots->closeRange.targetField; \
+        farPoint = farShot->targetField; \
+        closeAngle = (float)closePoint.angle; \
+        farAngle = (float)farPoint.angle; \
+        if (SHEN_FABS(farPoint.distance - closePoint.distance) >= CONV_AUTHOR_EPSILON) \
+            (dstTarget)->distance = farPoint.distance - blend * (farPoint.distance - closePoint.distance); \
+        else \
+            (dstTarget)->distance = farPoint.distance; \
+        if (SHEN_FABS(farPoint.height - closePoint.height) >= CONV_AUTHOR_EPSILON) \
+            (dstTarget)->height = farPoint.height - blend * (farPoint.height - closePoint.height) - slope * (dstTarget)->distance; \
+        else \
+            (dstTarget)->height = farPoint.height - slope * (dstTarget)->distance; \
+        if (SHEN_FABS(farAngle - closeAngle) >= CONV_AUTHOR_EPSILON) \
+            farAngle -= (farAngle - closeAngle) * blend; \
+        (dstTarget)->angle = (int32_t)(farAngle * mirror); \
+    } while (0)
+#endif
+
 void ComputeConversationAuthorPoints(ConversationAuthorPoint *eye, ConversationAuthorPoint *target, float distance, float heightDelta, uint8_t setup) {
+#if defined(SHENMUE_S1_SHC)
+    CONV_SAMPLE_AUTHOR_PAIR(eye, target, distance, heightDelta, setup, eye, target);
+#else
     const ConversationAuthorSetup *shots = &(kConversationAuthorSetups[setup]);
     ComputeConversationAuthorPair(
         shots->closeRange.eye, shots->farRange.eye, shots->closeRange.target, shots->farRange.target, distance, heightDelta, &((*eye)), &((*target)));
+#endif
 }
 
 void ComputeConversationAuthorCoords(ConversationAuthorPoint *eye, ConversationAuthorPoint *target, float distance, float heightDelta, uint8_t setup) {
+#if defined(SHENMUE_S1_SHC)
+    CONV_SAMPLE_AUTHOR_PAIR(eye, target, distance, heightDelta, setup, eyeEnd, targetEnd);
+#else
     const ConversationAuthorSetup *shots = &(kConversationAuthorSetups[setup]);
     ComputeConversationAuthorPair(shots->closeRange.eyeEnd, shots->farRange.eyeEnd, shots->closeRange.targetEnd, shots->farRange.targetEnd, distance,
         heightDelta, &((*eye)), &((*target)));
+#endif
 }
 
+#if defined(SHENMUE_S1_SHC)
+#undef CONV_SAMPLE_AUTHOR_PAIR
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+void ConversationAuthorLocalPoint(const ConversationAuthorPoint *point, Vector3 *result) {
+    result->x = -(point->distance * SinFixed(point->angle));
+    result->y = point->height;
+    result->z = -(point->distance * CosFixed(point->angle));
+}
+#else
 Vector3 ConversationAuthorLocalPoint(int32_t angle, float distance, float height) {
     Vector3 result;
     result.x = -(SinFixed(angle) * distance);
@@ -2792,59 +3496,164 @@ Vector3 ConversationAuthorLocalPoint(int32_t angle, float distance, float height
     result.z = -(CosFixed(angle) * distance);
     return result;
 }
+#endif
+
+static void GetSameAxisCameraStart(Vector3 *eye, Vector3 *target, int16_t slot) {
+    float mirror = 1.0f;
+    float secondary = 1.0f;
+    const ConversationSameAxisShot *shot;
+    if (g_Conv.mirrorSign == -1)
+        mirror = -1.0f;
+    if (!g_Conv.mirrorSecondaryEnabled)
+        secondary = -1.0f;
+    shot = &kConversationSameAxisShots[slot];
+    eye->x = mirror * shot->eye.x;
+    eye->y = shot->eye.y;
+    eye->z = secondary * shot->eye.z;
+    target->x = mirror * shot->target.x;
+    target->y = shot->target.y;
+    target->z = secondary * shot->target.z;
+}
+
+static void GetSameAxisCameraEnd(Vector3 *eye, Vector3 *target, int16_t slot) {
+    float mirror = 1.0f;
+    float secondary = 1.0f;
+    const ConversationSameAxisShot *shot;
+    if (g_Conv.mirrorSign == -1)
+        mirror = -1.0f;
+    if (!g_Conv.mirrorSecondaryEnabled)
+        secondary = -1.0f;
+    shot = &kConversationSameAxisShots[slot];
+    eye->x = mirror * shot->eyeEnd.x;
+    eye->y = shot->eyeEnd.y;
+    eye->z = secondary * shot->eyeEnd.z;
+    target->x = mirror * shot->targetEnd.x;
+    target->y = shot->targetEnd.y;
+    target->z = secondary * shot->targetEnd.z;
+}
+
+static void BlendConversationAuthorPoint(ConversationAuthorPoint *result, const ConversationAuthorPoint *from,
+    const ConversationAuthorPoint *to, float alpha) {
+#if defined(SHENMUE_S1_SHC)
+    if (SHEN_FABS(alpha) < CONV_AUTHOR_EPSILON)
+        alpha = 0.0f;
+    if (SHEN_FABS((float)(from->angle - to->angle)) >= CONV_AUTHOR_EPSILON)
+        result->angle = (int32_t)((float)from->angle - alpha * (float)(from->angle - to->angle));
+    else
+        result->angle = from->angle;
+    if (SHEN_FABS(from->distance - to->distance) >= CONV_AUTHOR_EPSILON)
+        result->distance = from->distance - alpha * (from->distance - to->distance);
+    else
+        result->distance = from->distance;
+    if (SHEN_FABS(from->height - to->height) >= CONV_AUTHOR_EPSILON)
+        result->height = from->height - alpha * (from->height - to->height);
+    else
+        result->height = from->height;
+#else
+    const float blend = FlushConversationEpsilon(alpha);
+    result->angle = BlendConversationAngle(from->angle, to->angle, blend);
+    result->distance = BlendConversationValue(from->distance, to->distance, blend);
+    result->height = BlendConversationValue(from->height, to->height, blend);
+#endif
+}
+
+#if defined(SHENMUE_S1_SHC)
+#undef CONV_AUTHOR_EPSILON
+#endif
 
 void shenBuildConversationCameraLocalTargetEyeAndFov(Vector3 *eye, Vector3 *target, uint8_t domain, uint8_t slot, float pathAlpha) {
+#if defined(SHENMUE_S1_SHC)
+    int32_t fovStart;
+    int32_t fovEnd;
+    Vector3 startEye;
+    Vector3 startTarget;
+    Vector3 endEye;
+    Vector3 endTarget;
+    ConversationAuthorPoint eyePoint;
+    ConversationAuthorPoint targetPoint;
+    ConversationAuthorPoint eyeFrom;
+    ConversationAuthorPoint targetFrom;
+    ConversationAuthorPoint eyeTo;
+    ConversationAuthorPoint targetTo;
+    switch ((int8_t)domain) {
+    case kConvDomainSameAxis:
+        CAME_SetFieldOfView(10922);
+        GetSameAxisCameraStart(&startEye, &startTarget, (int8_t)slot);
+        GetSameAxisCameraEnd(&endEye, &endTarget, (int8_t)slot);
+        fovStart = CAME_GetFieldOfView();
+        fovEnd = CAME_GetFieldOfView();
+        Vector3_CalculatePartialVectorSubtraction(eye, &startEye, &endEye, pathAlpha);
+        Vector3_CalculatePartialVectorSubtraction(target, &startTarget, &endTarget, pathAlpha);
+        break;
+    case kConvDomainCrossAxis:
+    case kConvDomainCrossAxisSpan:
+        ComputeConversationAuthorPoints(&eyeFrom, &targetFrom, g_Conv.anchorDistanceXZ, g_Conv.anchorHeightDelta, slot);
+        ComputeConversationAuthorCoords(&eyeTo, &targetTo, g_Conv.anchorDistanceXZ, g_Conv.anchorHeightDelta, slot);
+        fovStart = g_conversationAuthorSlots[(int8_t)slot]->closeRange.fovStart;
+        fovEnd = g_conversationAuthorSlots[(int8_t)slot]->closeRange.fovEnd;
+        BlendConversationAuthorPoint(&eyePoint, &eyeFrom, &eyeTo, pathAlpha);
+        BlendConversationAuthorPoint(&targetPoint, &targetFrom, &targetTo, pathAlpha);
+        ConversationAuthorLocalPoint(&eyePoint, eye);
+        ConversationAuthorLocalPoint(&targetPoint, target);
+        break;
+    case kConvDomainDirect0:
+    case kConvDomainDirect1:
+        fovStart = g_Conv.transitionStartFovAngle16;
+        ComputeConversationAuthorCoords(&eyeTo, &targetTo, g_Conv.anchorDistanceXZ, g_Conv.anchorHeightDelta, 3);
+        fovEnd = g_conversationAuthorSlots[3]->closeRange.fovEnd;
+        ConversationAuthorLocalPoint(&eyeTo, &endEye);
+        ConversationAuthorLocalPoint(&targetTo, &endTarget);
+        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorB, &endEye, &endEye);
+        Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &endTarget, &endTarget);
+        Vector3_CalculatePartialVectorSubtraction(eye, &g_Conv.transitionStartEye, &endEye, pathAlpha);
+        Vector3_CalculatePartialVectorSubtraction(target, &g_Conv.transitionStartTarget, &endTarget, pathAlpha);
+        break;
+    default:
+        return;
+    }
+    g_Conv.conversationFovAngle16 = BlendConversationAngle(fovStart, fovEnd, pathAlpha);
+#else
     int32_t fovStart = g_Conv.conversationFovAngle16;
     int32_t fovEnd = fovStart;
-    int32_t fovDelta;
-    if (domain == kConvDomainSameAxis) {
-        float mirror;
-        float secondary;
-        const ConversationSameAxisShot *shot;
-        float alpha;
+    switch (domain) {
+    case kConvDomainSameAxis: {
+        Vector3 startEye;
+        Vector3 startTarget;
+        Vector3 endEye;
+        Vector3 endTarget;
         CAME_SetFieldOfView(10922);
-        mirror = g_Conv.mirrorSign == -1 ? -1.0f : 1.0f;
-        secondary = g_Conv.mirrorSecondaryEnabled ? 1.0f : -1.0f;
-        shot = &(kConversationSameAxisShots[slot]);
+        GetSameAxisCameraStart(&startEye, &startTarget, slot);
+        GetSameAxisCameraEnd(&endEye, &endTarget, slot);
         fovStart = CAME_GetFieldOfView();
-        alpha = FlushConversationEpsilon(pathAlpha);
-        eye->x = BlendConversationValue(mirror * shot->eye.x, mirror * shot->eyeEnd.x, alpha);
-        eye->y = BlendConversationValue(shot->eye.y, shot->eyeEnd.y, alpha);
-        eye->z = BlendConversationValue(secondary * shot->eye.z, secondary * shot->eyeEnd.z, alpha);
-        target->x = BlendConversationValue(mirror * shot->target.x, mirror * shot->targetEnd.x, alpha);
-        target->y = BlendConversationValue(shot->target.y, shot->targetEnd.y, alpha);
-        target->z = BlendConversationValue(secondary * shot->target.z, secondary * shot->targetEnd.z, alpha);
-        fovEnd = fovStart;
-    } else if (domain <= kConvDomainCrossAxisSpan) {
+        fovEnd = CAME_GetFieldOfView();
+        Vector3_CalculatePartialVectorSubtraction(eye, &startEye, &endEye, pathAlpha);
+        Vector3_CalculatePartialVectorSubtraction(target, &startTarget, &endTarget, pathAlpha);
+        break;
+    }
+    case kConvDomainCrossAxis:
+    case kConvDomainCrossAxisSpan: {
         const float heightDelta = g_Conv.anchorHeightDelta;
         const float distance = g_Conv.anchorDistanceXZ;
-        ConversationAuthorPoint startEye = SHEN_ZERO;
-        ConversationAuthorPoint startTarget = SHEN_ZERO;
-        ConversationAuthorPoint endEye = SHEN_ZERO;
-        ConversationAuthorPoint endTarget = SHEN_ZERO;
-        float alpha;
-        int32_t eyeAngle;
-        float eyeDistance;
-        float eyeHeight;
-        int32_t targetAngle;
-        float targetDistance;
-        float targetHeight;
-        ComputeConversationAuthorPoints(&(startEye), &(startTarget), distance, heightDelta, slot);
-        ComputeConversationAuthorCoords(&(endEye), &(endTarget), distance, heightDelta, slot);
+        ConversationAuthorPoint eyePoint;
+        ConversationAuthorPoint targetPoint;
+        ConversationAuthorPoint startEye;
+        ConversationAuthorPoint startTarget;
+        ConversationAuthorPoint endEye;
+        ConversationAuthorPoint endTarget;
+        ComputeConversationAuthorPoints(&startEye, &startTarget, distance, heightDelta, slot);
+        ComputeConversationAuthorCoords(&endEye, &endTarget, distance, heightDelta, slot);
         fovStart = kConversationAuthorSetups[slot].closeRange.fovStart;
         fovEnd = kConversationAuthorSetups[slot].closeRange.fovEnd;
-        alpha = FlushConversationEpsilon(pathAlpha);
-        eyeAngle = BlendConversationAngle(startEye.angle, endEye.angle, alpha);
-        eyeDistance = BlendConversationValue(startEye.distance, endEye.distance, alpha);
-        eyeHeight = BlendConversationValue(startEye.height, endEye.height, alpha);
-        targetAngle = BlendConversationAngle(startTarget.angle, endTarget.angle, alpha);
-        targetDistance = BlendConversationValue(startTarget.distance, endTarget.distance, alpha);
-        targetHeight = BlendConversationValue(startTarget.height, endTarget.height, alpha);
-        *eye = ConversationAuthorLocalPoint(eyeAngle, eyeDistance, eyeHeight);
-        *target = ConversationAuthorLocalPoint(targetAngle, targetDistance, targetHeight);
-    } else if (domain <= kConvDomainDirect1) {
-        ConversationAuthorPoint endEye = SHEN_ZERO;
-        ConversationAuthorPoint endTarget = SHEN_ZERO;
+        BlendConversationAuthorPoint(&eyePoint, &startEye, &endEye, pathAlpha);
+        BlendConversationAuthorPoint(&targetPoint, &startTarget, &endTarget, pathAlpha);
+        *eye = ConversationAuthorLocalPoint(eyePoint.angle, eyePoint.distance, eyePoint.height);
+        *target = ConversationAuthorLocalPoint(targetPoint.angle, targetPoint.distance, targetPoint.height);
+        break;
+    }
+    case kConvDomainDirect0:
+    case kConvDomainDirect1: {
+        ConversationAuthorPoint endEye;
+        ConversationAuthorPoint endTarget;
         Vector3 eyeWorld;
         Vector3 targetWorld;
         fovStart = g_Conv.transitionStartFovAngle16;
@@ -2856,25 +3665,18 @@ void shenBuildConversationCameraLocalTargetEyeAndFov(Vector3 *eye, Vector3 *targ
         Vector3_ApplyTransRotY(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorA, &targetWorld, &targetWorld);
         Vector3_CalculatePartialVectorSubtraction(eye, &g_Conv.transitionStartEye, &eyeWorld, pathAlpha);
         Vector3_CalculatePartialVectorSubtraction(target, &g_Conv.transitionStartTarget, &targetWorld, pathAlpha);
+        break;
     }
-    fovDelta = fovStart - fovEnd;
-    if (SHEN_FABS(((float)(fovDelta))) < kConvEpsilon)
-        g_Conv.conversationFovAngle16 = fovStart;
-    else
-        g_Conv.conversationFovAngle16 = ((int32_t)(((float)(fovStart)) - ((float)(fovDelta)) * pathAlpha));
+    }
+    g_Conv.conversationFovAngle16 = BlendConversationAngle(fovStart, fovEnd, pathAlpha);
+#endif
 }
 
 ScntConversationCue g_tmpConversationCue = SHEN_ZERO;
 int32_t g_conversationCueParticipantSign = 0;
 
-void TransformForEntity(Character *character, const Vector3 *input, Vector3 *output) {
-    Vector3 origin;
-    origin = ConversationBonePosition(character, kMotnHeadBase);
-    TransformPointByInverseYawFrame(origin, character ? character->entity.node.rotation.y : 0, *input, output);
-}
-
 void CONV_RestoreParticipants() {
-    int32_t index;
+    register int32_t index;
     Vector3 eyeLocal;
     int32_t verticalAngle;
     float eyeHeight;
@@ -2883,7 +3685,7 @@ void CONV_RestoreParticipants() {
     if (!g_Conv.conversationActive)
         return;
     for (index = 0; index < g_Conv.participantCount; ++index) {
-        Character *const character = g_Conv.participantEntities[index];
+        register Character *const character = g_Conv.participantEntities[index];
         if (cewpGetFlag(character)) {
             if (g_Conv.participantRestore[index].hadMotmFlag2)
                 MOTM_SetBudgeted(character, 1);
@@ -2926,7 +3728,7 @@ void convUpdateForParticipants(int32_t activeCue, Character **participantA, Char
     Character **const secondSlot = firstSlot + 1;
 #define first (*firstSlot)
 #define second (*secondSlot)
-    int8_t index;
+    int32_t index;
     if (!first) {
         for (index = 0; index < ((int8_t)(g_Conv.participantCount)); ++index) {
             first = g_Conv.participantEntities[index];
@@ -2971,7 +3773,7 @@ int8_t ChooseConversationSideSignByCollision() {
     float rightDepth;
     float leftDepth;
     float leftRowDepth;
-    float rightRowDepth;
+    register float rightRowDepth;
     float rightSide;
     float leftSide;
     int8_t row;
@@ -3022,12 +3824,12 @@ int8_t ChooseConversationSideSignByCollision() {
             local.z = leftRowDepth;
             local.y = ryoHead.y;
             Vector3_ApplyTransRotY(&ryoHead, &otherHead, &local, &world);
-            if (ctrlCheckColi(&ryoHead, &world, 0.1f, (&mask[0]))) {
-                leftSide = local.x;
-                leftDepth = local.z;
-                hit = 1;
-                break;
-            }
+            if (!ctrlCheckColi(&ryoHead, &world, 0.1f, &mask[0]))
+                continue;
+            leftSide = local.x;
+            leftDepth = local.z;
+            hit = 1;
+            break;
         }
         if (hit == 1)
             break;

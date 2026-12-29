@@ -1,4 +1,5 @@
 #include "shenmue_dc.h"
+#include "s1/vector_copy_dc.h"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "common/math_dc.h"
@@ -65,12 +66,17 @@ static int32_t PlayerPathAtan2(float x, float z) {
 
 bool navIsAnchorWithinYawSector(SHEN_CONST Vector3 *position, int32_t yaw, SHEN_CONST NavAnchorPoint *anchor, int32_t sector) {
     int32_t difference;
+    bool inside;
     if (position->x == anchor->x && position->y == anchor->y && position->z == anchor->z)
         return false;
-    difference = ((int16_t)(PlayerPathAtan2(anchor->x - position->x, anchor->z - position->z) - ((int16_t)(yaw))));
-    if (difference < 0)
-        difference = -difference;
-    return difference < sector;
+    yaw = (int16_t)yaw;
+    difference = (int16_t)PlayerPathAtan2(anchor->x - position->x, anchor->z - position->z);
+    difference = (int16_t)(difference - yaw);
+    if ((difference < 0 ? -difference : difference) < sector)
+        inside = true;
+    else
+        inside = false;
+    return inside;
 }
 
 bool navIsPointWithinAnchorShell(SHEN_CONST Vector3 *position, SHEN_CONST NavAnchorPoint *anchor, float minimum, float maximum) {
@@ -100,7 +106,15 @@ NavAnchorPoint *navSelectBestAnchorByYawDelta(const Vector3 *position, int32_t y
     for (index = 0; index < g_navigationCandidateCount; ++index) {
         if (!(CalculatePlanarDistanceSquaredBetweenPoints(position, ((const Vector3 *)(g_navigationCandidates[index]))) > 0.009999998f))
             continue;
+#if defined(SHENMUE_S1_SHC)
+        {
+            const float x = g_navigationCandidates[index]->x - position->x;
+            const float z = g_navigationCandidates[index]->z - position->z;
+            difference = (int16_t)(ArcTan2Fixed(x, z) - heading);
+        }
+#else
         difference = ((int16_t)(ArcTan2Fixed(g_navigationCandidates[index]->x - position->x, g_navigationCandidates[index]->z - position->z) - heading));
+#endif
         if (difference < 0) {
             if (difference > g_minimumYawDeltaNegative)
                 g_minimumYawDeltaNegative = difference;
@@ -168,7 +182,7 @@ void navResolveProbeDirection(const Vector3 *position, int32_t yaw, int32_t phas
         Vector3 lateralPosition;
         int32_t absoluteOffset;
         float discriminant;
-        bool projectedAllowed;
+        register bool projectedAllowed;
         Vector3 projected;
         int32_t relativeYaw;
         int32_t mode;
@@ -277,10 +291,10 @@ void navResolveProbeDirection(const Vector3 *position, int32_t yaw, int32_t phas
             int32_t offset;
             for (offset = -0x71c; offset >= -0x31c7; offset -= increment) {
                 navComputeProbePointFromYaw(origin, yaw + offset, &candidate, radius);
-                if (navIsPlayerProbeValid(&candidate, g_playerNavigationClearanceRadius)) {
-                    navPublishProbeAnchor(&candidate);
-                    return;
-                }
+                if (!navIsPlayerProbeValid(&candidate, g_playerNavigationClearanceRadius))
+                    continue;
+                navPublishProbeAnchor(&candidate);
+                return;
             }
         }
         if (mode == 0 || mode == 1 || mode == 2 || mode == 5) {
@@ -334,28 +348,38 @@ NavAnchorPoint *navProbeClearancePattern(const Vector3 *position, int32_t yaw, i
     int32_t index;
     const int32_t *directions;
     int32_t count;
-    if (mode == 0 || mode == 1) {
+    switch (mode) {
+    case 0:
+    case 1:
         directions = kNavProbeYawOffsetsPositive;
         count = 13;
-    } else if (mode == 3 || mode == 4) {
+        break;
+    case 3:
+    case 4:
         directions = kNavProbeYawOffsetsNegative;
         count = 13;
-    } else if (mode == 6) {
+        break;
+    case 6:
         directions = kNavProbeYawOffsetsNarrow;
-        count = g_navigationCandidateCount ? 1 : 5;
-    } else {
+        if (!g_navigationCandidateCount)
+            count = 5;
+        else
+            count = 1;
+        break;
+    case 2:
+    default:
         directions = kNavProbeYawOffsetsWide;
         count = 36;
+        break;
     }
     for (index = 0; index < count; ++index) {
         Vector3 point;
         navComputeProbePointFromYaw(position, directions[index] + yaw, &point, distance);
         if (navIsPlayerProbeValid(&point, g_playerNavigationClearanceRadius)) {
-            g_navClearanceAnchor.x = point.x;
-            g_navClearanceAnchor.y = point.y;
-            g_navClearanceAnchor.z = point.z;
-            g_navClearanceAnchor.radius = 0.29999999f;
-            return &g_navClearanceAnchor;
+            NavAnchorPoint *const anchor = &g_navClearanceAnchor;
+            *((Vector3 *)anchor) = point;
+            anchor->radius = 0.29999999f;
+            return anchor;
         }
     }
     return nullptr;
@@ -412,14 +436,14 @@ NavAnchorPoint *navFindNearestAnchor(const Vector3 *position) {
     NavAnchorPoint *nearest = nullptr;
     while (region) {
         int32_t index;
-        NavAnchorPoint *anchor = region->activeAnchors;
+        NavAnchorPoint *const anchors = region->activeAnchors;
         const int32_t count = region->anchors.count;
-        for (index = 0; index < count; ++index, ++anchor) {
-            if (navIsPointWithinAnchorShell(position, anchor, 0.0f, anchor->radius)) {
-                const float distance = CalculatePlanarDistanceBetweenPoints(position, ((const Vector3 *)(anchor)));
+        for (index = 0; index < count; ++index) {
+            if (navIsPointWithinAnchorShell(position, &anchors[index], 0.0f, anchors[index].radius)) {
+                const float distance = CalculatePlanarDistanceBetweenPoints(position, (const Vector3 *)&anchors[index]);
                 if (nearestDistance > distance) {
+                    nearest = &anchors[index];
                     nearestDistance = distance;
-                    nearest = anchor;
                 }
             }
         }
@@ -445,10 +469,11 @@ void navGatherNearbyAnchorsFromAreas(const Vector3 *position, int32_t yaw) {
         region = navBeginRegion();
         while (region) {
             int32_t index;
-            for (index = 0; index < region->anchors.count; ++index) {
-                NavAnchorPoint *const anchor = &region->activeAnchors[index];
-                if (navIsPointWithinAnchorShell(((const Vector3 *)(source)), anchor, 0.099999995f, anchor->radius + source->radius)) {
-                    g_navigationCandidates[g_navigationCandidateCount++] = anchor;
+            const int32_t count = region->anchors.count;
+            NavAnchorPoint *const anchors = region->activeAnchors;
+            for (index = 0; index < count; ++index) {
+                if (navIsPointWithinAnchorShell((const Vector3 *)source, &anchors[index], 0.099999995f, anchors[index].radius + source->radius)) {
+                    g_navigationCandidates[g_navigationCandidateCount++] = &anchors[index];
                     if (g_navigationCandidateCount >= kNavigationCandidateCapacity)
                         break;
                 }
@@ -515,7 +540,7 @@ int32_t navSelectPath(const Vector3 *position, int32_t yaw) {
     backward.z = -0.29999999f;
     forward.z = 0.29999999f;
     continuation.z = 0.29999999f;
-    g_navigationPathPosition = *position;
+    S1_COPY_VECTOR3(g_navigationPathPosition, *position);
 
     if (g_navSteeringClampIndex == 10) {
         UnitCurrentMatrix();
@@ -998,7 +1023,7 @@ void NAV_NoOp_3() {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 float navGetNavigationPathDistance() {
     return g_navigationPathDistance;
 }

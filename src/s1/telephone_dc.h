@@ -10,18 +10,17 @@
 #define COMPONENT_TELM ((shen_name)(SHEN_NAME4('T', 'E', 'L', 'M')))
 #define TELEPHONE_LEFT_COEFFICIENTS ((shen_name)(SHEN_NAME4('T', 'E', 'L', 'L')))
 #define TELEPHONE_RIGHT_COEFFICIENTS ((shen_name)(SHEN_NAME4('T', 'E', 'L', 'R')))
-SHEN_INLINE constexpr float kTelephoneAngleUnitsPerDegree = 182.04443f;
+#define TELEPHONE_ANGLE_UNITS_PER_DEGREE 182.04443f
 extern const int32_t kTelephoneHandCueTable[10];
 
 extern const char kTelephoneDialStrings[12][2];
-SHEN_INLINE constexpr char kTelephoneDialGlyphs[12][3] = {
-    "\xa3\xb0", "\xa3\xb1", "\xa3\xb2", "\xa3\xb3", "\xa3\xb4", "\xa3\xb5", "\xa3\xb6", "\xa3\xb7", "\xa3\xb8", "\xa3\xb9",
-#if SHENMUE_IS_S1
-    "\xa1\xa1", "\xa1\xa1"
+extern const char kTelephoneDialGlyphs[12][3];
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || (!defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)))
+#define TELEPHONE_DIAL_BLANK "\xa1\xa1"
 #else
-    "  ", "  "
+#define TELEPHONE_DIAL_BLANK "  "
 #endif
-};
+
 struct FcvSplineChannel {
     int32_t keyCount;
     float times[2];
@@ -32,7 +31,7 @@ struct TelmHandSequence {
     Character *target;
     HandModelWork *hand;
     int32_t state;
-    SHEN_BYTE retained0c[4];
+    int32_t previousState;
     float frame;
     int32_t reverse;
     int32_t finished;
@@ -48,8 +47,7 @@ struct TelmHandSequence {
     int32_t cuesEnabled;
     int32_t firstCuePlayed;
     int32_t secondCuePlayed;
-    int32_t positionDone[3];
-    int32_t rotationDone[3];
+    int32_t channelDone[6];
     float frameCounter;
     FcvSplineChannel channels[6];
     FcvSplineReader readers[6];
@@ -57,7 +55,14 @@ struct TelmHandSequence {
 };
 struct TelephoneAuthSequence {
     uint32_t flags;
-    FcvSplineChannel channels[8];
+    FcvSplineChannel eyeX;
+    FcvSplineChannel eyeY;
+    FcvSplineChannel eyeZ;
+    FcvSplineChannel targetX;
+    FcvSplineChannel targetY;
+    FcvSplineChannel targetZ;
+    FcvSplineChannel roll;
+    FcvSplineChannel fieldOfView;
 };
 struct TelephoneScriptParameters {
     uint32_t command;
@@ -165,19 +170,6 @@ struct TelephoneWork {
     Vector3i customReceiverRotation;
     TelephoneUiData phoneUi;
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 void TELM_Allocate(Character *character, int32_t variant);
 void TELM_Callback(Character *character, void *payload);

@@ -51,7 +51,6 @@ struct UIDrawObject {
     int32_t lightYaw;
 };
 
-
 struct NotebookWork {
     UIDrawObject draw;
     PackModel *modelOwner;
@@ -73,11 +72,6 @@ struct NotebookWork {
     SHEN_BYTE retained71[3];
 };
 
-
-
-
-
-
 extern NotebookWork g_notebookWork;
 extern Mt5Object *g_notebookAnimatedNode;
 extern int32_t g_notebookSavedAuthorState;
@@ -97,27 +91,38 @@ extern uint16_t g_notebookSavedUiState;
 extern uint8_t g_notebookSavedSicnPolicy;
 #define NOTEBOOK_TEXTURES ((shen_name)(SHEN_NAME4('M', 'E', 'M', 'T')))
 #define NOTEBOOK_MODEL ((shen_name)(SHEN_NAME4('M', 'E', 'M', 'O')))
+#if SHENMUE_DC_HOST
 SHEN_INLINE constexpr float kNotebookStackScale = 0.009f;
 SHEN_INLINE constexpr float kNotebookPageLiftForward = 2.0399999e-05f;
 SHEN_INLINE constexpr float kNotebookPageLiftStepForward = 3.29e-05f;
 SHEN_INLINE constexpr float kNotebookPageLiftBack = 3.9199997e-05f;
+#else
+#define kNotebookStackScale 0.009f
+#define kNotebookPageLiftForward 2.0399999e-05f
+#define kNotebookPageLiftStepForward 3.29e-05f
+#define kNotebookPageLiftBack 3.9199997e-05f
+#endif
 void DrawObjectForUI(void *object);
 void Notebook_PrepareTurnForward();
 void Notebook_LeftSide();
 void ProgressPages();
 void Notebook_RightSide();
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 void Notebook_RefreshOpenSpread();
+#endif
 void TurnToPage(int16_t page);
 void UpdatePageAngles();
 bool UpdatePageTurnRotation();
 extern uint8_t g_notebookManualSession;
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 extern int32_t g_notebookRefreshPages;
 void mmtkRequestPageRefresh();
+#endif
 int32_t GetNotebookHelpOverrideActive();
 extern int32_t g_notebookJinglePending;
 extern int32_t g_notebookJingleDelayFrames;
 const uint16_t *GetNotebookLineData(int32_t index);
-void Notebook_UpdateLastEntryPage(uint16_t flag);
+void Notebook_UpdateLastEntryPage(int32_t flag);
 void ResetNotebookJingle();
 #endif
 
@@ -138,7 +143,9 @@ extern SHEN_ARRAY(int32_t, 4, g_notebookMemoSurfaces);
 extern int32_t g_notebookRequestedEntryPage;
 
 Task *MMTK_Init();
+#if SHENMUE_DC_HOST
 void MMTK_ResetForEnqueue();
+#endif
 void MMTK_Shutdown();
 void MMTK_Callback(TaskData *taskData);
 void MMTK_Callback_0(TaskData *taskData);
@@ -171,5 +178,13 @@ const UIDrawObject *MMTK_GetNullNotebookObject();
 #endif
 
 void MMTK_ScriptMemoToggle(ScenarioContext *context, void *rawParams);
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+typedef struct NotebookFlagRecord {
+    uint8_t page;
+    uint8_t reserved;
+    int16_t flags[8];
+} NotebookFlagRecord;
+#endif
 
 #endif

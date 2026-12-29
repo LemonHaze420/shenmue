@@ -47,6 +47,17 @@ void MOTI_ResetHeadLookTransition(MotionInformationWork *motion) {
     motion->headLookAngleBase = motion->headLookCurrentYaw;
     motion->lookAtMode = motion->lookAtState;
     motion->currentTurnAngle = ((int16_t)(motion->lookAtFlags));
+#if defined(SHENMUE_S1_SHC)
+    motion->u.headLookBlendState.acceleration = 0;
+    motion->u1.headLookHoldState.acceleration = 0;
+    motion->turnCurveState.acceleration = 0;
+    motion->headLookPreviousTimer = 0;
+    motion->lookAtModeBackup = 0;
+    motion->turnCurveState.velocity = 0;
+    motion->u.headLookBlendState.decelerationOrigin = 0;
+    motion->u1.headLookHoldState.decelerationOrigin = 0;
+    motion->turnCurveState.decelerationOrigin = 0;
+#else
     motion->u.headLookBlendState[0] = 0;
     motion->u1.headLookHoldState[0] = 0;
     motion->turnCurveState[1] = 0;
@@ -56,6 +67,7 @@ void MOTI_ResetHeadLookTransition(MotionInformationWork *motion) {
     motion->u.headLookBlendState[1] = 0;
     motion->u1.headLookHoldState[1] = 0;
     motion->turnCurveState[2] = 0;
+#endif
     motion->rootAngleFlags &= ~0x200U;
     motion->rootAngleFlags &= ~0x400U;
     motion->rootAngleFlags &= ~0x8000U;
@@ -68,122 +80,28 @@ void MOTI_ResetHeadLookTransition(MotionInformationWork *motion) {
 }
 
 void MOTI_SetHeadLookMode(MotionInformationWork *motion, int32_t mode) {
-    if (mode == 1) {
-        motion->motionFlags = (motion->motionFlags | 0x400000U) & ~0x800000U;
+    switch (mode) {
+    case 1:
+        motion->motionFlags |= 0x400000U;
+        motion->motionFlags &= ~0x800000U;
         motion->rootAngleFlags &= ~0x20000U;
-    } else if (mode == 2) {
-        motion->motionFlags |= 0xc00000U;
+        break;
+    case 2:
+        motion->motionFlags |= 0x800000U;
+        motion->motionFlags |= 0x400000U;
         motion->rootAngleFlags &= ~0x20000U;
-    } else if (mode == 3) {
-        motion->motionFlags |= 0xc00000U;
+        break;
+    case 3:
+        motion->motionFlags |= 0x800000U;
+        motion->motionFlags |= 0x400000U;
         motion->rootAngleFlags |= 0x20000U;
-    } else {
-        motion->motionFlags &= ~0xc00000U;
+        break;
+    default:
+        motion->motionFlags &= ~0x800000U;
+        motion->motionFlags &= ~0x400000U;
         motion->rootAngleFlags &= ~0x20000U;
+        break;
     }
-}
-
-void LKPT_Callback(Character *character, void *payload) {
-    MotionInformationWork *motion;
-    LookPointWork *const work = ((LookPointWork *)(payload));
-    if (!work->active)
-        return;
-    motion = MOTN_getMOTM(character);
-    if (!motion) {
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-        SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
-        return;
-    }
-    if (!(motion->motionFlags & 0x4000U)) {
-        work->active = 0;
-        return;
-    }
-    MOTM_SetWorldTarget(character, 6, &work->target);
-    motion->motionFlags &= ~0x08000000U;
-}
-
-void SetCharaLookAtPosition(Character *character, int32_t angle, const Vector3 *target, int32_t mode) {
-    LookPointWork *work;
-    MotionInformationWork *const motion = MOTN_getMOTM(character);
-    if (!motion) {
-        SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
-    } else {
-    if (motion->motionControlLock == 1)
-        return;
-    motion->motionFlags &= ~0x08000000U;
-    work = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
-    if (!work) {
-        work = ((LookPointWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT), sizeof(LookPointWork), LKPT_Callback)));
-        work->active = 0;
-    }
-    work->moveRequestLook = 0;
-    if (!work->active)
-        motion->headLookTimer = 0;
-    if (angle >= 0 || (!(motion->rootAngleFlags & 0x40U) && work->active == 1)) {
-        int32_t magnitude;
-        if (target) {
-            work->target.x = target->x;
-            work->target.y = target->y;
-            work->target.z = target->z;
-        } else {
-            work->target.x = motion->rootOffsetPosition.x;
-            work->target.y = motion->rootOffsetPosition.y;
-            work->target.z = motion->rootOffsetPosition.z;
-        }
-        MOTI_ResetHeadLookTransition(motion);
-        MOTM_SetWorldTarget(character, 6, &work->target);
-        if (angle >= 0) {
-            if (angle >= 0x10000)
-                motion->headLookAngleCommand = ((uint16_t)(angle));
-            else
-                motion->headLookAngleCommand = ((uint16_t)(kHeadLookCommands[angle]));
-            MOTI_NormalizeHeadLookCommand(motion);
-            work->active = 1;
-            motion->rootAngleFlags |= 0x200000U;
-            MOTI_SetHeadLookMode(motion, mode);
-        } else {
-            magnitude = ((int32_t)(SHEN_FABS(((float)(angle)))));
-            if (angle == -1)
-                magnitude = 12;
-            if (magnitude >= 0x10000)
-                motion->headLookAngleCommand = ((uint16_t)(magnitude));
-            else
-                motion->headLookAngleCommand = ((uint16_t)(kHeadLookCommands[magnitude]));
-            MOTI_NormalizeHeadLookCommand(motion);
-            work->active = 0;
-            motion->headLookTimer = 0;
-            motion->rootAngleFlags |= 0x40U;
-        }
-    }
-    }
-}
-
-void SetLookPointDetails(Character *character, int32_t angle, const Vector3 *target, int32_t mode) {
-    LookPointWork *work;
-    MotionInformationWork *const motion = MOTN_getMOTM(character);
-    if (!motion) {
-        const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-        SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
-        return;
-    }
-    if (motion->motionControlLock == 1)
-        return;
-    work = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
-    if (!work || !work->active || (motion->rootAngleFlags & 0x40U)) {
-        SetCharaLookAtPosition(character, angle, target, mode);
-        return;
-    }
-    if (!target) {
-        work->target = motion->rootOffsetPosition;
-    } else {
-        if (work->currentCommand == 0x8065)
-            motion->headLookAngleCommand = work->savedCommand;
-        if (motion->headLookAngleCommand != 0x8065)
-            work->savedCommand = motion->headLookAngleCommand;
-        work->currentCommand = motion->headLookAngleCommand;
-        work->target = *target;
-    }
-    work->moveRequestLook = 0;
 }
 
 #endif

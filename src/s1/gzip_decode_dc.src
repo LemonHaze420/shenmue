@@ -1,0 +1,1618 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _GetGzipUnpackedSize
+    .EXPORT _CheckGzipHeader
+    .EXPORT _decompress
+    .EXPORT _GzipReadHeader
+    .EXPORT _GzipSkipExtra
+    .EXPORT _GzipSkipString
+    .EXPORT _GzipExpandStream
+    .EXPORT _GzipFlushOutput
+
+; The trailer is little-endian and may start at an odd address.
+    .MACRO ReadSize base,first,second,third,last
+    MOV.B @(\first,\base),R0
+    EXTU.B R0,R1
+    SWAP.B R1,R1
+    MOV.B @(\second,\base),R0
+    EXTU.B R0,R0
+    OR R0,R1
+    SWAP.W R1,R1
+    MOV.B @(\third,\base),R0
+    EXTU.B R0,R0
+    OR R0,R1
+    SWAP.B R1,R1
+    MOV.B @(\last,\base),R0
+    EXTU.B R0,R0
+    .ENDM
+
+_GetGzipUnpackedSize:
+    ADD R5,R4
+    ADD #-4,R4
+    MOV #0,R1
+    ReadSize R4,3,2,1,0
+    RTS
+    OR R1,R0
+
+_CheckGzipHeader:
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    BSR _GzipReadHeader
+    MOV R4,R14
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R14
+    .ALIGN 4
+
+; Suballocate downwards from R7. Each block has a size word just before it.
+    .MACRO ReserveWork size,ptr
+    MOV.W \size,\ptr
+    SUB \ptr,R7
+    MOV.L \ptr,@-R7
+    MOV R7,\ptr
+    ADD #4,\ptr
+    .ENDM
+
+; The original GBR setup copies its input to R0 even for values already in R0.
+    .MACRO WriteField reg,offset
+    MOV \reg,R0
+    MOV.L R0,@(\offset,GBR)
+    .ENDM
+
+; R4 and R5 are the compressed input and output. R6 supplies the table
+; allocation area. R7 points past the work buffer. The first stack argument
+; is the expected output size. Preserve the caller's GBR across the decode.
+_decompress:
+    STC.L GBR,@-R15
+    STS.L PR,@-R15
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    MOV R15,R14
+    ADD #36,R14
+    MOV.L @R14,R14
+    ReserveWork StreamBytes,R0
+    ReserveWork CodeLengthsBytes,R1
+    ReserveWork BuildWorkBytes,R2
+    ReserveWork TreePairBytes,R3
+    MOV.L R7,@-R15
+    LDC R0,GBR
+    MOV R14,R0
+    WriteField R0,76
+    ADD #1,R0
+    WriteField R0,72
+    MOV R1,R0
+    WriteField R0,68
+    MOV R3,R0
+    WriteField R0,160
+    MOV R2,R0
+    WriteField R0,168
+    MOV.W CountsBytes,R1
+    ADD R1,R0
+    WriteField R0,172
+    MOV.W LevelsBytes,R1
+    ADD R1,R0
+    WriteField R0,176
+    MOV.W SortedBytes,R1
+    ADD R1,R0
+    WriteField R0,180
+    MOV.L MaskTablePtr,R0
+    MOV.L R0,@(44,GBR)
+    MOV.L CodeOrderPtr,R0
+    MOV.L R0,@(48,GBR)
+    MOV.L LengthBasePtr,R0
+    MOV.L R0,@(52,GBR)
+    MOV.L LengthBitsPtr,R0
+    MOV.L R0,@(56,GBR)
+    MOV.L DistanceBasePtr,R0
+    MOV.L R0,@(60,GBR)
+    MOV.L DistanceBitsPtr,R0
+    MOV.L R0,@(64,GBR)
+    MOV #0,R0
+    MOV.L R0,@(80,GBR)
+    MOV.L R0,@(20,GBR)
+    MOV.L R0,@(24,GBR)
+    MOV.L R0,@(36,GBR)
+    MOV.L R0,@(40,GBR)
+    MOV R5,R0
+    WriteField R0,4
+    MOV.L R0,@(8,GBR)
+    MOV.L R0,@(12,GBR)
+    MOV R4,R0
+    WriteField R0,0
+    MOV.L R0,@(28,GBR)
+    MOV R4,R14
+    MOV R6,R0
+    MOV R0,R0
+    BSR _GzipReadHeader
+    MOV.L R0,@(16,GBR)
+    CMP/PZ R0
+    BF/S ReleaseWork
+    MOV #0,R0
+    BSR _GzipExpandStream
+    NOP
+ReleaseWork:
+    MOV.L @R15+,R7
+    MOV.L @R7+,R14
+    ADD R14,R7
+    MOV.L @R7+,R14
+    ADD R14,R7
+    MOV.L @R7+,R14
+    ADD R14,R7
+    MOV.L @R7+,R14
+    ADD R14,R7
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    MOV.L @R15+,R8
+    LDS.L @R15+,PR
+    LDC.L @R15+,GBR
+    RTS
+    NOP
+StreamBytes:
+    .DATA.W 192
+CodeLengthsBytes:
+    .DATA.W 320*4
+BuildWorkBytes:
+    .DATA.W 1352
+TreePairBytes:
+    .DATA.W 8
+CountsBytes:
+    .DATA.W 17*4
+LevelsBytes:
+    .DATA.W 16*4
+SortedBytes:
+    .DATA.W 288*4
+    .ALIGN 4
+MaskTablePtr:
+    .DATA.L MaskTable
+CodeOrderPtr:
+    .DATA.L CodeOrder
+LengthBasePtr:
+    .DATA.L LengthBase
+LengthBitsPtr:
+    .DATA.L LengthBits
+DistanceBasePtr:
+    .DATA.L DistanceBase
+DistanceBitsPtr:
+    .DATA.L DistanceBits
+
+; R14 advances to the first byte of the DEFLATE stream.
+_GzipReadHeader:
+    STS.L PR,@-R15
+    MOV.W @R14+,R0
+    EXTU.W R0,R0
+    SWAP.B R0,R0
+    MOV.W GzipMagic,R1
+    CMP/EQ R0,R1
+    BF/S HeaderReturn
+    MOV #-1,R0
+    MOV.B @R14+,R0
+    CMP/EQ #8,R0
+    BF/S HeaderReturn
+    MOV #-1,R0
+    MOV.B @R14+,R0
+    AND #H'1D,R0
+    MOV.L @R14+,R1
+    MOV.W @R14+,R1
+    TST #4,R0
+    BT TestName
+    BSR _GzipSkipExtra
+    MOV.W @R14+,R1
+TestName:
+    TST #8,R0
+    BT TestComment
+    BSR _GzipSkipString
+    MOV.B @R14+,R1
+TestComment:
+    TST #16,R0
+    BT/S HeaderReturn
+    MOV #0,R0
+    BSR _GzipSkipString
+    MOV.B @R14+,R1
+    MOV #-1,R0
+HeaderReturn:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+GzipMagic:
+    .DATA.W H'1F8B
+
+_GzipSkipExtra:
+    DT R1
+    BF/S _GzipSkipExtra
+    MOV.B @R14+,R2
+    RTS
+    ADD #-1,R14
+    .ALIGN 4
+
+_GzipSkipString:
+    TST R1,R1
+    BF/S _GzipSkipString
+    MOV.B @R14+,R1
+    RTS
+    ADD #-1,R14
+    .ALIGN 4
+
+_GzipExpandStream:
+    STS.L PR,@-R15
+    BSR _GzipReadBlocks
+    NOP
+    CMP/EQ #3,R0
+    BT/S StreamError
+    TST R0,R0
+    BF/S StreamError
+    ReadSize R14,7,6,5,4
+    OR R0,R1
+    MOV.L @(72,GBR),R0
+    MOV R0,R2
+    MOV.L @(76,GBR),R0
+    SUB R2,R0
+    SUB R0,R1
+    TST R1,R1
+    BT StreamReturn
+StreamError:
+    MOV.L @(80,GBR),R0
+    TST R0,R0
+    MOV R1,R0
+    BF StreamReturn
+    MOV #-1,R0
+StreamReturn:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+
+_GzipFlushOutput:
+    MOV.L R0,@-R15
+    MOV.L R1,@-R15
+    MOV.L @(24,GBR),R0
+    MOV R0,R1
+    MOV.L @(20,GBR),R0
+    ADD R1,R0
+    MOV.L R0,@(24,GBR)
+    MOV R0,R1
+    MOV.L @(8,GBR),R0
+    MOV.L R0,@(12,GBR)
+    MOV.L @(4,GBR),R0
+    ADD R1,R0
+    MOV.L R0,@(8,GBR)
+    MOV #0,R0
+    MOV.L R0,@(20,GBR)
+    MOV.L @R15+,R1
+    RTS
+    MOV.L @R15+,R0
+
+    .EXPORT _GzipBuildTable
+    .EXPORT _GzipAllocateTable
+    .EXPORT _GzipResetTables
+
+; Build a multi-level Huffman decoding table. The caller supplies the
+; lengths, symbol count, first non-literal, bases and extra bits at GBR
+; offsets 128 through 144. Store the root and bit width at 148 and 152.
+_GzipBuildTable:
+    MOV.L R1,@-R15
+    MOV.L R2,@-R15
+    MOV.L R3,@-R15
+    MOV.L R4,@-R15
+    MOV.L R5,@-R15
+    MOV.L R6,@-R15
+    MOV.L R7,@-R15
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    STS.L MACL,@-R15
+    STS.L MACH,@-R15
+    STC GBR,R14
+    MOV.W TreeRootOffset,R0
+    ADD R0,R14
+
+; Count the occurrences of each bit length, including zero.
+    MOV.L @(168,GBR),R0
+    MOV R0,R4
+    MOV #68,R1
+    MOV #0,R2
+    ADD R1,R4
+    SHLR2 R1
+ClearCounts:
+    DT R1
+    BF/S ClearCounts
+    MOV.L R2,@-R4
+    MOV.L @(128,GBR),R0
+    MOV R0,R3
+    MOV.L @(132,GBR),R0
+    MOV R0,R1
+CountLengths:
+    MOV.L @R3+,R0
+    SHLL2 R0
+    MOV.L @(R0,R4),R2
+    ADD #1,R2
+    DT R1
+    BF/S CountLengths
+    MOV.L R2,@(R0,R4)
+    MOV.L @(132,GBR),R0
+    MOV.L @R4,R1
+    CMP/EQ R1,R0
+    BF/S NonEmptyTree
+    MOV.L @(152,GBR),R0
+    MOV #0,R0
+    MOV.L R0,@(148,GBR)
+    BRA BuildReturn
+    MOV.L R0,@(152,GBR)
+TreeRootOffset:
+    .DATA.W 148
+
+; Clamp the requested width to the shortest and longest codes.
+NonEmptyTree:
+    MOV R0,R5
+    MOV #64,R1
+    MOV #4,R0
+FindShortest:
+    CMP/HS R0,R1
+    BF/S HaveShortest
+    MOV.L @(R0,R4),R2
+    TST R2,R2
+    BT/S FindShortest
+    ADD #4,R0
+    ADD #-4,R0
+HaveShortest:
+    SHLR2 R0
+    MOV.L R0,@(184,GBR)
+    CMP/HI R5,R0
+    BF SaveShortest
+    MOV R0,R5
+SaveShortest:
+    LDS R0,MACL
+    MOV R1,R0
+    MOV R0,R0
+FindLongest:
+    CMP/PL R0
+    BF/S HaveLongest
+    MOV.L @(R0,R4),R2
+    TST R2,R2
+    BT/S FindLongest
+    ADD #-4,R0
+    ADD #4,R0
+HaveLongest:
+    SHLR2 R0
+    MOV.L R0,@(156,GBR)
+    CMP/HI R0,R5
+    BF SaveLongest
+    MOV R0,R5
+SaveLongest:
+    LDS R0,MACH
+    MOV R5,R0
+    WriteField R0,152
+
+; A negative number of remaining codes means the tree is oversubscribed.
+    STS MACL,R0
+    STS MACH,R6
+    MOV R0,R3
+    MOV #1,R1
+    SHLD R3,R1
+    SHLL2 R0
+    SHLL2 R6
+CountOpenCodes:
+    CMP/HI R0,R6
+    BF/S LastLength
+    MOV.L @(R0,R4),R3
+    SUB R3,R1
+    CMP/PZ R1
+    ADD #4,R0
+    BT/S CountOpenCodes
+    SHLL R1
+    BRA BuildReturn
+    MOV #2,R0
+LastLength:
+    MOV R6,R0
+    MOV R0,R0
+    MOV.L @(R0,R4),R3
+    SUB R3,R1
+    CMP/PZ R1
+    BT/S CompleteCounts
+    ADD R1,R3
+    BRA BuildReturn
+    MOV #2,R0
+CompleteCounts:
+    MOV.L R3,@(R0,R4)
+    MOV R1,R0
+    WriteField R0,164
+
+; Convert counts to offsets and sort symbol indices by length.
+    MOV.L @(180,GBR),R0
+    ADD #4,R0
+    MOV #0,R1
+    MOV.L R1,@R0
+    MOV R4,R2
+    ADD #4,R2
+    ADD #4,R0
+    SHLR2 R6
+AccumulateOffsets:
+    DT R6
+    BT/S SortSymbols
+    MOV.L @R2+,R3
+    ADD R3,R1
+    MOV.L R1,@R0
+    BRA AccumulateOffsets
+    ADD #4,R0
+SortSymbols:
+    MOV #0,R4
+    MOV.L @(128,GBR),R0
+    MOV R0,R1
+    MOV.L @(176,GBR),R0
+    MOV R0,R3
+    MOV.L @(132,GBR),R0
+    MOV R0,R6
+    MOV.L @(180,GBR),R0
+    MOV R0,R7
+    MOV.L @R1+,R2
+SortOne:
+    TST R2,R2
+    BT/S NextSymbol
+    SHLL2 R2
+    ADD R7,R2
+    MOV.L @R2,R0
+    SHLL2 R0
+    MOV.L R4,@(R0,R3)
+    ADD #4,R0
+    SHLR2 R0
+    MOV.L R0,@R2
+NextSymbol:
+    ADD #1,R4
+    CMP/GT R4,R6
+    BT/S SortOne
+    MOV.L @R1+,R2
+
+; R1 holds the reversed code, R3 the sorted symbols, R4 the table level,
+; R5 the maximum table width and R6 the bits covered by parent tables.
+    MOV #0,R1
+    MOV.L @(180,GBR),R0
+    MOV.L R1,@R0
+    MOV.L @(176,GBR),R0
+    MOV R0,R3
+    MOV #-1,R4
+    NEG R5,R6
+    MOV.L @(172,GBR),R0
+    MOV R0,R7
+    MOV.L R1,@R7
+    MOV R1,R8
+    MOV R1,R9
+    MOV.L @(184,GBR),R0
+    MOV R0,R10
+BuildLength:
+    MOV.L @(156,GBR),R0
+    CMP/GE R10,R0
+    BT/S LengthCount
+    MOV.L @(168,GBR),R0
+    BRA TreeBuilt
+    NOP
+LengthCount:
+    SHLL2 R10
+    MOV.L @(R0,R10),R2
+    SHLR2 R10
+BuildSymbol:
+    TST R2,R2
+    ADD #-1,R2
+    BF/S CheckTableWidth
+    LDS R2,MACH
+    BRA BuildLength
+    ADD #1,R10
+CheckTableWidth:
+    MOV R5,R0
+    ADD R6,R0
+    CMP/GT R0,R10
+    BF MakeEntry
+    ADD #1,R4
+    ADD R5,R6
+    MOV.L @(156,GBR),R0
+    SUB R6,R0
+    CMP/HI R5,R0
+    BT/S SizeTable
+    MOV R5,R9
+    MOV R0,R9
+SizeTable:
+    MOV R10,R11
+    SUB R6,R11
+    MOV #1,R2
+    MOV R11,R0
+    MOV R0,R0
+    SHLD R0,R2
+    STS MACH,R0
+    ADD #1,R0
+    CMP/HI R0,R2
+    BF NewTable
+    SUB R0,R2
+    MOV.L @(168,GBR),R0
+    SHLL2 R10
+    ADD R10,R0
+    SHLR2 R10
+GrowTable:
+    ADD #1,R11
+    CMP/HI R11,R9
+    BF NewTable
+    SHLL R2
+    ADD #4,R0
+    MOV.L @R0,R12
+    CMP/HS R2,R12
+    BF/S GrowTable
+    SUB R12,R2
+    ADD R12,R2
+NewTable:
+    MOV #1,R9
+    MOV R11,R0
+    MOV R0,R0
+    SHLD R0,R9
+    MOV #8,R0
+    MOV R9,R12
+    ADD #1,R12
+    MUL.L R0,R12
+    MOV.L R9,@-R15
+    BSR _GzipAllocateTable
+    STS MACL,R9
+    MOV.L @R15+,R9
+    MOV.L @(32,GBR),R0
+    ADD R9,R0
+    ADD #1,R0
+    MOV.L R0,@(32,GBR)
+    MOV R8,R0
+    ADD #8,R0
+    MOV.L R0,@R14
+    MOV R8,R14
+    ADD #4,R14
+    MOV #0,R12
+    MOV.L R12,@R14
+    MOV R4,R0
+    MOV R0,R0
+    SHLL2 R0
+    ADD #8,R8
+    MOV.L R8,@(R0,R7)
+    TST R4,R4
+    BT/S CheckNextLevel
+    NOP
+
+; Link a subtable into its parent using the saved prefix.
+    MOV.L @(180,GBR),R0
+    SHLL2 R4
+    MOV.L R1,@(R0,R4)
+    SHLR2 R4
+    MOV.L @(160,GBR),R0
+    MOV R0,R12
+    MOV R5,R0
+    MOV R0,R0
+    MOV.B R0,@(1,R12)
+    MOV R11,R0
+    ADD #16,R0
+    MOV.B R0,@(0,R12)
+    MOV.L R8,@(4,R12)
+    MOV R6,R0
+    SUB R5,R0
+    MOV R1,R11
+    NEG R0,R0
+    SHLD R0,R11
+    MOV R4,R0
+    ADD #-1,R0
+    SHLL2 R0
+    MOV.L @(R0,R7),R0
+    SHLL2 R11
+    SHLL R11
+    MOV.L @R12,R13
+    MOV.L R13,@(R0,R11)
+    MOV.L @(4,R12),R13
+    ADD #4,R0
+    MOV.L R13,@(R0,R11)
+CheckNextLevel:
+    BRA CheckTableWidth
+    NOP
+
+; Entry byte zero selects extra bits, a literal, end-of-block or invalid.
+; Byte one is the width. The second longword holds the base value.
+MakeEntry:
+    MOV.L @(160,GBR),R0
+    MOV R0,R13
+    MOV R10,R0
+    SUB R6,R0
+    MOV.B R0,@(1,R13)
+    MOV.L @(132,GBR),R0
+    MOV R0,R12
+    SHLL2 R12
+    MOV.L @(176,GBR),R0
+    ADD R0,R12
+    CMP/HS R12,R3
+    BF ClassifySymbol
+    MOV #99,R0
+    BRA ReplicateEntry
+    MOV.B R0,@(0,R13)
+ClassifySymbol:
+    MOV.L @(136,GBR),R0
+    MOV.L @R3+,R12
+    CMP/HI R12,R0
+    BF BaseAndExtra
+    MOV.W EndOfBlock,R0
+    CMP/HI R12,R0
+    BT/S LiteralSymbol
+    MOV #16,R0
+    ADD #-1,R0
+LiteralSymbol:
+    MOV.B R0,@(0,R13)
+    EXTU.W R12,R0
+    BRA ReplicateEntry
+    MOV.W R0,@(4,R13)
+EndOfBlock:
+    .DATA.W 256
+BaseAndExtra:
+    MOV.L @(136,GBR),R0
+    SUB R0,R12
+    SHLL R12
+    MOV.L @(144,GBR),R0
+    MOV.W @(R0,R12),R0
+    EXTU.B R0,R0
+    MOV.B R0,@(0,R13)
+    MOV.L @(140,GBR),R0
+    MOV.W @(R0,R12),R0
+    MOV.W R0,@(4,R13)
+ReplicateEntry:
+    MOV R10,R0
+    SUB R6,R0
+    MOV #1,R2
+    SHLD R0,R2
+    MOV R6,R0
+    MOV R1,R11
+    NEG R0,R0
+    SHLD R0,R11
+ReplicateNext:
+    CMP/HI R11,R9
+    BF/S IncrementCode
+    MOV R11,R0
+    MOV R0,R0
+    SHLL2 R0
+    SHLL R0
+    MOV.L @R13,R12
+    MOV.L R12,@(R0,R8)
+    MOV.L @(4,R13),R12
+    ADD #4,R0
+    MOV.L R12,@(R0,R8)
+    BRA ReplicateNext
+    ADD R2,R11
+IncrementCode:
+    MOV R10,R0
+    ADD #-1,R0
+    MOV #1,R11
+    SHLD R0,R11
+CarryCode:
+    TST R1,R11
+    BT/S UnwindTable
+    XOR R11,R1
+    BRA CarryCode
+    SHLR R11
+UnwindTable:
+    SHLL2 R4
+    MOV.L @(180,GBR),R0
+CheckPrefix:
+    MOV R6,R13
+    MOV #1,R12
+    SHLD R13,R12
+    ADD #-1,R12
+    AND R1,R12
+    MOV.L @(R0,R4),R13
+    CMP/EQ R13,R12
+    BT/S PrefixFound
+    ADD #-4,R4
+    BRA CheckPrefix
+    SUB R5,R6
+PrefixFound:
+    ADD #4,R4
+    SHLR2 R4
+    BRA BuildSymbol
+    STS MACH,R2
+TreeBuilt:
+    MOV.L @(164,GBR),R0
+    MOV R0,R1
+    TST R1,R1
+    BF/S CheckIncomplete
+    MOV #1,R1
+    MOV #0,R1
+CheckIncomplete:
+    MOV.L @(156,GBR),R0
+    CMP/EQ #1,R0
+    BF/S BuildStatus
+    MOV #1,R0
+    MOV #0,R0
+BuildStatus:
+    AND R1,R0
+BuildReturn:
+    LDS.L @R15+,MACH
+    LDS.L @R15+,MACL
+    LDS.L @R15+,PR
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    MOV.L @R15+,R8
+    MOV.L @R15+,R7
+    MOV.L @R15+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R4
+    MOV.L @R15+,R3
+    MOV.L @R15+,R2
+    RTS
+    MOV.L @R15+,R1
+    .ALIGN 4
+
+; R9 is the requested table size. Return the table in R8.
+_GzipAllocateTable:
+    MOV.L R0,@-R15
+    MOV.L @(40,GBR),R0
+    MOV R0,R8
+    ADD R9,R0
+    MOV.L R0,@(40,GBR)
+    MOV.L @(16,GBR),R0
+    ADD R0,R8
+    MOV.L @(36,GBR),R0
+    ADD #1,R0
+    MOV.L R0,@(36,GBR)
+    RTS
+    MOV.L @R15+,R0
+
+_GzipResetTables:
+    MOV.L R0,@-R15
+    MOV #0,R0
+    MOV.L R0,@(36,GBR)
+    MOV.L R0,@(40,GBR)
+    RTS
+    MOV.L @R15+,R0
+
+    .EXPORT _GzipInflateCodes
+
+; R9 is the current eight-byte entry. Follow subtable links until the
+; action byte is at most 16. Action 99 marks an invalid code.
+    .MACRO DecodeSymbol mask,root,invalid,more,leaf
+    MOV \mask,R9
+    AND R13,R9
+    SHLL2 R9
+    SHLL R9
+    ADD \root,R9
+    MOV.B @(0,R9),R0
+    EXTU.B R0,R10
+    MOV #16,R0
+    CMP/HI R0,R10
+    BF \leaf
+    MOV #99,R0
+\invalid:
+    CMP/EQ R0,R10
+    BF/S \more
+    MOV.B @(1,R9),R0
+    BRA CodesReturn
+    MOV #1,R0
+\more:
+    BSR _GzipDropBits
+    EXTU.B R0,R4
+    ADD #-16,R10
+    BSR _GzipNeedBits
+    MOV R10,R4
+    MOV.L @(44,GBR),R0
+    SHLL R10
+    MOV.W @(R0,R10),R0
+    EXTU.W R0,R4
+    AND R13,R4
+    .ENDM
+
+    .MACRO ConsumeLeaf invalid,leaf
+    ADD R4,R9
+    MOV.B @(0,R9),R0
+    EXTU.B R0,R10
+    MOV #16,R4
+    CMP/HI R4,R10
+    BT/S \invalid
+    MOV #99,R0
+\leaf:
+    MOV.B @(1,R9),R0
+    BSR _GzipDropBits
+    EXTU.B R0,R4
+    .ENDM
+
+; Count each byte against the output limit before advancing the window.
+    .MACRO CountByte status,done,exit
+    MOV.L R0,@-R15
+    MOV.L @(72,GBR),R0
+    DT R0
+    BF/S \status
+    MOV.L R0,@(72,GBR)
+    MOVT R0
+    NEG R0,R0
+    MOV.L R0,@(80,GBR)
+\status:
+    BF/S \done
+    MOV.L @R15+,R0
+    BRA \exit
+    NOP
+\done:
+    .ENDM
+
+    .MACRO CheckWindow bytes,next
+    MOV.L \bytes,R4
+    CMP/EQ R11,R4
+    BF/S \next
+    MOV R11,R0
+    MOV R0,R0
+    BSR _GzipFlushOutput
+    MOV.L R0,@(20,GBR)
+    MOV #0,R11
+\next:
+    .ENDM
+
+; R4 and R5 are the literal/length and distance tables. R6 and R7
+; are their root widths. R13 is the low-bit-first input accumulator.
+_GzipInflateCodes:
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    STS.L PR,@-R15
+    MOV R4,R3
+    MOV.L @(20,GBR),R0
+    MOV R0,R11
+    SHLL R6
+    MOV.L @(44,GBR),R0
+    MOV.W @(R0,R6),R0
+    EXTU.W R0,R8
+    SHLR R6
+    SHLL R7
+    MOV.L @(44,GBR),R0
+    MOV.W @(R0,R7),R0
+    SHLR R7
+    LDS R7,MACL
+    EXTU.W R0,R7
+DecodeNext:
+    BSR _GzipNeedBits
+    MOV R6,R4
+    DecodeSymbol R8,R3,TestLiteralLink,LiteralLink,LiteralLeaf
+    MOV.L @(4,R9),R9
+    SHLL2 R4
+    SHLL R4
+    ConsumeLeaf TestLiteralLink,LiteralLeaf
+    MOV #16,R0
+    CMP/EQ R0,R10
+    BF/S TestEndBlock
+    MOV.W @(4,R9),R0
+    EXTU.B R0,R4
+    MOV.L @(8,GBR),R0
+    MOV.B R4,@(R0,R11)
+    ADD #1,R11
+    CountByte LiteralStatus,LiteralDone,CodesReturn
+    CheckWindow LiteralWindow,NextLiteral
+    BRA DecodeNext
+    NOP
+LiteralWindow:
+    .DATA.L 32768
+TestEndBlock:
+    MOV #15,R0
+    CMP/EQ R0,R10
+    BF ReadLength
+    BRA CodesDone
+    NOP
+ReadLength:
+    BSR _GzipNeedBits
+    MOV R10,R4
+    MOV.L @(44,GBR),R0
+    SHLL R10
+    MOV.W @(R0,R10),R0
+    SHLR R10
+    EXTU.W R0,R2
+    AND R13,R2
+    MOV.W @(4,R9),R0
+    EXTU.W R0,R0
+    ADD R0,R2
+    BSR _GzipDropBits
+    MOV R10,R4
+    BSR _GzipNeedBits
+    STS MACL,R4
+    DecodeSymbol R7,R5,TestDistanceLink,DistanceLink,DistanceLeaf
+    SHLL2 R4
+    SHLL R4
+    MOV.L @(4,R9),R9
+    ConsumeLeaf TestDistanceLink,DistanceLeaf
+    BSR _GzipNeedBits
+    MOV R10,R4
+    MOV.L @(44,GBR),R0
+    SHLL R10
+    MOV.W @(R0,R10),R0
+    SHLR R10
+    EXTU.W R0,R4
+    AND R13,R4
+    MOV.W @(4,R9),R0
+    EXTU.W R0,R0
+    MOV R11,R1
+    SUB R0,R1
+    SUB R4,R1
+    BSR _GzipDropBits
+    MOV R10,R4
+
+; Copy at most the bytes left in the current 32 KiB source and destination
+; windows. Overlapping matches must be copied in ascending address order.
+CopyMatch:
+    MOV.L WindowMask,R0
+    AND R0,R1
+    CMP/HI R11,R1
+    BT/S CopyLimit
+    MOV R1,R4
+    MOV R11,R4
+CopyLimit:
+    ADD #1,R0
+    MOV R0,R10
+    SUB R4,R10
+    CMP/HI R2,R10
+    BF CopyChunk
+    MOV R2,R10
+CopyChunk:
+    SUB R10,R2
+    CMP/HI R1,R11
+    BF/S PreviousWindow
+    MOV.L @(8,GBR),R0
+    MOV R0,R9
+    ADD R11,R9
+    ADD R1,R0
+    ADD R10,R11
+    BRA CopyByte
+    ADD R10,R1
+WindowMask:
+    .DATA.L 32767
+PreviousWindow:
+    MOV R0,R9
+    ADD R11,R9
+    MOV.L @(12,GBR),R0
+    ADD R1,R0
+    ADD R10,R11
+    ADD R10,R1
+CopyByte:
+    MOV.B @R0+,R4
+    MOV.B R4,@R9
+    CountByte CopyStatus,CopyDone,CodesReturn
+    DT R10
+    BF/S CopyByte
+    ADD #1,R9
+    CheckWindow CopyWindow,NextChunk
+    TST R2,R2
+    BF CopyMatch
+    BRA DecodeNext
+    NOP
+    .ALIGN 4
+CopyWindow:
+    .DATA.L 32768
+CodesDone:
+    MOV R11,R0
+    WriteField R0,20
+    MOV #0,R0
+CodesReturn:
+    LDS.L @R15+,PR
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+
+    .EXPORT _GzipStoredBlock
+    .EXPORT _GzipFixedBlock
+    .EXPORT _GzipDynamicBlock
+    .EXPORT _GzipReadBlock
+    .EXPORT _GzipInvalidBlock
+    .EXPORT _GzipReadBlocks
+    .EXPORT _GzipNeedBits
+    .EXPORT _GzipDropBits
+
+; Uncompressed blocks start on a byte boundary with LEN and its complement.
+_GzipStoredBlock:
+    STS.L PR,@-R15
+    MOV R12,R0
+    AND #7,R0
+    BSR _GzipDropBits
+    MOV R0,R4
+    BSR _GzipNeedBits
+    MOV #16,R4
+    BSR _GzipDropBits
+    EXTU.W R13,R5
+    BSR _GzipNeedBits
+    MOV #16,R4
+    NOT R13,R0
+    EXTU.W R0,R0
+    CMP/EQ R0,R5
+    BF StoredError
+    BSR _GzipDropBits
+    NOP
+    MOV.L @(8,GBR),R0
+    MOV R0,R6
+    MOV.L @(20,GBR),R0
+    MOV R0,R7
+    TST R5,R5
+StoredByte:
+    BT/S StoredDone
+    ADD #-1,R5
+    BSR _GzipNeedBits
+    MOV #8,R4
+    MOV R6,R0
+    MOV R0,R0
+    MOV.B R13,@(R0,R7)
+    ADD #1,R7
+    MOV.L R0,@-R15
+    MOV.L @(72,GBR),R0
+    DT R0
+    BF/S StoredStatus
+    MOV.L R0,@(72,GBR)
+    MOVT R0
+    NEG R0,R0
+    MOV.L R0,@(80,GBR)
+StoredStatus:
+    BT/S StoredError
+    MOV.L @R15+,R0
+    MOV.L StoredWindow,R4
+    CMP/EQ R7,R4
+    BF/S StoredNext
+    MOV R7,R0
+    MOV R0,R0
+    BSR _GzipFlushOutput
+    MOV.L R0,@(20,GBR)
+    MOV.L @(8,GBR),R0
+    MOV R0,R6
+    MOV #0,R7
+StoredNext:
+    BSR _GzipDropBits
+    MOV #8,R4
+    BRA StoredByte
+    TST R5,R5
+StoredWindow:
+    .DATA.L 32768
+StoredDone:
+    MOV R7,R0
+    WriteField R0,20
+    LDS.L @R15+,PR
+    RTS
+    MOV #0,R0
+StoredError:
+    LDS.L @R15+,PR
+    RTS
+    MOV #1,R0
+    .ALIGN 4
+
+    .MACRO BuildCodes table,width
+    MOV.L @(\table,GBR),R0
+    MOV.L R0,@(148,GBR)
+    MOV.L @(\width,GBR),R0
+    BSR _GzipBuildTable
+    MOV.L R0,@(152,GBR)
+    .ENDM
+
+    .MACRO SaveCodes table,width
+    MOV.L @(148,GBR),R0
+    MOV.L R0,@(\table,GBR)
+    MOV.L @(152,GBR),R0
+    MOV.L R0,@(\width,GBR)
+    .ENDM
+
+; The fixed literal sizes run from symbol 287 back to 0. The distance
+; alphabet uses five bits for each of the 30 defined distances.
+_GzipFixedBlock:
+    STS.L PR,@-R15
+    MOV.L @(68,GBR),R0
+    MOV.W FixedLengthsBytes,R1
+    ADD R0,R1
+    MOV #8,R2
+    MOV #8,R0
+Codes280:
+    DT R2
+    BF/S Codes280
+    MOV.L R0,@-R1
+    MOV #24,R2
+    MOV #7,R0
+Codes256:
+    DT R2
+    BF/S Codes256
+    MOV.L R0,@-R1
+    MOV #112,R2
+    MOV #9,R0
+Codes144:
+    DT R2
+    BF/S Codes144
+    MOV.L R0,@-R1
+    MOV.W FirstNineBitCode,R2
+    MOV #8,R0
+Codes0:
+    DT R2
+    BF/S Codes0
+    MOV.L R0,@-R1
+    MOV #7,R0
+    MOV.L R0,@(112,GBR)
+    MOV R1,R0
+    WriteField R0,128
+    MOV.W FixedLiteralCount,R0
+    MOV.L R0,@(132,GBR)
+    MOV.W FixedFirstLength,R0
+    MOV.L R0,@(136,GBR)
+    MOV.L @(52,GBR),R0
+    MOV.L R0,@(140,GBR)
+    MOV.L @(56,GBR),R0
+    MOV.L R0,@(144,GBR)
+    BuildCodes 108,112
+    TST R0,R0
+    MOV.L R0,@-R15
+    SaveCodes 108,112
+    BT/S FixedDistances
+    MOV.L @R15+,R0
+    BRA FixedReturn
+    NOP
+FixedLengthsBytes:
+    .DATA.W 288*4
+FirstNineBitCode:
+    .DATA.W 144
+FixedLiteralCount:
+    .DATA.W 288
+FixedFirstLength:
+    .DATA.W 257
+FixedDistances:
+    MOV.W FixedDistanceBytes,R1
+    MOV.L @(68,GBR),R0
+    ADD R0,R1
+    MOV #5,R0
+    MOV #30,R2
+DistanceCodes:
+    DT R2
+    BF/S DistanceCodes
+    MOV.L R0,@-R1
+    MOV #5,R0
+    MOV.L R0,@(120,GBR)
+    MOV R1,R0
+    WriteField R0,128
+    MOV #30,R0
+    MOV.L R0,@(132,GBR)
+    MOV #0,R0
+    MOV.L R0,@(136,GBR)
+    MOV.L @(60,GBR),R0
+    MOV.L R0,@(140,GBR)
+    MOV.L @(64,GBR),R0
+    MOV.L R0,@(144,GBR)
+    BuildCodes 116,120
+    MOV.L R0,@-R15
+    MOV #1,R1
+    CMP/GT R1,R0
+    SaveCodes 116,120
+    BF/S FixedDecode
+    MOV.L @R15+,R0
+    BSR _GzipResetTables
+    NOP
+    BRA FixedReturn
+    NOP
+FixedDistanceBytes:
+    .DATA.W 30*4
+FixedDecode:
+    MOV.L @(108,GBR),R0
+    MOV R0,R4
+    MOV.L @(116,GBR),R0
+    MOV R0,R5
+    MOV.L @(112,GBR),R0
+    MOV R0,R6
+    MOV.L @(120,GBR),R0
+    BSR _GzipInflateCodes
+    MOV R0,R7
+    TST R0,R0
+    BF/S FixedReturn
+    MOV #1,R0
+    BSR _GzipResetTables
+    NOP
+    MOV #0,R0
+FixedReturn:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+
+; Read HLIT, HDIST and HCLEN, then build the code-length alphabet.
+_GzipDynamicBlock:
+    MOV.L R10,@-R15
+    STS.L PR,@-R15
+    BSR _GzipNeedBits
+    MOV #5,R4
+    MOV.L FiveBitMask,R0
+    AND R13,R0
+    MOV.W MinLiteralCount,R5
+    ADD R5,R0
+    MOV.L R0,@(100,GBR)
+    MOV R0,R6
+    BSR _GzipDropBits
+    MOV #5,R4
+    BSR _GzipNeedBits
+    MOV #5,R4
+    MOV.L FiveBitMask,R0
+    AND R13,R0
+    ADD #1,R0
+    MOV.L R0,@(104,GBR)
+    MOV R0,R7
+    BSR _GzipDropBits
+    MOV #5,R4
+    BSR _GzipNeedBits
+    MOV #4,R4
+    MOV.L FourBitMask,R0
+    AND R13,R0
+    ADD #4,R0
+    MOV R0,R3
+    BSR _GzipDropBits
+    MOV #4,R4
+    MOV #0,R5
+    SHLL2 R3
+    MOV.L @(68,GBR),R0
+    MOV R0,R10
+    MOV.L @(48,GBR),R0
+    MOV #3,R4
+    CMP/HI R5,R3
+ReadCodeLength:
+    BF ClearUnusedCodes
+    BSR _GzipNeedBits
+    MOV #7,R2
+    MOV.L @(48,GBR),R0
+    AND R13,R2
+    MOV.L @(R0,R5),R0
+    SHLL2 R0
+    MOV.L R2,@(R0,R10)
+    BSR _GzipDropBits
+    ADD #4,R5
+    BRA ReadCodeLength
+    CMP/HI R5,R3
+MinLiteralCount:
+    .DATA.W 257
+    .ALIGN 4
+FiveBitMask:
+    .DATA.L 31
+FourBitMask:
+    .DATA.L 15
+ClearUnusedCodes:
+    MOV #0,R1
+    MOV #76,R3
+ClearUnused:
+    CMP/HI R5,R3
+    BF/S BuildLengths
+    MOV.L @(48,GBR),R0
+    MOV.L @(R0,R5),R0
+    SHLL2 R0
+    MOV.L R1,@(R0,R10)
+    BRA ClearUnused
+    ADD #4,R5
+BuildLengths:
+    SHLR2 R3
+    MOV #7,R0
+    MOV.L R0,@(92,GBR)
+    MOV R10,R0
+    WriteField R0,128
+    MOV #19,R0
+    MOV.L R0,@(132,GBR)
+    MOV.L R0,@(136,GBR)
+    MOV #0,R0
+    MOV.L R0,@(140,GBR)
+    MOV.L R0,@(144,GBR)
+    BuildCodes 84,92
+    MOV.L R0,@-R15
+    TST R0,R0
+    SaveCodes 84,92
+    BT/S DecodeLengths
+    MOV.L @R15+,R0
+    CMP/EQ #1,R0
+    BF LengthError
+    BSR _GzipResetTables
+    NOP
+LengthError:
+    BRA DynamicReturn
+    NOP
+
+; Codes 0 through 15 specify a length. Code 16 repeats the previous
+; length. Codes 17 and 18 produce short and long zero runs.
+DecodeLengths:
+    MOV R6,R0
+    ADD R7,R0
+    MOV R0,R1
+    MOV.L @(92,GBR),R0
+    MOV R0,R2
+    MOV.L @(44,GBR),R0
+    SHLL R2
+    MOV.W @(R0,R2),R0
+    EXTU.W R0,R3
+    MOV #0,R0
+    MOV R0,R5
+    MOV R0,R6
+    CMP/HI R5,R1
+DecodeLength:
+    BF DynamicLiterals
+    BSR _GzipNeedBits
+    MOV R2,R4
+    MOV R3,R4
+    AND R13,R4
+    MOV.L @(84,GBR),R0
+    SHLL2 R4
+    SHLL R4
+    ADD R4,R0
+    MOV.L R0,@(88,GBR)
+    MOV.B @(1,R0),R0
+    EXTU.B R0,R7
+    BSR _GzipDropBits
+    MOV R7,R4
+    MOV.L @(88,GBR),R0
+    MOV.W @(4,R0),R0
+    EXTU.W R0,R7
+    MOV #16,R4
+    CMP/HI R7,R4
+    BF/S RepeatCode
+    MOV R5,R0
+    MOV R0,R0
+    SHLL2 R0
+    MOV.L R7,@(R0,R10)
+    MOV R7,R6
+    ADD #1,R5
+    BRA DecodeLength
+    CMP/HI R5,R1
+RepeatCode:
+    MOV #16,R0
+    CMP/EQ R0,R7
+    BF/S ZeroCode
+    MOV #17,R0
+    BSR _GzipNeedBits
+    MOV #2,R4
+    MOV.L TwoBitMask,R0
+    AND R13,R0
+    ADD #3,R0
+    MOV R0,R7
+    BSR _GzipDropBits
+    MOV #2,R4
+    BRA RepeatRun
+    MOV R7,R4
+TwoBitMask:
+    .DATA.L 3
+ZeroCode:
+    CMP/EQ R0,R7
+    BF/S LongZeroCode
+    MOV #0,R6
+    BSR _GzipNeedBits
+    MOV #3,R4
+    MOV.L ThreeBitMask,R0
+    AND R13,R0
+    ADD #3,R0
+    MOV R0,R7
+    BSR _GzipDropBits
+    MOV #3,R4
+    BRA RepeatRun
+    MOV R7,R4
+    .ALIGN 4
+ThreeBitMask:
+    .DATA.L 7
+LongZeroCode:
+    BSR _GzipNeedBits
+    MOV #7,R4
+    MOV.L SevenBitMask,R0
+    AND R13,R0
+    ADD #11,R0
+    MOV R0,R7
+    BSR _GzipDropBits
+    MOV #7,R4
+    MOV R7,R4
+RepeatRun:
+    ADD R5,R4
+    CMP/HI R1,R4
+    BT/S InvalidRun
+    MOV R5,R0
+    SHLL2 R0
+    TST R7,R7
+RepeatNext:
+    BT/S RunDone
+    DT R7
+    MOV.L R6,@(R0,R10)
+    BRA RepeatNext
+    ADD #4,R0
+SevenBitMask:
+    .DATA.L 127
+RunDone:
+    SHLR2 R0
+    MOV R0,R5
+    BRA DecodeLength
+    CMP/HI R5,R1
+InvalidRun:
+    BRA DynamicReturn
+    MOV #1,R0
+DynamicLiterals:
+    BSR _GzipResetTables
+    NOP
+    MOV #9,R0
+    MOV.L R0,@(92,GBR)
+    MOV R10,R0
+    WriteField R0,128
+    MOV.L @(100,GBR),R0
+    MOV.L R0,@(132,GBR)
+    MOV.W DynamicFirstLength,R0
+    MOV.L R0,@(136,GBR)
+    MOV.L @(52,GBR),R0
+    MOV.L R0,@(140,GBR)
+    MOV.L @(56,GBR),R0
+    MOV.L R0,@(144,GBR)
+    BuildCodes 84,92
+    MOV.L R0,@-R15
+    TST R0,R0
+    SaveCodes 84,92
+    BT/S DynamicDistances
+    MOV.L @R15+,R0
+    CMP/EQ #1,R0
+    BF LiteralError
+    BSR _GzipResetTables
+    NOP
+LiteralError:
+    BRA DynamicReturn
+    NOP
+DynamicFirstLength:
+    .DATA.W 257
+DynamicDistances:
+    MOV #6,R0
+    MOV.L R0,@(96,GBR)
+    MOV.L @(100,GBR),R0
+    SHLL2 R0
+    ADD R10,R0
+    MOV.L R0,@(128,GBR)
+    MOV.L @(104,GBR),R0
+    MOV.L R0,@(132,GBR)
+    MOV.W DynamicFirstDistance,R0
+    MOV.L R0,@(136,GBR)
+    MOV.L @(60,GBR),R0
+    MOV.L R0,@(140,GBR)
+    MOV.L @(64,GBR),R0
+    MOV.L R0,@(144,GBR)
+    BuildCodes 88,96
+    MOV.L R0,@-R15
+    TST R0,R0
+    SaveCodes 88,96
+    BT/S DynamicDecode
+    MOV.L @R15+,R0
+    BSR _GzipResetTables
+    NOP
+    BRA DynamicReturn
+    NOP
+DynamicFirstDistance:
+    .DATA.W 0
+DynamicDecode:
+    STC GBR,R0
+    ADD #84,R0
+    MOV.L @R0+,R4
+    MOV.L @R0+,R5
+    MOV.L @R0+,R6
+    BSR _GzipInflateCodes
+    MOV.L @R0+,R7
+    TST R0,R0
+    BF/S DynamicReturn
+    MOV #1,R0
+    BSR _GzipResetTables
+    MOV #0,R0
+DynamicReturn:
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R10
+
+; Preserve the final-block flag on the stack while dispatching BTYPE.
+_GzipReadBlock:
+    STS.L PR,@-R15
+    BSR _GzipNeedBits
+    MOV #1,R4
+    AND R13,R0
+    MOV.L R0,@-R15
+    BSR _GzipDropBits
+    MOV #1,R4
+    BSR _GzipNeedBits
+    MOV #2,R4
+    MOV.L BlockTypeMask,R0
+    AND R13,R0
+    BSR _GzipDropBits
+    MOV #2,R4
+    SHLL2 R0
+    MOV.L BlockTypesPtr,R1
+    ADD R0,R1
+    MOV.L @R1,R1
+    JSR @R1
+    NOP
+    MOV.L @R15+,R4
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 4
+BlockTypeMask:
+    .DATA.L 3
+BlockTypesPtr:
+    .DATA.L BlockTypes
+BlockTypes:
+    .DATA.L _GzipStoredBlock,_GzipFixedBlock,_GzipDynamicBlock,_GzipInvalidBlock
+
+_GzipInvalidBlock:
+    RTS
+    MOV #2,R0
+
+_GzipReadBlocks:
+    STS.L PR,@-R15
+    MOV.L R11,@-R15
+    MOV #0,R0
+    MOV.L R0,@(20,GBR)
+    MOV R0,R13
+    MOV R0,R12
+    MOV R0,R11
+ReadNextBlock:
+    BSR _GzipReadBlock
+    MOV.L R0,@(32,GBR)
+    TST R0,R0
+    BF ReadBlocksDone
+    MOV.L @(32,GBR),R0
+    CMP/HI R11,R0
+    BF/S CheckLastBlock
+    TST R4,R4
+    MOV R0,R11
+CheckLastBlock:
+    BT/S ReadNextBlock
+    MOV #0,R0
+    MOV.L @(20,GBR),R0
+    TST R0,R0
+    BT ReadBlocksDone
+    BSR _GzipFlushOutput
+    MOV #0,R0
+ReadBlocksDone:
+    MOV.L @R15+,R11
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 4
+
+; R12 counts valid bits in R13. Only advance R14 if R4 exceeds that count.
+_GzipNeedBits:
+    MOV.L R1,@-R15
+    MOV #0,R1
+ReadMoreBits:
+    CMP/GT R12,R4
+    BF/S BitsReady
+    OR R1,R13
+    MOV.B @R14+,R1
+    EXTU.B R1,R1
+    SHLD R12,R1
+    BRA ReadMoreBits
+    ADD #8,R12
+BitsReady:
+    MOV.L @R15+,R1
+    RTS
+    MOV R4,R0
+    .ALIGN 4
+
+_GzipDropBits:
+    SUB R4,R12
+    NEG R4,R4
+    SHLD R4,R13
+    RTS
+    NEG R4,R4
+    .ALIGN 4
+
+; DEFLATE low-bit masks, code-length permutation and the base/extra-bit
+; tables for length and distance symbols. The two unused lengths are invalid.
+MaskTable:
+    .DATA.W 0,1,3,7,15,31,63,127,255,511,1023,2047,4095,8191,16383,32767,65535
+    .ALIGN 4
+CodeOrder:
+    .DATA.L 16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15
+LengthBase:
+    .DATA.W 3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31
+    .DATA.W 35,43,51,59,67,83,99,115,131,163,195,227,258,0,0
+    .ALIGN 4
+LengthBits:
+    .DATA.W 0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2
+    .DATA.W 3,3,3,3,4,4,4,4,5,5,5,5,0,99,99
+    .ALIGN 4
+DistanceBase:
+    .DATA.W 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193
+    .DATA.W 257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577
+DistanceBits:
+    .DATA.W 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6
+    .DATA.W 7,7,8,8,9,9,10,10,11,11,12,12,13,13
+    .END

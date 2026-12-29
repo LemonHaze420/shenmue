@@ -198,7 +198,6 @@ extern Vector3 g_scenFocusCharacterPosition;
 extern uint32_t g_scnfCueStartTicks;
 extern uint32_t g_scnfPausedCueTicks;
 extern int32_t g_generatedCharacterId;
-SHEN_INLINE constexpr char kGeneratedCharacterNameFormat[] = " %03d";
 extern uint32_t g_scenRuntimeObjectCursor;
 extern SHEN_ARRAY(ScenRuntimeObject *, 19, g_scenRuntimeObjectBuckets);
 extern int32_t g_bGlobalFlag;

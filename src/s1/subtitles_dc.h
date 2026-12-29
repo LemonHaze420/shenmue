@@ -133,7 +133,7 @@ struct CVWKRuntimeSlot {
     int32_t fadeFrame;
     int32_t fadeFrames;
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_US) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     const char *text;
     const char *japaneseText;
     int32_t subtitleEncoding;

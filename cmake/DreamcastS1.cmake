@@ -1,14 +1,14 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 set(SHENMUE_DC_TARGET "S1_US_SHENMUE" CACHE STRING "S1 Dreamcast executable")
-set_property(CACHE SHENMUE_DC_TARGET PROPERTY STRINGS S1_US_SHENMUE S1_JP S1_US S1_PASSPORT WHATS)
+set_property(CACHE SHENMUE_DC_TARGET PROPERTY STRINGS S1_US_SHENMUE S1_JP S1_US S1_EU S1_PASSPORT WHATS)
 set(_shc_config_dir "${PROJECT_SOURCE_DIR}/config/${SHENMUE_DC_TARGET}")
 if(NOT EXISTS "${_shc_config_dir}/config.yml")
-  message(FATAL_ERROR "The SHC build supports S1_US_SHENMUE, S1_JP, S1_US, S1_PASSPORT and WHATS")
+  message(FATAL_ERROR "The SHC build supports S1_US_SHENMUE, S1_JP, S1_US, S1_EU, S1_PASSPORT and WHATS")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_shc_config_dir}/config.yml")
 foreach(_key definition objects file_options)
-  file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_${_key} REGEX "^ *${_key}: [A-Za-z0-9_.]+$")
+  file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_${_key} REGEX "^ *${_key}: [A-Za-z0-9_./]+$")
   string(REGEX REPLACE "^ *${_key}: " "" _shc_config_${_key} "${_shc_config_${_key}}")
   if(NOT _shc_config_${_key})
     message(FATAL_ERROR "config/${SHENMUE_DC_TARGET}/config.yml does not name its ${_key}")
@@ -59,6 +59,11 @@ add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/layout.stamp"
   DEPENDS "${_shc_headers}/prepared.stamp" "${_shc_tool}"
   VERBATIM)
 
+set(SHENMUE_DC_TOOLCHAIN_ROOT "" CACHE PATH "SH-4 binutils prefix for linking S1 with GNU ld")
+if(SHENMUE_DC_TOOLCHAIN_ROOT AND SHENMUE_DC_TARGET MATCHES "^S1_(US_SHENMUE|JP|US|EU)$" AND NOT _shc_mods)
+  set(_shc_elf ON)
+endif()
+
 set(_shc_objects)
 set(_shc_source_text)
 set(_shc_list "${_shc_config_dir}/${_shc_config_objects}")
@@ -76,9 +81,11 @@ if(_shc_mods)
   endforeach()
   file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/mods/misc_mods_defaults.h" CONTENT "${_mods_defaults}" @ONLY NEWLINE_STYLE DOS)
 endif()
-foreach(_zlib_source adler32 crc32 inflate inffast inftrees zutil)
-  list(APPEND _shc_sources "reference/snd/aosdk/zlib/${_zlib_source}.c")
-endforeach()
+if(SHENMUE_DC_TARGET STREQUAL "WHATS")
+  foreach(_zlib_source adler32 crc32 inflate inffast inftrees zutil)
+    list(APPEND _shc_sources "reference/snd/aosdk/zlib/${_zlib_source}.c")
+  endforeach()
+endif()
 set(SHENMUE_DC_MATCH_REFERENCE "" CACHE FILEPATH "Unmodified GDI or 1ST_READ.BIN of SHENMUE_DC_TARGET for matching")
 set(SHENMUE_DC_SAVE_ICON_SOURCE "" CACHE FILEPATH "VMU icon C data extracted from the selected game's assets")
 if(SHENMUE_DC_MATCH_REFERENCE AND NOT SHENMUE_DC_SAVE_ICON_SOURCE)
@@ -114,6 +121,11 @@ foreach(_source IN LISTS _shc_sources)
   if(_shc_mods)
     list(APPEND _shc_source_options --define SHENMUE_DC_MODS=1 --include "${CMAKE_CURRENT_BINARY_DIR}/mods")
   endif()
+  if(_source STREQUAL "src/s1/hlib_allocator_dc.src")
+    list(APPEND _shc_source_options "--option=-define=GNU_LD=$<BOOL:${_shc_elf}>")
+  elseif(_shc_elf AND (_source STREQUAL "src/s1/file_loader_dc.c" OR _source STREQUAL "src/platform/dc/runtime_dc.c"))
+    list(APPEND _shc_source_options --define SHENMUE_DC_ASM_STARTUP=1)
+  endif()
   set(_shc_source_root "${_shc_default_root}")
   if(_source MATCHES "^reference/snd/aosdk/zlib/")
     list(APPEND _shc_source_options --define _MSC_VER=0 --define __TURBOC__=0)
@@ -147,7 +159,8 @@ foreach(_source IN LISTS _shc_sources)
   endif()
   string(REGEX REPLACE "[.](c|src)$" ".obj" _relative "${_relative}")
   set(_object "${CMAKE_CURRENT_BINARY_DIR}/objects/${_relative}")
-  add_custom_command(OUTPUT "${_object}"
+  string(REGEX REPLACE "[.]obj$" ".lst" _listing "${_object}")
+  add_custom_command(OUTPUT "${_object}" BYPRODUCTS "${_listing}"
     COMMAND "${Python3_EXECUTABLE}" "${_shc_tool}" compile --compiler-root "${_shc_source_root}"
       --source "${_source_path}" --output "${_object}"
       --include "${_shc_headers}" --include "${_shc_headers}/platform/dc/shc/include" --include "${SHENMUE_DC_SDK_INCLUDE_DIR}"
@@ -161,14 +174,16 @@ endforeach()
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/sources.tsv" CONTENT "${_shc_source_text}")
 
 set(_shc_inputs)
-foreach(_startup strt1 strt2 systemid toc sg_sec sg_arejp sg_areus sg_areec sg_are00 sg_are01 sg_are02 sg_are03 sg_are04 sg_ini aip)
-  if(NOT EXISTS "${SHENMUE_DC_SDK_LIBRARY_DIR}/${_startup}.obj")
-    message(FATAL_ERROR "Missing Katana startup object: ${_startup}.obj")
-  endif()
-  list(APPEND _shc_inputs "${SHENMUE_DC_SDK_LIBRARY_DIR}/${_startup}.obj")
-endforeach()
+if(NOT _shc_elf)
+  foreach(_startup strt1 strt2 systemid toc sg_sec sg_arejp sg_areus sg_areec sg_are00 sg_are01 sg_are02 sg_are03 sg_are04 sg_ini aip)
+    if(NOT EXISTS "${SHENMUE_DC_SDK_LIBRARY_DIR}/${_startup}.obj")
+      message(FATAL_ERROR "Missing Katana startup object: ${_startup}.obj")
+    endif()
+    list(APPEND _shc_inputs "${SHENMUE_DC_SDK_LIBRARY_DIR}/${_startup}.obj")
+  endforeach()
+endif()
 set(SHENMUE_DC_SDK_RELEASE_LIBRARY_DIRS "" CACHE STRING "Library directories of other Katana SDK releases as NAME=DIR, for config libraries rows")
-file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_libraries REGEX "^ *libraries: [A-Za-z0-9_.]+$")
+file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_libraries REGEX "^ *libraries: [A-Za-z0-9_./]+$")
 string(REGEX REPLACE "^ *libraries: " "" _shc_config_libraries "${_shc_config_libraries}")
 set(_shc_library_rows)
 if(_shc_config_libraries)
@@ -229,8 +244,13 @@ foreach(_row IN LISTS _shc_library_rows)
   list(APPEND _shc_library_options --library "${_path}")
 endforeach()
 set(_shc_sections "IP(8C008000),DSGLH,DSGLE,P,C,C32,D,D32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32,DALIGN32,DALIGN32V,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(8C010000)")
-file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_layout REGEX "^ *layout: [A-Za-z0-9_.]+$")
+file(STRINGS "${_shc_config_dir}/config.yml" _shc_config_layout REGEX "^ *layout: [A-Za-z0-9_./]+$")
 string(REGEX REPLACE "^ *layout: " "" _shc_config_layout "${_shc_config_layout}")
+set(_shc_binary_base 0x8c010000)
+if(_shc_elf AND SHENMUE_DC_MATCHING)
+  include("${CMAKE_CURRENT_LIST_DIR}/ShcLayout.cmake")
+endif()
+
 set(_shc_layout_pre)
 set(_shc_layout_post)
 set(_shc_layout_dynamic)
@@ -245,6 +265,9 @@ if(_shc_config_layout AND NOT _shc_mods)
     list(GET _fields 0 _kind)
     if(_kind STREQUAL "start")
       list(GET _fields 1 _shc_sections)
+      if(_shc_sections MATCHES "DSGLE[(]([0-9a-fA-F]+)[)]")
+        set(_shc_binary_base "0x${CMAKE_MATCH_1}")
+      endif()
       continue()
     endif()
     list(GET _fields 1 _section)
@@ -252,12 +275,39 @@ if(_shc_config_layout AND NOT _shc_mods)
     list(GET _fields 3 _library)
     list(GET _fields 4 _module)
     list(GET _fields 5 _pad)
+    if(_shc_static_layout AND _kind STREQUAL "post")
+      if(_module STREQUAL "gdc_lib_")
+        _shc_select(_shc_post_sections "P P8 P16" platform/dc/shc_runtime)
+        string(APPEND _shc_post_sections ". = ABSOLUTE(__s1_fft);\n")
+        _shc_select(_shc_post_sections "P P8 P16" platform/dc/particle_fft platform/dc/shc_abi
+          platform/dc/runtime_arithmetic platform/dc/runtime platform/dc/weather_packet_stream platform/dc/weather_packets
+          platform/dc/particle_renderer platform/dc/model_packets)
+      elseif(_module STREQUAL "vmsio_")
+        _shc_select(_shc_post_sections "P P8 P16" platform/dc/model_draw platform/dc/model_vertices
+          platform/dc/disc platform/dc/audio platform/dc/input input)
+      endif()
+      if(_module MATCHES "^(__bfslu|__q_fmvn|_its|gdc_lib_|gdDec_|mpapi_|vmsphys_|kcfg_|sybtcfg_|vmsio_|vmsfib_)$")
+        string(REGEX REPLACE "^_+|_+$" "" _entry "${_module}")
+        string(APPEND _shc_post_sections ". = ABSOLUTE(__s1_${_entry});\n")
+        set(_pad 0)
+      endif()
+    endif()
     set(_alignment 4)
     set(_realign)
     list(LENGTH _fields _count)
     if(_count GREATER 6)
       list(GET _fields 6 _option)
-      if(_option MATCHES "^[0-9]+$")
+      if(_option STREQUAL "archive")
+        if(_shc_elf)
+          get_filename_component(_archive "${_library}" NAME_WE)
+          string(APPEND _shc_${_kind}_sections "*-${_archive}.a:${_module}.obj(${_section})\n")
+        endif()
+        continue()
+      elseif(_option STREQUAL "elf")
+        if(NOT _shc_elf)
+          continue()
+        endif()
+      elseif(_option MATCHES "^[0-9]+$")
         set(_alignment "${_option}")
         set(_realign --realign "${_section}")
       else()
@@ -273,7 +323,7 @@ if(_shc_config_layout AND NOT _shc_mods)
     set(_target)
     if(_pad MATCHES "^@([0-9A-Fa-f]+)$")
       set(_target "${CMAKE_MATCH_1}")
-    elseif(_pad GREATER 0)
+    elseif(_pad GREATER 0 AND NOT _shc_elf)
       set(_object "${_shc_layout_dir}/pad${_index}.obj")
       add_custom_command(OUTPUT "${_object}"
         COMMAND "${Python3_EXECUTABLE}" "${_shc_layout_tool}" --tools "${PROJECT_SOURCE_DIR}/tools/dc" --compiler-root "${SHENMUE_DC_SHC_ROOT}"
@@ -289,7 +339,13 @@ if(_shc_config_layout AND NOT _shc_mods)
       DEPENDS "${_path}" "${_shc_layout_tool}" "${_shc_tool}"
       VERBATIM)
     list(APPEND _objects "${_object}")
-    if(_target)
+    if(_shc_elf)
+      if(_target)
+        math(EXPR _address "0x${_target} & 0x1fffffff" OUTPUT_FORMAT HEXADECIMAL)
+        string(APPEND _shc_${_kind}_sections ". = ABSOLUTE(${_address});\n")
+      endif()
+      string(APPEND _shc_${_kind}_sections "sdk.${_module}.o(${_section})\n")
+    elseif(_target)
       string(APPEND _shc_layout_dynamic "${_object}\t${_section}\t${_module}\t${_target}\t${_alignment}\n")
     endif()
     if(_kind STREQUAL "pre")
@@ -302,23 +358,27 @@ endif()
 set(_shc_inputs ${_shc_layout_pre} ${_shc_inputs} ${_shc_objects} ${_shc_layout_post})
 string(REPLACE ";" "\n" _shc_input_text "${_shc_inputs}")
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/objects.txt" CONTENT "${_shc_input_text}\n")
-set(_shc_link_command "${Python3_EXECUTABLE}" "${_shc_tool}" link --compiler-root "${SHENMUE_DC_SHC_ROOT}")
-if(_shc_layout_dynamic)
-  file(GENERATE OUTPUT "${_shc_layout_dir}/dynamic.txt" CONTENT "${_shc_layout_dynamic}")
-  set(_shc_link_command "${Python3_EXECUTABLE}" "${_shc_layout_tool}" --tools "${PROJECT_SOURCE_DIR}/tools/dc"
-    --compiler-root "${SHENMUE_DC_SHC_ROOT}" link --dynamic "${_shc_layout_dir}/dynamic.txt")
+if(_shc_elf)
+  include("${CMAKE_CURRENT_LIST_DIR}/ShcElf.cmake")
+else()
+  set(_shc_link_command "${Python3_EXECUTABLE}" "${_shc_tool}" link --compiler-root "${SHENMUE_DC_SHC_ROOT}")
+  if(_shc_layout_dynamic)
+    file(GENERATE OUTPUT "${_shc_layout_dir}/dynamic.txt" CONTENT "${_shc_layout_dynamic}")
+    set(_shc_link_command "${Python3_EXECUTABLE}" "${_shc_layout_tool}" --tools "${PROJECT_SOURCE_DIR}/tools/dc"
+      --compiler-root "${SHENMUE_DC_SHC_ROOT}" link --dynamic "${_shc_layout_dir}/dynamic.txt")
+  endif()
+  add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.map"
+    COMMAND ${_shc_link_command}
+      --objects-file "${CMAKE_CURRENT_BINARY_DIR}/objects.txt" ${_shc_library_options}
+      --entry SG_SEC --sections "${_shc_sections}" --output "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs"
+    DEPENDS ${_shc_inputs} ${_shc_libraries} "${_shc_tool}" "${CMAKE_CURRENT_BINARY_DIR}/objects.txt" ${_shc_layout_tool}
+    VERBATIM)
+  add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
+    COMMAND "${Python3_EXECUTABLE}" "${_shc_tool}" binary --compiler-root "${SHENMUE_DC_SHC_ROOT}"
+      --input "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" --base "${_shc_binary_base}" --output "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
+    DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.map" "${_shc_tool}"
+    VERBATIM)
 endif()
-add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.map"
-  COMMAND ${_shc_link_command}
-    --objects-file "${CMAKE_CURRENT_BINARY_DIR}/objects.txt" ${_shc_library_options}
-    --entry SG_SEC --sections "${_shc_sections}" --output "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs"
-  DEPENDS ${_shc_inputs} ${_shc_libraries} "${_shc_tool}" "${CMAKE_CURRENT_BINARY_DIR}/objects.txt" ${_shc_layout_tool}
-  VERBATIM)
-add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
-  COMMAND "${Python3_EXECUTABLE}" "${_shc_tool}" binary --compiler-root "${SHENMUE_DC_SHC_ROOT}"
-    --input "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" --base 0x8c010000 --output "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN"
-  DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.abs" "${CMAKE_CURRENT_BINARY_DIR}/shenmue1_dc.map" "${_shc_tool}"
-  VERBATIM)
 add_custom_target(shenmue1_dc ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/1ST_READ.BIN")
 
 if(SHENMUE_DC_MATCH_REFERENCE)
@@ -331,6 +391,18 @@ if(SHENMUE_DC_MATCH_REFERENCE)
       --output-dir "${CMAKE_CURRENT_BINARY_DIR}/matching"
     DEPENDS shenmue1_dc
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/matching/image.json" "${CMAKE_CURRENT_BINARY_DIR}/matching/functions.tsv"
+    VERBATIM)
+  set(SHENMUE_DC_MATCH_BASELINE "" CACHE PATH "Previous SHC progress directory to check for regressions")
+  set(_shc_progress_args --progress)
+  if(SHENMUE_DC_MATCH_BASELINE)
+    list(APPEND _shc_progress_args --baseline "${SHENMUE_DC_MATCH_BASELINE}")
+  endif()
+  add_custom_target(shenmue1_dc_progress
+    COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/match_image.py" ${_shc_match_args}
+      ${_shc_progress_args} --output-dir "${CMAKE_CURRENT_BINARY_DIR}/progress"
+    DEPENDS shenmue1_dc
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/progress/image.json" "${CMAKE_CURRENT_BINARY_DIR}/progress/functions.tsv"
+      "${CMAKE_CURRENT_BINARY_DIR}/progress/compiled.tsv"
     VERBATIM)
   add_custom_target(shenmue1_dc_placed
     COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/dc/configure.py" ${_shc_match_args}

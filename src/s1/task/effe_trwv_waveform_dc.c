@@ -12,6 +12,26 @@
 #include "s1/texture_retail_dc.h"
 
 int32_t TRWV_UpdateWaveFlag(int32_t index, uint32_t flag, int32_t operation) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    uint32_t mask = flag;
+    int32_t previous;
+    TransformedWaveform *const waveform = g_transformedWaveforms[index];
+    uint32_t *flags = nullptr;
+    switch (mask) {
+    case 1:
+        flags = &waveform->flags;
+        mask = 0x08000000U;
+        break;
+    case 2:
+        flags = &waveform->flags;
+        mask = 0x02000000U;
+        break;
+    case 3:
+        flags = &waveform->flags;
+        mask = 4U;
+        break;
+    }
+#else
 #if SHENMUE_IS_S1
     uint32_t mask;
 #endif
@@ -24,8 +44,13 @@ int32_t TRWV_UpdateWaveFlag(int32_t index, uint32_t flag, int32_t operation) {
     uint32_t *const flags = flag == 1 ? &waveform->flags : nullptr;
     const uint32_t mask = flag == 1 ? 0x08000000U : flag;
 #endif
+#endif
     previous = (*flags & mask) ? 1 : 0;
     switch (operation) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    case 0:
+        break;
+#endif
     case 1:
         *flags |= mask;
         break;
@@ -52,18 +77,55 @@ void TRWV_AttachNode(int32_t index, Mt5Object *model) {
     waveform->attachedNode = model->child;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void EFFE_SetTerrainColour(int32_t index, uint32_t colour);
+#endif
+
 void TRWV_SetColour(int32_t index, uint32_t alpha, uint32_t red, uint32_t green, uint32_t blue) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    uint32_t colour;
+#else
     TerrainEffect *terrain;
     uint32_t colour;
     int32_t offset;
+#endif
     TransformedWaveform *const waveform = g_transformedWaveforms[index];
     colour = ((alpha & 0xffU) << 24) | ((red & 0xffU) << 16) | ((green & 0xffU) << 8) | (blue & 0xffU);
     waveform->colour = colour;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    EFFE_SetTerrainColour(waveform->terrainSlot, colour);
+#else
     offset = ((int16_t)(waveform->terrainSlot * 0xe68));
     terrain = ((TerrainEffect *)(((SHEN_BYTE *)(g_terrainEffects)) + offset));
     terrain->colour = colour;
+#endif
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void TRWV_RelocateModelPointers(Mt5Object *node, void *file) {
+    if (node->mesh) {
+        node->mesh = (void *)((uintptr_t)file + (uintptr_t)node->mesh);
+        if (((BuiltInModel *)node->mesh)->vertices)
+            ((BuiltInModel *)node->mesh)->vertices = (BuiltInModelVertex *)((uintptr_t)file + (uintptr_t)((BuiltInModel *)node->mesh)->vertices);
+        if (((BuiltInModel *)node->mesh)->polygons)
+            ((BuiltInModel *)node->mesh)->polygons = (uint16_t *)((uintptr_t)file + (uintptr_t)((BuiltInModel *)node->mesh)->polygons);
+    }
+    if (node->child) {
+        node->child = (Mt5Object *)((uintptr_t)file + (uintptr_t)node->child);
+        TRWV_RelocateModelPointers(node->child, file);
+    }
+    if (node->sibling) {
+        node->sibling = (Mt5Object *)((uintptr_t)file + (uintptr_t)node->sibling);
+        TRWV_RelocateModelPointers(node->sibling, file);
+    }
+    if (node->parent)
+        node->parent = (Mt5Object *)((uintptr_t)file + (uintptr_t)node->parent);
+    if (node->transform)
+        node->transform = (Matrix4x4 *)((uintptr_t)file + (uintptr_t)node->transform);
+    if (node->attachment)
+        node->attachment = (void *)((uintptr_t)file + (uintptr_t)node->attachment);
+}
+#else
 void TRWV_RelocateModelPointers(Mt5Object *node, void *file) {
     const uintptr_t base = ((uintptr_t)(file));
     if (node->mesh) {
@@ -90,12 +152,13 @@ void TRWV_RelocateModelPointers(Mt5Object *node, void *file) {
     if (node->attachment)
         node->attachment = ((void *)(base + ((uintptr_t)(node->attachment))));
 }
+#endif
 
 int32_t InitTransformedWaveform(
     const Vector3 *origin, const char *textureRoot, const char *textureFile, const char *modelRoot, const char *modelFile, float scale, uint32_t flags) {
-    TransformedWaveform *waveform;
+    register TransformedWaveform *waveform;
     uint32_t *pixels;
-    SHEN_BYTE *texture;
+    register SHEN_BYTE *texture;
     SHEN_BYTE *model;
 #if SHENMUE_IS_S1
     float *velocity;
@@ -129,14 +192,14 @@ int32_t InitTransformedWaveform(
 #endif
     waveform->position = *origin;
     waveform->scale = scale;
-    waveform->amplitude = 0.29999998f;
+    waveform->amplitude = 0.29999999f;
     waveform->frequency = 2.76f;
     waveform->velocityX = -0.06f;
     waveform->velocityZ = waveform->velocityX;
     waveform->retained30 = 0;
     waveform->retained34 = 0.01f;
     waveform->lightDirection.x = 1.0f;
-    waveform->lightDirection.y = -0.30999997f;
+    waveform->lightDirection.y = -0.30999998f;
     waveform->lightDirection.z = -0.72999996f;
     waveform->patchSizeX = 16.0f;
     waveform->patchSizeZ = 16.0f;

@@ -10,6 +10,10 @@
 #endif
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/scnt_dialogue_dc.h"
+uint16_t ConvertJisGlyphToKana(uint16_t token);
+#else
 int32_t WIND_IsMultibyteLead(uint8_t value) {
     return value > 0xa0U && value != 0xffU ? 1 : 0;
 }
@@ -31,15 +35,76 @@ uint32_t WIND_ConvertJisGlyph(uint32_t glyph) {
     }
     return glyph | 0x8080U;
 }
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_JP)
+static const uint8_t kNotebookGlyphBits[8];
+#else
+static const uint8_t kNotebookGlyphBits[8] = {1, 2, 4, 8, 16, 32, 64, 128};
+#endif
+#endif
 
 void WIND_RasterTextGlyph(
     SHEN_CONST WindFontStorage *font, uint16_t glyph, SHEN_BYTE *destination, int32_t pitch, uint16_t foreground, uint16_t background, uint16_t transparent) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+    uint16_t colours[4];
+    uint8_t work[16][25];
     const uint8_t *source;
     SHEN_BYTE *row;
-    bool kana;
-    int32_t sourceWidth;
     int32_t bit;
+    int32_t x;
     int32_t y;
+
+    memset(work, 0, sizeof(work));
+    colours[0] = transparent;
+    colours[1] = background;
+    colours[2] = foreground;
+    colours[3] = foreground;
+    source = WIND_GetGlyphSource(font, glyph);
+    if (glyph >= 0x2100 && (glyph & 0x8080) != 0x8080) {
+        const int32_t width = 24;
+        for (bit = 0; bit < 360; ++bit) {
+            if (source[bit >> 3] & kNotebookGlyphBits[bit & 7]) {
+                int32_t top = bit / width;
+                int32_t left = bit % width;
+                int32_t filter;
+                for (filter = 0; filter < 4; ++filter)
+                    work[top + (filter >> 1)][left + (filter & 1)] |= kTextGlyphKernel[(filter >> 1) * 2 + (filter & 1)];
+            }
+        }
+        row = destination + 15 * pitch;
+        for (y = 0; y < 16; ++y) {
+            uint16_t *target = (uint16_t *)row;
+            for (x = 0; x < 25; ++x)
+                target[x] = colours[work[y][x]];
+            row -= pitch;
+        }
+    } else {
+        for (bit = 0; bit < 240; ++bit) {
+            if (source[bit >> 3] & kNotebookGlyphBits[bit & 7]) {
+                int32_t top = bit >> 4;
+                int32_t left = bit & 15;
+                int32_t filter;
+                for (filter = 0; filter < 4; ++filter)
+                    work[top + (filter >> 1)][left + (filter & 1)] |= kTextGlyphKernel[(filter >> 1) * 2 + (filter & 1)];
+            }
+        }
+        row = destination + 15 * pitch;
+        for (y = 0; y < 16; ++y) {
+            uint16_t *target = (uint16_t *)row;
+            for (x = 0; x < 13; ++x)
+                target[x] = colours[work[y][x]];
+            row -= pitch;
+        }
+    }
+#else
+    const uint8_t *source;
+    SHEN_BYTE *row;
+    register bool kana;
+    register int32_t sourceWidth;
+    register int32_t bit;
+    register int32_t y;
     uint8_t work[16][25] = SHEN_ZERO;
     uint16_t colours[4];
     colours[0] = transparent;
@@ -68,6 +133,7 @@ void WIND_RasterTextGlyph(
             target[x] = colours[work[y][x]];
         row -= pitch;
     }
+#endif
 }
 
 const uint8_t *WIND_GetGlyphSource(SHEN_CONST WindFontStorage *font, uint16_t glyph) {
@@ -102,14 +168,34 @@ const uint8_t *WIND_GetGlyphSource(SHEN_CONST WindFontStorage *font, uint16_t gl
 }
 
 void WIND_ClearTextSurface(uint16_t *destination, int32_t width, int32_t height, uint16_t colour) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    uint16_t *output = destination;
+#endif
     while (height-- != 0) {
         int32_t column;
         for (column = 0; column < width; ++column)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+            *output++ = colour;
+#else
             *destination++ = colour;
+#endif
     }
 }
 
-int32_t WIND_CreateTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, int16_t background, int32_t encoding, int32_t centered) {
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+int32_t WIND_CountTextGlyphs(const char *text) {
+    const uint8_t *cursor = (const uint8_t *)text;
+    int32_t count = 0;
+    while (*cursor) {
+        if (IsEucJpLeadByte(*cursor++))
+            ++cursor;
+        ++count;
+    }
+    return count;
+}
+#endif
+
+int32_t WIND_CreateTextSurface(register Task *task, register const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding, int32_t centered) {
     const WindFontStorage *font;
     ShenmueSurfaceBuffer *surface;
     uint16_t *pixels;
@@ -130,7 +216,11 @@ int32_t WIND_CreateTextSurface(Task *task, const char *text, int32_t width, uint
     else if (encoding)
         textWidth = ((int32_t)(strlen(text))) * 13 - 1;
     else
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_EU) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+        textWidth = WIND_CountTextGlyphs(text) * 14 - 2;
+#else
         textWidth = ((int32_t)(strlen(text))) * 14 - 2;
+#endif
     if (!textWidth || textWidth > width)
         return -1;
 #else
@@ -150,15 +240,26 @@ const int32_t length = ((int32_t)(strlen(text)));
         destination += ((width - textWidth) / 2) * 2;
     cursor = ((const uint8_t *)(text));
     while (*cursor) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        if (IsEucJpLeadByte(*cursor)) {
+            uint32_t token = *cursor++ << 8;
+            token |= *cursor++;
+#else
         if (WIND_IsMultibyteLead(*cursor)) {
             const uint32_t token = (((uint32_t)(cursor[0])) << 8) | cursor[1];
             cursor += 2;
+#endif
             if (encoding) {
                 WIND_RasterTextGlyph(font, ((uint16_t)(token & 0x7f7fU)), destination, width * 2, foreground, background, 0);
                 destination += 52;
             } else {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+                uint16_t glyph = ConvertJisGlyphToKana((uint16_t)token);
+                if (glyph < 0x100)
+#else
                 uint32_t glyph = WIND_ConvertJisGlyph(token);
                 if ((glyph & 0xffffU) < 0x100U)
+#endif
                     glyph |= 0x100U;
                 WIND_RasterTextGlyph(font, ((uint16_t)(glyph)), destination, width * 2, foreground, background, 0);
                 destination += 28;
@@ -171,24 +272,36 @@ const int32_t length = ((int32_t)(strlen(text)));
     SurfaceUnlock(surface);
     return SurfaceDetachTexture(surface);
 
-#if SHENMUE_IS_S1
-#else
+#if SHENMUE_IS_DEMO
 }
 #endif
 }
 
-int32_t WIND_CreateCenteredTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, int16_t background, int32_t encoding) {
+int32_t WIND_CreateCenteredTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding) {
     return WIND_CreateTextSurface(task, text, width, foreground, background, encoding, 1);
 }
 
-int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t height, uint16_t foreground, int16_t background) {
+#if defined(SHENMUE_S1_SHC)
+int32_t WIND_CreateLeftAlignedTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding) {
+    return WIND_CreateTextSurface(task, text, width, foreground, background, encoding, 0);
+}
+#endif
+
+int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t height, uint16_t foreground, WindTextBackground background) {
     const WindFontStorage *font;
     ShenmueSurfaceBuffer *surface;
     uint16_t *pixels;
     SHEN_BYTE *destination;
     int32_t count;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    int32_t textHeight;
+#endif
     const uint8_t *cursor;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    register int32_t index;
+#else
     int32_t index;
+#endif
 #if SHENMUE_IS_S1
     if (!task)
         task = g_defaultTextWindowTask;
@@ -199,11 +312,25 @@ int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t hei
 #if SHENMUE_IS_S1
     if (text) {
 #endif
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        for (index = 0; text[index]; ++count) {
+            if (IsEucJpLeadByte((uint8_t)text[index]))
+                index += 2;
+            else
+                ++index;
+        }
+#else
         for (index = 0; text[index]; ++count)
             index += WIND_IsMultibyteLead(((uint8_t)(text[index]))) ? 2 : 1;
+#endif
 #if SHENMUE_IS_S1
     }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    textHeight = count * 16 - 1;
+    if (!textHeight || textHeight > height)
+#else
     if (!(count * 16 - 1) || count * 16 - 1 > height)
+#endif
         return -1;
 #endif
     surface = SurfaceAllocation(32, height, 0, 2);
@@ -213,9 +340,26 @@ int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t hei
 #endif
     pixels = SurfaceLock(surface);
     WIND_ClearTextSurface(pixels, 32, height, 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    destination = ((SHEN_BYTE *)(pixels)) + ((height - textHeight) / 2) * 64 + count * 1024;
+#else
     destination = ((SHEN_BYTE *)(pixels)) + ((height - (count * 16 - 1)) / 2) * 64 + count * 1024;
+#endif
     cursor = ((const uint8_t *)(text));
     while (*cursor) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        destination -= 1024;
+
+        if (IsEucJpLeadByte(*cursor)) {
+            uint16_t glyph = *cursor++ << 8;
+            glyph |= *cursor++;
+            glyph &= 0x7f7f;
+            WIND_RasterTextGlyph(font, glyph, destination, 64, foreground, background, 0);
+        } else {
+            uint16_t glyph = ((uint16_t)(*cursor++ | 0x100U));
+            WIND_RasterTextGlyph(font, glyph, destination, 64, foreground, background, 0);
+        }
+#else
         uint16_t glyph;
         destination -= 1024;
 
@@ -226,10 +370,15 @@ int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t hei
             glyph = ((uint16_t)(*cursor++ | 0x100U));
         }
         WIND_RasterTextGlyph(font, glyph, destination, 64, foreground, background, 0);
+#endif
     }
     SurfaceUnlock(surface);
     return SurfaceDetachTexture(surface);
 }
+
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+#include "s1/task/wind_notebook_text_dc.inc"
+#endif
 
 #endif
 

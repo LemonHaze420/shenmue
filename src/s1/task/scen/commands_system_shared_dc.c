@@ -52,6 +52,7 @@
 #include "s1/task/paus_dc.h"
 #include "s1/motion_keyframes_dc.h"
 #else
+#include "s1/cloth_model_dc.h"
 #include "s1/osage_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include "s1/motion_sequence_dc.h"
@@ -118,14 +119,6 @@ void Script_HideTrialSubtitle(ScenarioContext *context, void *rawParams) {
     TrialSubtitle_Hide(((Task *)(*((const uint32_t *)(rawParams)))));
 }
 #endif
-
-void Script_SetClipperFlag(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    g_clipperGlobalFlag = *((const int32_t *)(rawParams));
-#else
-    Clipper_SetGlobalFlag(*((const int32_t *)(rawParams)));
-#endif
-}
 
 void Script_GetFrameTime(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
@@ -332,12 +325,12 @@ void SCNC_StartTrack(void *track) {
 }
 #endif
 
-void Script_shenSeqUtils(ScenarioContext *context, void *rawParams) {
+void Script_shenSeqUtils(ScenarioContext *context, register void *rawParams) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
     const int32_t *params = (const int32_t *)rawParams;
     const int32_t command = params[0];
     ScenarioSequence *sequence = g_pSCNC;
-    int32_t track;
+    register int32_t track;
 #if MATCHING
     if (command >= 0)
         goto play;
@@ -388,6 +381,9 @@ void Script_shenSeqUtils(ScenarioContext *context, void *rawParams) {
     default:
 #if MATCHING
     play:
+#endif
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+        RequestPalPresentationReset();
 #endif
         SCNC_StopTrack(sequence);
         if (command >= 0 && command < 70) {
@@ -475,20 +471,20 @@ void Script_UpdatePathConstraints(ScenarioContext *context, void *rawParams) {
     float localZ;
     float sine;
     uint32_t quadrant;
-    const uint32_t *params = (const uint32_t *)rawParams;
     const Vector3 *origin;
     Vector3 *position;
     Vector3 *velocity;
-    origin = (const Vector3 *)params[2];
-    velocity = (Vector3 *)params[1];
-    position = (Vector3 *)params[0];
+    origin = (const Vector3 *)((const uint32_t *)rawParams)[2];
+    position = (Vector3 *)((const uint32_t *)rawParams)[0];
+    velocity = (Vector3 *)((const uint32_t *)rawParams)[1];
     relative.x = position->x - origin->x;
     relative.y = position->y - origin->y;
     relative.z = position->z - origin->z;
-    sine = SinFixed(((int32_t)(params[3])));
-    cosine = CosFixed(((int32_t)(params[3])));
+    sine = SinFixed(((const int32_t *)rawParams)[3]);
+    cosine = CosFixed(((const int32_t *)rawParams)[3]);
     state.position.x = __builtin_fmaf(cosine, relative.x, relative.z * sine);
-    localZ = -(relative.x * sine);
+    localZ = relative.x * sine;
+    localZ = -localZ;
     state.tangent.x = __builtin_fmaf(cosine, relative.z, localZ);
     state.position.y = relative.y;
     *(Vector3 *)&state.tangent.y = *velocity;
@@ -577,6 +573,14 @@ void Script_srchUtils(ScenarioContext *context, void *rawParams) {
     if (!*((const uint32_t *)(rawParams)))
         SRCH_InitEx(((SearchEntry *)(((const uint32_t *)(rawParams))[1])));
     SCEN_WriteAccumulatorWord(context, ((uint32_t)(SRCH_ExecuteCommand(*((const int32_t *)(rawParams))))));
+#endif
+}
+
+void Script_srchSetDistanceTarget(ScenarioContext *context, void *rawParams) {
+#if SHENMUE_IS_DEMO
+    SRCH_SetSearchTargetDistance(*(const float *)rawParams);
+#else
+    SRCH_SetTargetDistance(*(const float *)rawParams);
 #endif
 }
 
@@ -977,16 +981,17 @@ void Script_EV_PAK_AFS_Utils(ScenarioContext *context, void *rawParams) {
             if (PACK_FindSlotByName(SCENARIO_POINTER(const char, args[3])))
                 SCEN_WriteAccumulatorBoolean(context, 0);
             else
-                SCEN_WriteAccumulatorBoolean(context, PACK_QueueLoosePackage(SCENARIO_POINTER(const char, args[2]), SCENARIO_POINTER(const char, args[3])) != 0);
+                SCEN_WriteAccumulatorBoolean(context,
+                                             PACK_QueueLoosePackage(SCENARIO_POINTER(const char, args[2]), SCENARIO_POINTER(const char, args[3])) ? 1 : 0);
             break;
         case 2:
-            SCEN_WriteAccumulatorBoolean(context, PACK_HasValidPack() != 0);
+            SCEN_WriteAccumulatorBoolean(context, PACK_HasValidPack() ? 1 : 0);
             break;
         case 4:
             PACK_CancelLoadingRead();
             break;
         case 5:
-            SCEN_WriteAccumulatorBoolean(context, PACK_FindSlotByName(SCENARIO_POINTER(const char, args[2])) != 0);
+            SCEN_WriteAccumulatorBoolean(context, PACK_FindSlotByName(SCENARIO_POINTER(const char, args[2])) ? 1 : 0);
             break;
         case 6:
             PACK_LoadFile(PACK_FindSlotByName(SCENARIO_POINTER(const char, args[2])));
@@ -2082,21 +2087,18 @@ MotionInformationPrefix *const motion = MOTN_getMOTM(character);
 }
 #endif
 
-void Script_srchSetDistanceTarget(ScenarioContext *context, void *rawParams) {
-    g_searchTargetDistance = *((const float *)(rawParams));
-}
-
 void Script_ReadMOTNPositionAtFrame(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-    Character *character;
-    Vector3 *output;
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    register Character *character;
     MotionInformationWork *motion;
+    register const uint32_t *args = (const uint32_t *)rawParams;
 #else
-    MotionInformationPrefix *motion;
-#endif
-#if SHENMUE_IS_S1
+    Character *character;
+    MotionInformationWork *motion;
     const uint32_t *args = (const uint32_t *)rawParams;
+#endif
     Vector3 **slot;
     character = SCEN_FindCharacterByFunctionId(context, *args);
     slot = (Vector3 *const *)(args + 3);
@@ -2112,9 +2114,16 @@ void Script_ReadMOTNPositionAtFrame(ScenarioContext *context, void *rawParams) {
         if (!motion)
             SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
         else
+#if defined(SHENMUE_S1_SHC)
+            MOTN_ReadRootPositionAtFrame3D(((uint16_t)(args[1])), motion->basePoseTemplateIndex, ((const float *)(args))[2], *slot);
+#else
             MOTN_ReadRootPositionAtFrame_Vector3Ptr(((uint16_t)(args[1])), motion->basePoseTemplateIndex, ((const float *)(args))[2], *slot);
+#endif
     }
 #else
+    Character *character;
+    Vector3 *output;
+    MotionInformationPrefix *motion;
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
     output = ((Vector3 *)(((const uint32_t *)(rawParams))[3]));
     output->x = 0.0f;
@@ -2370,27 +2379,25 @@ void Script_SetScrollU(ScenarioContext *context, void *rawParams) {
 #endif
 }
 
+#if !SHENMUE_IS_S1
 void Script_executeAicaCommand(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_S1
-    const uint32_t *const params = ((const uint32_t *)(rawParams));
-    SOND_ExecuteAICACommand(params[0], params[1], ((const int32_t *)(params))[2]);
-#else
     if (!rawParams)
         return;
     shenExecuteAICACommand(*((const uint32_t *)(rawParams)), ((const uint32_t *)(rawParams))[1], ((const int32_t *)(rawParams))[2]);
-#endif
 }
+#endif
 
 void Script_Ambient1SoundUtils(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #if SHENMUE_IS_S1
+    const uint32_t *const arguments = (const uint32_t *)rawParams;
     uint32_t channel;
 #endif
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #if SHENMUE_IS_S1
-    channel = ((const uint32_t *)(rawParams))[1];
-    switch (*((const uint32_t *)(rawParams))) {
+    channel = arguments[1];
+    switch (*arguments) {
         int32_t current;
     case 0:
         ExecuteAicaCommand(1, 0x9a0, 25);
@@ -2569,20 +2576,7 @@ void Script_SetMapFlags(ScenarioContext *context, void *rawParams) {
 }
 
 void Script_SetCurrentScrollEnabled(ScenarioContext *context, void *rawParams) {
-    g_bSkyEnabled = ((int32_t)(*((const uint32_t *)(rawParams))));
-}
-
-void Script_SetDateAndTime_Wrapper(ScenarioContext *context, void *params) {
-    SetDateAndTime(*((const int32_t *)(params)), ((const int32_t *)(params))[1], ((const int32_t *)(params))[2], ((const int32_t *)(params))[3],
-        ((const uint32_t *)(params))[4]);
-}
-
-void Script_GetDateTimeUpdateHistory(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-    TIME_WriteUpdateHistory(*((uint8_t **)(rawParams)));
-#else
-    TIME_WriteUpdateHistory(((uint8_t *)(*((const uint32_t *)(rawParams)))));
-#endif
+    SCRL_SetSkyEnabled(*((const int32_t *)(rawParams)));
 }
 
 void Script_dynamicStuff(ScenarioContext *context, void *rawParams) {
@@ -2605,7 +2599,11 @@ void Script_dynamicStuff(ScenarioContext *context, void *rawParams) {
         if (MOTM_HasComponent(character)) {
             if (IMGM_GetBasePoseId(character) != previousTemplate)
                 MOTM_Reinitialize(character);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+            CLMD_RequestRebind(character);
+#else
             CLMD_Flag(character);
+#endif
 #if SHENMUE_IS_S1
             OSAG_Refresh(character);
 #else
@@ -2627,7 +2625,7 @@ void Script_dynamicStuff(ScenarioContext *context, void *rawParams) {
 
 void Script_ProcessSubtitleText(ScenarioContext *context, void *rawParams) {
 #if SHENMUE_IS_S1
-    SCNT_ShowSubtitleText(SCEN_GetContextTask(context), 0, ((const char *)(*((const uint32_t *)(rawParams)))), 2);
+    SCNT_ShowSystemSubtitle(SCEN_GetContextTask(context), 0, ((const char *)(*((const uint32_t *)(rawParams)))));
 #else
     SCNT_ShowSubtitleText(context && context->task ? context->task->task : nullptr, 0, ((const char *)(*((const uint32_t *)(rawParams)))), 2);
 #endif
@@ -2657,9 +2655,10 @@ void Script_GetTaskData_0(ScenarioContext *context, void *param) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 void Script_ScenDataUtil(ScenarioContext *context, void *rawParams) {
-    uint32_t command = ((const uint32_t *)rawParams)[1];
-    uint8_t *data = (uint8_t *)((const uint32_t *)rawParams)[0];
-    const uint32_t *value = (const uint32_t *)rawParams + 3;
+    register const uint32_t *const arguments = (const uint32_t *)rawParams;
+    uint32_t command = arguments[1];
+    uint8_t *data = (uint8_t *)arguments[0];
+    const uint32_t *value = arguments + 3;
     const int32_t index = ((const int32_t *)rawParams)[2];
     uint16_t *halfword = (uint16_t *)data + index;
     uint32_t *word = (uint32_t *)data + index;
@@ -2801,9 +2800,19 @@ void Script_GetEngineInfo(ScenarioContext *context, void *rawParams) {
     case 7:
         value = g_entryPoint;
         break;
-#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU)
     case 8:
         value = g_framePresentationPermission;
+        break;
+#endif
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    case 9:
+        ClearPalPresentationOverride();
+        value = 1;
+        break;
+    case 10:
+        EnablePalPresentationOverride();
+        value = 0;
         break;
 #endif
     }

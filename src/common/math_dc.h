@@ -131,6 +131,9 @@ void TransformBounds(Vector3 *minimum, Vector3 *maximum, SHEN_CREF(Matrix4x4) tr
 float BoundsDistanceSquared(const Vector3 *minimum, const Vector3 *maximum, const Vector3 *position);
 
 uint16_t atan2_fixed16(float y, float x);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t acos_fixed16(float value);
+#endif
 int16_t asin_fixed16(float value);
 float cot_fixed16(uint16_t angle);
 float ceil_float(float value);

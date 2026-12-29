@@ -3,6 +3,37 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/model_types_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+int32_t BindModelContexts(BuiltInModel *model);
+
+static int32_t RemapModelTextures(BuiltInModel *model, const int32_t *textureIds) {
+    uint16_t *cursor = model->polygons;
+    for (;;) {
+        if (*cursor == 16 || *cursor == 17 || *cursor == 18 || *cursor == 19 || *cursor == 20 || *cursor == 21 ||
+            *cursor == 24 || *cursor == 25 || *cursor == 26 || *cursor == 27 || *cursor == 28 || *cursor == 29 ||
+            *cursor == 12 || *cursor == 13 || *cursor == 14 || *cursor == 15) {
+            cursor += (cursor[1] >> 1) + 2;
+        } else if (*cursor == 2 || *cursor == 3 || *cursor == 4 || *cursor == 5 || *cursor == 6 || *cursor == 7) {
+            cursor += (cursor[1] >> 1) + 2;
+        } else if (*cursor == 9) {
+            const int32_t texture = textureIds[cursor[1]];
+            if (texture == -1)
+                cursor[1] = 0xffff;
+            else
+                cursor[1] = (uint16_t)texture;
+            cursor += 2;
+        } else if (*cursor == 10 || *cursor == 8 || *cursor == 11) {
+            cursor = cursor + 2;
+        } else if (((uint8_t)(*cursor)) >= 16 && ((uint8_t)(*cursor)) <= 21) {
+            cursor += (cursor[1] >> 1) + 2;
+        } else if (!*cursor) {
+            ++cursor;
+        } else {
+            return -1;
+        }
+    }
+}
+#else
 static int32_t RemapModelTextures(BuiltInModel *model, const int32_t *textureIds) {
     uint16_t *cursor = model->polygons;
     for (;;) {
@@ -82,6 +113,8 @@ static void FinishUntexturedContext(ModelPolygonContext *context) {
     context->tsp = (context->tsp & 0xffffff3fU) | 0xc0U;
 }
 
+#endif
+
 void PrepareTexturedModel(void *data, const int32_t *textureIds) {
     BuiltInModel *const model = (BuiltInModel *)(data);
     if (!(model->flags & 0x8000U)) {
@@ -91,6 +124,7 @@ void PrepareTexturedModel(void *data, const int32_t *textureIds) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t PrepareUntexturedModel(void *data, void *textureIds, void *materialIds) {
     BuiltInModel *const model = (BuiltInModel *)(data);
     const uint32_t *const textures = textureIds ? *(const uint32_t *const *)(textureIds) : 0;
@@ -142,5 +176,6 @@ int32_t PrepareUntexturedModel(void *data, void *textureIds, void *materialIds) 
         }
     }
 }
+#endif
 
 #endif

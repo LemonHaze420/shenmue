@@ -107,50 +107,12 @@ void CLMD_UpdateNormals(ClothChain *chain) {
 }
 #endif
 
-static void TransformVertices(ClothVertex *vertices, int32_t count) {
-    int32_t index;
-    for (index = 0; index < count; ++index) {
-        Vector3 position;
-        njCalcPoint(nullptr, &vertices[index].position, &position);
-        vertices[index].position = position;
-        njCalcPoint(nullptr, &vertices[index].normal, &position);
-        vertices[index].normal = position;
-    }
-}
-
-void CLMD_TransformBindVertices(ClothVertex *vertices, int32_t count) {
-    Matrix4x4_Push(nullptr);
-    LoadMatrix(&kClothBindTransform);
-    TransformVertices(vertices, count);
-    MATRIX_CALL(Pop)(1);
-}
-
-void CLMD_TransformWorldVertices(ClothVertex *vertices, int32_t count) {
-    Matrix4x4 current;
-    Matrix4x4 view;
-    GetMatrix(&current);
-    CAME_CopyViewMatrix(&view);
-    Matrix4x4_Push(nullptr);
-    LoadMatrix(&view);
-    njInvertMatrix(nullptr);
-    MATRIX_CALL(Multiply)(&current);
-    TransformVertices(vertices, count);
-    MATRIX_CALL(Pop)(1);
-}
-
-void CLMD_TransformLocalVertices(ClothVertex *vertices, int32_t count) {
-    Matrix4x4 view;
-    Matrix4x4_Push(nullptr);
-
-    CAME_CopyViewMatrix(&view);
-    njInvertMatrix(nullptr);
-    MATRIX_CALL(Multiply)(&view);
-    TransformVertices(vertices, count);
-    MATRIX_CALL(Pop)(1);
-}
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_EU)
+#include "s1/cloth_transform_dc.inc"
+#endif
 
 #if SHENMUE_IS_S1
-void CLMD_InitializeRenderLink(ClothChain *chain) {
+void CLMD_InitializeRenderLink(register ClothChain *chain) {
     uint8_t row;
     uint8_t column;
     uint8_t candidate;
@@ -185,7 +147,7 @@ void CLMD_InitializeRenderLink(ClothChain *chain) {
     }
 }
 #else
-void CLMD_InitializeRenderLink(ClothChain *chain) {
+void CLMD_InitializeRenderLink(register ClothChain *chain) {
     uint8_t row;
     ClothRenderLink *const link = chain->renderLink;
     if (!link)

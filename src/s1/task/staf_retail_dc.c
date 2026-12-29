@@ -71,7 +71,7 @@ int32_t HLib_UpdateTaskQueueDefault(void) {
 }
 #endif
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 int32_t HLib_UpdateTaskQueueDefault(void) {
     return HLib_UpdateTaskQueue(4, 0);
 }
@@ -89,7 +89,7 @@ void StaffEndingSpriteCallback(TaskData *parameter) {
         HLib_DestroyCurrentTask();
         return;
     }
-    AdjustAspectRatioMatrix(&work->strip, 0, work->x, work->y, work->width, work->height, 0);
+    PlaceScreenQuad(&work->strip, 0, work->x, work->y, work->width, work->height);
     SubmitRenderCallback(DrawStaffSprite, work);
 }
 
@@ -104,6 +104,38 @@ void StaffBeginEndFade(TaskData *parameter) {
 void STAF_NoOp_0(void) {
 }
 #endif
+
+static void StaffRequestExit(TaskData *unused0) {
+    SAVE_OpenDisplayModule(6);
+    HLib_SetCurrentTaskMainCallback(StaffWaitForExitCompletion);
+}
+
+void StaffBeginTitleCard(TaskData *parameter) {
+    StaffTaskData *const work = ((StaffTaskData *)(parameter));
+    Task *task;
+    StaffSpriteTaskData *sprite;
+    work->exitRequested = 1;
+    njSetBackColor(0xff000000, 0xff000000, 0xff000000);
+    SetFilmFade(work->film, 0, 30);
+    task = HLib_EnqueueTaskWithParameter(StaffTitleSpriteCallback, 9, 0, sizeof(StaffSpriteTaskData));
+    sprite = ((StaffSpriteTaskData *)(HLib_GetTaskDataForTask(task)));
+    memset(sprite, 0, sizeof(*sprite));
+    sprite->texture = work->titleTexture;
+    sprite->life = 0x7a;
+    sprite->strip.flags = 0;
+    sprite->strip.corner0 = 0xffffffff;
+    sprite->strip.vertexCount = 0;
+    sprite->strip.normalizedX2 = 0;
+    sprite->strip.normalizedY1 = 0;
+    sprite->strip.normalizedX3 = 1;
+    sprite->strip.normalizedY2 = 1;
+    sprite->strip.normalizedY3 = 0;
+    sprite->strip.flags |= 0x400U;
+    sprite->alpha = 1;
+    PlaceScreenQuad(&sprite->strip, 10, 0x2f0, 0x1c8, 0x200, 0x40);
+    HLib_SetCurrentTaskMainCallback(StaffBeginTitleFadeOut);
+    HLib_DelayCurrentTask(0x5a);
+}
 
 void StaffQueueSprite(TaskData *parameter) {
     StaffTaskData *const work = ((StaffTaskData *)(parameter));
@@ -136,38 +168,6 @@ void StaffQueueSprite(TaskData *parameter) {
         }
     }
     work->delay = (work->delay + 2) & 0x1ff;
-}
-
-static void StaffRequestExit(TaskData *unused0) {
-    SAVE_OpenDisplayModule(6);
-    HLib_SetCurrentTaskMainCallback(StaffWaitForExitCompletion);
-}
-
-void StaffBeginTitleCard(TaskData *parameter) {
-    StaffTaskData *const work = ((StaffTaskData *)(parameter));
-    Task *task;
-    StaffSpriteTaskData *sprite;
-    work->exitRequested = 1;
-    njSetBackColor(0xff000000, 0xff000000, 0xff000000);
-    SetFilmFade(work->film, 0, 30);
-    task = HLib_EnqueueTaskWithParameter(StaffTitleSpriteCallback, 9, 0, sizeof(StaffSpriteTaskData));
-    sprite = ((StaffSpriteTaskData *)(HLib_GetTaskDataForTask(task)));
-    memset(sprite, 0, sizeof(*sprite));
-    sprite->texture = work->titleTexture;
-    sprite->life = 0x7a;
-    sprite->strip.flags = 0;
-    sprite->strip.corner0 = 0xffffffff;
-    sprite->strip.vertexCount = 0;
-    sprite->strip.normalizedX2 = 0;
-    sprite->strip.normalizedY1 = 0;
-    sprite->strip.normalizedX3 = 1;
-    sprite->strip.normalizedY2 = 1;
-    sprite->strip.normalizedY3 = 0;
-    sprite->strip.flags |= 0x400U;
-    sprite->alpha = 1;
-    AdjustAspectRatioMatrix(&sprite->strip, 10, 0x2f0, 0x1c8, 0x200, 0x40, 0);
-    HLib_SetCurrentTaskMainCallback(StaffBeginTitleFadeOut);
-    HLib_DelayCurrentTask(0x5a);
 }
 
 void Module_STAF(TaskData *unused0) {

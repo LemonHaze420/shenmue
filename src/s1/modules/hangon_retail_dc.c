@@ -16,7 +16,20 @@
 
 void ReleaseWeatherTextureSurfaces();
 HangOnModuleHost g_hangOnModuleHost = SHEN_ZERO;
+#if defined(SHENMUE_S1_SHC)
+ArcadeScoreEntry *g_spaceHarrierScoreTable = g_spaceHarrierScores;
+#endif
 ArcadeScoreEntry *g_hangOnScoreTable = g_hangOnScores;
+
+#if defined(SHENMUE_S1_SHC)
+void Arcade_InitDefaultHangOnRanking() {
+    size_t i;
+    memset(g_hangOnScoreTable, 0, sizeof(g_hangOnScores));
+    memcpy(g_hangOnScoreTable, kHangOnDefaultRankingImage, sizeof(g_hangOnScores));
+    for (i = 0; i < 20; ++i)
+        g_hangOnScoreTable[i].score = DecodeArcadeScoreBcd(kHangOnDefaultRankingImage[i]);
+}
+#endif
 
 void HangOnCreate(TaskData *parameter) {
     GameDateTime current;
@@ -29,7 +42,7 @@ void HangOnCreate(TaskData *parameter) {
     const ArcadeScoreEntry *source;
     HangOnModuleRanking *entry;
     uint32_t score;
-    uint32_t bestScore;
+    register uint32_t bestScore;
     int32_t index;
     bool play = true;
     memset(&work, 0, sizeof(work));

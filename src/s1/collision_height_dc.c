@@ -243,7 +243,10 @@ float COLS_GetSlopedHeightDelta(const Vector3 *position, float heightOffset) {
                 plane = SHEN_DC_FMAF(normalZ, ay, plane);
                 negativePlane = -(plane * 1.0f);
                 if (0.01f > normalY && normalY > -0.01f) {
-                    height = h0 > h1 ? h0 : h1;
+                    if (h0 > h1)
+                        height = h0;
+                    else
+                        height = h1;
                     if (h2 > height)
                         height = h2;
                     if (count == 4 && h3 > height)
@@ -278,7 +281,7 @@ float COLS_GetSlopedHeightDelta(const Vector3 *position, float heightOffset) {
     return highest - position->y;
 }
 
-int32_t COLS_FindHighestFlatHeight(const Vector3 *point, float radius, float *outY) {
+int32_t COLS_FindHighestFlatHeight(const Vector3 *point, float radius, register float *outY) {
     const SHEN_BYTE *records;
     float highest;
     CollisionQuery query;
@@ -346,7 +349,7 @@ int32_t COLS_FindHighestFlatHeight(const Vector3 *point, float radius, float *ou
     return result;
 }
 
-int32_t COLS_FindHighestSlopedHeight(const Vector3 *point, float radius, float *outY) {
+int32_t COLS_FindHighestSlopedHeight(register const Vector3 *point, float radius, float *outY) {
     const SHEN_BYTE *records;
     CollisionQuery query;
     float pointX;
@@ -496,7 +499,10 @@ int32_t COLS_FindHighestSlopedHeight(const Vector3 *point, float radius, float *
                 plane = SHEN_DC_FMAF(normalZ, ay, plane);
                 negativePlane = -(plane * 1.0f);
                 if (0.01f > normalY && normalY > -0.01f) {
-                    height = h0 > h1 ? h0 : h1;
+                    if (h0 > h1)
+                        height = h0;
+                    else
+                        height = h1;
                     if (h2 > height)
                         height = h2;
                     if (count == 4 && h3 > height)
@@ -554,7 +560,10 @@ float mapUpdateIntersectionStateAtLocalPoint(const Vector3 *localPoint) {
         Matrix4x4_Pop(1);
     }
 
-    flatShape = COLS_FindHighestFlatHeight(&origin, 0.0f, &flat) == 1 ? g_selectedCollisionFunction : nullptr;
+    if (COLS_FindHighestFlatHeight(&origin, 0.0f, &flat) == 1)
+        flatShape = g_selectedCollisionFunction;
+    else
+        flatShape = nullptr;
     sloped = COLS_GetSlopedHeightDelta(&origin, localPoint->y);
     if (g_selectedCollisionFunction && (!(sloped < flat) || !flatShape)) {
         g_collisionSelectionFlags = 1;
@@ -583,7 +592,10 @@ float MapProbe_UpdateIntersectionStateAtPoint(const Vector3 *worldPoint) {
 #endif
 #if SHENMUE_IS_S1
 
-    flatShape = COLS_FindHighestFlatHeight(&origin, 0.0f, &flat) == 1 ? g_selectedCollisionFunction : nullptr;
+    if (COLS_FindHighestFlatHeight(&origin, 0.0f, &flat) == 1)
+        flatShape = g_selectedCollisionFunction;
+    else
+        flatShape = nullptr;
 #else
     g_selectedCollisionFunction = nullptr;
     flat = COLS_GetFlatHeightDelta(&origin);
@@ -605,9 +617,8 @@ float MapProbe_UpdateIntersectionStateAtPoint(const Vector3 *worldPoint) {
 int32_t COLS_FindHighestLocalHeight(const Vector3 *localPoint, float heightRadius, float undoRadius, float *outY) {
     float flat;
     float sloped;
-    int32_t flatResult;
     const int32_t *selected;
-    int32_t result;
+    int32_t result = 0;
     Vector3 point;
     point.x = localPoint->x;
     point.y = localPoint->y;
@@ -620,21 +631,19 @@ int32_t COLS_FindHighestLocalHeight(const Vector3 *localPoint, float heightRadiu
     }
     (*outY) = 0.0f;
     flat = 0.0f, sloped = 0.0f;
-    flatResult = COLS_FindHighestFlatHeight(&point, heightRadius, &flat);
     selected = nullptr;
-    result = 0;
-    if (flatResult == 1) {
+    if (COLS_FindHighestFlatHeight(&point, heightRadius, &flat) == 1) {
         result = 1;
         selected = g_selectedCollisionFunction;
         (*outY) = flat;
     }
     if (COLS_FindHighestSlopedHeight(&point, undoRadius, &sloped) == 1) {
+        result = 2;
         if (selected && !(sloped > flat)) {
             g_selectedCollisionFunction = selected;
             (*outY) = flat;
             return 1;
         }
-        result = 2;
         selected = g_selectedCollisionFunction;
         (*outY) = sloped;
     }
@@ -706,9 +715,11 @@ int32_t FindHighestPointBelow100ForIKMotion(const Vector3 *point, float heightRa
                 heightShape = g_selectedCollisionFunction;
                 highestHeight = height;
             }
-        } else if (COLS_FindHighestFlatHeight(&probes[index], 0.0f, &height) == 1 && height > highestHeight) {
-            heightShape = g_selectedCollisionFunction;
-            highestHeight = height;
+        } else if (COLS_FindHighestFlatHeight(&probes[index], 0.0f, &height) == 1) {
+            if (height > highestHeight) {
+                heightShape = g_selectedCollisionFunction;
+                highestHeight = height;
+            }
         }
     }
     probes[0].x = point->x;
@@ -766,9 +777,11 @@ int32_t FindHighestPointBelow100ForIKMotion(const Vector3 *point, float heightRa
                 undoShape = g_selectedCollisionFunction;
                 highestUndo = height;
             }
-        } else if (COLS_FindHighestSlopedHeight(&probes[index], 0.0f, &height) == 1 && height > highestUndo) {
-            undoShape = g_selectedCollisionFunction;
-            highestUndo = height;
+        } else if (COLS_FindHighestSlopedHeight(&probes[index], 0.0f, &height) == 1) {
+            if (height > highestUndo) {
+                undoShape = g_selectedCollisionFunction;
+                highestUndo = height;
+            }
         }
     }
     if (heightShape) {

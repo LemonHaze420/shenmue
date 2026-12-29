@@ -11,11 +11,8 @@
 
 int32_t TELM_AddPhoneBookEntry(TelephoneWork *work, const char *number) {
     int32_t index = 0;
-    while ((int32_t)strlen(work->phoneBookEntries[(int16_t)index]) > 0) {
-        index++;
-        if (index >= 32)
-            break;
-    }
+    while (index < 32 && (int32_t)strlen(work->phoneBookEntries[(int16_t)index]) > 0)
+        ++index;
     (strcpy)(work->phoneBookEntries[(int16_t)index], number);
     return index + 1;
 }

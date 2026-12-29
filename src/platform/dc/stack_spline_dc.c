@@ -2,8 +2,7 @@
 
 #include <machine.h>
 
-
-
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 static int32_t TruncateSplineAtRepeatedTime(int32_t count, const float *times) {
     int32_t index;
     for (index = 0; index < count - 1; ++index) {
@@ -87,4 +86,4 @@ int32_t AllocSPLI(float *coefficients, int32_t count, const float *times, const 
     StoreSplineBezierCoefficients(coefficients, count, values, spans, derivatives);
     return count;
 }
-
+#endif

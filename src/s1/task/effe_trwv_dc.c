@@ -18,6 +18,35 @@ float *g_trwvDistanceTable = nullptr, *g_trwvVelocityTable = nullptr;
 TrwvRippleList *g_trwvActiveRipples = nullptr;
 int32_t g_trwvRippleFrame = 0;
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+static int32_t TRWV_GetStripVertexOffset(int32_t vertex) {
+    if (vertex < 34)
+        return vertex * 9 + 9;
+    return (vertex - 34) * 10 + vertex / 17 + 315;
+}
+
+void TRWV_FloatAttachedNode(const TransformedWaveform *waveform) {
+    typedef float TrwvVertex[6];
+    const SHEN_BYTE *const strip = (const SHEN_BYTE *)((const BuiltInModel *)waveform->model->mesh)->polygons;
+
+#define TRWV_FLOAT_VERTEX(index, sample) \
+    ((TrwvVertex *)((BuiltInModel *)waveform->attachedNode->mesh)->vertices)[index][1] = \
+        ((const float *)(strip + TRWV_GetStripVertexOffset(sample) * sizeof(float)))[1] + 0.04f
+    TRWV_FLOAT_VERTEX(12, 24);
+    TRWV_FLOAT_VERTEX(1, 16);
+    TRWV_FLOAT_VERTEX(2, 8);
+    TRWV_FLOAT_VERTEX(3, 68);
+    TRWV_FLOAT_VERTEX(4, 136);
+    TRWV_FLOAT_VERTEX(5, 204);
+    TRWV_FLOAT_VERTEX(6, 276);
+    TRWV_FLOAT_VERTEX(7, 280);
+    TRWV_FLOAT_VERTEX(8, 284);
+    TRWV_FLOAT_VERTEX(9, 220);
+    TRWV_FLOAT_VERTEX(10, 152);
+    TRWV_FLOAT_VERTEX(11, 84);
+#undef TRWV_FLOAT_VERTEX
+}
+#else
 void TRWV_FloatAttachedNode(const TransformedWaveform *waveform) {
     int32_t index;
     const BuiltInModel *const model = ((const BuiltInModel *)(waveform->model->mesh));
@@ -31,6 +60,9 @@ void TRWV_FloatAttachedNode(const TransformedWaveform *waveform) {
         attached->vertices[index ? index : 12].position.y = height + 0.04f;
     }
 }
+#endif
+
+void TRWV_UpdateSurfaceRipples(TransformedWaveform *waveform);
 
 void SetupTRWave(TransformedWaveform *waveform) {
     if (!waveform)
@@ -48,30 +80,33 @@ void SetupTRWave(TransformedWaveform *waveform) {
         if (input->held & 0x800U) {
             if (!waveform->velocityFile) {
                 float *values = g_trwvVelocityTable;
-                int32_t row = 8;
-                do {
+                int32_t row;
+                for (row = 0; row < 8; ++row) {
                     int32_t column;
                     for (column = 0; column < 8; ++column) {
                         *values++ = ((float)(input->leftStickX)) / 255.0f - 0.5f;
                         *values++ = ((float)(input->leftStickY)) / 255.0f - 0.5f;
                     }
-                } while (--row);
+                }
                 EFFE_SetTerrainPhaseSteps(waveform->terrainSlot, g_trwvVelocityTable);
             }
-            EFFE_SetTerrainSpectrum(waveform->terrainSlot,
-                EFFE_ScaleTerrainSpectrum(((float)(input->triggers[0])) / 255.0f,
-                    EFFE_CalculateTerrainSpectrum((((float)(input->triggers[1])) / 255.0f) * 10.0f, g_trwvDistanceTable)));
+            {
+                const uint8_t *triggers = g_inputState.slots[3].triggers;
+                EFFE_SetTerrainSpectrum(waveform->terrainSlot,
+                    EFFE_ScaleTerrainSpectrum(((float)(triggers[0])) / 255.0f,
+                        EFFE_CalculateTerrainSpectrum((((float)(triggers[1])) / 255.0f) * 10.0f, g_trwvDistanceTable)));
+            }
         } else {
             if (!waveform->velocityFile) {
                 float *values = g_trwvVelocityTable;
-                int32_t row = 8;
-                do {
+                int32_t row;
+                for (row = 0; row < 8; ++row) {
                     int32_t column;
                     for (column = 0; column < 8; ++column) {
                         *values++ = waveform->velocityX;
                         *values++ = waveform->velocityZ;
                     }
-                } while (--row);
+                }
                 EFFE_SetTerrainPhaseSteps(waveform->terrainSlot, g_trwvVelocityTable);
             }
             EFFE_SetTerrainSpectrum(waveform->terrainSlot,
@@ -79,7 +114,7 @@ void SetupTRWave(TransformedWaveform *waveform) {
         }
     }
     if (waveform->rippleActive)
-        TRWV_UpdateRipples(waveform);
+        TRWV_UpdateSurfaceRipples(waveform);
     EFFE_UpdateTerrain(waveform->terrainSlot);
     waveform->activeStripOffsetU = waveform->stripOffsetU;
     waveform->activeStripOffsetV = waveform->stripOffsetV;
@@ -160,6 +195,10 @@ void TRWV_Callback(TaskData *unused) {
     }
 }
 
+void TRWV_UpdateSurfaceRipples(TransformedWaveform *waveform) {
+    TRWV_UpdateRipples(waveform);
+}
+
 void TRWV_UpdateRipples(TransformedWaveform *unused) {
     uint32_t index;
     TrwvRippleRecord *record = g_trwvActiveRipples->records;
@@ -189,6 +228,6 @@ void EFFE_InitializeTextureTasks() {
 
 #endif
 
-#if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)))
 const int32_t kTrwvFloatingVertices[12] = {24, 16, 8, 68, 136, 204, 276, 280, 284, 220, 152, 84};
 #endif

@@ -8,6 +8,7 @@
 SHEN_ARRAY(ArcadeScoreEntry, 20, g_spaceHarrierScores) = SHEN_ZERO;
 SHEN_ARRAY(ArcadeScoreEntry, 20, g_hangOnScores) = SHEN_ZERO;
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static uint32_t DecodeRankingScore(const uint8_t *digits) {
     uint32_t score = 0;
     size_t i;
@@ -35,6 +36,7 @@ void Arcade_InitDefaultSpaceHarrierRanking() {
     }
 }
 
+#endif
 #endif
 
 const uint8_t kHangOnDefaultRankingImage[20][12] = {

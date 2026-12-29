@@ -4,7 +4,7 @@ r8	ninja.lib	kmtex_kamui_lib_
 r8	ninja.lib	dma_kamui_lib_
 r8	ninja.lib	kmvertex_kamui_lib_
 r8	ninja.lib	internal_kamui_lib_
-r8	ninja.lib	kmvtxbuf_kamui_lib_
+r9	ninja.lib	kmvtxbuf_kamui_lib_
 sdk	ninja.lib
 sdk	kamui2.lib
 sdk	shinobi.lib

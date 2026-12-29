@@ -274,6 +274,7 @@ void CAME_ApplyTerrainAdjustment() {
     CAME_SetTargetPosition(&position);
 }
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *position) {
     float firstSide;
     int32_t winding;
@@ -296,6 +297,7 @@ int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *secon
     }
     return 1;
 }
+#endif
 
 int32_t CAME_QueryTerrainGridTriangle(Vector3 *triangle, const Vector3 *position) {
     int32_t last;
@@ -472,7 +474,11 @@ void UpdateCombatCamera() {
     Vector3 offset;
     Vector3 sum;
     Vector3 facing;
+    const FightingMotionWorkPrefix *fighter;
+    const FightingMotionWorkPrefix *other;
     uint8_t team;
+    Vector3 *sums;
+    Character *character;
     uint32_t focus;
     int16_t viewYaw;
     int32_t intervening;
@@ -490,18 +496,15 @@ void UpdateCombatCamera() {
     g_combatCamera.work = ((VFMADataPrefix *)(VFMA_GetActiveTaskData()));
     if (!g_combatCamera.work)
         return;
-    {
-Character *const character = g_combatCamera.work->characters[g_combatCamera.work->playerSlot];
-    if (!character)
+    if (!(character = g_combatCamera.work->characters[g_combatCamera.work->playerSlot]))
         return;
     team = g_combatCamera.work->slotTeamId[g_combatCamera.work->playerSlot];
     if (team == 1)
         return;
     if (team == 3)
         return;
-    {
-const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
-    const FightingMotionWorkPrefix *const other = fighter->target;
+    fighter = FGTM_GetWork(character);
+    other = fighter->target;
     target.x = g_combatCamera.target.x;
     target.y = g_combatCamera.target.y;
     target.z = g_combatCamera.target.z;
@@ -522,11 +525,11 @@ const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
             g_combatCameraFocusFrames = 0;
     }
     Matrix4x4_Push(nullptr);
+    intervening = 0;
     viewYaw = ((int16_t)(CombatCameraDirectionYaw(eye.x, eye.z, origin.x, origin.z)));
     UnitCurrentMatrix();
     Matrix4x4_RotateAroundY_Wrapper(-viewYaw);
     TranslateInverseVector(&g_combatCamera.eye);
-    intervening = 0;
     for (slot = 0; slot < 4; ++slot) {
         float width;
         if (!g_combatCamera.work->characters[slot] || slot == g_combatCamera.work->playerSlot)
@@ -541,21 +544,20 @@ const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
         }
     }
     if (intervening == 1 && !focus) {
-        ++g_combatCameraInterveningFrames;
-        if (((float)(g_combatCameraInterveningFrames)) > 96.0f)
+        if ((float)++g_combatCameraInterveningFrames > 96.0f)
             g_combatCameraInterveningFrames = 96;
     } else {
-        --g_combatCameraInterveningFrames;
-        if (g_combatCameraInterveningFrames < 0)
+        if (--g_combatCameraInterveningFrames < 0)
             g_combatCameraInterveningFrames = 0;
     }
     Matrix4x4_Pop(1);
+    sums = &sum;
     centre.x = origin.x;
     centre.y = origin.y;
     centre.z = origin.z;
-    sum.x = 0.0f;
-    sum.y = 0.0f;
-    sum.z = 0.0f;
+    sums->x = 0.0f;
+    sums->y = 0.0f;
+    sums->z = 0.0f;
     totalWeight = 1.0f;
     weightedDistance = 0.0f;
     closeOpponents = 0.0f;
@@ -590,9 +592,9 @@ const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
                         opponent = actorTeam == 1 || actorTeam == 3 ? 1 : 0;
                         if (!opponent)
                             weight *= 0.5f;
-                        sum.x = __builtin_fmaf(weight, displacement.x * weight, sum.x);
-                        sum.y = __builtin_fmaf(weight, displacement.y * weight, sum.y);
-                        sum.z = __builtin_fmaf(weight, displacement.z * weight, sum.z);
+                        sums->x = __builtin_fmaf(weight, displacement.x * weight, sums->x);
+                        sums->y = __builtin_fmaf(weight, displacement.y * weight, sums->y);
+                        sums->z = __builtin_fmaf(weight, displacement.z * weight, sums->z);
                         squaredWeight = weight * weight;
                         weightedDistance = __builtin_fmaf(length, squaredWeight, weightedDistance);
                         totalWeight += weight;
@@ -603,9 +605,9 @@ const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
             }
         }
     }
-    centre.x += sum.x / totalWeight;
-    centre.y += sum.y / totalWeight;
-    centre.z += sum.z / totalWeight;
+    centre.x += sums->x / totalWeight;
+    centre.y += sums->y / totalWeight;
+    centre.z += sums->z / totalWeight;
     averageDistance = weightedDistance / totalWeight;
     distance = 2.1767995f;
     distance = __builtin_fmaf(0.75f, averageDistance, distance);
@@ -807,7 +809,15 @@ const FightingMotionWorkPrefix *const fighter = FGTM_GetWork(character);
     CAME_SetEyePosition(&g_combatCamera.eye);
     CAME_SetTargetPosition(&g_combatCamera.target);
 }
+
+void CAME_SetCombatCameraActive(int32_t active) {
+    if (active == 1 && !g_combatCameraAvailability)
+        active = 0;
+    g_VF_camera_active = active;
 }
+
+int32_t IsCombatCameraActive() {
+    return g_VF_camera_active;
 }
 
 void CAME_ManualPitchNullsub(int32_t unused) {
@@ -2157,7 +2167,7 @@ void CAME_ClearReverseFollowView() {
 }
 
 void CAME_BeginFollowFade() {
-    g_followCameraTargetBlendRate = 0.0009999999f;
+    g_followCameraTargetBlendRate = 0.00099999994f;
     g_followCameraFadeFrames = 30;
 }
 

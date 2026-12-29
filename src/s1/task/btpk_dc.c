@@ -27,7 +27,7 @@ static Task *g_btpkRetainedTask = nullptr;
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 Task *EnqueueBTPK(VFMAData *game) {
-    int32_t index;
+    int16_t index;
     int32_t nameIndex;
     Task *task;
     BTPKTaskData *data;
@@ -176,6 +176,13 @@ void FREE_70MB() {
 }
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
+
+void vfRequestBattlePackActivation(VFMAData *game) {
+    BTPKTaskData *const pack = game->packData;
+    if (pack)
+        pack->flags |= BTPKF_ActivateRequested;
+}
+
 void BTPK_Callback(TaskData *taskData) {
     BTPKTaskData *battlePack = ((BTPKTaskData *)(taskData));
     char objectName[8];
@@ -375,4 +382,3 @@ void BTPK_Callback(TaskData *taskData) {
     }
 }
 #endif
-

@@ -12,7 +12,6 @@
 #define TASK_MMTW ((shen_name)(SHEN_NAME4('M', 'M', 'T', 'W')))
 #define MODEL_NAME_RECORD ((shen_name)(SHEN_NAME4('M', 'A', 'I', 'X')))
 #define MODEL_IMAGE_RECORDS ((shen_name)(SHEN_NAME4('M', 'A', 'I', 'L')))
-SHEN_INLINE SHEN_CONSTEXPR const char *kImageDefinitionTokens[] = {"Image", "Avail", "NotAvail", "Dynamic", "Avail_Ext", nullptr};
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/pack_retail_dc.h"
 #include "s1/chrd_base_dc.h"
@@ -103,11 +102,14 @@ struct MdlmModelRead {
     char filename[16];
 };
 
-SHEN_INLINE SHEN_CONSTEXPR const char *kImageDefinitionTokens[] = {"Image", "Avail", "NotAvail", "Dynamic", "Avail_Ext", nullptr};
 void MDLM_BeginModelPreload();
 void MDLM_QueueModelPreload(PackModel **destination, const char *directory, const char *filename);
 void MDLM_FinishModelPreload();
+#if defined(SHENMUE_S1_SHC)
+void MDLM_ParseDefinition(Task *task, SceneTokenArgument *arguments, int32_t count, uint32_t entry);
+#else
 void MDLM_ParseDefinition(Task *task, SceneTokenArgument *arguments, uint32_t entry);
+#endif
 
 Task *MDLM_Init(int16_t queue);
 void MDLM_Callback(TaskData *data);

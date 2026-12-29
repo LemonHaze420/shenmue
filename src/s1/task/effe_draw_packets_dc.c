@@ -1,8 +1,15 @@
 #include "shenmue_dc.h"
 #include "s1/task/effe_weather_dc.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "enhancements/misc_mods_dc.h"
 
+void EFFE_SkipWeatherGroup(void) {
+}
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
+#elif defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !SHENMUE_DC_MODS
 
 #elif SHENMUE_IS_DC && (SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 #include "platform/dc/matrix_dc.h"
@@ -101,9 +108,9 @@ static void SetWeatherParticleTransform(const Vector3 *position, const Vector3i 
     GetMatrix(&matrix);
     matrix.rows[3] = centre;
     LoadMatrix(&matrix);
-    njRotateX(0, angles->x);
-    njRotateY(0, angles->y);
-    njRotateZ(0, angles->z);
+    RotateCurrentX(angles->x);
+    RotateCurrentY(angles->y);
+    RotateCurrentZ(angles->z);
 }
 
 static void DrawWeatherQuad(uint32_t *cursor, float width, float height, uint32_t colour, bool textured) {

@@ -143,9 +143,9 @@ void Script_charaPosRotUtils(ScenarioContext *context, void *rawParams) {
             node->position.z = ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->z;
             break;
         case 1:
-            node->position.x += ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->x;
-            node->position.y += ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->y;
-            node->position.z += ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->z;
+            node->position.x = node->position.x + ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->x;
+            node->position.y = node->position.y + ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->y;
+            node->position.z = node->position.z + ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->z;
             break;
         case 2:
             ((Vector3 *)(((const uint32_t *)(rawParams))[2]))->x = node->position.x;
@@ -286,17 +286,28 @@ void Script_faceUpdateFor(ScenarioContext *context, void *rawParams) {
     Character *character;
 #endif
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if ((character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)rawParams))) == nullptr)
+        return;
+#else
     character = SCEN_FindCharacterByFunctionId(context, *((const uint32_t *)(rawParams)));
 #if SHENMUE_IS_S1
     if (!character)
         return;
 #endif
+#endif
     switch (((const uint32_t *)(rawParams))[1]) {
     case 0:
         if (MOTM_HasComponent(character)) {
+#if defined(SHENMUE_S1_SHC)
+            FaceWork *face;
+            if ((face = FACE_GetWork(character)) && face->faceName) {
+                const int8_t index = FACE_FindCacheSlotByModelName(face->faceName, 0);
+#else
             FaceWork *const face = FACE_GetWork(character);
             if (face) {
                 const uint8_t index = FACE_FindCacheSlotByModelName(face->faceName);
+#endif
 
                 if (index != 8)
                     FACE_ReleaseCacheReference(face, 0, index);
@@ -741,25 +752,12 @@ void SCEN_NoOp_6(void) {
 }
 #endif
 
+void Script_SetClipperFlag(ScenarioContext *context, void *rawParams) {
+    g_clipperGlobalFlag = *(const int32_t *)rawParams;
+}
+
 void Script_faceSetGeneratedLipCues(ScenarioContext *context, void *rawParams) {
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-#if SHENMUE_IS_S1
-    Character *character;
-#endif
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-#if SHENMUE_IS_S1
-#else
-    Character *character;
-#endif
-#endif
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-#if SHENMUE_IS_S1
-    character = SCEN_FindCharacterByFunctionId(context, ((uint32_t)(g_clipperGlobalFlag)));
-#else
-    character = SCEN_FindCharacterByFunctionId(context, ((uint32_t)(Clipper_GetGlobalFlag())));
-#endif
-    CHAR_SetClipComponent(character, ((const FaceLipCue *)(*((const uint32_t *)(rawParams)))));
-#endif
+    Character *character = SCEN_FindCharacterByFunctionId(context, (uint32_t)g_clipperGlobalFlag);
+    CHAR_SetClipComponent(character, (const FaceLipCue *)*(const uint32_t *)rawParams);
 }
 

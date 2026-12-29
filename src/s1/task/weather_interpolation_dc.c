@@ -6,7 +6,7 @@
 #include <mathf.h>
 #include "s1/task/effe_owner_dc.h"
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 WeatherDataEntry *g_cloudGameData = nullptr;
 WeatherDataEntry *g_fcasGameData = nullptr;
 WeatherDataEntry *g_activeRainEntry = nullptr;

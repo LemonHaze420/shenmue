@@ -45,9 +45,16 @@ void DISP_ResetLoadFooter() {
 }
 
 void DISP_CloseLoadMenu(TaskData *taskData) {
-    if (--g_displayInputDelay > 0)
+    const int32_t delay = --g_displayInputDelay;
+    if (delay > 0)
         return;
     g_displayInputDelay = 0;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_framePresentationPermission >= 0) {
+        if (g_framePresentationPermission != 2)
+            return;
+    }
+#endif
     g_displayLoadChoiceTextures[0] = 93;
     g_displayLoadChoiceTextures[1] = 92;
     g_displayLoadTextures[3] = 6;
@@ -76,9 +83,9 @@ void DISP_CloseLoadMenu(TaskData *taskData) {
 }
 
 void DISP_LoadSceneFromID(SystemModule module, int32_t scene, uint32_t area, uint32_t entry, int32_t slot) {
-    shenExecuteAICACommand(0x900ab, 0, 0);
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     if (!LoadScene(slot)) {
-        shenExecuteAICACommand(0x800ab, 0, 0);
+        SOND_ExecuteAICACommand(0x800ab, 0, 0);
         WRN_SetMessage(12, 0);
         g_displayLoadBlocked = 1;
         g_displayLoadCancelSelected = 1;
@@ -97,7 +104,7 @@ void DISP_LoadSceneFromID(SystemModule module, int32_t scene, uint32_t area, uin
         HLib_SetCurrentTaskMainCallback(DISP_WaitForLoadedSystemSave);
     } else {
         FreeAllTextureResources();
-        shenExecuteAICACommand(0x1200a0, 2, 0);
+        SOND_ExecuteAICACommand(0x1200a0, 2, 0);
         DISP_ApplySettings(0);
         HLib_UpdateTaskQueue(module, 0);
     }
@@ -108,17 +115,17 @@ void DISP_UpdateLoadConfirmation(TaskData *taskData) {
     if (!((int16_t)(g_is70ManBattleLoad))) {
         if (g_framePresentationPermission) {
             OriginalStrip strip;
-            strip.flags = 0;
-            strip.corner0 = 0xffffffff;
-            strip.vertexCount = 0;
-            strip.normalizedX2 = 0.0f;
-            strip.normalizedY1 = 0.0f;
-            strip.normalizedX3 = 1.0f;
-            strip.normalizedY2 = 1.0f;
-            strip.normalizedY3 = 0.0f;
-            strip.corner0 = 0x7f000000;
-            AdjustAspectRatioMatrix(&strip, 0, 0, 0, 640, 480, 0);
-            strip.flags |= 0x400;
+            (&strip)->flags = 0;
+            (&strip)->corner0 = 0xffffffff;
+            (&strip)->vertexCount = 0;
+            (&strip)->normalizedX2 = 0.0f;
+            (&strip)->normalizedY1 = 0.0f;
+            (&strip)->normalizedX3 = 1.0f;
+            (&strip)->normalizedY2 = 1.0f;
+            (&strip)->normalizedY3 = 0.0f;
+            (&strip)->corner0 = 0x7f000000;
+            PlaceScreenQuad(&strip, 0, 0, 0, 640, 480);
+            (&strip)->flags |= 0x400;
             DrawOriginalStrip(&strip, -3.0f);
         }
     } else {
@@ -127,6 +134,9 @@ void DISP_UpdateLoadConfirmation(TaskData *taskData) {
         g_displayInputDelay = 0;
     }
     if (!g_displayLoadBookkeeping->storageConnected) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        DISP_CloseLoadMenu(nullptr);
+#else
         WRN_SetMessage(0, 0);
         if (--g_displayLoadWarningDelay < 0) {
             g_displayLoadWarningDelay = 0;
@@ -134,13 +144,14 @@ void DISP_UpdateLoadConfirmation(TaskData *taskData) {
         }
         if (!((int16_t)(g_is70ManBattleLoad)) && g_displayLoadConfirmationActive)
             DISP_CloseLoadMenu(nullptr);
+#endif
     }
     if (g_displayLoadBookkeeping->storageConnected && !g_displayLoadBlocked) {
         if ((input & 0x8000U) && !g_displayLoadCancelSelected) {
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
             g_displayLoadCancelSelected = 1;
         } else if ((input & 0x4000U) && g_displayLoadCancelSelected) {
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
             g_displayLoadCancelSelected = 0;
         }
     }
@@ -149,7 +160,7 @@ void DISP_UpdateLoadConfirmation(TaskData *taskData) {
         g_displayLoadChoiceTextures[1] = g_displayLoadCancelSelected ? 92 : 94;
     }
     if ((input & 0x200U) || ((input & 0x400U) && g_displayLoadCancelSelected)) {
-        shenExecuteAICACommand(g_displayLoadBlocked ? 0x100ab : 0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(g_displayLoadBlocked ? 0x100ab : 0x900ab, 0, 0);
         g_displayInputDelay = 4;
         WRN_SetMessage(0, 0);
         HLib_SetCurrentTaskMainCallback(DISP_CloseLoadMenu);
@@ -159,7 +170,7 @@ void DISP_UpdateLoadConfirmation(TaskData *taskData) {
             if (g_actNumber == slot->actNumber) {
                 g_displayLoad70ManBattle = 0;
             } else {
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                SOND_ExecuteAICACommand(0x800ab, 0, 0);
                 WRN_SetMessage(17, slot->actNumber);
                 g_displayLoadBlocked = 1;
                 g_displayLoadCancelSelected = 1;
@@ -189,23 +200,51 @@ void DISP_CommitLoad(TaskData *taskData) {
 }
 
 void DISP_BuildLoadSlotGlyphs(int32_t first, SHEN_CONST BookkeepingDisplaySlot *slot) {
+#if defined(SHENMUE_S1_SHC)
+    int32_t tens;
+#endif
+
     g_displayLoadGlyphs[first] = 77;
     g_displayLoadGlyphs[first + 1] = 85;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    g_displayLoadGlyphs[first + 4] = 87;
+    g_displayLoadGlyphs[first + 7] = 87;
+    g_displayLoadGlyphs[first + 12] = 86;
+    g_displayLoadGlyphs[first + 19] = 87;
+    g_displayLoadGlyphs[first + 22] = 87;
+#else
     g_displayLoadGlyphs[first + 4] = 106;
     g_displayLoadGlyphs[first + 7] = 105;
     g_displayLoadGlyphs[first + 12] = 86;
     g_displayLoadGlyphs[first + 19] = 106;
     g_displayLoadGlyphs[first + 22] = 105;
+#endif
     g_displayLoadGlyphs[first + 27] = 86;
     g_displayLoadGlyphs[first + 2] = ((int16_t)(slot->gameTime.year / 10 + 76));
     g_displayLoadGlyphs[first + 3] = ((int16_t)(slot->gameTime.year % 10 + 76));
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    g_displayLoadGlyphs[first + 5] = ((int16_t)(slot->gameTime.month / 10 + 76));
+    g_displayLoadGlyphs[first + 6] = ((int16_t)(slot->gameTime.month % 10 + 76));
+    g_displayLoadGlyphs[first + 8] = ((int16_t)(slot->gameTime.day / 10 + 76));
+#elif defined(SHENMUE_S1_SHC)
+    g_displayLoadGlyphs[first + 5] = ((int16_t)(slot->gameTime.month + 106));
+    g_displayLoadGlyphs[first + 6] = -1;
+    if ((tens = slot->gameTime.day / 10) > 0)
+        g_displayLoadGlyphs[first + 8] = ((int16_t)(tens + 76));
+#else
     g_displayLoadGlyphs[first + 5] = ((int16_t)(slot->gameTime.month + 106));
     g_displayLoadGlyphs[first + 6] = -1;
     if (slot->gameTime.day / 10 > 0)
         g_displayLoadGlyphs[first + 8] = ((int16_t)(slot->gameTime.day / 10 + 76));
+#endif
     g_displayLoadGlyphs[first + 9] = ((int16_t)(slot->gameTime.day % 10 + 76));
+#if defined(SHENMUE_S1_SHC)
+    if ((tens = slot->gameTime.hours / 10) > 0)
+        g_displayLoadGlyphs[first + 10] = ((int16_t)(tens + 76));
+#else
     if (slot->gameTime.hours / 10 > 0)
         g_displayLoadGlyphs[first + 10] = ((int16_t)(slot->gameTime.hours / 10 + 76));
+#endif
     g_displayLoadGlyphs[first + 11] = ((int16_t)(slot->gameTime.hours % 10 + 76));
     g_displayLoadGlyphs[first + 13] = ((int16_t)(slot->gameTime.minutes / 10 + 76));
     g_displayLoadGlyphs[first + 14] = ((int16_t)(slot->gameTime.minutes % 10 + 76));
@@ -213,13 +252,29 @@ void DISP_BuildLoadSlotGlyphs(int32_t first, SHEN_CONST BookkeepingDisplaySlot *
     g_displayLoadGlyphs[first + 16] = ((int16_t)(slot->systemTime.year / 100 % 10 + 76));
     g_displayLoadGlyphs[first + 17] = ((int16_t)(slot->systemTime.year / 10 % 10 + 76));
     g_displayLoadGlyphs[first + 18] = ((int16_t)(slot->systemTime.year % 10 + 76));
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    g_displayLoadGlyphs[first + 20] = ((int16_t)(slot->systemTime.month / 10 + 76));
+    g_displayLoadGlyphs[first + 21] = ((int16_t)(slot->systemTime.month % 10 + 76));
+    g_displayLoadGlyphs[first + 23] = ((int16_t)(slot->systemTime.day / 10 + 76));
+#elif defined(SHENMUE_S1_SHC)
+    g_displayLoadGlyphs[first + 20] = ((int16_t)(slot->systemTime.month + 106));
+    g_displayLoadGlyphs[first + 21] = -1;
+    if ((tens = slot->systemTime.day / 10) > 0)
+        g_displayLoadGlyphs[first + 23] = ((int16_t)(tens + 76));
+#else
     g_displayLoadGlyphs[first + 20] = ((int16_t)(slot->systemTime.month + 106));
     g_displayLoadGlyphs[first + 21] = -1;
     if (slot->systemTime.day / 10 > 0)
         g_displayLoadGlyphs[first + 23] = ((int16_t)(slot->systemTime.day / 10 + 76));
+#endif
     g_displayLoadGlyphs[first + 24] = ((int16_t)(slot->systemTime.day % 10 + 76));
+#if defined(SHENMUE_S1_SHC)
+    if ((tens = slot->systemTime.hours / 10) > 0)
+        g_displayLoadGlyphs[first + 25] = ((int16_t)(tens + 76));
+#else
     if (slot->systemTime.hours / 10 > 0)
         g_displayLoadGlyphs[first + 25] = ((int16_t)(slot->systemTime.hours / 10 + 76));
+#endif
     g_displayLoadGlyphs[first + 26] = ((int16_t)(slot->systemTime.hours % 10 + 76));
     g_displayLoadGlyphs[first + 28] = ((int16_t)(slot->systemTime.minutes / 10 + 76));
     g_displayLoadGlyphs[first + 29] = ((int16_t)(slot->systemTime.minutes % 10 + 76));
@@ -297,7 +352,7 @@ void DISP_RefreshLoadMenu() {
 
 void DISP_BeginLoadConfirmation() {
     int32_t index;
-    shenExecuteAICACommand(0x900ab, 0, 0);
+    SOND_ExecuteAICACommand(0x900ab, 0, 0);
     g_displayLoadConfirmationActive = 1;
     g_displayLoadBlocked = 0;
     for (index = 12; index < 16; ++index)
@@ -313,7 +368,7 @@ void DISP_UpdateLoadUnavailableSlot(TaskData *taskData) {
     input = g_inputState.slots[0].pressedPriority;
     if ((input & 0x600U) || !g_displayLoadBookkeeping->storageConnected) {
         if (input & 0x600U)
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            SOND_ExecuteAICACommand(0x100ab, 0, 0);
         WRN_SetMessage(0, 0);
         HLib_SetCurrentTaskMainCallback(DISP_UpdateLoadMenu);
     }
@@ -330,16 +385,21 @@ void DISP_UpdateLoadMenu(TaskData *taskData) {
     g_displayLoadTextures[4] = 6;
     g_displayLoadTextures[5] = 6;
     if (!g_displayLoadBookkeeping->storageConnected) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+        g_displayInputDelay = 4;
+        HLib_SetCurrentTaskMainCallback(DISP_CloseLoadMenu);
+#else
         WRN_SetMessage(9, 0);
         DISP_ResetLoadFooter();
+#endif
     }
     if ((input & 0x200U) || (!g_displayLoadSaveCount && (input & 0x400U))) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        SOND_ExecuteAICACommand(0x900ab, 0, 0);
         g_displayInputDelay = 4;
         WRN_SetMessage(0, 0);
         HLib_SetCurrentTaskMainCallback(DISP_CloseLoadMenu);
     } else if (g_displayLoadBookkeeping->storageConnected && g_displayLoadSaveCount) {
-        const int16_t previous = g_displayLoadSelection;
+        const int32_t previous = g_displayLoadSelection;
         if (input & 0x2000U) {
             do {
                 g_displayLoadSelection = g_displayLoadSelection < 2 ? g_displayLoadSelection + 1 : 0;
@@ -350,12 +410,12 @@ void DISP_UpdateLoadMenu(TaskData *taskData) {
             } while (!g_displayLoadBookkeeping->slots[g_displayLoadSelection + 1].savePresent);
         }
         if (g_displayLoadSelection != previous)
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            SOND_ExecuteAICACommand(0x200ab, 0, 0);
         if (input & 0x400U) {
             if (g_displayLoadReturnToOptions || g_displayLoadBookkeeping->slots[g_displayLoadSelection + 1].saveState != 6) {
                 DISP_BeginLoadConfirmation();
             } else {
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                SOND_ExecuteAICACommand(0x800ab, 0, 0);
                 HLib_SetCurrentTaskMainCallback(DISP_UpdateLoadUnavailableSlot);
             }
         }
@@ -371,7 +431,7 @@ void DISP_OnLoadBookkeepingRefreshed(const SHEN_BYTE *cache) {
         WRN_SetMessage(0, 0);
         DISP_RefreshLoadMenu();
     } else {
-        shenExecuteAICACommand(0x800ab, 0, 0);
+        SOND_ExecuteAICACommand(0x800ab, 0, 0);
         DISP_RefreshLoadMenu();
         g_displayLoadBlocked = 1;
     }
@@ -381,7 +441,7 @@ void DISP_WaitForLoadedSystemSave(TaskData *taskData) {
     if (SAVE_GetDisplayModuleState())
         return;
     FreeAllTextureResources();
-    shenExecuteAICACommand(0x1200a0, 2, 0);
+    SOND_ExecuteAICACommand(0x1200a0, 2, 0);
     DISP_ApplySettings(0);
     HLib_UpdateTaskQueue(SYSTEM_MODULE_VALUE(Map), 0);
 }

@@ -61,7 +61,11 @@ void ReleaseSpriteTexture(int32_t handle) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+void UploadSurfaceTexture(int32_t texture, uint16_t *pixels);
+#else
 static void UploadSurfaceTexture(int32_t texture, uint16_t *pixels);
+#endif
 
 #endif
 
@@ -165,7 +169,11 @@ void SurfaceSwap(ShenmueSurfaceBuffer *surface) {
 
 #if !(SHENMUE_IS_DEMO)
 
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+void UploadSurfaceTexture(int32_t texture, uint16_t *pixels) {
+#else
 static void UploadSurfaceTexture(int32_t texture, uint16_t *pixels) {
+#endif
     kmLoadTexture(&g_textureCellStorage[texture].surface, ((Uint32 *)(pixels)), 0, 0);
 }
 

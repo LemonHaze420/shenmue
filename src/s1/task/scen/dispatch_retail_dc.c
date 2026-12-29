@@ -1,10 +1,6 @@
 #include "shenmue_dc.h"
 #include "s1/task/scen/vm_dc.h"
 
-#if !MATCHING
-void SCEN_WriteAccumulatorWord(ScenarioContext *context, uint32_t value);
-#endif
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S1 && !SHENMUE_IS_DEMO
 
 void Script_sprintf(ScenarioContext *, void *);
@@ -722,17 +718,22 @@ int32_t SCNF_Reserved23Update(ScenarioContext *, void *);
 int32_t SCNF_Reserved24Begin(ScenarioContext *, void *);
 int32_t SCNF_Reserved24Update(ScenarioContext *, void *);
 
-int32_t SCNF_ReturnMinusOne(ScenarioContext *context, void *rawParams) {
-    (void)rawParams;
-    SCEN_WriteAccumulatorWord(context, 0xffffffffU);
-    return 0x10000;
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SCEN_NoOp_10(void) {
 }
 
-int32_t SCNF_CompleteImmediately(ScenarioContext *context, void *rawParams) {
-    (void)context;
-    (void)rawParams;
-    return 0x10000;
+void SCEN_NoOp_11(void) {
 }
+
+void SCEN_NoOp_12(void) {
+}
+
+void SCEN_NoOp_13(void) {
+}
+
+void SCEN_NoOp_14(void) {
+}
+#endif
 
 int32_t SCNF_Reserved20Begin(ScenarioContext *context, void *rawParams) {
     (void)context;

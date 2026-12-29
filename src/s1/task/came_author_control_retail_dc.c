@@ -5,15 +5,20 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/padc_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/char_dc.h"
+#include "common/math_dc.h"
+#include "platform/dc/matrix_dc.h"
+#endif
 
-int32_t g_lookAroundAuthorState = 0;
-Vector3 g_tmp_interpolated_cam_pos = SHEN_ZERO;
-Vector3 g_lookAroundTargetPosition = SHEN_ZERO;
-Vector3 GCameraPos = SHEN_ZERO;
-int32_t g_cam_input_base_yaw = 0;
-int32_t g_cam_input_pitch = 0;
-float g_lookAroundOrbitStep = 0.0f;
-float g_lookAroundTargetStep = 0.0f;
+int32_t g_lookAroundAuthorState;
+Vector3 g_tmp_interpolated_cam_pos;
+Vector3 g_lookAroundTargetPosition;
+Vector3 GCameraPos;
+int32_t g_cam_input_base_yaw;
+int32_t g_cam_input_pitch;
+float g_lookAroundOrbitStep;
+float g_lookAroundTargetStep;
 
 int32_t CAME_BeginAuthorControl() {
     const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
@@ -50,22 +55,15 @@ void CAME_ResetAuthorControl() {
 void HandleCameraForAuthorState() {
     Vector3 direction;
     Vector3 offset;
-    float distance;
     float pressure;
+    float step;
     CAME_GetEyePosition(&g_tmp_interpolated_cam_pos);
     GCameraPos = g_tmp_interpolated_cam_pos;
     CAME_GetTargetPosition(&g_lookAroundTargetPosition);
-    {
-        const float *eye = &g_tmp_interpolated_cam_pos.x;
-        const float *target = &g_lookAroundTargetPosition.x;
-        float *out = &direction.x;
-        out[0] = target[0] - eye[0];
-        out[1] = target[1] - eye[1];
-        out[2] = target[2] - eye[2];
-    }
-    distance = CAME_GetDirectionAngles(&direction, &g_cam_input_base_yaw, &g_cam_input_pitch);
-    g_cam_target_orbit_state.orbit.y = distance;
-    g_cam_target_orbit_state.orbit.x = distance;
+    (&direction)->x = (&g_lookAroundTargetPosition)->x - (&g_tmp_interpolated_cam_pos)->x;
+    (&direction)->y = (&g_lookAroundTargetPosition)->y - (&g_tmp_interpolated_cam_pos)->y;
+    (&direction)->z = (&g_lookAroundTargetPosition)->z - (&g_tmp_interpolated_cam_pos)->z;
+    g_cam_target_orbit_state.orbit.x = g_cam_target_orbit_state.orbit.y = CAME_GetDirectionAngles(&direction, &g_cam_input_base_yaw, &g_cam_input_pitch);
     if (g_camera_rot_step_lock > 5) {
         const float scale = ((float)(g_camera_rot_step_lock)) / 5.0f;
         const int32_t yawLimit = ((int32_t)(((float)(g_lookAroundYawLimit)) * scale));
@@ -78,31 +76,24 @@ void HandleCameraForAuthorState() {
     }
     InterpolateAnalogStickValues(&g_cam_target_orbit_state, &GCameraPos, &g_lookAroundTargetPosition, g_cam_target_orbit_state.orbit.y);
     CAME_GetEyePosition(&g_tmp_interpolated_cam_pos);
-    {
-        const float *eye = &g_tmp_interpolated_cam_pos.x;
-        const float *target = &g_lookAroundTargetPosition.x;
-        float *out = &offset.x;
-        out[0] = target[0] - eye[0];
-        out[1] = target[1] - eye[1];
-        out[2] = target[2] - eye[2];
-    }
+    (&offset)->x = (&g_lookAroundTargetPosition)->x - (&g_tmp_interpolated_cam_pos)->x;
+    (&offset)->y = (&g_lookAroundTargetPosition)->y - (&g_tmp_interpolated_cam_pos)->y;
+    (&offset)->z = (&g_lookAroundTargetPosition)->z - (&g_tmp_interpolated_cam_pos)->z;
     CAME_NormalizeOrbitVector(&offset);
     pressure = CAME_UpdateAnalogPressure(0);
-    {
-        float *out = &g_tmp_interpolated_cam_pos.x;
-        const float *step = &offset.x;
-        out[0] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[0] * pressure, out[0]);
-        out[1] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[1] * pressure, out[1]);
-        out[2] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[2] * pressure, out[2]);
-    }
+    step = (&offset)->x * pressure;
+    g_tmp_interpolated_cam_pos.x = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_tmp_interpolated_cam_pos.x);
+    step = (&offset)->y * pressure;
+    g_tmp_interpolated_cam_pos.y = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_tmp_interpolated_cam_pos.y);
+    step = (&offset)->z * pressure;
+    g_tmp_interpolated_cam_pos.z = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_tmp_interpolated_cam_pos.z);
     GCameraPos = g_tmp_interpolated_cam_pos;
-    {
-        float *out = &g_lookAroundTargetPosition.x;
-        const float *step = &offset.x;
-        out[0] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[0] * pressure, out[0]);
-        out[1] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[1] * pressure, out[1]);
-        out[2] = SHEN_DC_FMAF(g_lookAroundCameraBias, step[2] * pressure, out[2]);
-    }
+    step = (&offset)->x * pressure;
+    g_lookAroundTargetPosition.x = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_lookAroundTargetPosition.x);
+    step = (&offset)->y * pressure;
+    g_lookAroundTargetPosition.y = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_lookAroundTargetPosition.y);
+    step = (&offset)->z * pressure;
+    g_lookAroundTargetPosition.z = SHEN_DC_FMAF(g_lookAroundCameraBias, step, g_lookAroundTargetPosition.z);
     CAME_SetEyePosition(&g_tmp_interpolated_cam_pos);
     CAME_SetTargetPosition(&g_lookAroundTargetPosition);
 }
@@ -123,5 +114,87 @@ int32_t GetHasAuthorState() {
     }
     return 0;
 }
+
+#if defined(SHENMUE_S1_SHC)
+void CAME_NoOp_1() {
+}
+
+void CAME_ResetAuthorControlIfActive() {
+    if (g_lookAroundAuthorActive)
+        CAME_ResetAuthorControl();
+}
+
+int32_t CAME_GetLookAroundAuthorActive() {
+    return g_lookAroundAuthorActive;
+}
+
+void CAME_SetCameraFlags(int32_t value) {
+    g_lookAroundAuthorEnabled = value < 0 ? 1 : 0;
+}
+
+int32_t CAME_GetCameraFlags() {
+    return g_lookAroundAuthorEnabled;
+}
+
+void CAME_GetPlayerLookTarget(Vector3 *output) {
+    Vector3 offset;
+    Vector3 point;
+    Vector3 head;
+    Vector3 direction;
+    int32_t yaw;
+    int32_t pitch;
+    Character *ryo;
+    const int32_t author = CAME_GetAuthorGameState();
+    if (author == 17) {
+        CAME_GetTargetPosition(output);
+        return;
+    }
+    if (((const int8_t *)&g_animatedCameraFlags)[3] & 0x10) {
+        *output = g_ctrlLookAtPoint;
+        return;
+    }
+    ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+    if (!ryo)
+        return;
+    mtwkGetCharaBonePosition(ryo, 47, &head);
+    PushUnitMatrix();
+    if (author != 17) {
+        float distance;
+        mtwkGetCharaBonePosition(ryo, 6, &point);
+        (&direction)->x = (&point)->x - (&head)->x;
+        (&direction)->y = (&point)->y - (&head)->y;
+        (&direction)->z = (&point)->z - (&head)->z;
+        distance = CAME_GetDirectionAngles(&direction, &yaw, &pitch);
+        (&offset)->x = 0.0f;
+        (&offset)->y = 0.0f;
+        (&offset)->z = -distance;
+    } else {
+        (&offset)->x = 0.0f;
+        (&offset)->y = 0.0f;
+        (&offset)->z = -1.0f;
+        yaw = CAME_GetPlayerFacingYaw();
+    }
+    Matrix4x4_RotateAroundY_Wrapper(yaw);
+    Matrix4x4_TransformPoint(&offset, &offset);
+    output->x = (&head)->x + (&offset)->x;
+    output->y = (&head)->y + (&offset)->y;
+    output->z = (&head)->z + (&offset)->z;
+    output->y += 0.12f;
+    Matrix4x4_Pop(1);
+}
+
+void CAME_GetPlayerHeadAnchor(Vector3 *output) {
+    Character *ryo;
+    if (((const int8_t *)&g_animatedCameraFlags)[3] & 0x10) {
+        *output = g_lookAroundHeadAnchor;
+    } else {
+        ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+        if (ryo) {
+            mtwkGetCharaBonePosition(ryo, 47, output);
+            output->y += 0.12f;
+        }
+    }
+}
+#endif
 
 #endif

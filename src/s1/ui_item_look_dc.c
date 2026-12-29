@@ -26,6 +26,17 @@
 #include <mathf.h>
 
 const char *GetSharedItemRemark(SharedItemLookState *work, int16_t *move);
+#if defined(SHENMUE_S1_SHC)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void SetIconDeferredAction(uint16_t value);
+#else
+void BONE_SetIconDeferredAction(uint16_t value);
+#define SetIconDeferredAction BONE_SetIconDeferredAction
+#endif
+#else
+#define SetIconDeferredAction(value) (g_iconDeferredAction = (value))
+#endif
+
 static void UpdateSharedItemLookInput();
 static void DrawSharedItemLook();
 static void DrawSharedItemBattery(void *data);
@@ -48,17 +59,24 @@ void UI_ICLICallback(TaskData *unused0) {
 static bool LoadSharedItemLookModel(SharedItemLookState *work) {
     char filename[32];
     PakChunkHeader *file;
-    if (!work->entry || !work->entry->modelName)
+    const char *name;
+    if (!work->entry)
+        return false;
+    name = work->entry->modelName;
+    if (!name)
         return false;
 
-    sprintf(filename, "%sG.MT5", work->entry->modelName);
-    file = ((PakChunkHeader *)(ReadFile("model/item", filename, SHEN_NAME4('I', 'T', 'E', 'M'))));
-    if (file) {
-        work->owner = PAKF_ReadStandalone(file);
-        if (work->owner && (work->model = ((Mt5Object *)(work->owner->model))))
-            return true;
-    }
-    return false;
+    sprintf(filename, "%sG.MT5", name);
+    file = ((PakChunkHeader *)(UI_LoadFile("model/item", filename, SHEN_NAME4('I', 'T', 'E', 'M'), 0)));
+    if (!file)
+        return false;
+    work->owner = PAKF_ReadStandalone(file);
+    if (!work->owner)
+        return false;
+    work->model = (Mt5Object *)work->owner->model;
+    if (!work->model)
+        return false;
+    return true;
 }
 
 static bool IsPaperItem(int16_t item) {
@@ -69,8 +87,7 @@ static void PlaceSharedItemLookModel(SharedItemLookState *work) {
     uint32_t yaw;
     Vector3 eye;
     uint32_t angle;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    Character *const player = control->ryo;
+    Character *const player = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     if (!player)
         return;
     if (!work->entry)
@@ -83,12 +100,19 @@ static void PlaceSharedItemLookModel(SharedItemLookState *work) {
     CHAR_GetPosition(player, &eye);
     work->position = eye;
     work->lightYaw = 0;
-    if (!work->cassette && IsPaperItem(work->item)) {
-        work->model->rotation.z = ReturnCurrentFixed16Angle() + MAPCTRL_GetDirection();
-    } else if (!work->cassette && work->item >= 67) {
-        work->model->rotation.y -= 5461;
-        work->lightYaw = 10922;
-    } else if (work->cassette || (work->item != 35 && work->item != 36)) {
+    if (!work->cassette) {
+        if (IsPaperItem(work->item)) {
+            work->model->rotation.z = ReturnCurrentFixed16Angle() + MAPCTRL_GetDirection();
+        } else if (work->item >= 67) {
+            work->model->rotation.y -= 5461;
+            work->lightYaw = 10922;
+        } else if (work->item == 35 || work->item == 36) {
+            work->lightYaw = 0;
+        } else {
+            work->model->rotation.y += 5461;
+            work->model->rotation.x -= 3640;
+        }
+    } else {
         work->model->rotation.y += 5461;
         work->model->rotation.x -= 3640;
     }
@@ -107,47 +131,54 @@ static void PlaceSharedItemLookModel(SharedItemLookState *work) {
 }
 
 void UI_ICLIMainCallback(TaskData *unused0) {
+    SharedItemLookState *work;
+    int32_t *const frames = &g_sharedItemLookState.teachFrames;
     if (g_pauseActiveState & 2) {
         DrawSharedItemLook();
         return;
     }
-    switch (g_sharedItemLookState.state) {
+    work = &g_sharedItemLookState;
+    switch (work->state) {
     case 0:
         return;
+#if !defined(SHENMUE_S1_SHC)
     case 1:
         UpdateSharedItemLookInput();
         break;
+#endif
     case 2: {
         const char *remark;
         uint16_t sicn;
         Character *ryo;
-        g_sharedItemLookState.dialogue = nullptr;
+        work->dialogue = nullptr;
         if (LoadSharedItemLookModel(&g_sharedItemLookState)) {
-            if (g_sharedItemLookState.input && !PADC_IsEntryCaptured(g_sharedItemLookState.input))
-                g_sharedItemLookState.previousInput = shenUpdateInputsInto(g_sharedItemLookState.input);
-            if (!g_sharedItemLookState.cassette && (remark = GetSharedItemRemark(&g_sharedItemLookState, ((int16_t *)(&g_sharedItemLookState.remarkAnimationSet))))) {
+            if (work->input && !PADC_IsEntryCaptured(work->input)) {
+                PadCaptureEntry **previous = &work->previousInput;
+                *previous = shenUpdateInputsInto(work->input);
+            }
+            if (!work->cassette && (remark = GetSharedItemRemark(&g_sharedItemLookState, ((int16_t *)(&g_sharedItemLookState.remarkAnimationSet))))) {
                 CVRS_BankUtility(1, "E1060");
-                g_sharedItemLookState.dialogue = CVWK_OpenSequenceVoice(remark);
-                g_sharedItemLookState.state = 3;
+                work->dialogue = CVWK_OpenSequenceVoice(remark);
+                work->state = 3;
                 CVRS_BankUtility(0, "E1060");
             } else
-                g_sharedItemLookState.state = 1;
+                work->state = 1;
             UI_ICONSetModalFlag(5, 0);
-            CAME_GetEyePosition(&g_sharedItemLookState.savedEye);
-            CAME_GetTargetPosition(&g_sharedItemLookState.savedTarget);
-            if (g_sharedItemLookState.savedPendingState = CAME_GetPendingGameState())
-                g_sharedItemLookState.savedAuthorState = 0;
+            CAME_GetEyePosition(&work->savedEye);
+            CAME_GetTargetPosition(&work->savedTarget);
+            if (work->savedPendingState = CAME_GetPendingGameState())
+                work->savedAuthorState = 0;
             else
-                g_sharedItemLookState.savedAuthorState = CAME_GetAuthorGameState();
-            g_sharedItemLookState.savedFieldOfView = CAME_GetFieldOfView();
-            g_sharedItemLookState.savedHelpToken = UI_GetDefaultHelp(1);
-            g_sharedItemLookState.savedHelpButton = UI_GetDefaultHelp(0);
-            g_sharedItemLookState.savedSicnPausePolicy = UI_SICNQuery(1);
-            g_sharedItemLookState.savedSicnState = UI_SICNQuery(0);
+                work->savedAuthorState = CAME_GetAuthorGameState();
+            work->savedFieldOfView = CAME_GetFieldOfView();
+            work->savedHelpToken = UI_GetDefaultHelp(1);
+            work->savedHelpButton = UI_GetDefaultHelp(0);
+            work->savedSicnPausePolicy = UI_SICNQuery(1);
+            work->savedSicnState = UI_SICNQuery(0);
             ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
             if (ryo) {
-                g_sharedItemLookState.savedMotionVisible = CHAR_HasMotionFlags(ryo, 3);
-                g_sharedItemLookState.savedShadowVisible = CHAR_IsShadowVisible(ryo);
+                work->savedMotionVisible = CHAR_HasMotionFlags(ryo, 3);
+                work->savedShadowVisible = CHAR_IsShadowVisible(ryo);
                 CHAR_SetMotionFlags(ryo, 3, 0);
                 CHAR_SetShadowVisible(ryo, 0);
             }
@@ -155,41 +186,47 @@ void UI_ICLIMainCallback(TaskData *unused0) {
             SetNewAuthorGameState(9);
             CAME_SetFieldOfView(8192);
             UI_SetDefaultHelp(18, 0);
-            if (HasOwnedItemMenuAttribute(g_sharedItemLookState.item) && !g_sharedItemLookState.scriptOpened)
+            if (HasOwnedItemMenuAttribute(work->item) && !work->scriptOpened)
                 sicn = 0x27;
             else
                 sicn = 0x23;
-            if (g_sharedItemLookState.savedSicnActive = UI_SICNQuery(2))
+            work->savedSicnActive = UI_SICNQuery(2);
+            if (work->savedSicnActive)
                 SICN_SetUiStateBits(sicn, 1);
             else
                 EnqueueSICN(sicn, 1);
             PlaceSharedItemLookModel(&g_sharedItemLookState);
-            CAME_SetTargetPosition(&g_sharedItemLookState.position);
+            CAME_SetTargetPosition(&work->position);
             return;
         }
-        g_sharedItemLookState.state = 0;
+        work->state = 0;
         shenExecuteAICACommand(0x800ab, 0, 0);
-        g_iconDeferredAction = 0;
+        SetIconDeferredAction(0);
         return;
     }
+#if defined(SHENMUE_S1_SHC)
+    case 1:
+        UpdateSharedItemLookInput();
+        break;
+#endif
     case 3:
-        if (g_sharedItemLookState.dialogue && !CVWK_IsSlotActive(g_sharedItemLookState.dialogue)) {
+        if (work->dialogue && !CVWK_IsSlotActive(work->dialogue)) {
             if (((int16_t)(g_sharedItemLookState.remarkAnimationSet)) >= 0) {
-                EnqueueEWZO(0, g_sharedItemLookState.remarkAnimationSet, g_sharedItemLookState.remarkMove);
-                g_sharedItemLookState.state = 5;
+                EnqueueEWZO(0, g_sharedItemLookState.remarkAnimationSet, work->remarkMove);
+                work->state = 5;
             } else
-                g_sharedItemLookState.state = 1;
-            g_sharedItemLookState.teachFrames = 0;
+                work->state = 1;
+            *frames = 0;
         }
         break;
     case 4:
-        if (g_sharedItemLookState.dialogue && !CVWK_IsSlotActive(g_sharedItemLookState.dialogue))
-            g_sharedItemLookState.state = 1;
+        if (work->dialogue && !CVWK_IsSlotActive(work->dialogue))
+            work->state = 1;
         break;
     case 5:
-        if (++g_sharedItemLookState.teachFrames >= 90) {
+        if (++(*frames) >= 90) {
             EnqueueEWZO(1, 0, 0);
-            g_sharedItemLookState.state = 1;
+            work->state = 1;
         }
         break;
     default:
@@ -206,7 +243,7 @@ static void UpdateSharedItemLookInput() {
     int32_t *turn;
     float *slide;
     const int16_t item = g_sharedItemLookState.item;
-    const float step = (((float)(g_sharedItemLookState.entry->previewZoomMax)) / 1000.0f - ((float)(g_sharedItemLookState.entry->previewZoomMin)) / 1000.0f) / 50.0f;
+    register const float step = (((float)(g_sharedItemLookState.entry->previewZoomMax)) / 1000.0f - ((float)(g_sharedItemLookState.entry->previewZoomMin)) / 1000.0f) / 50.0f;
     slide = nullptr;
     pitch = &g_sharedItemLookState.model->rotation.x;
     turn = &g_sharedItemLookState.model->rotation.y;
@@ -230,7 +267,7 @@ static void UpdateSharedItemLookInput() {
         } else {
             shenExecuteAICACommand(0x500ab, 0, 0);
             UI_ICLIResetSharedItemMenu();
-            g_iconDeferredAction = 2;
+            SetIconDeferredAction(2);
         }
         return;
     }
@@ -282,6 +319,8 @@ static void UpdateSharedItemLookInput() {
             g_sharedItemLookState.scale = g_sharedItemLookState.minimumScale;
     }
 }
+
+#undef SetIconDeferredAction
 
 static void DrawSharedItemLook() {
     UIDrawObject object;
@@ -363,13 +402,21 @@ static void DrawSharedItemBattery(void *data) {
     bar.scaledHeight = fill;
     bar.colour = 0xff00ff00U;
     bar.halfScreenY = 446.0f;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    DrawScaledScreenSpaceFill(&bar);
+#else
     AdjustScreenSpaceWithRenderFlags(&bar, 0);
+#endif
     bar.alignmentType = 1;
     bar.scaledHeight = remainder;
     bar.colour = 0x7f500000U;
     bar.halfScreenY = 395.0f;
     if (bar.scaledHeight > 0)
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+        DrawScaledScreenSpaceFill(&bar);
+#else
         AdjustScreenSpaceWithRenderFlags(&bar, 0);
+#endif
 }
 
 #endif

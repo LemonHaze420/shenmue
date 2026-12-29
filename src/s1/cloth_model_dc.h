@@ -7,13 +7,6 @@
 #include "s1/model_loader_dc.h"
 #include "s1/motion_dc.h"
 
-SHEN_INLINE constexpr Matrix4x4 kClothBindTransform = {{{-1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 0.999365f, 0.035634f, 0.0f}, {0.0f, 0.035634f, -0.999365f, 0.0f},
-#if SHENMUE_IS_S1
-    {6.79999971f, 1.11239994f, 4.59999990f, 1.0f}}};
-#else
-    {6.80000019f, 1.11240005f, 4.59999990f, 1.0f}}};
-#endif
-
 struct ClothChain;
 struct ClothModelWork;
 #if SHENMUE_IS_S1
@@ -241,12 +234,14 @@ SHEN_INLINE ClothSimulationNode *ClothChain_Node(ClothChain *chain, uint8_t row,
 
 
 
+float CLMD_GetMinimumSphereRadius(ClothModelWork *owner);
 void CLMD_UpdateCollisionSpheres(ClothModelWork *work, const ClothSphereSource *source);
 void CLMD_ApplyMotionPose(Mt5Object *model, Character *character);
 void CLMD_Flag(Character *character);
 void CLMD_Allocate(Character *character, uint8_t mode);
 void CLMD_Setup(Character *character, uint8_t mode);
 #if SHENMUE_IS_S1
+void CLMD_RequestRebind(Character *character);
 void CLMD_RestoreVertexBindings(Character *character);
 void CLMD_ReleaseChains(ClothModelWork *work);
 void CLMD_AllocateRenderLink(ClothChain *chain, Mt5Object *model, int16_t kind);

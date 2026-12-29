@@ -17,6 +17,15 @@ WeatherNodeData *g_weatherNodeHead = nullptr;
 int32_t g_effePauseState = 0;
 #endif
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float NodeGetRainCount(WeatherNodeData *node);
+void NodeSetRainDamping(WeatherNodeData *node, float damping);
+float NodeGetRainDamping(WeatherNodeData *node);
+float NodeGetSnowCount(WeatherNodeData *node);
+void NodeSetSnowDamping(WeatherNodeData *node, float damping);
+float NodeGetSnowDamping(WeatherNodeData *node);
+float NodeGetRippleCount(WeatherNodeData *node);
+#else
 void EFFE_SetRainCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
     if (node != (WeatherNodeData *)0x0) {
         if (enabled != 0) {
@@ -56,6 +65,62 @@ void EFFE_SetRippleCallbacksEnabled(WeatherNodeData *node, int32_t enabled) {
         node->ripple.flags = enabled ? node->ripple.flags & ~kWeatherCallbacksSuppressed : node->ripple.flags | kWeatherCallbacksSuppressed;
 }
 
+void EFFE_SetPaused(int32_t paused) {
+    WeatherNodeData *node;
+    g_effePauseState = paused ? 1 : 0;
+    for (node = g_weatherNodeHead; node; node = node->next) {
+        const int32_t enabled = paused ? 0 : 1;
+        EFFE_SetRainCallbacksEnabled(node, enabled);
+        EFFE_SetSnowCallbacksEnabled(node, enabled);
+        EFFE_SetRippleCallbacksEnabled(node, enabled);
+    }
+}
+
+#if SHENMUE_IS_S1
+
+void EFFE_UpdateWeatherDrawBits(int32_t enabled) {
+    WeatherNodeData *node;
+    for (node = g_weatherNodeHead; node; node = node->next) {
+        node->rain.flags = enabled ? node->rain.flags | 0x80000000U : node->rain.flags & 0x7fffffffU;
+        node->snow.flags = enabled ? node->snow.flags | 0x80000000U : node->snow.flags & 0x7fffffffU;
+        node->ripple.flags = enabled ? node->ripple.flags | 0x80000000U : node->ripple.flags & 0x7fffffffU;
+    }
+}
+#endif
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float WeatherCameraExtent(float depth, int32_t fieldOfView);
+WeatherNodeData *AllocateCameraVolume(const Vector3 *center, float extent, float volumeFactor, float depth);
+void InitializeCameraRipplePool(WeatherNodeData *node, float intensity);
+void SetCameraVolumeDepth(WeatherNodeData *node, float depth);
+void FreeCameraVolume(WeatherNodeData *node);
+void FreeClippedCameraVolume(WeatherNodeData *node);
+
+void EFFE_InitializeCameraRipple(WeatherCaraData *camera, float intensity) {
+    Vector3 center;
+    float extent;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    extent = WeatherCameraExtent(4.0f, camera->fieldOfView);
+    if (!camera->windSystem)
+        camera->windSystem = AllocateCameraVolume(&center, extent, 1.0f, extent);
+    InitializeCameraRipplePool(camera->windSystem, intensity);
+    SetCameraVolumeDepth(camera->windSystem, 4.0f);
+}
+
+void EFFE_FreeCaraRipple(WeatherCaraData *camera) {
+    EFFE_FreeRipplePool(camera->windSystem);
+    camera->windSystem = nullptr;
+}
+
+void ReleaseCaraRipple(WeatherCaraData *camera) {
+    FreeCameraVolume(camera->windSystem);
+}
+
+#endif
+
 int32_t CaraHasRain(WeatherCaraData *cara) {
     return NodeHasRain(cara->rainPrimary);
 }
@@ -69,6 +134,12 @@ void CaraApplyRainIntensity(WeatherCaraData *cara, float intensity, int32_t step
     ApplyRainIntensity(cara->rainPrimary, intensity, steps);
     ApplyRainIntensity(cara->rainSecondary, intensity, steps);
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float CaraGetRainCount(WeatherCaraData *cara) {
+    return NodeGetRainCount(cara->rainPrimary);
+}
+#endif
 
 void CaraSetRainSeed(WeatherCaraData *cara, uint32_t seed) {
     NodeSetRainSeed(cara->rainPrimary, seed);
@@ -85,6 +156,17 @@ void CaraSetRainDimensions(WeatherCaraData *cara, float width, float height) {
     NodeSetRainDimensions(cara->rainSecondary, width, (height * 0.17f) / 0.152f);
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void CaraSetRainDamping(WeatherCaraData *cara, float damping) {
+    NodeSetRainDamping(cara->rainPrimary, damping);
+    NodeSetRainDamping(cara->rainSecondary, damping);
+}
+
+float CaraGetRainDamping(WeatherCaraData *cara) {
+    return NodeGetRainDamping(cara->rainPrimary);
+}
+#endif
+
 int32_t CaraHasSnow(WeatherCaraData *cara) {
     return NodeHasSnow(cara->snowPrimary);
 }
@@ -98,6 +180,12 @@ void CaraApplySnowIntensity(WeatherCaraData *cara, float intensity, int32_t step
     ApplySphereSnowIntensity(cara->snowPrimary, intensity, steps);
     ApplySphereSnowIntensity(cara->snowSecondary, intensity, steps);
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float CaraGetSnowCount(WeatherCaraData *cara) {
+    return NodeGetSnowCount(cara->snowPrimary);
+}
+#endif
 
 void CaraSetSnowSeed(WeatherCaraData *cara, uint32_t seed) {
     NodeSetSnowSeed(cara->snowPrimary, seed);
@@ -114,6 +202,17 @@ void CaraSetSnowSize(WeatherCaraData *cara, float size) {
     NodeSetSnowSize(cara->snowSecondary, size);
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void CaraSetSnowDamping(WeatherCaraData *cara, float damping) {
+    NodeSetSnowDamping(cara->snowPrimary, damping);
+    NodeSetSnowDamping(cara->snowSecondary, damping);
+}
+
+float CaraGetSnowDamping(WeatherCaraData *cara) {
+    return NodeGetSnowDamping(cara->snowPrimary);
+}
+#endif
+
 int32_t CaraHasRipple(WeatherCaraData *cara) {
     return NodeHasRipple(cara->windSystem);
 }
@@ -126,6 +225,12 @@ void CaraApplyRippleIntensity(WeatherCaraData *cara, float intensity, int32_t st
     NodeApplyRippleIntensity(cara->windSystem, intensity, steps);
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float CaraGetRippleCount(WeatherCaraData *cara) {
+    return NodeGetRippleCount(cara->windSystem);
+}
+#endif
+
 void CaraSetRippleColour(WeatherCaraData *cara, uint32_t colour) {
     EFFE_SetRippleColour(cara->windSystem, colour);
 }
@@ -133,6 +238,29 @@ void CaraSetRippleColour(WeatherCaraData *cara, uint32_t colour) {
 void CaraSetRippleSize(WeatherCaraData *cara, float size) {
     NodeSetRippleSize(cara->windSystem, size);
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+static void ReleaseClippedCameraRipples(WeatherCaraData *camera) {
+    FreeClippedCameraVolume(camera->windSystem);
+}
+
+static void ReleaseClippedCameraRain(WeatherCaraData *camera) {
+    FreeClippedCameraVolume(camera->rainPrimary);
+    FreeClippedCameraVolume(camera->rainSecondary);
+}
+
+static void ReleaseClippedCameraSnow(WeatherCaraData *camera) {
+    EFFE_FreeWeatherNode(camera->snowPrimary);
+    EFFE_FreeWeatherNode(camera->snowSecondary);
+}
+
+void EFFE_FreeWeatherCara(WeatherCaraData *camera) {
+    ReleaseClippedCameraRain(camera);
+    ReleaseClippedCameraSnow(camera);
+    ReleaseClippedCameraRipples(camera);
+    HLib_FreeTaskDataDefault(((TaskData *)(camera)));
+}
+#endif
 
 void EFFE_InitializeRainSystems(WeatherFixc *weather, float intensity) {
     switch (weather->type) {
@@ -183,28 +311,5 @@ void EFFE_FreeRainSystems(WeatherFixc *weather) {
         break;
     }
 }
-
-void EFFE_SetPaused(int32_t paused) {
-    WeatherNodeData *node;
-    g_effePauseState = paused ? 1 : 0;
-    for (node = g_weatherNodeHead; node; node = node->next) {
-        const int32_t enabled = paused ? 0 : 1;
-        EFFE_SetRainCallbacksEnabled(node, enabled);
-        EFFE_SetSnowCallbacksEnabled(node, enabled);
-        EFFE_SetRippleCallbacksEnabled(node, enabled);
-    }
-}
-
-#if SHENMUE_IS_S1
-
-void EFFE_UpdateWeatherDrawBits(int32_t enabled) {
-    WeatherNodeData *node;
-    for (node = g_weatherNodeHead; node; node = node->next) {
-        node->rain.flags = enabled ? node->rain.flags | 0x80000000U : node->rain.flags & 0x7fffffffU;
-        node->snow.flags = enabled ? node->snow.flags | 0x80000000U : node->snow.flags & 0x7fffffffU;
-        node->ripple.flags = enabled ? node->ripple.flags | 0x80000000U : node->ripple.flags & 0x7fffffffU;
-    }
-}
-#endif
 
 #endif

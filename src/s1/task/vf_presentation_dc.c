@@ -441,6 +441,7 @@ bool vfAssignVoiceFor(VFMAData *game, uint8_t code);
 static void DrawGaugeSegment(OriginalStrip *strip, uint16_t index, int32_t alpha, uint8_t texture);
 bool vfmaAssignVoiceReactForFrame(VFMAData *game, uint8_t code);
 
+#if !defined(SHENMUE_S1_SHC)
 void vfInitAnimTypeLUT(VFMAData *game) {
     uint8_t bank;
     for (bank = 0; bank < 3; ++bank) {
@@ -477,11 +478,630 @@ void vfInitAnimTypeLUT(VFMAData *game) {
         }
     }
 }
+#endif
 
 VFGW *g_pVFGW_Widget = nullptr;
 
 static constexpr Vector2s kGaugeSegmentPositions[] = {
     {-38, 0}, {-34, -17}, {-21, -31}, {-4, -38}, {14, -35}, {29, -25}, {38, -8}, {38, 9}, {29, 26}, {14, 36}, {-4, 39}, {-21, 32}};
+
+int32_t g_70mbLastRankIndex = 0;
+uint32_t g_70mbLastTimeTicks = 0xffffffffU;
+
+struct DigitPosition {
+    uint16_t x, y, size;
+};
+
+static const uint32_t kMfbtTimeDivisors[6] = {1800000, 180000, 30000, 3000, 300, 30};
+static const DigitPosition kMfbtTimeDigits[6] = {{18, 0, 32}, {46, 0, 32}, {100, 0, 32}, {132, 0, 32}, {178, 8, 16}, {194, 8, 16}};
+
+#if !defined(SHENMUE_S1_SHC)
+void LCDM_ClearFightText() {
+    LcdmTaskData *work = g_lcdmTaskData;
+    if (work)
+        lcdmInit(((uintptr_t)(work->startText)));
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+#if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void CAME_NoOp_7(Character *first, Character *second);
+#define CAME_BindTwoCharacterSubjects CAME_NoOp_7
+#else
+void CAME_NoOp_0(Character *first, Character *second);
+#define CAME_BindTwoCharacterSubjects CAME_NoOp_0
+#endif
+#endif
+
+void vfUpdateBattleCamTargets(VFMAData *game) {
+    Vector3 positions[6];
+    Vector3 playerPosition;
+    int8_t nearby[6];
+    float ax;
+    float az;
+    float bx;
+    float bz;
+    int8_t index;
+    int8_t left;
+    uint8_t first;
+#if defined(SHENMUE_S1_SHC)
+    uint8_t second;
+#else
+    register uint8_t second;
+#endif
+    float farthest;
+    int8_t player;
+    Character *a;
+    Character *b;
+    int16_t angle;
+    for (index = 0; index < 6; ++index)
+        nearby[index] = 0;
+    player = game->playerSlot;
+    if (player == -1 || !game->characters[player] || (game->actors[player]->moveFlags & 0x20U) != 0) {
+        player = 99;
+        for (index = 0; index < 6; ++index) {
+            if (game->characters[index] && (game->actors[index]->moveFlags & 0x20U) == 0) {
+                player = index;
+                break;
+            }
+        }
+        if (player == 99)
+            return;
+    }
+
+    CHAR_GetPosition(game->characters[player], &playerPosition);
+
+    for (index = 0; index < 6; ++index) {
+        if (game->characters[index])
+            CHAR_GetPosition(game->characters[index], &positions[index]);
+    }
+#if defined(SHENMUE_S1_SHC)
+    for (index = 0; index < 6; ++index) {
+        if (game->characters[index] && (game->actors[index]->moveFlags & 0x20U) == 0) {
+            const float x = positions[index].x - playerPosition.x;
+            const float z = positions[index].z - playerPosition.z;
+            const float distance = x * x + z * z;
+            if (distance < 16.0f)
+                nearby[index] = 1;
+        }
+    }
+#else
+    {
+        Vector3 *position = positions;
+        int8_t *flag = nearby;
+        for (index = 0; index < 6; ++index, ++position, ++flag) {
+            if (game->characters[index] && (game->actors[index]->moveFlags & 0x20U) == 0) {
+                const float x = position->x - playerPosition.x;
+                const float z = position->z - playerPosition.z;
+                if (x * x + z * z < 16.0f)
+                    *flag = 1;
+            }
+        }
+    }
+    first = 0;
+    second = 0;
+#endif
+    farthest = 0.0f;
+    for (left = 0; left < 6; ++left) {
+#if defined(SHENMUE_S1_SHC)
+        if (nearby[left] && left + 1 < 6) {
+#else
+        if (nearby[left]) {
+#endif
+            int8_t right;
+            for (right = left + 1; right < 6; ++right) {
+                if (nearby[right]) {
+                    const float x = positions[right].x - positions[left].x;
+                    const float z = positions[right].z - positions[left].z;
+                    const float distance = x * x + z * z;
+                    if (farthest < distance) {
+                        farthest = distance;
+                        first = left;
+                        second = right;
+                    }
+                }
+            }
+        }
+    }
+    if (farthest == 0.0f)
+        return;
+    a = game->characters[first];
+    b = game->characters[second];
+#if defined(SHENMUE_S1_SHC)
+    if (a == game->primaryCameraTarget && b == game->secondaryCameraTarget)
+        return;
+    if (a == game->secondaryCameraTarget && b == game->primaryCameraTarget)
+        return;
+#else
+    if ((a == game->primaryCameraTarget && b == game->secondaryCameraTarget) || (a == game->secondaryCameraTarget && b == game->primaryCameraTarget))
+        return;
+#endif
+    game->primaryCameraTarget = a;
+    game->secondaryCameraTarget = b;
+    ax = game->actors[first]->position.x;
+    az = game->actors[first]->position.z;
+    bx = game->actors[second]->position.x;
+    bz = game->actors[second]->position.z;
+    angle = (int16_t)(ArcTan2Fixed(ax - bx, az - bz) + ReturnCurrentFixed16Angle());
+#if defined(SHENMUE_S1_SHC)
+    if (angle & 0x8000)
+        CAME_BindTwoCharacterSubjects(a, b);
+    else
+        CAME_BindTwoCharacterSubjects(b, a);
+#else
+    (void)angle;
+#endif
+    if (!game->cameraTargetToggled) {
+        CAME_InitializeTwoCharacterCamera();
+        CAME_SetCombatCameraActive(1);
+        CAME_SetConversationInactive(0);
+        if (game->battleType != 1)
+            SetNewAuthorGameState(10);
+        game->cameraTargetToggled = 1;
+    }
+}
+
+#if defined(SHENMUE_S1_SHC)
+#undef CAME_BindTwoCharacterSubjects
+
+int8_t g_vfBattleSoundMode = 0;
+uint16_t g_vfBattleSoundParameter = 0;
+
+void vfSetBattleSoundMode(int8_t mode, uint16_t parameter) {
+    g_vfBattleSoundMode = mode;
+    g_vfBattleSoundParameter = parameter;
+}
+
+int32_t vfGetBattleSoundMode(void) {
+    Task *task;
+    VFMAData *game;
+    if ((task = HLib_FindTaskByOrder(9, 1)) != nullptr) {
+        game = (VFMAData *)HLib_GetTaskDataForTask(task);
+        if (game)
+            return g_vfBattleSoundMode;
+    }
+    return 0;
+}
+
+int32_t vfGetCharacterFacingAngleStep(Character *character) {
+    uint8_t slot;
+    VFMAData *game;
+    Task *task;
+    if ((task = HLib_FindTaskByOrder(9, 1)) != nullptr) {
+        game = (VFMAData *)HLib_GetTaskDataForTask(task);
+        if (game) {
+            slot = vfFindCharacterSlot(game, character);
+            if (slot != 99)
+                return (int16_t)game->actors[slot]->facingAngleStep;
+        }
+    }
+    return 0;
+}
+#endif
+
+void MFBT_ResetSurfaceIds() {
+    int32_t rangeIndex;
+    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtTextSurfaces) / sizeof((g_mfbtTextSurfaces)[0])); ++rangeIndex) {
+        (g_mfbtTextSurfaces)[rangeIndex].index = -1;
+    }
+}
+void MFBT_CreateTextSurface(int32_t index, const char *text, int32_t width, int32_t height) {
+    g_mfbtTextSurfaces[index].width = width;
+    g_mfbtTextSurfaces[index].height = height;
+    if (g_mfbtTextSurfaces[index].index != -1)
+        ReleaseSpriteTexture(g_mfbtTextSurfaces[index].index);
+    g_mfbtTextSurfaces[index].index = WIND_CreateCenteredTextSurface(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, text, width, 0xffff, -4096, 1);
+}
+static void MFBT_DrawText(int32_t index, int32_t x, int32_t y, float depth) {
+    OriginalStrip strip;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    if (g_mfbtTextSurfaces[index].index == -1)
+        return;
+
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0;
+    (&strip)->normalizedY1 = 0;
+    (&strip)->normalizedX3 = 1;
+    (&strip)->normalizedY2 = 1;
+    (&strip)->normalizedY3 = 0;
+    PlaceScreenQuad(&strip, 5, x, y, g_mfbtTextSurfaces[index].width, g_mfbtTextSurfaces[index].height);
+    (&strip)->flags |= 0x400U;
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtTextSurfaces[index].index, depth);
+}
+void MFBT_ReleaseTextSurfaces() {
+    int32_t rangeIndex;
+    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtTextSurfaces) / sizeof((g_mfbtTextSurfaces)[0])); ++rangeIndex) {
+        if ((g_mfbtTextSurfaces)[rangeIndex].index != -1) {
+            ReleaseSpriteTexture((g_mfbtTextSurfaces)[rangeIndex].index);
+            (g_mfbtTextSurfaces)[rangeIndex].index = -1;
+        }
+    }
+}
+void MFBT_Init() {
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    char defeated[] = "\xbf\xcd\xc8\xb4\xa4\xad";
+    char colon[] = "\xa1\xa7";
+    char rank[] = "\xb0\xcc\xa4\xcb\xa5\xe9\xa5\xf3\xa5\xaf\xa5\xa4\xa5\xf3";
+#else
+    char defeated[] = "Defeated";
+    char colon[] = "\xa1\xa7";
+    char rank[] = "\xa3\xd2\xa3\xe1\xa3\xee\xa3\xeb";
+    char first[] = "\xa3\xf3\xa3\xf4";
+    char second[] = "\xa3\xee\xa3\xe4";
+    char third[] = "\xa3\xf2\xa3\xe4";
+    char other[] = "\xa3\xf4\xa3\xe8";
+    char your[] = "\xa3\xd9\xa3\xef\xa3\xf5\xa3\xf2";
+    char is[] = "\xa3\xe9\xa3\xf3";
+    char you[] = "\xa3\xd9\xa3\xef\xa3\xf5";
+    char did[] = "\xa3\xe4\xa3\xe9\xa3\xe4";
+    char notText[] = "\xa3\xee\xa3\xef\xa3\xf4";
+    char in[] = "\xa3\xe9\xa3\xee";
+#endif
+    uint32_t defaults[5] = {18000, 36000, 54000, 72000, 90000};
+    int32_t index;
+    uint32_t size;
+    void *data;
+    extern uint32_t g_70mbBestTimesTicks[5];
+    extern uint32_t g_mfbtCurrentDefeatedEnemies;
+    g_mfbtCurrentDefeatedEnemies = 0;
+    if (((const uint32_t *)(g_playerStats.pages.save70MBSamples))[0] <= 100) {
+        for (index = 0; index < 5; ++index)
+            g_70mbBestTimesTicks[index] = defaults[index];
+    } else {
+        for (index = 0; index < 5; ++index)
+            g_70mbBestTimesTicks[index] = ((const uint32_t *)(g_playerStats.pages.save70MBSamples))[index];
+    }
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_CreateTextSurface(1, defeated, 128, 32);
+    MFBT_CreateTextSurface(3, colon, 32, 32);
+    MFBT_CreateTextSurface(4, rank, 256, 32);
+#else
+    MFBT_CreateTextSurface(0, defeated, 256, 32);
+    MFBT_CreateTextSurface(1, colon, 32, 32);
+    MFBT_CreateTextSurface(2, rank, 256, 32);
+    MFBT_CreateTextSurface(3, first, 128, 32);
+    MFBT_CreateTextSurface(4, second, 128, 32);
+    MFBT_CreateTextSurface(5, third, 128, 32);
+    MFBT_CreateTextSurface(6, other, 128, 32);
+    MFBT_CreateTextSurface(7, your, 128, 32);
+    MFBT_CreateTextSurface(8, is, 128, 32);
+    MFBT_CreateTextSurface(9, you, 128, 32);
+    MFBT_CreateTextSurface(10, did, 128, 32);
+    MFBT_CreateTextSurface(11, notText, 128, 32);
+    MFBT_CreateTextSurface(12, in, 128, 32);
+#endif
+    size = shenOpenFile("sprite", "LOADNUM.SPR");
+    data = HLib_AllocHeapMemBlock(size, SHEN_NAME4('L', 'D', 'T', 'D'));
+    shenLoadFile("sprite", "LOADNUM.SPR", data, ((int32_t)(size)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    LoadSpriteTextureListSized(data, size, g_mfbtDigitSurfaces);
+#else
+    LoadSpriteTextureList(data, size, g_mfbtDigitSurfaces);
+#endif
+    HLib_FreeTaskDataDefault(((TaskData *)(data)));
+    g_mfbtPreviousTime = g_70mbLastTimeTicks;
+}
+void MFBT_DrawElapsedTime(uint32_t ticks) {
+    extern uint32_t g_mfbtCurrentDefeatedEnemies;
+    OriginalStrip strip;
+    int32_t count;
+    int8_t digits[3];
+    register int32_t first;
+    register int32_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0;
+    (&strip)->normalizedY1 = 0;
+    (&strip)->normalizedX3 = 1;
+    (&strip)->normalizedY2 = 1;
+    (&strip)->normalizedY3 = 0;
+    strip.flags |= 0x400U;
+    count = ((int32_t)(g_mfbtCurrentDefeatedEnemies));
+    if (count > 999)
+        count = 999;
+
+    first = 2;
+    for (index = 2; index >= 0; --index) {
+        digits[index] = ((int8_t)(count % 10));
+        count /= 10;
+        if (digits[index] > 0)
+            first = index;
+    }
+    for (index = first; index < 3; ++index) {
+        PlaceScreenQuad(&strip, 5, index * 32 + 120, 432, 32, 32);
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digits[index]], 1.0f);
+    }
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_DrawTime(ticks, 350, 432, 1.0f);
+    MFBT_DrawText(1, 244, 432, 1.0f);
+#else
+    MFBT_DrawTime(ticks, 420, 432, 1.0f);
+    MFBT_DrawText(0, 340, 432, 1.0f);
+#endif
+}
+int32_t MFBT_InsertTime(uint32_t ticks) {
+    extern uint32_t g_mfbtCurrentDefeatedEnemies;
+    int32_t rank;
+    extern uint32_t g_70mbBestTimesTicks[5];
+    g_70mbLastRankIndex = 5;
+    for (rank = 0; rank < 5; ++rank) {
+        int32_t destination;
+        if (ticks >= g_70mbBestTimesTicks[rank])
+            continue;
+        g_mfbtCurrentDefeatedEnemies = g_70mbBestTimesTicks[4];
+        for (destination = 4; destination > rank; --destination)
+            g_70mbBestTimesTicks[destination] = g_70mbBestTimesTicks[destination - 1];
+        g_70mbBestTimesTicks[rank] = ticks;
+        g_70mbLastRankIndex = rank;
+        break;
+    }
+    g_70mbLastTimeTicks = ticks;
+    return g_70mbLastRankIndex;
+}
+void MFBT_DrawRankResult() {
+    OriginalStrip strip;
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    int32_t suffix;
+#endif
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    if ((uint32_t)g_70mbLastRankIndex >= 5U)
+        return;
+
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0;
+    (&strip)->normalizedY1 = 0;
+    (&strip)->normalizedX3 = 1;
+    (&strip)->normalizedY2 = 1;
+    (&strip)->normalizedY3 = 0;
+    strip.flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    PlaceScreenQuad(&strip, 5, 230, 300, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
+    MFBT_DrawText(4, 342, 300, 1.0f);
+#else
+    PlaceScreenQuad(&strip, 5, 430, 300, 32, 32);
+    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
+    MFBT_DrawText(7, 196, 300, 1.0f);
+    MFBT_DrawText(2, 378, 300, 1.0f);
+    MFBT_DrawText(8, 426, 300, 1.0f);
+    suffix = g_70mbLastRankIndex == 0 ? 3 : g_70mbLastRankIndex == 1 ? 4 : g_70mbLastRankIndex == 2 ? 5 : 6;
+    MFBT_DrawText(suffix, 512, 300, 1.0f);
+#endif
+}
+#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void MFBT_DrawResult() {
+    OriginalStrip strip;
+    if (!g_framePresentationPermission)
+        return;
+    MFBT_DrawText(9, 160, 300, 1.0f);
+    MFBT_DrawText(10, 256, 300, 1.0f);
+    MFBT_DrawText(11, 348, 300, 1.0f);
+    MFBT_DrawText(2, 506, 300, 1.0f);
+    MFBT_DrawText(12, 558, 300, 1.0f);
+}
+#endif
+void MFBT_ReleaseResources() {
+    int32_t rangeIndex;
+    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtDigitSurfaces) / sizeof(g_mfbtDigitSurfaces[0])); ++rangeIndex) {
+        ReleaseSpriteTexture(g_mfbtDigitSurfaces[rangeIndex]);
+    }
+}
+void MFBT_DrawFightResultTransition(void *unused0) {
+    extern uint32_t g_70mbBestTimesTicks[5];
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    char place[] = "\xb0\xcc";
+#else
+    char first[] = "\xa3\xf3\xa3\xf4";
+    char second[] = "\xa3\xee\xa3\xe4";
+    char third[] = "\xa3\xf2\xa3\xe4";
+    char other[] = "\xa3\xf4\xa3\xe8";
+#endif
+    OriginalStrip strip;
+    int32_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0;
+    (&strip)->normalizedY1 = 0;
+    (&strip)->normalizedX3 = 1;
+    (&strip)->normalizedY2 = 1;
+    (&strip)->normalizedY3 = 0;
+    strip.flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_CreateTextSurface(1, place, 32, 32);
+    for (index = 0; index < 5; ++index) {
+        PlaceScreenQuad(&strip, 5, 192, index * 32 + 192, 32, 32);
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
+        MFBT_DrawText(1, 224, index * 32 + 192, 1.0f);
+        MFBT_DrawTime(g_70mbBestTimesTicks[index], 320, index * 32 + 192, 1.0f);
+    }
+#else
+    MFBT_CreateTextSurface(3, first, 64, 32);
+    MFBT_CreateTextSurface(4, second, 64, 32);
+    MFBT_CreateTextSurface(5, third, 64, 32);
+    MFBT_CreateTextSurface(6, other, 64, 32);
+    for (index = 0; index < 5; ++index) {
+        PlaceScreenQuad(&strip, 5, 176, index * 32 + 192, 32, 32);
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
+        if (index == 4)
+            MFBT_DrawText(index + 2, 224, index * 32 + 192, 1.0f);
+        else
+            MFBT_DrawText(index + 3, 224, index * 32 + 192, 1.0f);
+        MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
+    }
+#endif
+}
+static void MFBT_DrawTime(uint32_t ticks, int32_t x, int32_t y, float depth) {
+    OriginalStrip strip;
+    uint32_t remainder;
+    uint8_t index;
+#if !defined(SHENMUE_TARGET_S1_DC_JP)
+    if (!g_framePresentationPermission)
+        return;
+#endif
+
+    (&strip)->flags = 0;
+    (&strip)->corner0 = 0xffffffffU;
+    (&strip)->vertexCount = 0;
+    (&strip)->normalizedX2 = 0;
+    (&strip)->normalizedY1 = 0;
+    (&strip)->normalizedX3 = 1;
+    (&strip)->normalizedY2 = 1;
+    (&strip)->normalizedY3 = 0;
+    (&strip)->flags |= 0x400U;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    MFBT_DrawText(3, x + 74, y, depth);
+    MFBT_DrawText(3, x + 162, y, depth);
+#else
+    MFBT_DrawText(1, x + 74, y, depth);
+    MFBT_DrawText(1, x + 162, y, depth);
+#endif
+    if (ticks > 108000U)
+        ticks = 108000U;
+    remainder = ticks * 100U;
+    for (index = 0; index < 6; ++index) {
+        const DigitPosition *position;
+        uint8_t size;
+        const uint32_t digit = remainder / kMfbtTimeDivisors[index];
+        remainder %= kMfbtTimeDivisors[index];
+        position = &kMfbtTimeDigits[index];
+        size = (uint8_t)position->size;
+#if defined(SHENMUE_S1_SHC)
+        PlaceScreenQuad(&strip, 5, x + position->x, y + position->y, size, size);
+#else
+        UILayout_BuildQuad(&strip, 5, x + position->x, y + position->y, size, size, 1.0f, 1.0f, 0);
+#endif
+        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digit], depth);
+    }
+}
+
+#if SHENMUE_IS_S1
+extern uint32_t g_mfbtCurrentDefeatedEnemies;
+uint32_t MFBT_GetCurrentDefeatedEnemies() {
+    return g_mfbtCurrentDefeatedEnemies;
+}
+#endif
+void vfInitReactTable(VFMAData *game) {
+    uint8_t index;
+    Character **character;
+    VFFormationGroup **wave;
+    VFReact *table;
+    int8_t kind = -1;
+    game->voiceCodeIndex = -1;
+    game->voiceDelay = 0;
+    character = game->characters;
+    wave = game->battleMeta.waves;
+    for (index = 0; index < 6; ++index, ++character, ++wave) {
+        if (*character) {
+            uint8_t style = (*wave)->fightStyle;
+            if (style == 12 || style == 57) {
+                kind = 0;
+                break;
+            }
+            if (style == 29) {
+                kind = 1;
+                break;
+            }
+            if (style == 28) {
+                kind = 2;
+                break;
+            }
+        }
+    }
+    game->reactionTypeIndex = kind;
+    if (kind != -1)
+        for (table = g_vfDialogueBanks[kind], index = 0; table[index].voice; ++index)
+            table[index].hasUsed = 0;
+}
+bool vfAssignVoiceFor(VFMAData *game, uint8_t code) {
+    VFReact *reaction;
+    if (CVWK_IsSlotActive(nullptr) || game->voiceCodeIndex != -1 || (game->flags & 4U))
+        return false;
+    reaction = &(g_vfDialogueBanks[game->reactionTypeIndex][code]);
+    if (reaction->hasUsed == 1)
+        return false;
+    game->voiceCodeIndex = ((int8_t)(code));
+    game->voiceDelay = reaction->frameDelay;
+    return true;
+}
+bool vfmaAssignVoiceReactForFrame(VFMAData *game, uint8_t code) {
+    return game->frameCount >= 450U && !game->timer6 && RandomFloat() <= 0.5f && vfAssignVoiceFor(&((*game)), code);
+}
+void vfQueueVoiceReaction_VFMADataPtr(VFMAData *game) {
+    VFReact *reaction;
+    int8_t code = game->voiceCodeIndex;
+    VFReact *table;
+    if (game->flags & 4U) {
+        code = -1;
+        game->voiceDelay = 0;
+    }
+    if (code == -1)
+        return;
+    if (game->voiceDelay) {
+        --game->voiceDelay;
+        return;
+    }
+    table = g_vfDialogueBanks[game->reactionTypeIndex];
+    reaction = &(table[code]);
+    ProcessSubtitleFile(reaction->voice, 0, 0, nullptr);
+    reaction->hasUsed = 1;
+    code = reaction->nextVoiceCode;
+    game->voiceCodeIndex = code;
+    game->voiceDelay = code == -1 ? 0 : table[code].frameDelay;
+}
+void InitVFGW_s1() {
+    VFGW *const gauge = ((VFGW *)(HLib_AllocHeapMemBlock(sizeof(VFGW), SHEN_NAME4('V', 'F', 'G', 'W'))));
+    g_pVFGW_Widget = gauge;
+    HLib_EnableTokenCheck(gauge);
+    gauge->hp = 0;
+    gauge->field0 = 100.0f;
+    gauge->field4 = 100.0f;
+    gauge->field8 = 90.0f;
+    gauge->sweepPos = 0;
+    gauge->sweepPhaseReset = 80;
+    gauge->sweepPhase = 0;
+    gauge->sweepActive = 0;
+    gauge->sweepPhaseStep = 8;
+    gauge->sweepDir = 1;
+    gauge->field18 = 129;
+    gauge->sweepPosMax = 255;
+    gauge->sweepPosMin = 137;
+    *((uint32_t *)(&gauge->field20)) = 0;
+    gauge->pulsePos = 0;
+    gauge->pulseAmpBase = 80;
+    gauge->pulseAmp = 0;
+    gauge->pulseLocked = 0;
+    gauge->pulseStep = 30;
+    gauge->pulseDir = 1;
+    gauge->pulsePosMax = 255;
+    gauge->pulsePosMin = 66;
+}
+void vfReleaseGauge() {
+    HLib_DisableTokenCheck(g_pVFGW_Widget);
+    HLib_FreeTaskDataDefault(((TaskData *)(g_pVFGW_Widget)));
+    g_pVFGW_Widget = nullptr;
+}
 
 static void PrepareFightStrip(OriginalStrip *strip) {
     strip->flags = 0x400;
@@ -597,522 +1217,6 @@ void vfgwUpdateGauge_FightingMotionWork(FightingMotionWork *actor) {
     }
 }
 
-int32_t g_70mbLastRankIndex = 0;
-uint32_t g_70mbLastTimeTicks = 0xffffffffU;
-
-struct DigitPosition {
-    uint16_t x, y, size;
-};
-
-static const uint32_t kMfbtTimeDivisors[6] = {1800000, 180000, 30000, 3000, 300, 30};
-static const DigitPosition kMfbtTimeDigits[6] = {{18, 0, 32}, {46, 0, 32}, {100, 0, 32}, {132, 0, 32}, {178, 8, 16}, {194, 8, 16}};
-
-void LCDM_ClearFightText() {
-    LcdmTaskData *work = g_lcdmTaskData;
-    if (work)
-        lcdmInit(((uintptr_t)(work->startText)));
-}
-void vfUpdateBattleCamTargets(VFMAData *game) {
-    Vector3 positions[6];
-    Vector3 playerPosition;
-    int8_t nearby[6];
-    float ax;
-    float az;
-    float bx;
-    float bz;
-    int8_t index;
-    int8_t left;
-    uint8_t first;
-    uint8_t second;
-    float farthest;
-    int8_t player;
-    Character *a;
-    Character *b;
-    for (index = 0; index < 6; ++index)
-        nearby[index] = 0;
-    player = game->playerSlot;
-    if (player == -1 || !game->characters[player] || (game->actors[player]->moveFlags & 0x20U) != 0) {
-        player = 99;
-        for (index = 0; index < 6; ++index) {
-            if (game->characters[index] && (game->actors[index]->moveFlags & 0x20U) == 0) {
-                player = index;
-                break;
-            }
-        }
-        if (player == 99)
-            return;
-    }
-
-    CHAR_GetPosition(game->characters[player], &playerPosition);
-
-    for (index = 0; index < 6; ++index) {
-        if (game->characters[index])
-            CHAR_GetPosition(game->characters[index], &positions[index]);
-    }
-    {
-        Vector3 *position = positions;
-        int8_t *flag = nearby;
-        for (index = 0; index < 6; ++index, ++position, ++flag) {
-            if (game->characters[index] && (game->actors[index]->moveFlags & 0x20U) == 0) {
-                const float x = position->x - playerPosition.x;
-                const float z = position->z - playerPosition.z;
-                if (x * x + z * z < 16.0f)
-                    *flag = 1;
-            }
-        }
-    }
-    first = 0;
-    second = 0;
-    farthest = 0.0f;
-    for (left = 0; left < 6; ++left) {
-        if (nearby[left]) {
-            int8_t right;
-            for (right = left + 1; right < 6; ++right) {
-                if (nearby[right]) {
-                    const float x = positions[right].x - positions[left].x;
-                    const float z = positions[right].z - positions[left].z;
-                    const float distance = x * x + z * z;
-                    if (farthest < distance) {
-                        farthest = distance;
-                        first = left;
-                        second = right;
-                    }
-                }
-            }
-        }
-    }
-    if (farthest == 0.0f)
-        return;
-    a = game->characters[first];
-    b = game->characters[second];
-    if ((a == game->primaryCameraTarget && b == game->secondaryCameraTarget) || (a == game->secondaryCameraTarget && b == game->primaryCameraTarget))
-        return;
-    game->primaryCameraTarget = a;
-    game->secondaryCameraTarget = b;
-    ax = game->actors[first]->position.x;
-    az = game->actors[first]->position.z;
-    bx = game->actors[second]->position.x;
-    bz = game->actors[second]->position.z;
-    ((void)(((int16_t)(ArcTan2Fixed(ax - bx, az - bz) + ReturnCurrentFixed16Angle()))));
-    if (!game->cameraTargetToggled) {
-        CAME_InitializeTwoCharacterCamera();
-        CAME_SetCombatCameraActive(1);
-        CAME_SetConversationInactive(0);
-        if (game->battleType != 1)
-            SetNewAuthorGameState(10);
-        game->cameraTargetToggled = 1;
-    }
-}
-void MFBT_ResetSurfaceIds() {
-    int32_t rangeIndex;
-    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtTextSurfaces) / sizeof((g_mfbtTextSurfaces)[0])); ++rangeIndex) {
-        (g_mfbtTextSurfaces)[rangeIndex].index = -1;
-    }
-}
-void MFBT_CreateTextSurface(int32_t index, const char *text, int32_t width, int32_t height) {
-    g_mfbtTextSurfaces[index].width = width;
-    g_mfbtTextSurfaces[index].height = height;
-    if (g_mfbtTextSurfaces[index].index != -1)
-        ReleaseSpriteTexture(g_mfbtTextSurfaces[index].index);
-    g_mfbtTextSurfaces[index].index = WIND_CreateCenteredTextSurface(((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, text, width, 0xffff, -4096, 1);
-}
-static void MFBT_DrawText(int32_t index, int32_t x, int32_t y, float depth) {
-    OriginalStrip strip;
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-    if (g_mfbtTextSurfaces[index].index == -1)
-        return;
-
-    (&strip)->flags = 0;
-    (&strip)->corner0 = 0xffffffffU;
-    (&strip)->vertexCount = 0;
-    (&strip)->normalizedX2 = 0;
-    (&strip)->normalizedY1 = 0;
-    (&strip)->normalizedX3 = 1;
-    (&strip)->normalizedY2 = 1;
-    (&strip)->normalizedY3 = 0;
-    AdjustAspectRatioMatrix(&strip, 5, x, y, g_mfbtTextSurfaces[index].width, g_mfbtTextSurfaces[index].height, 0);
-    strip.flags |= 0x400U;
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtTextSurfaces[index].index, depth);
-}
-void MFBT_ReleaseTextSurfaces() {
-    int32_t rangeIndex;
-    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtTextSurfaces) / sizeof((g_mfbtTextSurfaces)[0])); ++rangeIndex) {
-        if ((g_mfbtTextSurfaces)[rangeIndex].index != -1) {
-            ReleaseSpriteTexture((g_mfbtTextSurfaces)[rangeIndex].index);
-            (g_mfbtTextSurfaces)[rangeIndex].index = -1;
-        }
-    }
-}
-void MFBT_Init() {
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    char defeated[] = "\xbf\xcd\xc8\xb4\xa4\xad";
-    char colon[] = "\xa1\xa7";
-    char rank[] = "\xb0\xcc\xa4\xcb\xa5\xe9\xa5\xf3\xa5\xaf\xa5\xa4\xa5\xf3";
-#else
-    char defeated[] = "Defeated";
-    char colon[] = "\xa1\xa7";
-    char rank[] = "\xa3\xd2\xa3\xe1\xa3\xee\xa3\xeb";
-    char first[] = "\xa3\xf3\xa3\xf4";
-    char second[] = "\xa3\xee\xa3\xe4";
-    char third[] = "\xa3\xf2\xa3\xe4";
-    char other[] = "\xa3\xf4\xa3\xe8";
-    char your[] = "\xa3\xd9\xa3\xef\xa3\xf5\xa3\xf2";
-    char is[] = "\xa3\xe9\xa3\xf3";
-    char you[] = "\xa3\xd9\xa3\xef\xa3\xf5";
-    char did[] = "\xa3\xe4\xa3\xe9\xa3\xe4";
-    char notText[] = "\xa3\xee\xa3\xef\xa3\xf4";
-    char in[] = "\xa3\xe9\xa3\xee";
-#endif
-    uint32_t defaults[5] = {18000, 36000, 54000, 72000, 90000};
-    int32_t index;
-    uint32_t size;
-    void *data;
-    extern uint32_t g_70mbBestTimesTicks[5];
-    extern uint32_t g_mfbtCurrentDefeatedEnemies;
-    g_mfbtCurrentDefeatedEnemies = 0;
-    if (((const uint32_t *)(g_playerStats.pages.save70MBSamples))[0] <= 100) {
-        for (index = 0; index < 5; ++index)
-            g_70mbBestTimesTicks[index] = defaults[index];
-    } else {
-        for (index = 0; index < 5; ++index)
-            g_70mbBestTimesTicks[index] = ((const uint32_t *)(g_playerStats.pages.save70MBSamples))[index];
-    }
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    MFBT_CreateTextSurface(1, defeated, 128, 32);
-    MFBT_CreateTextSurface(3, colon, 32, 32);
-    MFBT_CreateTextSurface(4, rank, 256, 32);
-#else
-    MFBT_CreateTextSurface(0, defeated, 256, 32);
-    MFBT_CreateTextSurface(1, colon, 32, 32);
-    MFBT_CreateTextSurface(2, rank, 256, 32);
-    MFBT_CreateTextSurface(3, first, 128, 32);
-    MFBT_CreateTextSurface(4, second, 128, 32);
-    MFBT_CreateTextSurface(5, third, 128, 32);
-    MFBT_CreateTextSurface(6, other, 128, 32);
-    MFBT_CreateTextSurface(7, your, 128, 32);
-    MFBT_CreateTextSurface(8, is, 128, 32);
-    MFBT_CreateTextSurface(9, you, 128, 32);
-    MFBT_CreateTextSurface(10, did, 128, 32);
-    MFBT_CreateTextSurface(11, notText, 128, 32);
-    MFBT_CreateTextSurface(12, in, 128, 32);
-#endif
-    size = shenOpenFile("sprite", "LOADNUM.SPR");
-    data = HLib_AllocHeapMemBlock(size, SHEN_NAME4('L', 'D', 'T', 'D'));
-    shenLoadFile("sprite", "LOADNUM.SPR", data, ((int32_t)(size)));
-    LoadSpriteTextureList(data, size, g_mfbtDigitSurfaces);
-    HLib_FreeTaskDataDefault(((TaskData *)(data)));
-    g_mfbtPreviousTime = g_70mbLastTimeTicks;
-}
-void MFBT_DrawElapsedTime(uint32_t ticks) {
-    extern uint32_t g_mfbtCurrentDefeatedEnemies;
-    OriginalStrip strip;
-    int32_t count;
-    int8_t digits[3];
-    int32_t first;
-    int32_t index;
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-
-    (&strip)->flags = 0;
-    (&strip)->corner0 = 0xffffffffU;
-    (&strip)->vertexCount = 0;
-    (&strip)->normalizedX2 = 0;
-    (&strip)->normalizedY1 = 0;
-    (&strip)->normalizedX3 = 1;
-    (&strip)->normalizedY2 = 1;
-    (&strip)->normalizedY3 = 0;
-    strip.flags |= 0x400U;
-    count = ((int32_t)(g_mfbtCurrentDefeatedEnemies));
-    if (count > 999)
-        count = 999;
-
-    first = 2;
-    for (index = 2; index >= 0; --index) {
-        digits[index] = ((int8_t)(count % 10));
-        count /= 10;
-        if (digits[index] > 0)
-            first = index;
-    }
-    for (index = first; index < 3; ++index) {
-        AdjustAspectRatioMatrix(&strip, 5, index * 32 + 120, 432, 32, 32, 0);
-        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digits[index]], 1.0f);
-    }
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    MFBT_DrawTime(ticks, 350, 432, 1.0f);
-    MFBT_DrawText(1, 244, 432, 1.0f);
-#else
-    MFBT_DrawTime(ticks, 420, 432, 1.0f);
-    MFBT_DrawText(0, 340, 432, 1.0f);
-#endif
-}
-int32_t MFBT_InsertTime(uint32_t ticks) {
-    extern uint32_t g_mfbtCurrentDefeatedEnemies;
-    int32_t rank;
-    extern uint32_t g_70mbBestTimesTicks[5];
-    g_70mbLastRankIndex = 5;
-    for (rank = 0; rank < 5; ++rank) {
-        int32_t destination;
-        if (ticks >= g_70mbBestTimesTicks[rank])
-            continue;
-        g_mfbtCurrentDefeatedEnemies = g_70mbBestTimesTicks[4];
-        for (destination = 4; destination > rank; --destination)
-            g_70mbBestTimesTicks[destination] = g_70mbBestTimesTicks[destination - 1];
-        g_70mbBestTimesTicks[rank] = ticks;
-        g_70mbLastRankIndex = rank;
-        break;
-    }
-    g_70mbLastTimeTicks = ticks;
-    return g_70mbLastRankIndex;
-}
-void MFBT_DrawRankResult() {
-    OriginalStrip strip;
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    int32_t suffix;
-#endif
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-    if ((uint32_t)g_70mbLastRankIndex >= 5U)
-        return;
-
-    (&strip)->flags = 0;
-    (&strip)->corner0 = 0xffffffffU;
-    (&strip)->vertexCount = 0;
-    (&strip)->normalizedX2 = 0;
-    (&strip)->normalizedY1 = 0;
-    (&strip)->normalizedX3 = 1;
-    (&strip)->normalizedY2 = 1;
-    (&strip)->normalizedY3 = 0;
-    strip.flags |= 0x400U;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    AdjustAspectRatioMatrix(&strip, 5, 230, 300, 32, 32, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
-    MFBT_DrawText(4, 342, 300, 1.0f);
-#else
-    AdjustAspectRatioMatrix(&strip, 5, 430, 300, 32, 32, 0);
-    SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[g_70mbLastRankIndex + 1], 1.0f);
-    MFBT_DrawText(7, 196, 300, 1.0f);
-    MFBT_DrawText(2, 378, 300, 1.0f);
-    MFBT_DrawText(8, 426, 300, 1.0f);
-    suffix = g_70mbLastRankIndex == 0 ? 3 : g_70mbLastRankIndex == 1 ? 4 : g_70mbLastRankIndex == 2 ? 5 : 6;
-    MFBT_DrawText(suffix, 512, 300, 1.0f);
-#endif
-}
-#if !defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-void MFBT_DrawResult() {
-    OriginalStrip strip;
-    if (!g_framePresentationPermission)
-        return;
-    MFBT_DrawText(9, 160, 300, 1.0f);
-    MFBT_DrawText(10, 256, 300, 1.0f);
-    MFBT_DrawText(11, 348, 300, 1.0f);
-    MFBT_DrawText(2, 506, 300, 1.0f);
-    MFBT_DrawText(12, 558, 300, 1.0f);
-}
-#endif
-void MFBT_ReleaseResources() {
-    int32_t rangeIndex;
-    for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_mfbtDigitSurfaces) / sizeof(g_mfbtDigitSurfaces[0])); ++rangeIndex) {
-        ReleaseSpriteTexture(g_mfbtDigitSurfaces[rangeIndex]);
-    }
-}
-void MFBT_DrawFightResultTransition(void *unused0) {
-    extern uint32_t g_70mbBestTimesTicks[5];
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    char place[] = "\xb0\xcc";
-#else
-    char first[] = "\xa3\xf3\xa3\xf4";
-    char second[] = "\xa3\xee\xa3\xe4";
-    char third[] = "\xa3\xf2\xa3\xe4";
-    char other[] = "\xa3\xf4\xa3\xe8";
-#endif
-    OriginalStrip strip;
-    int32_t index;
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-
-    (&strip)->flags = 0;
-    (&strip)->corner0 = 0xffffffffU;
-    (&strip)->vertexCount = 0;
-    (&strip)->normalizedX2 = 0;
-    (&strip)->normalizedY1 = 0;
-    (&strip)->normalizedX3 = 1;
-    (&strip)->normalizedY2 = 1;
-    (&strip)->normalizedY3 = 0;
-    strip.flags |= 0x400U;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    MFBT_CreateTextSurface(1, place, 32, 32);
-    for (index = 0; index < 5; ++index) {
-        AdjustAspectRatioMatrix(&strip, 5, 192, index * 32 + 192, 32, 32, 0);
-        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
-        MFBT_DrawText(1, 224, index * 32 + 192, 1.0f);
-        MFBT_DrawTime(g_70mbBestTimesTicks[index], 320, index * 32 + 192, 1.0f);
-    }
-#else
-    MFBT_CreateTextSurface(3, first, 64, 32);
-    MFBT_CreateTextSurface(4, second, 64, 32);
-    MFBT_CreateTextSurface(5, third, 64, 32);
-    MFBT_CreateTextSurface(6, other, 64, 32);
-    for (index = 0; index < 5; ++index) {
-        AdjustAspectRatioMatrix(&strip, 5, 176, index * 32 + 192, 32, 32, 0);
-        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[index + 1], 1.0f);
-        if (index == 4)
-            MFBT_DrawText(index + 2, 224, index * 32 + 192, 1.0f);
-        else
-            MFBT_DrawText(index + 3, 224, index * 32 + 192, 1.0f);
-        MFBT_DrawTime(g_70mbBestTimesTicks[index], 304, index * 32 + 192, 1.0f);
-    }
-#endif
-}
-static void MFBT_DrawTime(uint32_t ticks, int32_t x, int32_t y, float depth) {
-    OriginalStrip strip;
-    uint32_t remainder;
-    uint8_t index;
-#if !defined(SHENMUE_TARGET_S1_DC_JP)
-    if (!g_framePresentationPermission)
-        return;
-#endif
-
-    (&strip)->flags = 0;
-    (&strip)->corner0 = 0xffffffffU;
-    (&strip)->vertexCount = 0;
-    (&strip)->normalizedX2 = 0;
-    (&strip)->normalizedY1 = 0;
-    (&strip)->normalizedX3 = 1;
-    (&strip)->normalizedY2 = 1;
-    (&strip)->normalizedY3 = 0;
-    strip.flags |= 0x400U;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    MFBT_DrawText(3, x + 74, y, depth);
-    MFBT_DrawText(3, x + 162, y, depth);
-#else
-    MFBT_DrawText(1, x + 74, y, depth);
-    MFBT_DrawText(1, x + 162, y, depth);
-#endif
-    remainder = (ticks > 108000U ? 108000U : ticks) * 100U;
-    for (index = 0; index < 6; ++index) {
-        const DigitPosition *position;
-        uint8_t size;
-        const uint32_t digit = remainder / kMfbtTimeDivisors[index];
-        remainder %= kMfbtTimeDivisors[index];
-        position = &kMfbtTimeDigits[index];
-        size = (uint8_t)position->size;
-        UILayout_BuildQuad(&strip, 5, x + position->x, y + position->y, size, size, 1.0f, 1.0f, 0);
-        SetRenderFlags_UnmapAndDraw_0(&strip, g_mfbtDigitSurfaces[digit], depth);
-    }
-}
-
-#if SHENMUE_IS_S1
-extern uint32_t g_mfbtCurrentDefeatedEnemies;
-uint32_t MFBT_GetCurrentDefeatedEnemies() {
-    return g_mfbtCurrentDefeatedEnemies;
-}
-#endif
-void vfInitReactTable(VFMAData *game) {
-    uint8_t index;
-    VFReact *table;
-    int8_t kind = -1;
-    game->voiceCodeIndex = -1;
-    game->voiceDelay = 0;
-    for (index = 0; index < 6; ++index) {
-        uint8_t style;
-        if (!game->characters[index])
-            continue;
-        style = game->battleMeta.waves[index]->fightStyle;
-        if (style == 12 || style == 57) {
-            kind = 0;
-            break;
-        }
-        if (style == 29) {
-            kind = 1;
-            break;
-        }
-        if (style == 28) {
-            kind = 2;
-            break;
-        }
-    }
-    game->reactionTypeIndex = kind;
-    if (kind != -1)
-        for (table = g_vfDialogueBanks[kind], index = 0; table[index].voice; ++index)
-            table[index].hasUsed = 0;
-}
-bool vfAssignVoiceFor(VFMAData *game, uint8_t code) {
-    VFReact *reaction;
-    if (CVWK_IsSlotActive(nullptr) || game->voiceCodeIndex != -1 || (game->flags & 4U))
-        return false;
-    reaction = &(g_vfDialogueBanks[game->reactionTypeIndex][code]);
-    if (reaction->hasUsed == 1)
-        return false;
-    game->voiceCodeIndex = ((int8_t)(code));
-    game->voiceDelay = reaction->frameDelay;
-    return true;
-}
-bool vfmaAssignVoiceReactForFrame(VFMAData *game, uint8_t code) {
-    return game->frameCount >= 450U && !game->timer6 && RandomFloat() <= 0.5f && vfAssignVoiceFor(&((*game)), code);
-}
-void vfQueueVoiceReaction_VFMADataPtr(VFMAData *game) {
-    VFReact *reaction;
-    int8_t code = game->voiceCodeIndex;
-    VFReact *table;
-    if (game->flags & 4U) {
-        code = -1;
-        game->voiceDelay = 0;
-    }
-    if (code == -1)
-        return;
-    if (game->voiceDelay) {
-        --game->voiceDelay;
-        return;
-    }
-    table = g_vfDialogueBanks[game->reactionTypeIndex];
-    reaction = &(table[code]);
-    ProcessSubtitleFile(reaction->voice, 0, 0, nullptr);
-    reaction->hasUsed = 1;
-    code = reaction->nextVoiceCode;
-    game->voiceCodeIndex = code;
-    game->voiceDelay = code == -1 ? 0 : table[code].frameDelay;
-}
-void InitVFGW_s1() {
-    VFGW *const gauge = ((VFGW *)(HLib_AllocHeapMemBlock(sizeof(VFGW), SHEN_NAME4('V', 'F', 'G', 'W'))));
-    g_pVFGW_Widget = gauge;
-    HLib_EnableTokenCheck(gauge);
-    gauge->hp = 0;
-    gauge->field0 = 100.0f;
-    gauge->field4 = 100.0f;
-    gauge->field8 = 90.0f;
-    gauge->sweepPos = 0;
-    gauge->sweepPhaseReset = 80;
-    gauge->sweepPhase = 0;
-    gauge->sweepActive = 0;
-    gauge->sweepPhaseStep = 8;
-    gauge->sweepDir = 1;
-    gauge->field18 = 129;
-    gauge->sweepPosMax = 255;
-    gauge->sweepPosMin = 137;
-    *((uint32_t *)(&gauge->field20)) = 0;
-    gauge->pulsePos = 0;
-    gauge->pulseAmpBase = 80;
-    gauge->pulseAmp = 0;
-    gauge->pulseLocked = 0;
-    gauge->pulseStep = 30;
-    gauge->pulseDir = 1;
-    gauge->pulsePosMax = 255;
-    gauge->pulsePosMin = 66;
-}
-void vfReleaseGauge() {
-    HLib_DisableTokenCheck(g_pVFGW_Widget);
-    HLib_FreeTaskDataDefault(((TaskData *)(g_pVFGW_Widget)));
-    g_pVFGW_Widget = nullptr;
-}
 static void DrawGaugeSegment(OriginalStrip *strip, uint16_t index, int32_t alpha, uint8_t texture) {
     VFGW *gauge;
     float spacing;

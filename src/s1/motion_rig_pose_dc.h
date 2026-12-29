@@ -18,7 +18,7 @@ void MOTN_TranslateNode(MotionNodeRuntime *node);
 void MOTN_TranslateRotateNode(MotionNodeRuntime *node);
 void MOTN_BuildBoneTransform(MotionNodeRuntime *node);
 void MOTN_PublishNodeState(MotionNodeRuntime *node);
-void MOTN_ApplyAnkleFrame();
+void MOTN_ApplyAnkleFrame(MotionNodeRuntime *node);
 void MOTN_ApplyChestTransform(MotionNodeRuntime *node);
 void MOTN_AdjustLookTargets(MotionNodeRuntime *node, int32_t first, int32_t second);
 void MOTN_ApplyHeadTransform(MotionNodeRuntime *node);
@@ -47,13 +47,6 @@ void MOTN_ApplyYagRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyDogRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyPnwRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyKittenRig(MotionNodeRuntime *nodes);
-#if SHENMUE_IS_DEMO
-SHEN_INLINE constexpr void (*kMotionRigPoseCallbacks[21])(MotionNodeRuntime *) = {MOTN_ApplyAkiraRig, MOTN_ApplyTogBigRig, MOTN_ApplyChaRig, MOTN_ApplyDebRig,
-    MOTN_ApplyGakKkoRig, MOTN_ApplyGenRig, MOTN_ApplyOtherHumanStandardRig, MOTN_ApplyJijRig, MOTN_ApplyKodRig, MOTN_ApplyOtherHumanScript09Rig,
-    MOTN_ApplyOtherHumanRig, MOTN_ApplyOtherHumanScript11Rig, MOTN_ApplySypRig, MOTN_ApplyAkiraVariantRig, MOTN_ApplySypScriptRig, MOTN_ApplySinRig,
-    MOTN_ApplyCatRig, MOTN_ApplyYagRig, MOTN_ApplyDogRig, MOTN_ApplyPnwRig, MOTN_ApplyKittenRig};
-
-#endif
 
 #endif
 

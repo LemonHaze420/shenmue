@@ -13,145 +13,27 @@
 #include "s1/game_display_dc.h"
 #endif
 
-Task *g_effeUpdateTask = nullptr;
-uint32_t g_effeUpdateRequests = 0;
-EffeRegistryEntry g_effeEmitterRegistry[16] = SHEN_ZERO;
-EffeRegistryEntry g_effeFftRegistry[2] = SHEN_ZERO;
+Task *g_effeUpdateTask;
+uint32_t g_effeUpdateRequests;
+EffeRegistryEntry g_effeEmitterRegistry[16];
+EffeRegistryEntry g_effeFftRegistry[2];
 #if SHENMUE_IS_S1
-FftEffect *g_effeFftData[2] = SHEN_ZERO;
+FftEffect *g_effeFftData[2];
 #endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+EffeRegistryEntry g_effeTerrainRegistry[2] = SHEN_ZERO;
+EffeRegistryEntry g_effeTextureRegistry[4] = SHEN_ZERO;
+#else
 EffeTerrainTextureRegistry g_effeTerrainTextureRegistry = SHEN_ZERO;
-EffeEmitterTransform g_effeEmitterTransforms[16] = SHEN_ZERO;
-int32_t g_effeScriptPaused = 0;
-
-int32_t EFFE_AllocateEffectRegistry(int32_t mode, int32_t fftIndex, EffeRegistryCallback callback, void *argument, shen_name token) {
-#if SHENMUE_IS_S1
-    int32_t result = -1;
-    int32_t index;
-    switch (mode) {
-    case 0:
-        for (index = 0; index < 16; ++index) {
-            if (!g_effeEmitterRegistry[index].state) {
-                result = index;
-                g_effeEmitterRegistry[index].state = 1;
-                g_effeEmitterRegistry[index].fftIndex = fftIndex;
-                g_effeEmitterRegistry[index].callback = callback;
-                g_effeEmitterRegistry[index].argument = argument;
-                g_effeEmitterRegistry[index].token = token;
-                break;
-            }
-        }
-        break;
-    case 1:
-        for (index = 0; index < 2; ++index) {
-            if (!g_effeFftRegistry[index].state) {
-                result = index;
-                g_effeFftRegistry[index].state = 1;
-                g_effeFftRegistry[index].callback = callback;
-                g_effeFftRegistry[index].argument = argument;
-                g_effeFftRegistry[index].token = token;
-                g_effeFftData[index] = ((FftEffect *)(HLib_AllocHeapMemBlock(sizeof(FftEffect), SHEN_NAME_VALUE(TASK_PUFY))));
-                InitializeFftEffect(g_effeFftData[index]);
-                break;
-            }
-        }
-        break;
-    case 3:
-        for (index = 0; index < 2; ++index) {
-            if (!g_effeTerrainTextureRegistry.terrain[index].state) {
-                result = index;
-                g_effeTerrainTextureRegistry.terrain[index].state = 1;
-                g_effeTerrainTextureRegistry.terrain[index].callback = callback;
-                g_effeTerrainTextureRegistry.terrain[index].argument = argument;
-                g_effeTerrainTextureRegistry.terrain[index].token = token;
-                break;
-            }
-        }
-        break;
-    case 4:
-        for (index = 0; index < 4; ++index) {
-            if (!g_effeTerrainTextureRegistry.texture[index].state) {
-                result = index;
-                g_effeTerrainTextureRegistry.texture[index].state = 1;
-                g_effeTerrainTextureRegistry.texture[index].callback = callback;
-                g_effeTerrainTextureRegistry.texture[index].argument = argument;
-                g_effeTerrainTextureRegistry.texture[index].token = token;
-                break;
-            }
-        }
-        break;
-    }
-    return result;
-#else
-    int32_t index;
-    EffeRegistryEntry *entries;
-    int32_t count;
-    switch (mode) {
-    case 0:
-        entries = g_effeEmitterRegistry;
-        count = 16;
-        break;
-    case 1:
-        entries = g_effeFftRegistry;
-        count = 2;
-        break;
-    case 3:
-        entries = g_effeTerrainTextureRegistry.terrain;
-        count = 2;
-        break;
-    case 4:
-        entries = g_effeTerrainTextureRegistry.texture;
-        count = 4;
-        break;
-    default:
-        return -1;
-    }
-    for (index = 0; index < count; ++index) {
-        EffeRegistryEntry *entry = &(entries[index]);
-        if (entry->state)
-            continue;
-        entry->state = 1;
-        if (mode == 0)
-            entry->fftIndex = fftIndex;
-        entry->callback = callback;
-        entry->argument = argument;
-        entry->token = token;
-        return index;
-    }
-    return -1;
 #endif
-}
+EffeEmitterTransform g_effeEmitterTransforms[16];
+int32_t g_effeScriptPaused;
 
-void EFFE_StartEffectRegistry(int32_t mode, int32_t index) {
-    switch (mode) {
-    case 0:
-        if (g_effeEmitterRegistry[index].state == 1) {
-            g_effeEmitterRegistry[index].state = 2;
-            SetParticleChannelActive(index, 1);
-        }
-        break;
-    case 1:
-        if (g_effeFftRegistry[index].state == 1) {
-            g_effeFftRegistry[index].state = 2;
-            SetFftEffectActive(
-#if SHENMUE_IS_S1
-                g_effeFftData[index],
-#else
-                index,
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
+#define EFFE_REGISTRY_ALLOCATE_ONLY
+#include "s1/task/effe_registry_lifecycle_dc.inc"
+#undef EFFE_REGISTRY_ALLOCATE_ONLY
 #endif
-                ((int32_t)(0x80000000U)));
-        }
-        break;
-    case 3:
-        if (g_effeTerrainTextureRegistry.terrain[index].state == 1)
-            g_effeTerrainTextureRegistry.terrain[index].state = 2;
-        break;
-    case 4:
-        if (g_effeTerrainTextureRegistry.texture[index].state == 1)
-            g_effeTerrainTextureRegistry.texture[index].state = 2;
-        break;
-    }
-}
 
 #if SHENMUE_IS_DEMO
 
@@ -169,14 +51,13 @@ void InitEffectTablesNative() {
     InitializeTerrainEffects();
     g_effeUpdateTask = nullptr;
     for (index = 0; index < 16; ++index) {
-        EffeRegistryEntry *entry = &(g_effeEmitterRegistry[index]);
-        entry->state = 0;
-        entry->retained04 = -1;
-        entry->fftIndex = -1;
-        entry->callback = nullptr;
-        entry->argument = nullptr;
-        entry->token = kEffeEmptyRegistryToken;
-        entry->retained1c = 0;
+        g_effeEmitterRegistry[index].state = 0;
+        g_effeEmitterRegistry[index].retained04 = -1;
+        g_effeEmitterRegistry[index].fftIndex = -1;
+        g_effeEmitterRegistry[index].callback = nullptr;
+        g_effeEmitterRegistry[index].argument = nullptr;
+        g_effeEmitterRegistry[index].token = kEffeEmptyRegistryToken;
+        g_effeEmitterRegistry[index].retained1c = 0;
         g_effeEmitterTransforms[index].enabled = 0;
     }
 #if SHENMUE_IS_S1
@@ -193,7 +74,11 @@ void InitEffectTablesNative() {
     }
     }
     {
+#if defined(SHENMUE_S1_SHC)
+    EffeRegistryEntry *entry = g_effeTerrainRegistry;
+#else
     EffeRegistryEntry *entry = g_effeTerrainTextureRegistry.terrain;
+#endif
     for (index = 0; index < 2; ++index, ++entry) {
         entry->state = 0;
         entry->retained04 = -1;
@@ -205,7 +90,11 @@ void InitEffectTablesNative() {
     }
     }
     {
+#if defined(SHENMUE_S1_SHC)
+    EffeRegistryEntry *entry = g_effeTextureRegistry;
+#else
     EffeRegistryEntry *entry = g_effeTerrainTextureRegistry.texture;
+#endif
     for (index = 0; index < 4; ++index, ++entry) {
         entry->state = 0;
         entry->retained04 = -1;
@@ -260,6 +149,72 @@ void EFFE_EnqueueUpdateTask() {
     ++g_effeUpdateRequests;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void EFFE_ReleaseUpdateTask() {
+    if (g_effeUpdateTask) {
+        --g_effeUpdateRequests;
+        if (!g_effeUpdateRequests) {
+            HLib_DestroyTask(g_effeUpdateTask);
+            g_effeUpdateTask = nullptr;
+        }
+    }
+}
+
+int32_t EFFE_HasUpdateTask() {
+    if (!g_effeUpdateTask)
+        return 0;
+    return 1;
+}
+
+void EFFE_DrawRegisteredEmitters(void *unused) {
+    int32_t index;
+    if (!g_framePresentationPermission)
+        return;
+    for (index = 0; index < 16; ++index) {
+        if (g_effeEmitterRegistry[index].state && g_bShouldDraw) {
+            if (g_effeEmitterTransforms[index].enabled) {
+                Matrix4x4_Push(nullptr);
+                Matrix4x4_preTranslate(g_effeEmitterTransforms[index].position.x, g_effeEmitterTransforms[index].position.y,
+                    g_effeEmitterTransforms[index].position.z);
+                Matrix4x4_RotateAroundZ_Wrapper(g_effeEmitterTransforms[index].rotation.z);
+                Matrix4x4_RotateAroundY_Wrapper(g_effeEmitterTransforms[index].rotation.y);
+                Matrix4x4_RotateAroundX_Wrapper(g_effeEmitterTransforms[index].rotation.x);
+                Matrix4x4_preTranslate(g_effeEmitterTransforms[index].offset.x, g_effeEmitterTransforms[index].offset.y,
+                    g_effeEmitterTransforms[index].offset.z);
+                DrawParticleChannel(index);
+                Matrix4x4_Pop(1);
+            } else {
+                DrawParticleChannel(index);
+            }
+        }
+    }
+}
+
+void EFFE_UpdateRegisteredEffects(TaskData *taskData) {
+    int32_t index;
+    for (index = 0; index < 2; ++index) {
+        if (g_effeFftRegistry[index].state == 2) {
+            if (!g_effeScriptPaused && g_effeFftRegistry[index].callback)
+                g_effeFftRegistry[index].callback(g_effeFftRegistry[index].argument);
+            UpdateFftEffect(g_effeFftData[index]);
+        }
+    }
+    for (index = 0; index < 16; ++index) {
+        if (g_effeEmitterRegistry[index].state == 2) {
+            if (g_effeEmitterRegistry[index].callback)
+                g_effeEmitterRegistry[index].callback(g_effeEmitterRegistry[index].argument);
+            if (g_effeEmitterRegistry[index].fftIndex >= 0 && !g_effeScriptPaused)
+                UpdateParticleChannel(index);
+        }
+    }
+    SubmitRenderCallback(EFFE_DrawRegisteredEmitters, nullptr);
+}
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/effe_registry_lifecycle_dc.inc"
+#endif
+
 void EFFE_SetScriptPaused(int32_t paused) {
     int32_t index;
     if (paused) {
@@ -278,6 +233,14 @@ int32_t EFFE_GetScriptPaused() {
 }
 
 int32_t EFFE_SetEmitterTransform(int32_t index, const Vector3 *position, const Vector3 *offset, int32_t yaw) {
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+    g_effeEmitterTransforms[index].position = *position;
+    g_effeEmitterTransforms[index].offset = *offset;
+    g_effeEmitterTransforms[index].rotation.x = 0;
+    g_effeEmitterTransforms[index].rotation.y = yaw;
+    g_effeEmitterTransforms[index].rotation.z = 0;
+    g_effeEmitterTransforms[index].enabled = 1;
+#else
     const int16_t displacement = ((int16_t)(index * sizeof(EffeEmitterTransform)));
     EffeEmitterTransform *transform = ((EffeEmitterTransform *)(((SHEN_BYTE *)(g_effeEmitterTransforms)) + displacement));
     transform->position = *position;
@@ -286,9 +249,23 @@ int32_t EFFE_SetEmitterTransform(int32_t index, const Vector3 *position, const V
     transform->rotation.y = yaw;
     transform->rotation.z = 0;
     transform->enabled = 1;
+#endif
     return 0;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t EFFE_SetEmitterTransformXYZ(int32_t index, const Vector3 *position, const Vector3 *offset, int32_t pitch, int32_t yaw, int32_t roll) {
+    g_effeEmitterTransforms[index].position = *position;
+    g_effeEmitterTransforms[index].offset = *offset;
+    g_effeEmitterTransforms[index].rotation.x = pitch;
+    g_effeEmitterTransforms[index].rotation.y = yaw;
+    g_effeEmitterTransforms[index].rotation.z = roll;
+    g_effeEmitterTransforms[index].enabled = 1;
+    return 0;
+}
+#endif
+
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void EFFE_UpdateRegisteredEffects(TaskData *taskData) {
     int32_t index;
     bool hasFft = false;
@@ -348,5 +325,6 @@ void EFFE_DrawRegisteredEmitters(void *unused) {
         }
     }
 }
+#endif
 
 #endif

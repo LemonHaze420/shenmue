@@ -48,16 +48,14 @@ int32_t MOTM_SetWorldTarget(Character *character, int32_t nodeId, const Vector3 
     return 1;
 }
 
+#if SHENMUE_IS_DEMO
 const Matrix4x4 *GetTransformForFACE_ForSpecificChara(Character *character, int32_t boneId) {
     const SHEN_BYTE *const component = ((const SHEN_BYTE *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
     if (!component)
         return nullptr;
-#if SHENMUE_IS_DEMO
     return MOTN_GetNodeTransform(boneId, ((const MotionInformationPrefix *)(component + 0x14))->previousNodes);
-#else
-    return MOTN_GetNodeTransform(boneId, ((MotionNodeRuntime *)(((const MotionInformationWork *)(component + 0x14))->previousNodes)));
-#endif
 }
+#endif
 
 void mtwkGetCharaBonePosition(Character *character, int32_t nodeId, Vector3 *position) {
     const SHEN_BYTE *const component = ((const SHEN_BYTE *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
@@ -140,7 +138,11 @@ int32_t MOTM_SetParentTarget(Character *character, int32_t nodeId, const Vector3
 #if SHENMUE_IS_S1
     node = CHAR_GetTransformNode(character);
     if (node->child)
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+        LocalToEntityWorldPoint(node->child, &local);
+#else
         WorldToEntityLocalPoint(node->child, &local);
+#endif
 #else
     node = CHAR_GetTransformNode(character);
     if (node->transformLink)
@@ -157,5 +159,22 @@ int32_t MOTM_SetParentTarget(Character *character, int32_t nodeId, const Vector3
 #endif
     return 1;
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "platform/dc/sdk_dc.h"
+
+int32_t SCEN_GetBoneFacingYaw(Character *character, int32_t firstBone, int32_t secondBone) {
+    Vector3 first;
+    Vector3 second;
+    int32_t angle;
+    mtwkGetCharaBonePosition(character, firstBone, &first);
+    mtwkGetCharaBonePosition(character, secondBone, &second);
+    if (first.x == second.x && first.z == second.z)
+        angle = charaGetWorldYaw(character);
+    else
+        angle = ((int16_t)(ArcTan2Fixed(first.x - second.x, first.z - second.z)));
+    return angle;
+}
+#endif
 
 #endif

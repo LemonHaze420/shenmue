@@ -80,6 +80,82 @@ void OBJE_DrawOccludedTransformedMapCells(int32_t slot, int32_t transform, int32
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "platform/dc/matrix_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+void OBJE_DrawCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records, int32_t runCount,
+    int16_t originX, int16_t originZ) {
+    int32_t run;
+    int32_t first;
+    MT5_SaveClipMatrix();
+    first = 0;
+    if (runs->cellX == kMapClipAlwaysVisible) {
+        MT5_DrawAlwaysVisibleClipRecords(records, runs->count);
+        ++runs;
+        ++first;
+    }
+    for (run = first; run < runCount; ++run, ++runs) {
+        int32_t cell;
+        const int16_t x = (int16_t)(runs->cellX - originX);
+        const int16_t z = (int16_t)(runs->cellZ - originZ);
+        const Vector2s *point = cells;
+        for (cell = 0; cell < cellCount; ++cell, ++point) {
+            if (x == point->x && z == point->y) {
+                MT5_DrawClipRecords(records + runs->firstIndex, runs->count);
+                break;
+            }
+        }
+    }
+}
+
+void OBJE_DrawOccludedCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records,
+    int32_t runCount, int16_t originX, int16_t originZ) {
+    int32_t run;
+    int32_t first;
+    MT5_SaveClipMatrix();
+    first = 0;
+    if (runs->cellX == kMapClipAlwaysVisible) {
+        MT5_DrawAlwaysVisibleClipRecords(records, runs->count);
+        ++runs;
+        ++first;
+    }
+    for (run = first; run < runCount; ++run, ++runs) {
+        int32_t cell;
+        const int16_t x = (int16_t)(runs->cellX - originX);
+        const int16_t z = (int16_t)(runs->cellZ - originZ);
+        const Vector2s *point = cells;
+        for (cell = 0; cell < cellCount; ++cell, ++point) {
+            if (x == point->x && z == point->y) {
+                MT5_DrawOccludedClipRecords(records + runs->firstIndex, runs->count);
+                break;
+            }
+        }
+    }
+}
+
+void OBJE_DrawAlphaCellRuns(int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, DynamicMapClipRecord *const *records, int32_t runCount,
+    int16_t originX, int16_t originZ, float opacity) {
+    int32_t run;
+    int32_t first;
+    MT5_SaveAlphaClipMatrix();
+    first = 0;
+    if (runs->cellX == kMapClipAlwaysVisible) {
+        MT5_DrawAlwaysVisibleAlphaClipRecords(records, runs->count, opacity);
+        ++runs;
+        ++first;
+    }
+    for (run = first; run < runCount; ++run, ++runs) {
+        int32_t cell;
+        const int16_t x = (int16_t)(runs->cellX - originX);
+        const int16_t z = (int16_t)(runs->cellZ - originZ);
+        const Vector2s *point = cells;
+        for (cell = 0; cell < cellCount; ++cell, ++point) {
+            if (x == point->x && z == point->y) {
+                MT5_DrawAlphaClipRecords(records + runs->firstIndex, runs->count, opacity);
+                break;
+            }
+        }
+    }
+}
+#else
 void OBJE_DrawCellRuns(DynamicMapClipRecord *const *records, int32_t cellCount, const Vector2s *cells, const DynamicMapClipCellRun *runs, int32_t runCount,
     int16_t originX, int16_t originZ) {
     int32_t run;
@@ -142,5 +218,6 @@ void OBJE_DrawAlphaCellRuns(DynamicMapClipRecord *const *records, int32_t cellCo
         }
     }
 }
+#endif
 
 #endif

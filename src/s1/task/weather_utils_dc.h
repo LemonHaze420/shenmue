@@ -52,6 +52,10 @@ void Weather_UpdateRainOffset(uint32_t colour);
 void EFFE_SetSnowSize(float size);
 void Weather_TickPerSystemValues(float intensity);
 void EFFE_FreeRippleRenderData();
+#if defined(SHENMUE_S1_SHC)
+void Weather_SetForcedWindValue(float intensity);
+void EFFE_AttachWeatherWindData();
+#endif
 void Weather_UpdateColourRamp(uint32_t colour);
 void EFFE_SetRippleParticleSize(float size);
 void EFFE_AttachWindData(void *wind);

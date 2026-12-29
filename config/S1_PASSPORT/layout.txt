@@ -1,0 +1,12 @@
+start	IP(0C008000),DSGLH,DSGLE(0C010000),PSG,CSG,CSG32,DSG,DSG32,RSG,RSG32(0C038100),P,D,D32,DALIGN32,DALIGN32V,C,C32,DSG_INIT_,DSG_END_,CSG_$VTBL,D_INIT_,D_END_,C_$VTBL,R,R32,$G0,$G1,B,B32,BSG,BSG32,BALIGN32END(0C0BE374)
+pre	PSG	sdk	cri_adxs.lib	adx_tlk	0
+pre	PSG	sdk	cri_adxs.lib	adx_fini	@8c038ee8
+pre	PSG	sdk	cri_adxs.lib	adx_fs	@8c038f80
+pre	PSG	r8	ninja.lib	kmsurfac_kamui_lib_	@8c039d40	32
+pre	PSG	r8	ninja.lib	kmvertex_kamui_lib_	@8c03b660	32
+pre	PSG	sdk	ninja.lib	kmvtxlst_kamui_lib_	@8c03cc40	32
+pre	PSG	r8	ninja.lib	kmvtxbuf_kamui_lib_	@8c03ce60	32
+pre	PSG	sdk	ninja.lib	kmcalbac_kamui_lib_	@8c03e760	32
+pre	PSG	r8	ninja.lib	kmdevice_kamui_lib_	@8c03ed60	32
+pre	PSG	sdk	ninja.lib	kmglobal_kamui_lib_	@8c03f540	32
+pre	PSG	r8	ninja.lib	kmtex_kamui_lib_	@8c03fc80	32

@@ -20,6 +20,7 @@ struct CharacterEntryDefinition {
 };
 
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_CHRD_OWNER)
 SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterDefinitionTokens[] = {"Player", "Image", "Entry", "Flags", "Coli", "Human", "Object", "Party", "Face", "Hand",
     "Item", "Range", "ColiOff", "LineWalk", "ForkLift", "MotClip", "Shadow", "ShadowOff", "Book", "KeysRing", "Fight", "Group", "MotOnly", "CasetteDeck",
     "CasetteTape", "Handcuffs", "Cloth", "TinyMot", "Tel", "Step", "Walk3D", "CommonMotionWork", "FootMark", "RefBoard", "Osage", "Knife", "TParty", "Trans",
@@ -30,7 +31,10 @@ SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterDefinitionTokens[] = {"Player",
     nullptr};
 enum { kCharacterDefinitionTokenCount = sizeof(kCharacterDefinitionTokens) / sizeof(kCharacterDefinitionTokens[0]) - 1 };
 SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterEntryTokens[] = {"Flags", "Group", "CommonMotionWork", nullptr};
+#endif
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_CHRD_SHADOW_OWNER)
 SHEN_INLINE SHEN_CONSTEXPR const char *kCharacterShadowTokens[] = {"Image", "Mode", "Position", "Scale", "Yang", "Height", nullptr};
+#endif
 #if SHENMUE_IS_DEMO
 #define COMPONENT_IMGM ((shen_name)(SHEN_NAME4('I', 'M', 'G', 'M')))
 #define COMPONENT_MEVW ((shen_name)(SHEN_NAME4('M', 'E', 'V', 'W')))

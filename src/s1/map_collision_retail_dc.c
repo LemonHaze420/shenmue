@@ -49,9 +49,9 @@ void COLS_Process(void *chunk) {
     MapInfoSubchunk *section;
     MapInfoSubchunk *cursor;
     MapInfoSubchunk *walk;
-    int32_t count;
-    int32_t index;
-    MapControlData *const control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+    register int32_t count;
+    register int32_t index;
+    register MapControlData *const control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     if (!chunk) {
         control->mapQueryRuntimeTable = nullptr;
         return;

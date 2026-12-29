@@ -11,7 +11,11 @@
 #include "s1/boot_dc.h"
 #include "s1/character_models_retail_dc.h"
 #include "s1/file_loader_dc.h"
+#include "s1/gzip_decode_dc.h"
 #include "s1/input_dc.h"
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+#include "s1/initialization_dc.h"
+#endif
 #include "s1/player_stats_dc.h"
 #include "s1/task/sond_dc.h"
 #include "s1/task/time_dc.h"
@@ -38,7 +42,6 @@ int32_t kmResetRenderer();
 int32_t syCblCheck();
 
 void ReleaseWeatherTextureSurfaces();
-void decompress(void *source, void *destination, int32_t window, int32_t scratch, uint32_t bytes, int32_t reserved, uint32_t compressedBytes);
 
 const SHEN_ARRAY(uintptr_t, kHarrierHostImportCount, g_harrierHostImports) = {((uintptr_t)(kmRender)), ((uintptr_t)(kmFlipFrameBuffer)),
     ((uintptr_t)(&g_renderSubmissionActive)), ((uintptr_t)(kmProcessVertexRenderState)), ((uintptr_t)(kmSetVertexRenderState)),
@@ -57,13 +60,20 @@ const SHEN_ARRAY(uintptr_t, kHarrierHostImportCount, g_harrierHostImports) = {((
     ((uintptr_t)(gdFsGetToc)), ((uintptr_t)(gdFsClose)), ((uintptr_t)(gdFsRead)), ((uintptr_t)(gdFsSeek)), ((uintptr_t)(gdFsReqRd32)),
     ((uintptr_t)(gdFsGetStat)), ((uintptr_t)(gdFsGetErrStat)), ((uintptr_t)(gdFsDaGetInfo)), ((uintptr_t)(gdFsIsTrayOpen)), ((uintptr_t)(gdFsDaPlaySct))};
 #include <smachine.h>
+typedef void (*ModuleEntry)(HarrierModuleWork *, EmulatorSessionContext *);
+
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void PurgeAndDisableCpuCache(void);
+void EnableCpuCache(uint32_t flags);
+uint32_t GetGzipUnpackedSize(const SHEN_BYTE *source, uint32_t bytes);
+void CopyLongwords(volatile uint32_t *destination, const uint32_t *source, uint32_t bytes);
+#else
 void ShcPurgeCacheLine(uintptr_t address);
 void ShcNop8(void);
 void ShcNop9(void);
 #define HARRIER_NOINLINE
 typedef void (*CachePurger)();
 typedef void (*CacheEnabler)(uint32_t);
-typedef void (*ModuleEntry)(HarrierModuleWork *, EmulatorSessionContext *);
 
 
 static HARRIER_NOINLINE void PurgeAndDisableCpuCacheUncached() {
@@ -111,6 +121,22 @@ static void EnableCpuCache(uint32_t flags) {
     enable(flags);
     set_cr(status);
 }
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+extern ArcadeScoreEntry *g_spaceHarrierScoreTable;
+
+void Arcade_InitDefaultSpaceHarrierRanking() {
+    int32_t i;
+    for (i = 0; i < 20; ++i) {
+        g_spaceHarrierScoreTable[i].score = DecodeArcadeScoreBcd(kSpaceHarrierDefaultRanking[i]);
+        g_spaceHarrierScoreTable[i].initials[0] = kSpaceHarrierDefaultRanking[i][4];
+        g_spaceHarrierScoreTable[i].initials[1] = kSpaceHarrierDefaultRanking[i][5];
+        g_spaceHarrierScoreTable[i].initials[2] = kSpaceHarrierDefaultRanking[i][6];
+        g_spaceHarrierScoreTable[i].reserved[0] = kSpaceHarrierDefaultRanking[i][7];
+    }
+}
+#endif
 
 void HarrierModule(TaskData *parameter) {
     GameDateTime current;
@@ -135,6 +161,9 @@ void HarrierModule(TaskData *parameter) {
     session->lastScoreBcd = 0;
     session->flags = 0;
     session->elapsedFrames = 0;
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    statistics = 0;
+#endif
     module = ((const ModuleTaskData *)(parameter));
     if (module->previousModule == ENUM_VALUE(SystemModule, Map)) {
         const GameDateTime *deadline;
@@ -159,7 +188,9 @@ void HarrierModule(TaskData *parameter) {
     } else {
         session->credits = -1;
         session->currentTimePacked = 0;
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
         statistics = 0;
+#endif
     }
     previousCredits = session->credits;
     if (play) {
@@ -169,7 +200,9 @@ void HarrierModule(TaskData *parameter) {
         if (HLib_ReserveMemBlock(kArcadeWorkAddress, kArcadeWorkBytes, TASK_HARR)) {
             int32_t frames;
             uint32_t driverBytes;
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
             uint32_t index;
+#endif
             uint32_t bestScore;
             SHEN_BYTE *archive;
             SHEN_BYTE *source;
@@ -193,6 +226,21 @@ void HarrierModule(TaskData *parameter) {
             set_imask(0);
             kmResetRenderer();
             set_imask(15);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+            switch (syCblCheckCable()) {
+            case 0:
+                kmSetDisplayMode(1, 0, 0, 0);
+                break;
+            case 3:
+#elif defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+            switch ((int8_t)GetVideoMode()) {
+            case 'V':
+                kmSetDisplayMode(1, 0, 0, 0);
+                break;
+            case 'P':
+                kmSetDisplayMode(2, 0, 0, 0);
+                break;
+#else
             switch (syCblCheck()) {
             case 1:
                 kmSetDisplayMode(1, 0, 0, 0);
@@ -201,6 +249,7 @@ void HarrierModule(TaskData *parameter) {
                 kmSetDisplayMode(2, 0, 0, 0);
                 break;
             case 0:
+#endif
             default:
                 kmSetDisplayMode(0, 0, 0, 0);
                 break;
@@ -212,24 +261,32 @@ void HarrierModule(TaskData *parameter) {
             archive = ((SHEN_BYTE *)(kHarrierArchiveAddress + 0x10));
             entry = ((const HarrierArchiveEntry *)(archive + ((const HarrierArchiveHeader *)(archive))->entriesOffset));
             source = archive + entry->dataOffset;
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            driverBytes = GetGzipUnpackedSize(source, entry->compressedBytes);
+#else
             memcpy(&driverBytes, source + entry->compressedBytes - 4, sizeof(driverBytes));
-            decompress(source, ((void *)(kHarrierBootDriverAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress, driverBytes, 0,
+#endif
+            GZIP_DECOMPRESS(source, ((void *)(kHarrierBootDriverAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress, driverBytes,
                 entry->compressedBytes);
             set_imask(15);
             driver = ((const uint32_t *)(kHarrierBootDriverAddress));
             aicaDriver = ((volatile uint32_t *)(kHarrierAicaBootDriverAddress));
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            CopyLongwords(aicaDriver, driver, driverBytes);
+#else
             for (index = 0; index < (driverBytes + 3) >> 2; ++index)
                 aicaDriver[index] = driver[index];
+#endif
             set_imask(0);
             ++entry;
-            decompress(archive + entry->dataOffset, ((void *)(kHarrierEntryAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress, 0x80000, 0,
+            GZIP_DECOMPRESS(archive + entry->dataOffset, ((void *)(kHarrierEntryAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress, 0x80000,
                 entry->compressedBytes);
             ++entry;
-            decompress(archive + entry->dataOffset, ((void *)(kHarrierSoundDriverAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress,
-                0x10000, 0, entry->compressedBytes);
+            GZIP_DECOMPRESS(archive + entry->dataOffset, ((void *)(kHarrierSoundDriverAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress,
+                0x10000, entry->compressedBytes);
             ++entry;
-            decompress(archive + entry->dataOffset, ((void *)(kHarrierSoundBankAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress,
-                0x200000, 0, entry->compressedBytes);
+            GZIP_DECOMPRESS(archive + entry->dataOffset, ((void *)(kHarrierSoundBankAddress)), kHarrierInflateWindowAddress, kHarrierInflateScratchAddress,
+                0x200000, entry->compressedBytes);
             SOND_InitializeAicaDriver(((const uint32_t *)(kHarrierSoundDriverAddress)), 0);
             SOND_UploadBank(((const uint32_t *)(kHarrierSoundBankAddress)), 0);
             memcpy(((void *)(kArcadeWorkAddress)), (&g_harrierHostImports[0]), sizeof(g_harrierHostImports));
@@ -237,9 +294,17 @@ void HarrierModule(TaskData *parameter) {
                 play = false;
             } else {
                 int32_t slot;
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+                HarrierModuleRanking *row = rankings;
+#endif
                 for (slot = 0; slot < 20; ++slot) {
                     const ArcadeScoreEntry *source = &(g_spaceHarrierScores[slot]);
-                    HarrierModuleRanking *entry = &(rankings[slot]);
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+                    HarrierModuleRanking *entry = row;
+                    ++row;
+#else
+                    HarrierModuleRanking *entry = &rankings[slot];
+#endif
                     EncodeArcadeScoreBcd(((int32_t)(source->score)), entry->scoreBcd);
                     entry->initials[0] = source->initials[0];
                     entry->initials[1] = source->initials[1];
@@ -266,9 +331,17 @@ void HarrierModule(TaskData *parameter) {
             }
             if (play) {
                 int32_t slot;
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+                HarrierModuleRanking *row = rankings;
+#endif
                 for (slot = 0; slot < 20; ++slot) {
                     ArcadeScoreEntry *destination = &(g_spaceHarrierScores[slot]);
-                    const HarrierModuleRanking *entry = &(rankings[slot]);
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+                    const HarrierModuleRanking *entry = row;
+                    ++row;
+#else
+                    const HarrierModuleRanking *entry = &rankings[slot];
+#endif
                     destination->score = DecodeArcadeScoreBcd(entry->scoreBcd);
                     destination->initials[0] = entry->initials[0];
                     destination->initials[1] = entry->initials[1];
@@ -296,6 +369,22 @@ void HarrierModule(TaskData *parameter) {
             set_imask(0);
             kmResetRenderer();
             set_imask(15);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+            switch (syCblCheckCable()) {
+            case 0:
+                kmSetDisplayMode(1, 0, 1, 0);
+                break;
+            case 3:
+#elif defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+            switch ((int8_t)GetVideoMode()) {
+            case 'V':
+                kmSetDisplayMode(1, 0, 1, 0);
+                break;
+            case 'P':
+                kmSetDisplayMode(0x3a, 0, 1, 0);
+                kmSetGlobalClipping(0x14, 0xf);
+                break;
+#else
             switch (syCblCheck()) {
             case 1:
                 kmSetDisplayMode(1, 0, 1, 0);
@@ -305,6 +394,7 @@ void HarrierModule(TaskData *parameter) {
                 kmSetGlobalClipping(0x14, 0xf);
                 break;
             case 0:
+#endif
             default:
                 kmSetDisplayMode(0x38, 0, 1, 0);
                 kmSetGlobalClipping(0x14, 0xf);

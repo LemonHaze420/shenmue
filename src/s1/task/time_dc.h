@@ -18,14 +18,6 @@ extern ScreenSpaceParams g_clockSprites[3];
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-extern const uint8_t kClockDaysInMonth[13];
-extern const shen_name kClockSuppressedAreas[8];
-SHEN_INLINE constexpr uint8_t kClockSpriteAlignments[3] = {5, 9, 9};
-SHEN_INLINE constexpr int16_t kClockSpriteSizes[3] = {64, 16, 16};
-SHEN_INLINE constexpr float kClockSpriteScaleX[3] = {1.0f, 0.25f, 0.2f};
-SHEN_INLINE constexpr float kClockSpriteScaleY[3] = {1.0f, 1.0f, 1.6f};
-SHEN_INLINE constexpr float kClockSpriteDepth[3] = {4.0f, 5.0f, 6.0f};
-extern uint8_t g_disableClockAndActionSelector;
 void TIME_UpdateDateTime(SHEN_CONST GameDateTime *dateTime, int8_t mode);
 #endif
 
@@ -52,11 +44,6 @@ struct TimeClockUiGlobals {
 
 
 
-SHEN_INLINE constexpr uint8_t kClockSpriteAlignments[3] = {5, 9, 9};
-SHEN_INLINE constexpr int16_t kClockSpriteSizes[3] = {64, 16, 16};
-SHEN_INLINE constexpr float kClockSpriteScaleX[3] = {1.0f, 0.25f, 0.19999999f};
-SHEN_INLINE constexpr float kClockSpriteScaleY[3] = {1.0f, 1.0f, 1.5999999f};
-SHEN_INLINE constexpr float kClockSpriteDepth[3] = {4.0f, 5.0f, 6.0f};
 void TIME_DrawClock(void *parameter);
 int32_t UpdateWatchEligibility(TimeWatchTransform *watch);
 #else
@@ -136,21 +123,15 @@ struct TimeClockUiGlobals {
 
 extern const uint8_t kDaysInMonth[13];
 
-extern GameDateTime g_maximumDateTime;
-extern GameDateTime g_temporaryDateTime;
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #define g_temporaryDateTimeWord (g_temporaryDateTime.ticks)
 #endif
+extern uint8_t g_shouldUpdateClockUi;
 extern uint8_t g_timeValue;
 extern uint8_t g_freezeTime;
 extern uint8_t g_timeDisabled;
 extern uint8_t g_timeBlockedUpdate;
 extern uint8_t g_shouldTimeAdvance;
-extern uint8_t g_hasIncrementedYear;
-extern uint8_t g_hasIncrementedMonth;
-extern uint8_t g_hasIncrementedDay;
-extern uint8_t g_hasIncrementedMinutes;
-extern uint8_t g_hasIncrementedSeconds;
 extern float g_newCycleTime;
 extern float g_secondHandAngle;
 extern float g_minuteHandRadians;
@@ -164,9 +145,6 @@ extern float g_cycleTimeMultiplier;
 DateComparisonResult CompareDates(SHEN_CONST GameDateTime *first, SHEN_CONST GameDateTime *second);
 bool shenGetCanUpdate();
 void IncrementDateTimeByDays(GameDateTime *dateTime, int16_t days);
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
-void DecrementDateByDay(SHEN_CREF(GameDateTime) source, GameDateTime *destination);
-#endif
 void IncrementCurrentDateTime(GameDateTime *now, const GameDateTime *request);
 void SetNewDateTime(GameDateTime *dateTime);
 void SetDateAndTime(int8_t currentHours, int8_t currentMinutes, int8_t maximumHours, int8_t maximumMinutes, uint32_t unused);
@@ -176,7 +154,7 @@ void TIME_ResetCycleTime();
 #if SHENMUE_IS_DEMO || (SHENMUE_IS_DC && SHENMUE_IS_S1)
 #define g_currentDateTimeTicks (g_currentDateTime.ticks)
 #define g_maximumDateTimeTicks (g_maximumDateTime.ticks)
-void TIME_ResetDateTime(int8_t index);
+void TIME_ResetDateTime(uint8_t index);
 #if SHENMUE_IS_DEMO
 void TIME_ResetTrialClock();
 void TIME_InitializeTrialClock();
@@ -189,20 +167,22 @@ void TIME_SetBlocked(bool blocked);
 void TIME_SetDisabled(bool disabled);
 void TIME_SetUpdateEnabled(uint8_t state);
 void TIME_ApplyDateRange(GameDateTime *current, const GameDateTime *maximum, uint32_t unused);
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
 DateComparisonResult TIME_CompareWithCurrentDate(const GameDateTime *date);
-void TIME_IncrementCurrentDateByDays(int32_t days);
+void TIME_IncrementCurrentDateByDays(int16_t days);
 #endif
 void TIME_WriteUpdateHistory(uint8_t *output);
+void TIME_ToggleDisabled();
+void TIME_AdjustMinutes(int8_t minutes);
 void TIME_Callback(TaskData *taskData);
 void TIME_Callback_0(TaskData *taskData);
 void TIME_UpdateClockUI();
 void TIME_SetupGVars();
 void RecalculateDayInTheWeek(GameDateTime *dateTime);
-void UpdateTime();
+void UpdateTime(GameDateTime *dateTime);
 void EnqueueTIME();
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
 extern uint8_t g_disableClockAndActionSelector;
 extern uint8_t g_unusedTimeFlag2;
 void HUD_SetDefaultPromptsSuppressed(uint8_t suppressed);

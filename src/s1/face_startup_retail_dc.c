@@ -12,21 +12,21 @@
 #include "s1/motion_dc.h"
 #include "s1/model_loader_dc.h"
 
-char g_faceDirectory[32] = SHEN_ZERO;
-FaceCalcContext g_faceCalcContext = SHEN_ZERO;
-uint8_t g_faceLookLimitFlag = 0;
-void *g_faceHighPolyMapChunk = nullptr;
-FaceVertexRecord *g_faceVertexCopies[8] = SHEN_ZERO;
-Vector3 *g_faceRestPositions[8] = SHEN_ZERO;
-Vector3 *g_faceTargetPositions[8] = SHEN_ZERO;
-Vector3 *g_faceBlendDeltas[8] = SHEN_ZERO;
-uint8_t *g_faceEyeVertexFlags[8] = SHEN_ZERO;
-Vector3 *g_faceEyePassPositions = nullptr;
-SHEN_BYTE *g_faceTableFiles[8] = SHEN_ZERO;
-uint32_t g_faceTableBindings[8][5] = SHEN_ZERO;
-FaceBlendState g_faceBlendStates[8] = SHEN_ZERO;
-FaceMotionStartupProgram g_faceMotionPrograms[5] = SHEN_ZERO;
-int16_t g_faceMotionProgramCount = 0;
+char g_faceDirectory[32];
+FaceCalcContext g_faceCalcContext;
+uint8_t g_faceLookLimitFlag;
+void *g_faceHighPolyMapChunk;
+FaceVertexRecord *g_faceVertexCopies[8];
+Vector3 *g_faceRestPositions[8];
+Vector3 *g_faceTargetPositions[8];
+Vector3 *g_faceBlendDeltas[8];
+uint8_t *g_faceEyeVertexFlags[8];
+Vector3 *g_faceEyePassPositions;
+SHEN_BYTE *g_faceTableFiles[8];
+uint32_t g_faceTableBindings[8][5];
+FaceBlendState g_faceBlendStates[8];
+FaceMotionStartupProgram g_faceMotionPrograms[5];
+int16_t g_faceMotionProgramCount;
 
 
 void AllocateFMOTandYKBE() {
@@ -77,23 +77,25 @@ void FACE_Init() {
     }
     HLib_EnableTokenCheck(g_faceEyePassPositions);
     {
-    uint8_t index = 0;
-    for (; index < 8; ++index) {
-        FaceBlendState *blend;
-        uint32_t binding;
-        g_faceTableFiles[index] = nullptr;
-        for (binding = 0; binding < sizeof(g_faceTableBindings[index]) / sizeof(g_faceTableBindings[index][0]); ++binding)
-            g_faceTableBindings[index][binding] = 0;
-        blend = &(g_faceBlendStates[index]);
-        blend->vertices = nullptr;
-        blend->deltas = nullptr;
-        blend->targets = nullptr;
-        blend->vertexCount = 0;
-        blend->eyeBlendFrame = 0;
-        blend->eyeBlendFrames = 0;
-        blend->mouthBlendFrame = 0;
-        blend->mouthBlendFrames = 0;
-    }
+        uint8_t slot = 0;
+        for (; slot < 8; ++slot) {
+            FaceBlendState *blend;
+            g_faceTableFiles[slot] = nullptr;
+            g_faceTableBindings[slot][0] = 0;
+            g_faceTableBindings[slot][1] = 0;
+            g_faceTableBindings[slot][2] = 0;
+            g_faceTableBindings[slot][3] = 0;
+            g_faceTableBindings[slot][4] = 0;
+            blend = &(g_faceBlendStates[slot]);
+            blend->vertices = nullptr;
+            blend->deltas = nullptr;
+            blend->targets = nullptr;
+            blend->vertexCount = 0;
+            blend->eyeBlendFrame = 0;
+            blend->eyeBlendFrames = 0;
+            blend->mouthBlendFrame = 0;
+            blend->mouthBlendFrames = 0;
+        }
     }
     talkBankArea = g_areaId == AREA_JU00;
     g_faceMotionProgramCount = 4;

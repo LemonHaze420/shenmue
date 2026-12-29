@@ -7,6 +7,49 @@
 void EFFE_UnlinkWeatherNode(WeatherNodeData *node);
 void Weather_FreeInterpolation(void *value);
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void Weather_GetDefaultRainDimensions(float *width, float *height) {
+    *width = kWeatherRainPresets[0].width;
+    *height = kWeatherRainPresets[0].height;
+}
+
+void Weather_GetDefaultRainVelocity(Vector3 *velocity) {
+    *velocity = kWeatherRainPresets[0].velocity;
+}
+
+void Weather_GetDefaultRainVelocityRange(Vector3 *range) {
+    *range = kWeatherRainPresets[0].velocityRange;
+}
+
+uint32_t Weather_GetDefaultRainColour(void) {
+    return kWeatherRainPresets[0].colour;
+}
+
+float Weather_GetDefaultSnowSize(void) {
+    return kWeatherSnowPresets[1].size;
+}
+
+void Weather_GetDefaultSnowVelocity(Vector3 *velocity) {
+    *velocity = kWeatherSnowPresets[1].velocity;
+}
+
+void Weather_GetDefaultSnowVelocityRange(Vector3 *range) {
+    *range = kWeatherSnowPresets[1].velocityRange;
+}
+
+uint32_t Weather_GetDefaultSnowColour(void) {
+    return kWeatherSnowPresets[1].colour;
+}
+
+float Weather_GetDefaultRippleSize(void) {
+    return kWeatherRipplePreset.size;
+}
+
+uint32_t Weather_GetDefaultRippleColour(void) {
+    return kWeatherRipplePreset.colour;
+}
+#endif
+
 void EFFE_FreeRainPool(WeatherNodeData *node) {
     if (!node || !node->rain.pool.records)
         return;

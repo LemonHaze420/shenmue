@@ -68,7 +68,11 @@ void MOTN_ResolveRawReferenceRecords(MotionRawFrameContext *context, uint32_t an
 void MOTN_SampleRawEuler(MotionNodeRuntime *node, MotionRawFrameContext *context, const int16_t *current, const int16_t *next, int32_t channel, uint32_t mirror,
     int32_t *euler, int32_t secondary);
 int32_t MOTN_MirrorRawAxis(int32_t angle, uint8_t kind, int32_t axis);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void MOTN_ApplyRawHeadLook(Vector3 *rootOffset, MotionNodeRuntime *node);
+#else
 void MOTN_ApplyRawHeadLook();
+#endif
 void MOTN_EvaluateRawNode(MotionNodeRuntime *node, MotionRawFrameContext *context, const int16_t *current, const int16_t *next);
 void MOTN_EvaluateRawBlendNode(MotionNodeRuntime *source, MotionNodeRuntime *node, MotionRawFrameContext *context, const int16_t *current, const int16_t *next);
 

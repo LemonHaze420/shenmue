@@ -41,7 +41,7 @@ int32_t MOTI_SetTransitionAnimation(MotionInformationPrefix *motion, uint16_t an
     }
     if (animation->sourceRig & 0x8000U)
         return 2;
-    motion->secondaryBlendCountdown = ((uint8_t)(kMotionRigData[motion->basePoseTemplateIndex].nodeCount));
+    motion->secondaryBlendCountdown = *kMotionRigData[motion->basePoseTemplateIndex].nodeCount;
     if (!motion->transitionNodes)
         AllocateMotionNodes(&(motion->transitionNodes), &(motion->transitionNodesCookie), nullptr);
     MOTN_BindAnimationChannels(motion->transitionNodes, animation, motion->basePoseTemplateIndex, ((MotnKeyframeChannel *)(motion->transitionNodesCookie)));
@@ -108,7 +108,7 @@ int32_t MOTI_StartPrimaryAnimation(MotionInformationPrefix *motion, uint16_t ani
     motion->cachedNodes = motion->blendTargetNodes;
     motion->blendTargetNodes = oldActiveNodes;
     motion->secondaryNodeState = motion->primaryNodeState;
-    motion->primaryNodeState = ((uint8_t)(kMotionRigData[motion->basePoseTemplateIndex].nodeCount));
+    motion->primaryNodeState = *kMotionRigData[motion->basePoseTemplateIndex].nodeCount;
     motion->previousRootOffsetPosition = motion->rootOffsetPosition;
     motion->requestedInterpolationMode = motion->blendMode;
     if (!(motion->motionFlags & 0x40U) || (motion->motionFlags & 0x10000000U) || !motion->secondaryNodeState) {

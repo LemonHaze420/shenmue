@@ -9,8 +9,6 @@ SHEN_INLINE constexpr float kCachTargetPullDistance = 0.39999998f;
 SHEN_INLINE constexpr float kCachTargetMaximumDimension = 0.85f;
 SHEN_INLINE constexpr float kCachTargetMinimumHeight = 0.09f;
 SHEN_INLINE constexpr float kCachTargetFlatDimension = 0.36f;
-SHEN_INLINE constexpr float kCachTargetViewRadiusOffset = 0.1f;
-SHEN_INLINE constexpr float kCachTargetMinimumViewRadius = 0.3f;
 SHEN_INLINE constexpr float kCachTargetViewHeightScale = 0.19999999f;
 
 struct CachQuadraticCurve {
@@ -24,21 +22,12 @@ struct CachQuadraticCurve {
 #include <stddef.h>
 
 #define kCachHiddenPosition 99999.99f
-SHEN_INLINE constexpr float kCachEulerSingularLimit = 0.999999f;
 #define kCachExaminationReachDurationScale 0.7f
 #define kCachHeldCurveMiddle 0.29999998f
-SHEN_INLINE constexpr float kCachLiftedTakeTimeScale = 0.79999995f;
-SHEN_INLINE constexpr float kCachLiftedReturnTimeScale = 0.19999999f;
-SHEN_INLINE constexpr float kCachLiftedEyeDepthScale = 1.1999999f;
-SHEN_INLINE constexpr float kCachHeldViewDepthAdjust = 0.05f;
 SHEN_INLINE constexpr float kCachHandHeightOffset = -1.4f;
 SHEN_INLINE constexpr float kCachHeldViewDepthScale = 1.0999999f;
 SHEN_INLINE constexpr float kCachHeldReleaseLateralOffset = 0.02f;
 SHEN_INLINE constexpr float kCachHeldReleaseHeightOffset = 0.03f;
-SHEN_INLINE constexpr float kCachFramedEnterPitchThreshold = 37.5f;
-SHEN_INLINE constexpr float kCachFramedReturnPitchDelay = 12.5f;
-SHEN_INLINE constexpr float kCachFramedWideDepthOffset = -0.06999999f;
-SHEN_INLINE constexpr float kCachFramedDepthOffset = -0.049999997f;
 SHEN_INLINE constexpr float kCachPartCurveStep = 0.19999999f;
 #if SHENMUE_IS_DEMO
 SHEN_INLINE constexpr float kCachHandPlacementInset = 0.015f;
@@ -127,7 +116,13 @@ struct CameraControlState {
     SHEN_BYTE reserved_0d4[0x0c];
 #endif
     Vector3i referenceRotation;
+#if SHENMUE_IS_S1
+    Vector3 gripPosition;
+    Vector3 gripMotionOffset;
+    Vector3 gripSwayOffset;
+#else
     Vector3 gripOffset[3];
+#endif
     Vector3i gripRotation;
     int32_t swayPhase[3];
     Vector3 halfExtents;
@@ -201,7 +196,7 @@ struct CachContextState {
     Vector3 appliedPosition;
     float secondaryTranslationScalar;
     SHEN_BYTE reserved_07c[4];
-    Vector3 target;
+    Vector3i target;
 #endif
     Vector3 eye;
     Vector3 acceleration;
@@ -215,10 +210,21 @@ struct CachContextState {
     Vector3i armRotationRight;
     Vector3i handBaseRotationLeft;
     Vector3i handBaseRotationRight;
+#if defined(SHENMUE_S1_SHC)
+    union {
+        CachHandPlacement byIndex[2];
+        struct {
+            CachHandPlacement left;
+            CachHandPlacement right;
+        } side;
+    } hands;
+#else
     CachHandPlacement hand[2];
+#endif
     Vector3i armJointRotationLeft;
     Vector3i armJointRotationRight;
-    Vector3i handRotation[2];
+    Vector3i handRotationLeft;
+    Vector3i handRotationRight;
     Vector3i armEndRotationLeft;
     Vector3i armEndRotationRight;
     Matrix4x4 primaryAuthoredTransform;
@@ -247,35 +253,8 @@ struct CachContextState {
 };
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_DEMO)
-SHEN_INLINE constexpr int8_t kExamineReachPoseType40[57] = {0, 5, -10, 0, 5, -10, 0, 2, -5, 0, 0, -60, 0, 0, -35, 0, 0, -35, 0, 0, 15, 0, 0, -50, 0, 0, -40, 0,
-    0, -40, 0, 0, 20, 0, 0, -55, 0, 0, -55, 0, 0, -55, 0, 0, 20, 0, -5, -65, 0, -5, -70, 0, -5, -40, 0, 0, 10};
-
-SHEN_INLINE constexpr int8_t kExamineGraspPose[57] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -80, 0, 0, -70, 0, 0, -60, 0, 0, 0, 0, 0, -80, 0, 0, -70, 0, 0, -55, 0,
-    0, 0, 0, 0, -80, 0, 0, -50, 0, 0, -45, 0, 0, 0, 0, -10, -60, 0, -15, -45, 0, 0, -5, 0, 0, 0};
-
-SHEN_INLINE constexpr int8_t kExamineGraspPoseType40[57] = {-15, 0, -20, -15, 0, -20, -7, 0, -10, 0, 0, -60, 0, 0, -45, 0, 0, -45, 0, 0, 20, 0, 0, -50, 0, 0,
-    -50, 0, 0, -50, 0, 0, 25, 0, 0, -55, 0, 0, -55, 0, 0, -55, 0, 0, 20, 0, -5, -65, 0, -5, -70, 0, -5, -40, 0, 0, 10};
-
 extern const int8_t kExamineReachPose[57];
-SHEN_INLINE constexpr int8_t kTargetPoseDefault[57] = {0, 0, 0, -10, 30, 0, -10, 20, -5, 0, 0, -5, 0, 0, -10, 0, 0, 10, 0, 0, 10, 0, 0, -5, 0, 0, -10, 0, 0, 10,
-    0, 0, 10, 0, 0, -5, 0, 0, -10, 0, 0, 10, 0, 0, 10, 0, 0, -5, 0, 0, -10, 0, 0, 10, 0, 0, 10};
-
 extern const int8_t kExamineReachPoseType0[57];
-
-SHEN_INLINE constexpr int8_t kExamineReachPoseType1[57] = {-10, 0, 0, -10, 0, -10, -20, 20, -20, 0, 0, -60, 0, 0, -60, 0, 0, 10, 0, 0, 0, 0, 0, -60, 0, 0, -60,
-    0, 0, 10, 0, 0, 0, 0, 0, -50, 0, 0, -20, 0, 0, 5, 0, 0, 0, 0, 0, -10, 0, 0, -10, 0, 0, -10, 0, 0, 0};
-
-SHEN_INLINE constexpr int8_t kExamineGraspPoseType0[57] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -8, 0, 0, -30, 0, 0, -20, 0, 0, 0, 0, 0, 5, 0, 0, -33, 0, 0, -20, 0,
-    0, 0, 0, 0, -25, 0, 0, -20, 0, 0, -15, 0, 0, 0, 0, -5, -50, 0, -10, -30, 0, -10, -15, 0, 0, 0};
-SHEN_INLINE constexpr int8_t kTargetPoseMode8[57] = {0, 0, -10, 0, -10, 0, 30, -10, 5, 0, 0, -10, 0, 0, -10, 0, 0, 5, 0, 0, 0, 0, 0, -10, 0, 0, -10, 0, 0, 5, 0,
-    0, 0, 0, 0, -10, 0, 0, -10, 0, 0, 5, 0, 0, 0, 0, 0, -10, 0, 0, -10, 0, 0, 5, 0, 0, 0};
-SHEN_INLINE constexpr int8_t kTargetGripPoseDefault[57] = {0, -15, -20, -10, 10, -10, -10, 0, -5, 0, 0, -55, 0, 5, -55, 5, 5, -40, 0, 0, 15, 0, 0, -55, 0, 0,
-    -55, 0, 0, -40, 0, 0, 18, 0, 0, -50, 0, 0, -50, 0, 0, -30, 0, 0, 15, 0, 0, -35, 0, -5, -35, -10, 0, -35, 0, 0, 10};
-SHEN_INLINE constexpr int8_t kTargetGripPoseMode8[57] = {0, 0, -25, 0, -5, -15, 30, 15, 0, 0, 0, -60, 0, 5, -50, 0, 0, -40, 0, 0, 0, 0, 0, -60, 0, 0, -50, 0, 0,
-    -40, 0, 0, 0, 0, 0, -60, -5, 0, -50, 0, 0, -40, 0, 0, 0, 0, 0, -60, 0, 0, -50, -10, -15, -40, 0, 0, 0};
-
-SHEN_INLINE constexpr int8_t kExamineGraspPoseType1[57] = {-10, 0, 0, -10, 0, -10, -20, 0, -20, 0, 0, -60, 0, 0, -60, 0, 0, -10, 0, 0, 0, 0, 0, -60, 0, 0, -60,
-    0, 0, -10, 0, 0, 0, 0, 0, -50, 0, 0, -20, 0, 0, 0, 0, 0, 0, 0, 0, -10, 0, 0, -10, 0, 0, -10, 0, 0, 0};
 
 #pragma pack(push, 1)
 #endif
@@ -331,21 +310,10 @@ int32_t CACH_BeginTargetMode(Character *target, uint16_t requestedMode);
 int32_t CACH_UpdateTargetModeStateMachine();
 int32_t CACH_UpdateInterpolatedTargetSpeed();
 enum { kCachDefaultExamineFov = 0x2aaa };
-SHEN_INLINE constexpr float kCachExaminationInputScale = 0.0052079996f;
-SHEN_INLINE constexpr float kCachExaminationEyeOffsetScale = 0.6666f;
-SHEN_INLINE constexpr float kCachExaminationFovInputScale = 0.0078125f;
-SHEN_INLINE constexpr float kCachExaminationSettleEpsilon = 0.0001f;
-SHEN_INLINE constexpr float kCachPartViewMinimumDistance = 0.25f;
-SHEN_INLINE constexpr float kCachPartViewMaximumDistance = 0.65f;
-SHEN_INLINE constexpr float kCachPartPoseDurationScale = 0.84999996f;
 SHEN_INLINE constexpr float kCachHandPlacementInset = 0.015f;
-SHEN_INLINE constexpr float kCachSlidingHandStep = -0.02f;
 SHEN_INLINE constexpr float kCachHingedHandStep = -0.04f;
-SHEN_INLINE constexpr float kCachSlidingLeanUpperLimit = 0.79999995f;
-SHEN_INLINE constexpr float kCachHeldAuxiliaryDistanceScale = 0.75f;
 SHEN_INLINE constexpr float kCachLiftedGripDepth = -0.034999996f;
 SHEN_INLINE constexpr float kCachLiftedIntermediateHeight = 0.05999999f;
-SHEN_INLINE constexpr float kCachHingedReleaseFrames = 2.9999998f;
 extern int16_t g_cachModeFlags;
 extern void *g_cameraAnchorA;
 extern void *g_cacheTemporaryCharacter;
@@ -554,7 +522,6 @@ void EndPositionExaminationObserve();
 int32_t camCtrlRecalcPerspectiveFov();
 int32_t shenResetCamInteractStates(Character *entity, Character *cameraEntity);
 int32_t CACH_BeginTargetMode(Character *target);
-int32_t CACH_RequestTargetTransition(int16_t mode);
 int32_t CACH_UpdateTargetModeStateMachine();
 int32_t CACH_UpdateInterpolatedTargetSpeed();
 int32_t CACH_BeginInteractionMode(void *targetOrPosition, int32_t type);
@@ -581,12 +548,20 @@ int32_t CACH_BeginInteractionMode(void *targetOrPosition, int32_t type);
 int32_t CACH_PollInteractionMode();
 int32_t CACH_LoadSpecialAssets(const SpecialAssetScriptRecord records[2]);
 int32_t CACH_UpdateSpecialAssetInput();
-int32_t CACH_RequestTargetTransition(int16_t mode);
 int32_t CACH_RequestInteractionExit();
 int32_t CACH_SetSpecialAssetList(void *list);
 void CACH_QueueSoundCommands(uint32_t globalCommand, uint32_t soundCommand);
 void AssignHNDP();
 void CACH_Init();
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+Character *CACH_GetTargetCharacter(void);
+Character *CACH_GetCameraCharacter(void);
+int32_t CACH_RequestTargetRelease(void);
+int32_t CACH_RequestTargetReturn(void);
+#else
+int32_t CACH_RequestTargetTransition(int16_t mode);
 #endif
 
 extern void *g_specialAssetType;
@@ -618,7 +593,11 @@ void Vector3_RotateVectorWithinLimits(const Vector3i *reference, Vector3i *angle
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 bool SettleTargetModeInput();
 void InitializeTargetTransitionSpeed(CameraControlState *control);
+#if defined(SHENMUE_S1_SHC)
+int32_t CameraSpeedPercentage(void);
+#else
 int32_t CameraSpeedPercentage(const CameraControlState *control);
+#endif
 int32_t AdjustCameraPositionAndOrientationBasedOnDistance();
 int32_t AdvanceCameraRailCurveForFieldOfView();
 #endif

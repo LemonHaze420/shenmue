@@ -42,18 +42,13 @@ int32_t GetScriptContextValue(uint32_t identifier) {
 }
 #endif
 
+#if SHENMUE_IS_DEMO
 uint32_t IsCharacterWalking(uint32_t identifier) {
     MobjEntry *entry;
     for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        const MobjCycle *const cycle = entry->ctx;
-        if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) == identifier)
-            return cycle->currentOpcode == CycleOpcode_InitTimedPath && !g_scnfInteractionBlocked ? 1U : 0U;
-#else
         const MobjCycle *const cycle = entry->cycle;
         if (cycle->moveConfig->identifier == identifier)
             return cycle->currentOpcode == 1 ? 1U : 0U;
-#endif
     }
     return 0;
 }
@@ -61,15 +56,9 @@ uint32_t IsCharacterWalking(uint32_t identifier) {
 int32_t GetCharacterAnimation(uint32_t identifier) {
     MobjEntry *entry;
     for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        const MobjCycle *const cycle = entry->ctx;
-        if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) == identifier)
-            return cycle->currentOpcode == CycleOpcode_DriveForkliftPath2D ? cycle->activeAnimId : cycle->u7.selectedMotionToken;
-#else
         const MobjCycle *const cycle = entry->cycle;
         if (cycle->moveConfig->identifier == identifier)
             return cycle->currentOpcode == 28 ? cycle->activeAnimationId : cycle->selectedMotionToken;
-#endif
     }
     return -1;
 }
@@ -77,33 +66,6 @@ int32_t GetCharacterAnimation(uint32_t identifier) {
 uint32_t IsCharacterActionReady(uint32_t identifier) {
     MobjEntry *entry;
     for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        const MobjCycle *const cycle = entry->ctx;
-        int32_t result;
-        if (SHEN_NAME_VALUE(cycle->moveConfig->obj_id) != identifier)
-            continue;
-        switch (cycle->currentOpcode) {
-        case CycleOpcode_InitTimedPath:
-            if (!g_bGlobalFlag)
-                result = -1;
-            else
-                result = 1;
-            break;
-        case CycleOpcode_DriveForkliftPath2D:
-            result = -3;
-            break;
-        case CycleOpcode_StartLinkedCycle:
-            if (cycle->linkedCycleState != 0x21)
-                result = -2;
-            else
-                result = 1;
-            break;
-        default:
-            result = 1;
-            break;
-        }
-        return result;
-#else
         const MobjCycle *const cycle = entry->cycle;
         if (cycle->moveConfig->identifier != identifier)
             continue;
@@ -113,7 +75,6 @@ uint32_t IsCharacterActionReady(uint32_t identifier) {
             return g_bGlobalFlag != 0 ? 1U : 0U;
         if (cycle->currentOpcode == 28)
             return 0;
-#endif
         return 1;
     }
     return 0;
@@ -122,22 +83,10 @@ uint32_t IsCharacterActionReady(uint32_t identifier) {
 int32_t GetCharacterCycleClass(uint32_t identifier) {
     MobjEntry *entry;
     for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        shen_name name;
-#endif
-#if SHENMUE_IS_S1
-        const MobjCycle *const cycle = entry->ctx;
-        name = cycle->moveConfig->obj_id;
-#else
         const MobjCycle *const cycle = entry->cycle;
         const shen_name name = cycle->moveConfig->identifier;
-#endif
         if (SHEN_NAME_VALUE(name) == identifier) {
-#if SHENMUE_IS_S1
-            const int32_t value = ((int32_t)(cycle->moveConfig->cycleClassCode));
-#else
             const int32_t value = cycle->moveConfig->cycleClass;
-#endif
             return value > 1 ? 0 : value;
         }
     }
@@ -147,16 +96,8 @@ int32_t GetCharacterCycleClass(uint32_t identifier) {
 uint32_t SetScriptContextValue(uint32_t identifier, int32_t value) {
     MobjEntry *entry;
     for (entry = g_RunningPrograms; entry; entry = entry->nextDormantProgram) {
-#if SHENMUE_IS_S1
-        shen_name name;
-#endif
-#if SHENMUE_IS_S1
-        MobjCycle *const cycle = entry->ctx;
-        name = cycle->moveConfig->obj_id;
-#else
         MobjCycle *const cycle = entry->cycle;
         const shen_name name = cycle->moveConfig->identifier;
-#endif
         if (SHEN_NAME_VALUE(name) == identifier) {
             cycle->scriptContextValue = value;
             return 1;
@@ -167,29 +108,17 @@ uint32_t SetScriptContextValue(uint32_t identifier, int32_t value) {
 
 int32_t GetEntryScriptContextValue(uint32_t identifier) {
     int32_t index;
-#if SHENMUE_IS_S1
-    const int32_t count = g_MOBJ_num_entries;
-    const MobjEntry *const entries = g_MOBJ_pData;
-#else
     const int32_t count = g_cycleArrayCount;
     const MobjEntry *const entries = g_cycleEntries;
-#endif
     for (index = 0; index < count; ++index) {
-#if SHENMUE_IS_S1
-        shen_name name;
-#endif
-#if SHENMUE_IS_S1
-        const MobjCycle *const cycle = entries[index].ctx;
-        name = cycle->moveConfig->obj_id;
-#else
         const MobjCycle *const cycle = entries[index].cycle;
         const shen_name name = cycle->moveConfig->identifier;
-#endif
         if (SHEN_NAME_VALUE(name) == identifier)
             return cycle->scriptContextValue;
     }
     return 0;
 }
+#endif
 
 #endif
 
@@ -203,22 +132,24 @@ int32_t GetEntryScriptContextValue(uint32_t identifier) {
 int16_t g_dynamicTurnCollisionVolumeCursor = 0;
 
 static bool IsCycleInteractionPositionBounded(const MobjCycle *cycle) {
-    switch (cycle->currentOpcode) {
-    case CycleOpcode_SetActiveAnimAndMotionVariant:
-    case CycleOpcode_ScheduleBoundary:
-    case CycleOpcode_WaitSeconds:
-    case CycleOpcode_WaitForTaggedCycleInRadius:
-    case CycleOpcode_WaitForTaggedTalkMoveInRadius:
-    case CycleOpcode_WaitHold:
-    case CycleOpcode_UseMnrBEntry:
-    case CycleOpcode_ScheduleMnrBEntry:
-    case CycleOpcode_PayloadYield:
-    case CycleOpcode_SetAnimationState:
-    case CycleOpcode_PlayEntryStateAnimPoolUntilTime:
-        return true;
-    default:
-        return cycle->currentOpcode == CycleOpcode_StartLinkedCycle && (cycle->moveObjPhase == 4 || cycle->moveObjPhase == 5 || cycle->moveObjPhase == 6);
+    bool bounded = true;
+    if (!((int16_t)cycle->currentOpcode == CycleOpcode_SetActiveAnimAndMotionVariant ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_ScheduleBoundary ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_WaitSeconds ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_WaitForTaggedCycleInRadius ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_WaitForTaggedTalkMoveInRadius ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_WaitHold ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_UseMnrBEntry ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_ScheduleMnrBEntry ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_PayloadYield ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_SetAnimationState ||
+          (int16_t)cycle->currentOpcode == CycleOpcode_PlayEntryStateAnimPoolUntilTime))
+        bounded = false;
+    if ((int16_t)cycle->currentOpcode == CycleOpcode_StartLinkedCycle) {
+        if (cycle->moveObjPhase == 5 || cycle->moveObjPhase == 4 || cycle->moveObjPhase == 6)
+            bounded = true;
     }
+    return bounded;
 }
 
 int32_t GetCharacterTransformReady(uint32_t identifier) {

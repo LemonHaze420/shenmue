@@ -25,6 +25,10 @@ extern int32_t g_motionRestartedDuringBlend;
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/char_retail_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+uint16_t MOTN_GetChainedAnimationId(uint16_t animationId);
+#endif
+
 void MOTN_CaptureIKNodePositions(MotionNodeRuntime *nodes);
 void MOTN_CaptureNodeEulerAngles(MotionNodeRuntime *nodes);
 int32_t MOTN_LoadTransitionNodes(MotionInformationWork *motion, uint16_t animationId);
@@ -34,7 +38,11 @@ void MOTN_InitializeRigNodes(MotionNodeRuntime *nodes, int32_t rig, MotionNodeRu
 void MOTN_BindAnimationChannels(
     MotionNodeRuntime *nodes, SHEN_CONST MotnAnimationHeader *animation, int32_t rig, MotnKeyframeChannel *channels, MotionNodeRuntime *previousNodes);
 void MOTN_MirrorRigChannels(MotionNodeRuntime *nodes);
+#if defined(SHENMUE_S1_SHC)
+void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, int32_t id);
+#else
 void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, uint16_t animationId);
+#endif
 
 #endif
 

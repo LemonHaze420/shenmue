@@ -328,7 +328,7 @@ void faceBindNewPhoneme(FaceClipControllerState *clip) {
         clip->activeLipCues = cues;
         clip->cueIndex = 0;
         *(&index) = clip->cueIndex;
-        cue = &cues[index];
+        cue = &clip->activeLipCues[index];
         viseme = cue->viseme;
         if (viseme == -1) {
             clip->activeSequenceState = 0;
@@ -468,7 +468,8 @@ void faceUpdateStateMachine(Mt5Object *model, FaceClipControllerState *clip) {
     faceBindNewPhoneme(clip);
     if (clip->activeLipCues && clip->halfDuration != -1)
         faceAdvanceSequence(clip);
-    if (clip->startState == 0) {
+    switch (clip->startState) {
+    case 0:
         if (!clip->automaticLipSync) {
             if (clip->alternatingShape) {
                 clip->alternatingShape = 0;
@@ -480,14 +481,17 @@ void faceUpdateStateMachine(Mt5Object *model, FaceClipControllerState *clip) {
             clip->faceMorphPending = 1;
             clip->blendDuration = 4;
         }
-    } else if (clip->startState == 1) {
+        break;
+    case 1:
         clip->startState = 3;
         clip->faceMorphPending = 1;
         clip->alternatingShape = 0;
-    } else if (clip->startState == 2) {
+        break;
+    case 2:
         clip->startState = 3;
         clip->faceMorphPending = 1;
         clip->alternatingShape = 1;
+        break;
     }
 }
 

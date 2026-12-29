@@ -88,15 +88,26 @@ struct WindWindowParameters {
 void WIND_SelectTextFont(Task *task, int32_t mode);
 #if SHENMUE_IS_S1
 typedef FontStorage WindFontStorage;
+#if !defined(SHENMUE_S1_SHC)
 extern const uint16_t kWindGlyphAlphaBands[8];
+#endif
 extern Task *g_defaultTextWindowTask;
 void WIND_UpdateEntry_WindEntry_WindTaskData(WindEntry *window, WindTaskData *work);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+void WIND_StampGlyph(WindEntry *window, SHEN_CONST WindFontStorage *font, uint16_t glyph, int16_t column, int16_t row, int32_t rightHalf);
+#else
 void WIND_StampGlyph(WindEntry *window, SHEN_CONST WindFontStorage *font, uint16_t glyph, int16_t column, int16_t row);
+#endif
 void WIND_ResolveGlyphPixels(WindEntry *window, ShenmueSurfaceBuffer *surface, uint16_t foreground, uint16_t background);
 void WIND_DrawGlyphs_WindEntry_WindTaskData(WindEntry *window, WindTaskData *work, int32_t row, int32_t physicalIndex);
 void WIND_DrawEntry(WindEntry *window);
 #else
 typedef TrialFontStorage WindFontStorage;
+#endif
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+typedef uint16_t WindTextBackground;
+#else
+typedef int16_t WindTextBackground;
 #endif
 extern const uint8_t kTextGlyphKernel[4];
 extern const int16_t kWindJisKatakana[86];
@@ -111,12 +122,16 @@ const uint8_t *WIND_GetGlyphSource(SHEN_CONST WindFontStorage *font, uint16_t gl
 void WIND_RasterTextGlyph(
     SHEN_CONST WindFontStorage *font, uint16_t glyph, SHEN_BYTE *destination, int32_t pitch, uint16_t foreground, uint16_t background, uint16_t transparent);
 void WIND_ClearTextSurface(uint16_t *destination, int32_t width, int32_t height, uint16_t colour);
-int32_t WIND_CreateTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, int16_t background, int32_t encoding, int32_t centered);
-int32_t WIND_CreateCenteredTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, int16_t background, int32_t encoding);
-int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t height, uint16_t foreground, int16_t background);
+int32_t WIND_CreateTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding, int32_t centered);
+int32_t WIND_CreateCenteredTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding);
+#if defined(SHENMUE_S1_SHC)
+int32_t WIND_CreateLeftAlignedTextSurface(Task *task, const char *text, int32_t width, uint16_t foreground, WindTextBackground background, int32_t encoding);
+#endif
+int32_t WIND_CreateVerticalTextSurface(Task *task, const char *text, int32_t height, uint16_t foreground, WindTextBackground background);
 Task *EnqueueWNDT(int16_t queue);
 Task *WIND_InitializeWeatherTask();
 WindEntry *WIND_CreateWindow(Task *task, const WindWindowParameters *parameters);
+void WIND_SetCallback(WindEntry *window, void (*callback)(WindEntry *, int32_t, void *), void *context);
 void WIND_ReleaseSurface(WindEntry *window);
 void WIND_AllocateSurface(WindEntry *window);
 void WIND_ClearEntry(WindEntry *window);
@@ -150,7 +165,11 @@ struct WeatherWindData {
 
 
 extern Task *g_windTask;
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/task/weather_state_dc.h"
+#else
 extern WeatherWindData *g_weatherWindData;
+#endif
 extern float g_windPulseTimer;
 extern float g_fWINDIntensity;
 extern int32_t g_WINDAngle;

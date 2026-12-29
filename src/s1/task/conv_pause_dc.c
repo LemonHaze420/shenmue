@@ -8,6 +8,24 @@ uint32_t g_conversationStartTicks = 0;
 uint32_t g_conversationPausedCueTicks = 0;
 uint32_t g_conversationPausedTicks = 0;
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void CONV_ResetCueTimer() {
+    g_conversationCueStartTicks = *(volatile uint32_t *)kTimerCounterRegister;
+}
+
+void CONV_ResetTimer() {
+    g_conversationStartTicks = *(volatile uint32_t *)kTimerCounterRegister;
+}
+
+float shenGetElapsedCueFrames30Hz() {
+    return (float)(g_conversationCueStartTicks - *(volatile uint32_t *)kTimerCounterRegister) * 30.0f / 12500000.0f;
+}
+
+float shenGetElapsedConversationFrames30Hz() {
+    return (float)(g_conversationStartTicks - *(volatile uint32_t *)kTimerCounterRegister) * 30.0f / 12500000.0f;
+}
+#endif
+
 void CONV_SetPaused(int32_t paused) {
     volatile uint32_t *timer;
 #if SHENMUE_IS_S1

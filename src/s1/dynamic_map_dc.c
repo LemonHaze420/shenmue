@@ -7,6 +7,8 @@
 #include "s1/hlib_dc.h"
 #include "s1/task/came_dc.h"
 
+static const int32_t kMapClipCategories[12] = {0, 0, 255, 0, 4, 0, 8, 0, 12, 16, 0, 0};
+
 DynamicMapEntry g_dynamicMapSlots[32] = {0};
 DynamicMapAuxiliary g_dynamicMapAuxiliary[32] = {0};
 float g_mapBlockScale = 0.0f;

@@ -36,26 +36,6 @@
 #define SHENMUE_KIND_DEV 2 /* event_sdk non-RETAIL: physical SH-4 RAM */
 #define SHENMUE_KIND_GAMEJAM 3
 
-/*
-	Compiler:         Upstream GCC 2.95
-	Assembler/linker: GNU 2.9-sh4-980812
-	Compiler flags:  -O1 -fno-omit-frame-pointer -m4-single -ml
-	-fno-builtin
-
-	
-   S2 DC scenFreeEvent + wrapper:
-     Upstream GCC 2.95 / 2.95.2
-     -O1 -fno-omit-frame-pointer -m4-single -ml -fno-builtin
-
-   EV**
-     Upstream GCC 2.95.2 19991024
-     -O1 -fno-omit-frame-pointer -m4-single-only -ml
-
-	  GNU 2.9-sh4-980812 ^
-
-   Assembler/linker
-*/
-
 #if defined(SHENMUE_TARGET_WHATS_DC)
 /* JP promotional disc, 1999-08-05. Not the full S1 retail. */
 #define SHENMUE_TITLE SHENMUE_TITLE_WHATS
@@ -95,6 +75,16 @@
 #define SHENMUE_DATE "Oct 15 1999"
 #define SHENMUE_TIME "17:39:37"
 #define SHENMUE_DB_NAME "/Shenmue I/S1_D1_EU.BIN"
+#define SHENMUE_TAKE_ADDR 0x0c0200c8u
+#elif defined(SHENMUE_TARGET_S1_DC_EU)
+
+#define SHENMUE_TITLE SHENMUE_TITLE_S1
+#define SHENMUE_PLATFORM SHENMUE_PLATFORM_DC
+#define SHENMUE_REGION SHENMUE_REGION_PAL
+#define SHENMUE_KIND SHENMUE_KIND_RETAIL
+#define SHENMUE_TAKE "Shenmue ver. 1.00  "
+#define SHENMUE_DATE "Oct 15 1999"
+#define SHENMUE_TIME "17:39:37"
 #define SHENMUE_TAKE_ADDR 0x0c0200c8u
 #elif defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 #define SHENMUE_TITLE SHENMUE_TITLE_S1
@@ -184,7 +174,6 @@
 #define SHENMUE_D3T_JP 0
 #endif
 
-
 #define SHENMUE_IS_DEMO (SHENMUE_TITLE == SHENMUE_TITLE_WHATS)
 #define SHENMUE_IS_S1 (SHENMUE_TITLE == SHENMUE_TITLE_S1)
 #define SHENMUE_IS_S1_FAMILY (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
@@ -192,6 +181,12 @@
 #define SHENMUE_IS_DC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_DC)
 #define SHENMUE_IS_PC (SHENMUE_PLATFORM == SHENMUE_PLATFORM_PC)
 #define SHENMUE_IS_XBOX (SHENMUE_PLATFORM == SHENMUE_PLATFORM_XBOX)
+
+#if defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_EU)
+#define SHENMUE_S1_DC_WESTERN 1
+#else
+#define SHENMUE_S1_DC_WESTERN 0
+#endif
 
 #ifndef MATCHING
 #if SHENMUE_IS_DC && !SHENMUE_DC_HOST
@@ -233,7 +228,6 @@
 #define _DREAMCAST 1
 #endif
 #endif
-
 
 #ifndef SHENMUE_ENHANCEMENT_S1_CASSETTES_ANYWHERE
 #define SHENMUE_ENHANCEMENT_S1_CASSETTES_ANYWHERE 0

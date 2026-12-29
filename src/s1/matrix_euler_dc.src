@@ -1,0 +1,522 @@
+    .SECTION P,CODE,ALIGN=32
+    .IMPORT _ArcTan2Fixed
+    .EXPORT _Matrix4x4_NoOp_0
+    .EXPORT _Matrix4x4_NoOp_1
+    .EXPORT _Matrix4x4_SetViewMatrixFromEuler
+    .EXPORT _Matrix4x4_ExtractEulerAngles
+    .EXPORT _WorldToCurrentMatrixLocalPoint
+    .EXPORT _WorldToMatrixLocalPoint
+    .EXPORT _Matrix4x4_TransformMatrixAndCalculateEulerAngles
+    .EXPORT _SaveWorkMatrix
+    .EXPORT _RestoreWorkMatrix
+    .EXPORT _MultiplySavedWorkMatrix
+    .EXPORT _ApplyPlanarShadowProjection
+    .EXPORT _g_savedWorkMatrix
+    .EXPORT _g_shadowProjectionScratch
+    .EXPORT _g_transformComposeScratch
+
+; ASMSH 4.0 lacks the paired sine and cosine instruction.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+    .MACRO StoreWorkPairs
+    FMOV XD14,@-R0
+    FMOV XD12,@-R0
+    FMOV XD10,@-R0
+    FMOV XD8,@-R0
+    FMOV XD6,@-R0
+    FMOV XD4,@-R0
+    FMOV XD2,@-R0
+    FMOV XD0,@-R0
+    .ENDM
+
+    .MACRO LoadWorkPairs
+    FMOV @R0+,XD0
+    FMOV @R0+,XD2
+    FMOV @R0+,XD4
+    FMOV @R0+,XD6
+    FMOV @R0+,XD8
+    FMOV @R0+,XD10
+    FMOV @R0+,XD12
+    FMOV @R0+,XD14
+    .ENDM
+
+_Matrix4x4_NoOp_0:
+    RTS
+    NOP
+_Matrix4x4_NoOp_1:
+    RTS
+    NOP
+
+; The three angles wrap at one 16-bit turn. A pure Y rotation changes
+; only the X and Z basis vectors in the current matrix.
+_Matrix4x4_SetViewMatrixFromEuler:
+    FMOV FR12,@-R15
+    EXTU.W R4,R4
+    FMOV FR13,@-R15
+    EXTU.W R5,R5
+    FMOV FR14,@-R15
+    EXTU.W R6,R6
+    FMOV FR15,@-R15
+    MOV R4,R0
+    OR R6,R0
+    TST R0,R0
+    BT LYawOnly
+    LDS R4,FPUL
+    FSCA 12
+    LDS R5,FPUL
+    FSCA 2
+    LDS R6,FPUL
+    FSCA 14
+    FMOV FR3,FR0
+    FMUL FR15,FR0
+    FMOV FR3,FR1
+    FMUL FR14,FR1
+    FMOV FR12,FR6
+    FMUL FR3,FR6
+    FMOV FR13,FR10
+    FMUL FR3,FR10
+    FMOV FR12,FR4
+    FMUL FR15,FR4
+    FMOV FR12,FR5
+    FMUL FR14,FR5
+    FMOV FR13,FR7
+    FMUL FR14,FR7
+    FMOV FR13,FR11
+    FMUL FR15,FR11
+    FMOV FR11,FR8
+    FMUL FR2,FR8
+    FADD FR5,FR8
+    FMOV FR7,FR9
+    FMUL FR2,FR9
+    FSUB FR4,FR9
+    FMUL FR2,FR4
+    FSUB FR7,FR4
+    FMUL FR2,FR5
+    FADD FR11,FR5
+    FLDI0 FR3
+    FNEG FR2
+    FTRV XMTRX,FV0
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    FLDI0 FR11
+    FTRV XMTRX,FV8
+    FSUB FR12,FR12
+    FLDI0 FR13
+    FSUB FR14,FR14
+    FLDI1 FR15
+    FTRV XMTRX,FV12
+    BRA LRotationDone
+    FRCHG
+LYawOnly:
+    TST R5,R5
+    BT LRotationDone
+    LDS R5,FPUL
+    FSCA 0
+    FMOV FR1,FR4
+    FLDI0 FR5
+    FMOV FR0,FR6
+    FNEG FR6
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    FMOV FR0,FR8
+    FLDI0 FR9
+    FMOV FR1,FR10
+    FLDI0 FR11
+    FTRV XMTRX,FV8
+    FSCHG
+    FMOV DR4,XD0
+    FMOV DR6,XD2
+    FMOV DR8,XD8
+    FMOV DR10,XD10
+    FSCHG
+LRotationDone:
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+
+; At either pole choose Z = 0 and recover X from the second row.
+    .ALIGN 4
+_Matrix4x4_ExtractEulerAngles:
+    STS.L PR,@-R15
+    MOV.L R14,@-R15
+    MOV.L R13,@-R15
+    MOV.L R12,@-R15
+    MOV.L LAtan2Fixed,R14
+    MOV R5,R13
+    MOV #8,R0
+    FMOV FR14,@-R15
+    FMOV @(R0,R4),FR0
+    FMOV FR15,@-R15
+    FNEG FR0
+    FLDI1 FR1
+    FCMP/GT FR0,FR1
+    BT/S LCheckNegativePole
+    MOV #16,R0
+    ADD R4,R0
+    FMOV @R0+,FR4
+    JSR @R14
+    FMOV @R0+,FR5
+    MOV.L LQuarterTurn,R1
+    BRA LChooseRotation
+    XOR R2,R2
+LCheckNegativePole:
+    FNEG FR1
+    FCMP/GT FR1,FR0
+    BT/S LThreeAngles
+    ADD R4,R0
+    FMOV @R0+,FR4
+    FNEG FR4
+    JSR @R14
+    FMOV @R0+,FR5
+    MOV.L LNegativeQuarterTurn,R1
+    BRA LChooseRotation
+    XOR R2,R2
+LThreeAngles:
+    FMOV FR0,FR1
+    FMUL FR0,FR1
+    FLDI1 FR2
+    FSUB FR1,FR2
+    FSQRT FR2
+    ADD #8,R0
+    FMOV @R0,FR4
+    ADD #16,R0
+    FMOV @R0,FR5
+    FMOV @R4+,FR14
+    FMOV @R4+,FR15
+    FMOV FR2,@-R15
+    JSR @R14
+    FMOV FR0,@-R15
+    MOV R0,R12
+    SWAP.W R12,R12
+    FMOV @R15+,FR4
+    JSR @R14
+    FMOV @R15+,FR5
+    OR R0,R12
+    FMOV FR15,FR4
+    JSR @R14
+    FMOV FR14,FR5
+    MOV R12,R1
+    EXTU.W R1,R1
+    MOV R0,R2
+    SWAP.W R12,R0
+    EXTU.W R0,R0
+LChooseRotation:
+    MOV.L LHalfTurn,R4
+    CMP/GE R4,R0
+    MOV R13,R5
+    BF LStoreRotation
+    CMP/GE R4,R2
+    BF LStoreRotation
+    SUB R4,R0
+    SUB R4,R2
+    SUB R1,R4
+    MOV R4,R1
+LStoreRotation:
+    FMOV @R15+,FR15
+    MOV.L R0,@(0,R5)
+    FMOV @R15+,FR14
+    MOV.L R1,@(4,R5)
+    MOV.L @R15+,R12
+    MOV.L @R15+,R13
+    MOV.L @R15+,R14
+    LDS.L @R15+,PR
+    RTS
+    MOV.L R2,@(8,R5)
+    .ALIGN 4
+LQuarterTurn:
+    .DATA.L H'4000
+LNegativeQuarterTurn:
+    .DATA.L H'C000
+LHalfTurn:
+    .DATA.L H'8000
+LAtan2Fixed:
+    .DATA.L _ArcTan2Fixed
+
+; The in-place forms share the projection onto the three local axes.
+_WorldToCurrentMatrixLocalPoint:
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR15,@-R15
+    FSCHG
+    FMOV XD0,DR0
+    MOV R4,R5
+    FMOV XD2,DR2
+    FMOV XD4,DR4
+    FMOV XD6,DR6
+    FMOV XD8,DR8
+    FMOV XD10,DR10
+    FMOV XD12,DR12
+    FMOV XD14,DR14
+    BRA LToLocal
+    FSCHG
+_WorldToMatrixLocalPoint:
+    FMOV @R4+,FR0
+    FMOV FR12,@-R15
+    FMOV @R4+,FR1
+    FMOV FR13,@-R15
+    FMOV @R4+,FR2
+    FMOV FR14,@-R15
+    FMOV @R4+,FR3
+    FMOV FR15,@-R15
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FMOV @R4+,FR7
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV @R4+,FR10
+    FMOV @R4+,FR11
+    FMOV @R4+,FR12
+    FMOV @R4+,FR13
+    FMOV @R4+,FR14
+    FMOV @R4+,FR15
+LToLocal:
+    FMOV @R5+,FR15
+    FNEG FR12
+    FADD FR15,FR12
+    FMOV @R5+,FR15
+    FNEG FR13
+    FADD FR15,FR13
+    FMOV @R5+,FR15
+    FNEG FR14
+    FADD FR15,FR14
+    FLDI0 FR15
+    FIPR FV12,FV8
+    FMOV FR11,@-R5
+    FIPR FV12,FV4
+    FMOV FR7,@-R5
+    FIPR FV12,FV0
+    FMOV @R15+,FR15
+    FMOV FR3,@-R5
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+
+; Compose position and rotation with R4. Restore the original XMTRX
+; before extracting the three angles from the composed work matrix.
+    .ALIGN 4
+_Matrix4x4_TransformMatrixAndCalculateEulerAngles:
+    MOVA LWorkEnd,R0
+    FSCHG
+    StoreWorkPairs
+    FSCHG
+    FMOV FR12,@-R15
+    FMOV @R4+,FR0
+    FMOV FR13,@-R15
+    FMOV @R4+,FR1
+    FMOV FR14,@-R15
+    FMOV @R4+,FR2
+    FMOV FR15,@-R15
+    FMOV @R4+,FR3
+    FMOV @R4+,FR4
+    FMOV @R4+,FR5
+    FMOV @R4+,FR6
+    FMOV @R4+,FR7
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV @R4+,FR10
+    FMOV @R4+,FR11
+    FMOV @R4+,FR12
+    FMOV @R4+,FR13
+    FMOV @R4+,FR14
+    FMOV @R4+,FR15
+    FRCHG
+    FMOV @R5+,FR0
+    FLDI1 FR3
+    FMOV @R5+,FR1
+    FMOV @R5+,FR2
+    FTRV XMTRX,FV0
+    FSCHG
+    FMOV DR0,XD12
+    FMOV DR2,XD14
+    FSCHG
+    STS.L PR,@-R15
+    MOV.L R6,@-R15
+    MOV.L R5,@-R15
+    MOV.L @R6+,R4
+    MOV.L @R6+,R5
+    BSR _Matrix4x4_SetViewMatrixFromEuler
+    MOV.L @R6+,R6
+    MOV.L @R15+,R5
+    MOV.L @R15+,R6
+    LDS.L @R15+,PR
+    FRCHG
+    MOVA LWork,R0
+    FSCHG
+    LoadWorkPairs
+    FSCHG
+    FRCHG
+    MOVA LWorkEnd,R0
+    FSCHG
+    StoreWorkPairs
+    FSCHG
+    FRCHG
+    FMOV FR14,@-R5
+    FMOV FR13,@-R5
+    FMOV @R15+,FR15
+    FMOV FR12,@-R5
+    FMOV @R15+,FR14
+    MOV.L LComposedMatrix,R4
+    FMOV @R15+,FR13
+    MOV R6,R5
+    BRA _Matrix4x4_ExtractEulerAngles
+    FMOV @R15+,FR12
+    .ALIGN 4
+LComposedMatrix:
+    .DATA.L LWork
+
+_SaveWorkMatrix:
+    MOVA LWorkEnd,R0
+    FSCHG
+    StoreWorkPairs
+    RTS
+    FSCHG
+_RestoreWorkMatrix:
+    MOVA LWork,R0
+    FSCHG
+    LoadWorkPairs
+    RTS
+    FSCHG
+
+; Assembly entry that exchanges the matrix banks, including FV12.
+_MultiplySavedWorkMatrix:
+    MOVA LWork,R0
+    FSCHG
+    FMOV @R0+,DR0
+    FMOV @R0+,DR2
+    FMOV @R0+,DR4
+    FMOV @R0+,DR6
+    FTRV XMTRX,FV0
+    FMOV @R0+,DR8
+    FMOV @R0+,DR10
+    FTRV XMTRX,FV4
+    FMOV @R0+,DR12
+    FMOV @R0+,DR14
+    FTRV XMTRX,FV8
+    FTRV XMTRX,FV12
+    FRCHG
+    RTS
+    FSCHG
+
+; Project along R5 onto the plane in R4. Keep the first row in registers
+; and use the final three rows of the shared matrix as scratch space.
+_ApplyPlanarShadowProjection:
+    FMOV FR12,@-R15
+    FMOV @R5+,FR0
+    FMOV FR13,@-R15
+    FMOV @R4+,FR8
+    FMOV FR14,@-R15
+    FMOV @R5+,FR1
+    FMOV FR15,@-R15
+    FMOV @R4+,FR9
+    FMOV @R5+,FR2
+    FMOV @R4+,FR10
+    FLDI0 FR3
+    FMOV @R4+,FR4
+    FLDI0 FR11
+    FMOV @R4+,FR5
+    FLDI0 FR7
+    FMOV @R4+,FR6
+    FIPR FV0,FV4
+    FLDI1 FR3
+    FDIV FR7,FR3
+    MOVA LWorkEnd,R0
+    FIPR FV8,FV4
+    FMOV FR0,FR12
+    FMUL FR3,FR7
+    FMOV FR1,FR13
+    FMUL FR7,FR12
+    FMOV FR2,FR14
+    FMUL FR7,FR13
+    FLDI1 FR15
+    FMUL FR7,FR14
+    FSCHG
+    FMOV DR14,@-R0
+    FMOV DR12,@-R0
+    FSCHG
+    FNEG FR3
+    FMOV FR6,FR7
+    FLDI1 FR11
+    FMOV FR0,FR12
+    FMUL FR3,FR7
+    FMOV FR1,FR13
+    FMUL FR7,FR12
+    FMOV FR2,FR14
+    FMUL FR7,FR13
+    FLDI0 FR15
+    FMUL FR7,FR14
+    FADD FR11,FR14
+    FSCHG
+    FMOV DR14,@-R0
+    FMOV DR12,@-R0
+    FSCHG
+    FMOV FR5,FR7
+    FMUL FR3,FR7
+    FMOV FR0,FR12
+    FMOV FR1,FR13
+    FMUL FR7,FR12
+    FMOV FR2,FR14
+    FMUL FR7,FR13
+    FLDI0 FR15
+    FMUL FR7,FR14
+    FADD FR11,FR13
+    FSCHG
+    FMOV DR14,@-R0
+    FMOV DR12,@-R0
+    FSCHG
+    FMOV FR4,FR7
+    FMUL FR3,FR7
+    FMOV FR0,FR12
+    FMOV FR1,FR13
+    FMUL FR7,FR12
+    FMOV FR2,FR14
+    FMUL FR7,FR13
+    FLDI0 FR15
+    FMUL FR7,FR14
+    FADD FR11,FR12
+    FSCHG
+    FMOV DR12,DR0
+    FMOV DR14,DR2
+    FMOV @R0+,DR4
+    FMOV @R0+,DR6
+    FMOV @R0+,DR8
+    FMOV @R0+,DR10
+    FMOV @R0+,DR12
+    FMOV @R0+,DR14
+    FSCHG
+    FTRV XMTRX,FV0
+    FTRV XMTRX,FV4
+    FTRV XMTRX,FV8
+    FTRV XMTRX,FV12
+    FRCHG
+    ADD #-12,R5
+    FMOV @R5+,FR0
+    FMOV @R5+,FR1
+    FLDI1 FR3
+    FMOV @R5+,FR2
+    FTRV XMTRX,FV0
+    FSCHG
+    FMOV DR0,XD12
+    FMOV DR2,XD14
+    FSCHG
+    FMOV @R15+,FR15
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+
+; All three C interfaces refer to the same PC-relative work matrix.
+    .ALIGN 32
+_g_savedWorkMatrix:
+_g_shadowProjectionScratch:
+_g_transformComposeScratch:
+LWork:
+    .RES.B 64
+LWorkEnd:
+    .END

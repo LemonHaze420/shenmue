@@ -12,11 +12,18 @@
     const uint8_t *
     kdGetDevice(int32_t port);
 
+static const uint8_t lcdmVibrationStop[1] = {0xff};
+static const uint8_t lcdmVibrationPulse[10] = {0xf0, 0xe0, 0x20, 0, 0, 0x20, 0xf0, 0xe0, 0x20, 0xff};
+static const uint8_t lcdmVibrationRamp[25] = {
+    0xf0, 0xe0, 8, 0xf2, 0xe4, 8, 0xf4, 0xe8, 8, 0xf6, 0xec, 8, 0xf8, 0xf0, 8, 0xfa, 0xf4, 8, 0xfc, 0xf8, 8, 0xfe, 0xfc, 8, 0xff};
+static char lcdmSmallDigitResourceName[8] = "BT_S?   ";
+static char lcdmLargeDigitResourceName[8] = "BT_L?   ";
+const uint8_t *lcdmPackedBitmapTable[3] = {lcdmVibrationStop, lcdmVibrationPulse, lcdmVibrationRamp};
+
 extern void *g_LCDM[2];
 Task *g_lcdmTask = nullptr;
 LcdmTaskData *g_lcdmTaskData = nullptr;
 uint8_t g_lcdmBlankBitmap[194] = SHEN_ZERO;
-const uint8_t *const lcdmPackedBitmapTable[3] = {lcdmVibrationStop, lcdmVibrationPulse, lcdmVibrationRamp};
 
 const uint8_t *lcdmFindArchiveEntry(const LcdmArchiveHeader *archive, const char *name) {
     const LcdmArchiveEntry *entry;
@@ -157,7 +164,11 @@ void LCDM_ReleaseArchive() {
 
 void LCDM_Callback(TaskData *task) {
     LcdmTaskData *work = g_lcdmTaskData;
+#if defined(SHENMUE_S1_SHC)
+    if (PAUS_GetMenuPauseState() || IsDiscTrayExitPending()) {
+#else
     if (PAUS_GetMenuPauseState() || g_discTrayExitFrames > 0) {
+#endif
         if (work->vibrationState > 0)
             work->vibrationState = -work->vibrationState;
     } else if (work->vibrationState < 0) {
@@ -263,6 +274,14 @@ void lcdmInit(uintptr_t bitmap) {
     g_lcdmTaskData->displayPending = 1;
 }
 
+#if defined(SHENMUE_S1_SHC)
+void LCDM_ClearFightText() {
+    LcdmTaskData *const work = g_lcdmTaskData;
+    if (work)
+        lcdmInit(((uintptr_t)(work->startText)));
+}
+#endif
+
 void LCDM_ShowFightEndText() {
     LcdmTaskData *const work = g_lcdmTaskData;
     if (work)
@@ -306,9 +325,11 @@ void lcdmSetValues(int32_t round, int32_t defeatedEnemies) {
         int32_t suffix;
         const int32_t ones = round % 10;
         const uint8_t *ordinal;
-        high = ((const uint8_t *)(g_lcdmTaskData->smallDigitsHigh)) + (((uint32_t)((round / 10) * 20)) & 0xffU);
-        low = ((const uint8_t *)(g_lcdmTaskData->smallDigitsLow)) + (((uint32_t)(ones * 20)) & 0xffU);
+        int32_t tens;
         destination = rows + 15;
+        tens = round / 10;
+        high = ((const uint8_t *)(g_lcdmTaskData->smallDigitsHigh)) + (((uint32_t)(tens * 20)) & 0xffU);
+        low = ((const uint8_t *)(g_lcdmTaskData->smallDigitsLow)) + (((uint32_t)(ones * 20)) & 0xffU);
         for (row = 0; row < 10; ++row) {
             *destination++ = *high++;
             *destination = *high++;
@@ -316,8 +337,9 @@ void lcdmSetValues(int32_t round, int32_t defeatedEnemies) {
             *destination |= *low++;
             destination += 4;
         }
-        suffix = 3;
-        if (round < 11 || round >= 20) {
+        if (round >= 11 && round < 20) {
+            suffix = 3;
+        } else {
             switch (ones) {
             case 1:
                 suffix = 0;
@@ -328,10 +350,13 @@ void lcdmSetValues(int32_t round, int32_t defeatedEnemies) {
             case 3:
                 suffix = 2;
                 break;
+            default:
+                suffix = 3;
+                break;
             }
         }
-        ordinal = g_lcdmTaskData->ordinalSuffixes[suffix];
         destination = rows + 28;
+        ordinal = g_lcdmTaskData->ordinalSuffixes[suffix];
         for (row = 0; row < 8; ++row) {
             *destination++ |= *ordinal++;
             *destination |= *ordinal++;

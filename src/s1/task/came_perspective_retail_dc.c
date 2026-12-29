@@ -40,10 +40,10 @@ void UpdateAuthorPerspectiveTransition() {
 
 void CAME_StartMovingPerspective(int32_t fieldOfView, int32_t frames) {
     Vector3 eye;
-    int32_t halfFieldOfView;
+    register int32_t halfFieldOfView;
     Vector3 difference;
-    float startTangent;
-    float endTangent;
+    register float startTangent;
+    register float endTangent;
     initialHorizontalFov = fieldOfView;
     cameraInterpStepsRemaining = frames / 2;
 

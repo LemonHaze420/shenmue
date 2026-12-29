@@ -6,13 +6,14 @@
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 Matrix4x4 g_transformComposeScratch = SHEN_ZERO;
 
 void Matrix4x4_TransformMatrixAndCalculateEulerAngles(const Matrix4x4 *transform, Vector3 *position, Vector3i *rotation) {
     Matrix4x4 saved;
     GetMatrix(&saved);
     LoadMatrix(transform);
-    njTranslate(nullptr, position->x, position->y, position->z);
+    TranslateCurrent(position->x, position->y, position->z);
     CHAR_RotateHierarchyXYZ(rotation->x, rotation->y, rotation->z);
     GetMatrix(&g_transformComposeScratch);
     LoadMatrix(&saved);
@@ -21,6 +22,7 @@ void Matrix4x4_TransformMatrixAndCalculateEulerAngles(const Matrix4x4 *transform
     position->z = g_transformComposeScratch.rows[3].z;
     Matrix4x4_ExtractEulerAngles(&g_transformComposeScratch, rotation);
 }
+#endif
 
 void FIXO_Allocate(Character *character) {
     FixedObjectWork *const work = ((FixedObjectWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_FIXO), sizeof(FixedObjectWork), nullptr)));
@@ -64,11 +66,11 @@ void FIXO_Callback(Character *character, void *payload) {
         }
     }
 
-    if (work->flags & 1U) {
+    if ((int16_t)work->flags & 1) {
         Matrix4x4_Push(source);
-        njTranslate(nullptr, work->position.x, work->position.y, work->position.z);
+        TranslateCurrent(work->position.x, work->position.y, work->position.z);
         CHAR_RotateHierarchyXYZ(work->rotation.x, work->rotation.y, work->rotation.z);
-        njTranslate(nullptr, work->offsetPosition.x, work->offsetPosition.y, work->offsetPosition.z);
+        TranslateCurrent(work->offsetPosition.x, work->offsetPosition.y, work->offsetPosition.z);
         CHAR_RotateHierarchyXYZ(work->offsetRotation.x, work->offsetRotation.y, work->offsetRotation.z);
         GetMatrix(&fallback);
         GetTranslation(&position);

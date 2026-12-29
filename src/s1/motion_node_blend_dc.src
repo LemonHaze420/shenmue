@@ -1,0 +1,158 @@
+    .SECTION P,CODE,ALIGN=4
+    .IMPORT _MOTN_FindNode
+    .EXPORT _MOTN_SetBranchInterpolation
+    .EXPORT _MOTN_AlignBlendNodes
+    .EXPORT _MOTN_AlignBlendNodesXZ
+    .IMPORT _kMotionTrackedNodeIds
+    .IMPORT _g_motnTrackedNodePosition
+
+
+; Propagate the same weight in FR4 through the child array.
+_MOTN_SetBranchInterpolation:
+    TST R4,R4
+    BT LinterpolationDone
+    MOV #60,R0
+    FMOV FR4,@(R0,R4)
+    XOR R1,R1
+LinterpolationChild:
+    MOV.B @(4,R4),R0
+    CMP/HI R1,R0
+    BF LinterpolationDone
+    MOV.L R1,@-R15
+    SHLL2 R1
+    MOV.L R4,@-R15
+    MOV R1,R0
+    ADD #44,R0
+    STS.L PR,@-R15
+    BSR _MOTN_SetBranchInterpolation
+    MOV.L @(R0,R4),R4
+    LDS.L @R15+,PR
+    MOV.L @R15+,R4
+    MOV.L @R15+,R1
+    BRA LinterpolationChild
+    ADD #1,R1
+LinterpolationDone:
+    RTS
+    NOP
+
+; Compute the displacement in FR1:FR3. Index ten uses the reference pose.
+    .MACRO MeasureNodeOffset values,root,vertical,ready
+    MOV.L \values,R0
+    AND R6,R0
+    MOV.L \values+4,R7
+    CMP/EQ #10,R0
+    BT \root
+    MOV.L \values+8,R3
+    SHLL2 R0
+    MOV.L R5,@-R15
+    STS.L PR,@-R15
+    JSR @R7
+    MOV.L @(R0,R3),R4
+    LDS.L @R15+,PR
+    MOV.L @R15+,R5
+    TST R0,R0
+    BT \vertical
+    ADD #16,R0
+    FMOV @R0+,FR1
+    FMOV @R0+,FR2
+    FMOV @R0,FR3
+    MOV.L \values+12,R3
+    FMOV @R3+,FR0
+    FSUB FR0,FR1
+    FMOV @R3+,FR0
+    FSUB FR0,FR2
+    FMOV @R3,FR0
+    FSUB FR0,FR3
+\vertical:
+    MOV.L \values+16,R0
+    AND R6,R0
+    TST R0,R0
+    BF \ready
+    FLDI0 FR2
+    BRA \ready
+    NOP
+    .ALIGN 4
+\values:
+    .DATA.L H'7FFFFFFF
+    .DATA.L _MOTN_FindNode
+    .DATA.L _kMotionTrackedNodeIds
+    .DATA.L _g_motnTrackedNodePosition
+    .DATA.L H'80000000
+\root:
+    MOV R5,R3
+    ADD #16,R3
+    FMOV @R3,FR1
+    ADD #8,R3
+    FMOV @R3,FR3
+    ADD #16,R4
+    FMOV @R4,FR0
+    FSUB FR0,FR1
+    FLDI0 FR2
+    ADD #8,R4
+    FMOV @R4,FR0
+    FSUB FR0,FR3
+\ready:
+    .ENDM
+
+    .MACRO ShiftTrackedNodes values,loop,next
+    XOR R1,R1
+    MOV.L \values,R3
+\loop:
+    MOV.L R5,@-R15
+    STS.L PR,@-R15
+    JSR @R7
+    MOV.L @R3,R4
+    LDS.L @R15+,PR
+    MOV.L @R15+,R5
+    TST R0,R0
+    BT \next
+    MOV.L \values+4,R2
+    FMOV @(R0,R2),FR0
+    FSUB FR1,FR0
+    FMOV FR0,@(R0,R2)
+    ADD #4,R2
+    FMOV @(R0,R2),FR0
+    FSUB FR2,FR0
+    FMOV FR0,@(R0,R2)
+    ADD #4,R2
+    FMOV @(R0,R2),FR0
+    FSUB FR3,FR0
+    FMOV FR0,@(R0,R2)
+\next:
+    ADD #1,R1
+    MOV R1,R0
+    CMP/EQ #10,R0
+    BF/S \loop
+    ADD #4,R3
+    RTS
+    NOP
+    .ALIGN 4
+\values:
+    .DATA.L _kMotionTrackedNodeIds
+    .DATA.L 16 ; MotionNodeRuntime.effectorPosition
+    .ENDM
+
+    .ALIGN 4
+_MOTN_AlignBlendNodes:
+    MeasureNodeOffset LalignData,LalignRoot,LalignVertical,LalignReady
+    ShiftTrackedNodes LshiftData,LshiftNode,LshiftNext
+
+_MOTN_AlignBlendNodesXZ:
+    MeasureNodeOffset LxzData,LxzRoot,LxzVertical,LxzReady
+    FMOV FR1,FR4
+    FMUL FR1,FR4
+    FMOV FR2,FR0
+    FMAC FR0,FR2,FR4
+    FMOV FR3,FR0
+    FMAC FR0,FR3,FR4
+    MOVA LminimumShift,R0
+    FMOV @R0,FR0
+    FCMP/GT FR4,FR0
+    BF LxzShift
+    RTS
+    NOP
+LminimumShift:
+    .DATA.L H'3DB851EA ; 0.08999999f
+LxzShift:
+    ShiftTrackedNodes LxzShiftData,LxzNode,LxzNext
+    .END

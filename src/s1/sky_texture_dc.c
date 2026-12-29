@@ -95,7 +95,7 @@ const uint32_t *LoadLuminanceFromMap(const void *data) {
 void LoadSpriteTexture(void *data, int32_t index) {
     int32_t surface;
     SkyTextureRecord *texture = &(g_skyTextures[index]);
-    if (!index && g_skyTextureLoaded) {
+    if (!index && g_skyScroll.textureLoaded) {
         ReleaseSpriteTexture(g_skyTextures[0].surface);
         if (g_skyTextures[0].hasUpper)
             ReleaseSpriteTexture(g_skyTextures[0].upperSurface);
@@ -125,22 +125,10 @@ void LoadSpriteTexture(void *data, int32_t index) {
     }
     texture->surface = surface;
     if (!index)
-        g_SkyClearColour = g_skyTextures[0].clearColour;
-    g_skyTextureLoaded = 1;
-    g_bShowSkyTexture = 1;
+        g_skyScroll.clearColour = g_skyTextures[0].clearColour;
+    g_skyScroll.textureLoaded = 1;
+    g_skyScroll.showSkyTexture = 1;
 }
-
-#if SHENMUE_IS_DEMO
-int32_t GetSpriteVerticalOffset() {
-    return g_spriteVerticalOffset;
-}
-#endif
-
-#if SHENMUE_IS_DEMO
-int32_t SCRL_ReturnZero_0() {
-    return 0;
-}
-#endif
 
 #if SHENMUE_IS_S1
 static void ClearSkyTextureRecordNames(int32_t index) {
@@ -210,7 +198,7 @@ void ResetSkyTextureRecord(int32_t index) {
 }
 
 void RefreshAndFreeCurrentSkyScroll() {
-    if (!g_skyMode)
+    if (!g_skyScroll.mode)
         return;
     ReleaseSpriteTexture(g_skyTextures[0].surface);
     if (g_skyTextures[0].hasUpper)
@@ -237,28 +225,28 @@ void RefreshAndFreeCurrentSkyScroll() {
     g_skyTextures[0].alpha = 255.0f;
 #endif
     ResetSkyTextureRecord(1);
-    g_skyFadeFrames = 0;
-    g_skyMode = 0;
+    g_skyScroll.fadeFrames = 0;
+    g_skyScroll.mode = 0;
 #if SHENMUE_IS_S1
     {
-    const int8_t displacement = ((int8_t)(g_skyFadeSlot * kSkyNameCapacity));
+    const int8_t displacement = ((int8_t)(g_skyScroll.fadeSlot * kSkyNameCapacity));
     SCRL_CopyCurrentTextureNames(((char *)(g_skySpritePaths)) + displacement, ((char *)(g_skySpriteFiles)) + displacement);
     }
 #else
-    strcpy(g_skyTextures[0].path, g_skySpritePaths[g_skyFadeSlot]);
-    strcpy(g_skyTextures[0].file, g_skySpriteFiles[g_skyFadeSlot]);
+    strcpy(g_skyTextures[0].path, g_skySpritePaths[g_skyScroll.fadeSlot]);
+    strcpy(g_skyTextures[0].file, g_skySpriteFiles[g_skyScroll.fadeSlot]);
 #endif
-    LoadSpriteTexture(g_skySpriteData[g_skyFadeSlot], 0);
-    if (g_skyFadeFreesSlot == 1) {
-        HLib_FreeTaskDataDefault(g_skySpriteData[g_skyFadeSlot]);
-        g_skySpriteData[g_skyFadeSlot] = nullptr;
-        g_skySpriteLoaded[g_skyFadeSlot] = 0;
-        ClearSpriteSlotNames(g_skyFadeSlot);
+    LoadSpriteTexture(g_skySpriteData[g_skyScroll.fadeSlot], 0);
+    if (g_skyScroll.fadeFreesSlot == 1) {
+        HLib_FreeTaskDataDefault(g_skySpriteData[g_skyScroll.fadeSlot]);
+        g_skySpriteData[g_skyScroll.fadeSlot] = nullptr;
+        g_skySpriteLoaded[g_skyScroll.fadeSlot] = 0;
+        ClearSpriteSlotNames(g_skyScroll.fadeSlot);
     }
     if (g_scrollCurrentInfo) {
-        g_skySpriteData[g_skyFadeSlot] = nullptr;
-        g_skySpriteLoaded[g_skyFadeSlot] = 0;
-        ClearSpriteSlotNames(g_skyFadeSlot);
+        g_skySpriteData[g_skyScroll.fadeSlot] = nullptr;
+        g_skySpriteLoaded[g_skyScroll.fadeSlot] = 0;
+        ClearSpriteSlotNames(g_skyScroll.fadeSlot);
 #if SHENMUE_IS_S1
         SCRL_ResetPendingRead();
 #else
@@ -279,11 +267,11 @@ for (; letter < 16; ++letter) {
 
 void SCRL_SetScreenTint(uint32_t enabled, uint32_t colour) {
     if (enabled) {
-        g_shouldAdjustSky = 1;
-        g_skyCorner = colour;
+        g_skyScroll.screenTintEnabled = 1;
+        g_skyScroll.screenTint = colour;
     } else {
-        g_shouldAdjustSky = 0;
-        g_skyCorner = 0;
+        g_skyScroll.screenTintEnabled = 0;
+        g_skyScroll.screenTint = 0;
     }
 }
 
@@ -302,7 +290,7 @@ void LoadSCRL1(int32_t shouldFreeSlot, int32_t slot) {
     if (slot >= 3 || g_skySpriteLoaded[slot] != 1)
         return;
 #if SHENMUE_IS_S1
-    if (g_skyMode)
+    if (g_skyScroll.mode)
         RefreshAndFreeCurrentSkyScroll();
     {
     const int8_t displacement = ((int8_t)(slot * kSkyNameCapacity));
@@ -322,7 +310,7 @@ void LoadSCRL1(int32_t shouldFreeSlot, int32_t slot) {
 }
 
 void ControlSkyTextureFlags(int32_t slot, int32_t frames, int32_t freesSlot) {
-    if (slot < 3 && g_skySpriteLoaded[slot] == 1 && g_skyMode != 1) {
+    if (slot < 3 && g_skySpriteLoaded[slot] == 1 && g_skyScroll.mode != 1) {
 #if SHENMUE_IS_S1
         const int8_t displacement = ((int8_t)(slot * kSkyNameCapacity));
         float step;
@@ -333,10 +321,10 @@ void ControlSkyTextureFlags(int32_t slot, int32_t frames, int32_t freesSlot) {
         g_skyTextures[1].alphaStep = -step;
         g_skyTextures[0].alpha = 255.0f;
         g_skyTextures[1].alpha = 0.0f;
-        g_skyFadeSlot = slot;
-        g_skyFadeFreesSlot = freesSlot;
-        g_skyFadeFrames = frames;
-        g_skyMode = 1;
+        g_skyScroll.fadeSlot = slot;
+        g_skyScroll.fadeFreesSlot = freesSlot;
+        g_skyScroll.fadeFrames = frames;
+        g_skyScroll.mode = 1;
 #else
         strcpy(g_skyTextures[0].path, g_skySpritePaths[slot]);
         strcpy(g_skyTextures[0].file, g_skySpriteFiles[slot]);
@@ -345,19 +333,19 @@ void ControlSkyTextureFlags(int32_t slot, int32_t frames, int32_t freesSlot) {
         g_skyTextures[0].alphaStep = 255.0f / ((float)(frames));
         g_skyTextures[1].alphaStep = -g_skyTextures[0].alphaStep;
         g_skyTextures[1].alpha = 0.0f;
-        g_skyMode = 1;
-        g_skyFadeFrames = frames;
-        g_skyFadeSlot = slot;
-        g_skyFadeFreesSlot = freesSlot;
+        g_skyScroll.mode = 1;
+        g_skyScroll.fadeFrames = frames;
+        g_skyScroll.fadeSlot = slot;
+        g_skyScroll.fadeFreesSlot = freesSlot;
 #endif
     }
 }
 
 void SCRL_AdvanceFade() {
-    g_skyFadeFrames = ((int32_t)(((uint32_t)(g_skyFadeFrames)) - 1U));
+    g_skyScroll.fadeFrames = ((int32_t)(((uint32_t)(g_skyScroll.fadeFrames)) - 1U));
     g_skyTextures[0].alpha -= g_skyTextures[0].alphaStep;
     g_skyTextures[1].alpha -= g_skyTextures[1].alphaStep;
-    if (g_skyFadeFrames < 0)
+    if (g_skyScroll.fadeFrames < 0)
         RefreshAndFreeCurrentSkyScroll();
 }
 

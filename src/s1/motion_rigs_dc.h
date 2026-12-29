@@ -23,19 +23,12 @@ struct MotionRigNodeSource {
     const int8_t *children;
 };
 
-
 struct MotionRigData {
-#if SHENMUE_IS_DEMO
-    uint32_t nodeCount;
-    const MotionRigNodeSource *nodes;
-#else
     const uint8_t *nodeCount;
     const MotionRigNodeSource *nodes;
     void (*applyPose)(MotionNodeRuntime *);
-#endif
 };
 
-#if !SHENMUE_IS_DEMO
 void MOTN_ApplyAkiraRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyTogBigRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyChaRig(MotionNodeRuntime *nodes);
@@ -57,8 +50,13 @@ void MOTN_ApplyYagRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyDogRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyPnwRig(MotionNodeRuntime *nodes);
 void MOTN_ApplyKittenRig(MotionNodeRuntime *nodes);
-#endif
+#if defined(SHENMUE_S1_SHC) && defined(MOTN_UNSIZED_RIG_TABLE)
+
+extern const MotionRigData kMotionRigData[];
+#else
 extern const MotionRigData kMotionRigData[21];
+#endif
+const MotionRigNodeSource *MOTN_FindRigNode(int32_t nodeId, uint32_t rig);
 
 #endif
 

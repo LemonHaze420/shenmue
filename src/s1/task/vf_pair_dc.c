@@ -33,8 +33,9 @@ void vfResolvePairInteraction(VFPairActor *self) {
     } reaction;
     VFPairActor *pair;
     uint8_t mutual;
-    uint8_t state;
-    uint8_t pairState;
+    uint32_t state;
+    uint32_t pairState;
+    const VFActionStorage *action;
     uint8_t ok;
     VFPairActor *actor;
     VFPairActor *target;
@@ -42,15 +43,20 @@ void vfResolvePairInteraction(VFPairActor *self) {
     if ((((uint8_t)(self->FMWP_U20_U pairProcessedMask)) & (1 << ((int8_t)(self->FMWP_U30 pairedFighterId)))) == 0) {
         pair = self->FMWP_U32 pairedActor;
         pair->FMWP_U20_U pairProcessedMask |= 1 << ((int8_t)(self->slotIndex));
-        mutual = pair->FMWP_U32 pairedActor == self ? 1 : 0;
+        if (pair->FMWP_U32 pairedActor == self)
+            mutual = 1;
+        else
+            mutual = 0;
         self->FMWP_U20_U pairReferenceFrame = pair->currentAnimationEndFrame;
         if (mutual == 1)
             pair->FMWP_U20_U pairReferenceFrame = self->currentAnimationEndFrame;
         vfUpdatePairActionState(self, pair);
         if (mutual == 1)
             vfUpdatePairActionState(pair, self);
-        state = self->nextAction.state;
-        pairState = pair->nextAction.state;
+        action = &self->nextAction;
+        state = action->state;
+        action = &pair->nextAction;
+        pairState = action->state;
         if (state == 25 || pairState == 25) {
             if (state == 25) {
                 target = self;

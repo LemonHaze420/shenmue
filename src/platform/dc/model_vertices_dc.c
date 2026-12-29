@@ -65,7 +65,7 @@ void PrepareSingleModelLight() {
         direction.x = ModelFloatFromBits(g_lightRecords[0][0x68 / 4]);
         direction.y = ModelFloatFromBits(g_lightRecords[0][0x6c / 4]);
         direction.z = ModelFloatFromBits(g_lightRecords[0][0x70 / 4]);
-        njCalcVector(0, &direction, &direction);
+        TransformCurrentVector(&direction, &direction);
         g_lightRecords[0][0x80 / 4] = ModelFloatToBits(direction.x);
         g_lightRecords[0][0x84 / 4] = ModelFloatToBits(direction.y);
         g_lightRecords[0][0x88 / 4] = ModelFloatToBits(direction.z);
@@ -74,27 +74,29 @@ void PrepareSingleModelLight() {
             viewer.x = 0.0f;
             viewer.y = 0.0f;
             viewer.z = 0.0f;
-            njCalcVector(0, &viewer, &g_modelLocalViewDirection);
+            TransformCurrentVector(&viewer, &g_modelLocalViewDirection);
             njTransposeMatrix(0);
         }
     }
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void PrepareModelProjection() {
 #if SHENMUE_IS_S1
     Matrix4x4 matrix;
     njGetMatrix(&matrix);
     njSetMatrix(0, g_matrixStack.entries[2].stack);
-    njMultiMatrix(0, &matrix);
+    MultiplyCurrentMatrix(&matrix);
     njGetMatrix(&matrix);
     njSetMatrix(0, &g_modelScreenTransform);
-    njMultiMatrix(0, &matrix);
+    MultiplyCurrentMatrix(&matrix);
 #else
     const float *projection = &g_matrixStack.entries[2].stack->rows[0].x;
     const float *screen = &g_modelScreenTransform.rows[0].x;
     PrepareModelProjectionMatrix(projection, screen);
 #endif
 }
+#endif
 
 void TransformSingleLitModelVertices(BuiltInModel *model) {
     ModelProjectedVertex *output = (ModelProjectedVertex *)(g_graphicsWorkspaceFront);

@@ -6,7 +6,12 @@
 #include "s1/player_control_dc.h"
 #include "platform/dc/sdk_dc.h"
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+void CLMD_EnableDenormalFlush(void);
+void CLMD_RestoreDenormalMode(void);
+#else
 #include "s1/motion_update_dc.h"
+#endif
 #endif
 #include "s1/task/came_dc.h"
 #include "s1/task/char_dc.h"
@@ -18,8 +23,6 @@
 #if SHENMUE_IS_S1
 
 float g_clothRenderLinkVisibleDistance = 4.0f;
-
-float CLMD_GetMinimumSphereRadius(ClothModelWork *owner);
 
 int32_t CLMD_UpdateMesh(Mt5Object *model) {
     ClothChain *const chain = ((ClothChain *)(model->attachment));
@@ -108,8 +111,6 @@ void CLMD_UpdateMesh(Mt5Object *model) {
     }
     if (chain->flags & 1U) {
         ClothModelWork *owner;
-        float radius;
-        uint8_t index;
         CLMD_TransformBindVertices(chain->current, chain->vertexCount);
         memcpy(chain->previous, chain->current, bytes);
         CLMD_InitializeGrid(chain);
@@ -117,13 +118,8 @@ void CLMD_UpdateMesh(Mt5Object *model) {
         CLMD_ConfigurePins(chain);
         chain->flags &= ~1U;
         chain->collisionSpheres = chain->owner->spheres;
-        owner = &(*chain->owner);
-        radius = 10.0f;
-        for (index = 0; index < owner->sphereCount; ++index) {
-            if (owner->spheres[index].radius < radius)
-                radius = owner->spheres[index].radius;
-        }
-        owner->maximumRowLength = radius;
+        owner = chain->owner;
+        owner->maximumRowLength = CLMD_GetMinimumSphereRadius(owner);
         chain->mesh.vertices = ((ClothMesh *)(model->mesh))->vertices;
         model->mesh = &chain->mesh;
         return;
@@ -166,12 +162,20 @@ void CLMD_UpdateMesh(Mt5Object *model) {
 uint32_t hmdlDrawSkinnedNode(Mt5Object *node, float opacity) {
     int32_t pairedKind;
     ClothChain *const chain = ((ClothChain *)(node->attachment));
-    if (!chain || (chain->flags & 0x20U))
+    if (!chain)
+        return 0;
+    if (chain->flags & 0x20U)
         return 0;
 #if SHENMUE_IS_S1
-    if (!chain->owner || (chain->owner->flags & 0x20U))
+    if (!chain->owner)
         return 0;
+    if (chain->owner->flags & 0x20U)
+        return 0;
+#if defined(SHENMUE_S1_SHC)
+    CLMD_EnableDenormalFlush();
+#else
     MOTN_EnableDenormalFlush();
+#endif
 #endif
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(chain->owner->character));
     CLMD_UpdateMesh(node);
@@ -210,7 +214,11 @@ uint32_t hmdlDrawSkinnedNode(Mt5Object *node, float opacity) {
         }
     }
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    CLMD_RestoreDenormalMode();
+#else
     MOTN_RestoreDenormalMode();
+#endif
     chain->owner->previousFlags = chain->owner->flags;
 #endif
     return 0;

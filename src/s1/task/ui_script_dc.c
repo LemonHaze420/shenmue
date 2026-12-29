@@ -8,6 +8,11 @@
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/ui_state_retail_dc.h"
 #include "s1/player_stats_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#define SHENMUE_TMLT_SCRIPT_ONLY
+#include "s1/task/tmlt_dc.h"
+#undef SHENMUE_TMLT_SCRIPT_ONLY
+#endif
 #endif
 
 void Script_SetICval(ScenarioContext *context, void *rawParams) {
@@ -45,6 +50,10 @@ void Script_cdttUtil(ScenarioContext *context, void *rawParams) {
     CDTT_SetMode(((CDTTMode)(*((const int32_t *)(rawParams)))));
 }
 
+#if SHENMUE_IS_DC && defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/tmlt_script_dc.inc"
+#endif
+
 void Script_sicnUtils(ScenarioContext *context, void *rawParams) {
     switch (*((const uint32_t *)(rawParams))) {
     case 0:
@@ -67,4 +76,3 @@ void Script_sicnUtils(ScenarioContext *context, void *rawParams) {
 #endif
     }
 }
-

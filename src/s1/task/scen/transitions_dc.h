@@ -36,24 +36,6 @@ struct TimedHelpScheduleEntry {
     uint16_t scheduleWord;
 };
 
-SHEN_INLINE constexpr TimedHelpDestination kTimedHelpJU00 = {0x37, {'J', 'U', '0', '0'}, 0, 1};
-
-SHEN_INLINE constexpr TimedHelpDestination kTimedHelpJD00 = {0x36, {'J', 'D', '0', '0'}, 0, 2};
-
-SHEN_INLINE constexpr TimedHelpDestination kTimedHelpD000 = {0x35, {'D', '0', '0', '0'}, 0, 1};
-
-SHEN_INLINE constexpr TimedHelpDestination kTimedHelpJHD0 = {0x38, {'J', 'H', 'D', '0'}, 0, 2};
-
-SHEN_INLINE constexpr TimedHelpScheduleEntry kTimedHelpToJU00 = {&kTimedHelpJU00, {0, 0, 0, 0, 0, 5, 0, 0}, 0};
-
-SHEN_INLINE constexpr TimedHelpScheduleEntry kTimedHelpToJD00 = {&kTimedHelpJD00, {0, 0, 0, 0, 0, 10, 0, 0}, 0};
-
-SHEN_INLINE constexpr TimedHelpScheduleEntry kTimedHelpToD000 = {&kTimedHelpD000, {0, 0, 0, 0, 0, 15, 0, 0}, 0};
-
-SHEN_INLINE constexpr TimedHelpScheduleEntry kTimedHelpToJHD0 = {&kTimedHelpJHD0, {0, 0, 0, 0, 0, 0, 0, 0}, 0};
-
-extern const SHEN_ARRAY(SHEN_CONST TimedHelpScheduleEntry *, 16, kTimedHelpSchedule);
-
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 int32_t PopulateTimedHelpSelectorChoice(uint32_t mode, int16_t bucket, TimedHelpSelectorChoice *choice, int8_t index, struct GameDateTime now);
 #else

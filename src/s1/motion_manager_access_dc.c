@@ -33,7 +33,11 @@ void MOTM_GetParentNodePosition(Character *character, int32_t nodeId, Vector3 *p
     if (work && MOTN_GetNodePosition(nodeId, ((MotionNodeRuntime *)(work->motion.previousNodes)), position)) {
         CharacterNode *const node = CHAR_GetTransformNode(character);
         if (node->child)
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+            WorldToEntityLocalPoint(node->child, position);
+#else
             LocalToEntityWorldPoint(node->child, position);
+#endif
         return;
     }
     CHAR_GetLocalPosition(character, position);
@@ -42,39 +46,64 @@ void MOTM_GetParentNodePosition(Character *character, int32_t nodeId, Vector3 *p
 void MOTM_GetWorldNodePosition(Character *character, int32_t nodeId, Vector3 *position) {
     const MotionManagerWork *const work = ((const MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
     if (work && MOTN_GetNodePosition(nodeId, ((MotionNodeRuntime *)(work->motion.previousNodes)), position)) {
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+        WorldToEntityLocalPoint(CHAR_GetTransformNode(character), position);
+#else
         LocalToEntityWorldPoint(CHAR_GetTransformNode(character), position);
+#endif
         return;
     }
     position->x = position->y = position->z = 0.0f;
 }
 
-void MOTM_GetParentEffectorPosition(Character *character, int32_t nodeId, Vector3 *position) {
-    Vector3 translation;
+void MOTM_GetParentEffectorPosition(register Character *character, int32_t nodeId, Vector3 *position) {
     Vector3i rotation;
+    Vector3 translation;
+    Vector3i *angles;
     const MotionManagerWork *const work = ((const MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
-    if (!MOTN_GetNodeCachedPosition(nodeId, ((MotionNodeRuntime *)(work->motion.activeNodes)), position)) {
+    if (MOTN_GetNodeCachedPosition(nodeId, ((MotionNodeRuntime *)(work->motion.activeNodes)), position)) {
+        CHAR_GetLocalPosition(character, &translation);
+        angles = &rotation;
+        CHAR_GetLocalRotation(character, angles);
+        PushUnitMatrix();
+#if defined(SHENMUE_S1_SHC)
+        Matrix4x4_preTranslate(translation.x, translation.y, translation.z);
+        if (angles->z)
+            Matrix4x4_RotateAroundZ_Wrapper(angles->z);
+        {
+            const int32_t *const angle = &angles->y;
+            if (*angle)
+                Matrix4x4_RotateAroundY_Wrapper(*angle);
+        }
+        {
+            const int32_t *const angle = &angles->x;
+            if (*angle)
+                Matrix4x4_RotateAroundX_Wrapper(*angle);
+        }
+#else
+        njTranslate(nullptr, translation.x, translation.y, translation.z);
+        if (rotation.z)
+            Matrix4x4_RotateAroundZ_Wrapper((uint16_t)rotation.z);
+        if (rotation.y)
+            Matrix4x4_RotateAroundY_Wrapper((uint16_t)rotation.y);
+        if (rotation.x)
+            Matrix4x4_RotateAroundX_Wrapper((uint16_t)rotation.x);
+#endif
+        Matrix4x4_TransformPoint(position, position);
+        Matrix4x4_Pop(1);
+    } else {
         CHAR_GetLocalPosition(character, position);
-        return;
     }
-
-    CHAR_GetLocalPosition(character, &translation);
-    CHAR_GetLocalRotation(character, &rotation);
-    PushUnitMatrix();
-    njTranslate(nullptr, translation.x, translation.y, translation.z);
-    if (rotation.z)
-        Matrix4x4_RotateAroundZ_Wrapper(((uint16_t)(rotation.z)));
-    if (rotation.y)
-        Matrix4x4_RotateAroundY_Wrapper(((uint16_t)(rotation.y)));
-    if (rotation.x)
-        Matrix4x4_RotateAroundX_Wrapper(((uint16_t)(rotation.x)));
-    Matrix4x4_TransformPoint(position, position);
-    Matrix4x4_Pop(1);
 }
 
 void MOTM_GetLocalEffectorPosition(Character *character, int32_t nodeId, Vector3 *position) {
     const MotionManagerWork *const work = ((const MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
     if (MOTN_GetNodeCachedPosition(nodeId, ((MotionNodeRuntime *)(work->motion.activeNodes)), position))
+#if defined(SHENMUE_S1_SHC)
+        LocalToEntityWorldPoint(CHAR_GetTransformNode(character), position);
+#else
         WorldToEntityLocalPoint(CHAR_GetTransformNode(character), position);
+#endif
     else
         CHAR_GetPosition(character, position);
 }

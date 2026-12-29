@@ -10,6 +10,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if defined(SHENMUE_S1_SHC)
+struct ShutterCommand {
+    uint32_t opcode;
+    shen_name name;
+    uint32_t mode;
+};
+#endif
+
 struct ShutterDefinition {
     shen_name name;
     shen_name model;
@@ -72,6 +80,7 @@ extern Vector3 g_shopExitPosition;
 extern int32_t g_shopExitYaw;
 extern int32_t g_shopExitPublished;
 int32_t ControlShopShutter(shen_name name, int32_t mode, int32_t priority);
+uint32_t GetShutterNameByIndex(int32_t index);
 int32_t GetShopExitTransform(Vector3 *position, int32_t *yaw);
 void ClearShopExitTransform();
 int32_t ResolveShopExitForArea(shen_name area, Vector3 *position, int32_t *yaw);

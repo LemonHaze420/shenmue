@@ -39,7 +39,7 @@ void MBST_Callback(TaskData *data) {
     MBSTSelectionEntry *entries;
     int32_t count;
     MBST_t *const work = ((MBST_t *)(data));
-    if (!work->capacity) {
+    if (work->capacity == 0) {
         MBST_ResetMotionStorage(work);
         HLib_DelayCurrentTask(0);
         return;
@@ -83,10 +83,11 @@ int32_t MBST_SelectMotionCandidates(MBST_t *work, MBSTSelectionEntry *entries, M
     CAME_GetEyePosition(&position);
     cameraX = position.x;
     cameraZ = position.z;
-    count = 0;
     farthestDistance = -1.0f;
+    count = 0;
 
-    for (CHAR_BeginIterator(&iterator, 0); (&iterator)->current; CHAR_NextIterator(&iterator)) {
+    CHAR_BeginIterator(&iterator, 0);
+    while ((&iterator)->current) {
         Character *const character = (&iterator)->current;
         MotionManagerWork *const motion = ((MotionManagerWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MOTM))));
         if (motion && (motion->flags & 2U)) {
@@ -95,7 +96,7 @@ int32_t MBST_SelectMotionCandidates(MBST_t *work, MBSTSelectionEntry *entries, M
                 float radius;
                 CHAR_GetPosition(character, &position);
                 radius = CHAR_GetClipAngle(character);
-                if (MT5_TestPrimaryClipSphere(&position, radius)) {
+                if (MT5_TestMotionClipSphere(&position, radius)) {
                     const float dx = position.x - cameraX;
                     const float dz = position.z - cameraZ;
                     const float distance = SHEN_FMA(dx, dx, dz * dz);
@@ -114,8 +115,8 @@ int32_t MBST_SelectMotionCandidates(MBST_t *work, MBSTSelectionEntry *entries, M
                         motion->flags |= 4U;
                         entries[farthest].motion = motion;
                         entries[farthest].distanceSquared = distance;
-                        farthest = 0;
                         farthestDistance = entries[0].distanceSquared;
+                        farthest = 0;
                         for (index = 1; index < count; ++index) {
                             if (entries[index].distanceSquared > farthestDistance) {
                                 farthest = index;
@@ -126,6 +127,7 @@ int32_t MBST_SelectMotionCandidates(MBST_t *work, MBSTSelectionEntry *entries, M
                 }
             }
         }
+        CHAR_NextIterator(&iterator);
     }
     return count;
 }
@@ -190,7 +192,7 @@ void MBST_RebalanceMotionStorage(Task *task) {
     MBSTSelectionEntry *entries;
     int32_t count;
     MBST_t *const work = ((MBST_t *)(HLib_GetTaskDataForTask(task)));
-    if (!work->capacity) {
+    if (work->capacity == 0) {
         MBST_ResetMotionStorage(work);
         return;
     }

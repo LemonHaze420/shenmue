@@ -1,7 +1,13 @@
 #include "shenmue_dc.h"
+#include "s1/name_dc.h"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+#include "s1/map_info_dc.h"
+#include "s1/dynamic_map_dc.h"
+#include "s1/task/scrl_dc.h"
+#endif
 #include "s1/file_loader_dc.h"
 #include <stdio.h>
 #if (SHENMUE_IS_DC && SHENMUE_IS_DEMO)
@@ -51,16 +57,31 @@
 #include "s1/task/scen/scen_dc.h"
 #endif
 
+const shen_name MAPINFO_SNDD = SHEN_NAME4('S', 'N', 'D', 'D');
+const shen_name MAPINFO_MSTS = SHEN_NAME4('M', 'S', 'T', 'S');
+const shen_name MAPINFO_TXMO = SHEN_NAME4('T', 'X', 'M', 'O');
+const shen_name MAPINFO_FOCK = SHEN_NAME4('F', 'O', 'C', 'K');
+const shen_name MAPINFO_SHRG = SHEN_NAME4('S', 'H', 'R', 'G');
+const shen_name MAPINFO_COLS = SHEN_NAME4('C', 'O', 'L', 'S');
+const shen_name MAPINFO_PCDT = SHEN_NAME4('P', 'C', 'D', 'T');
+const shen_name MAPINFO_CHRD = SHEN_NAME4('C', 'H', 'R', 'D');
+const shen_name MAPINFO_END = SHEN_NAME4('E', 'N', 'D', '\0');
+const shen_name MAPINFO_DIRT = SHEN_NAME4('D', 'I', 'R', 'T');
+const shen_name MAPINFO_SCEX = SHEN_NAME4('S', 'C', 'E', 'X');
+const shen_name MAPINFO_SCNF = SHEN_NAME4('S', 'C', 'N', 'F');
+const shen_name MAPINFO_SCN3 = SHEN_NAME4('S', 'C', 'N', '3');
+const shen_name MAPINFO_REGD = SHEN_NAME4('R', 'E', 'G', 'D');
+
 void MAPCTRL_SetDirection(uint32_t direction) {
     ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->direction = direction;
 }
 
-int32_t g_sceneId = 0;
-uint32_t g_areaId = 0;
-uint32_t g_entryPoint = 0;
-Task *g_mapControlTask = nullptr;
+int32_t g_sceneId;
+uint32_t g_areaId;
+uint32_t g_entryPoint;
+Task *g_mapControlTask;
 uint32_t g_mapInfoSize = 0;
-FileState *g_mapInfoFileState = nullptr;
+FileState *g_mapInfoFileState;
 
 void *MAPCTRL_GetMapInfo() {
     const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
@@ -72,8 +93,9 @@ void *MAPINFO_Load(int32_t scene, uint32_t area, uint32_t entry) {
     uint32_t size;
     void *mapInfo;
     char directory[64];
-    char *name = ((char *)(&area));
-    sprintf(directory, "scene/%02d/%c%c%c%c", scene, name[0], name[1], name[2], name[3]);
+    union ShenNameBytes areaName;
+    areaName.value = area;
+    sprintf(directory, "scene/%02d/%c%c%c%c", scene, areaName.bytes[0], areaName.bytes[1], areaName.bytes[2], areaName.bytes[3]);
     g_mapInfoFileState = Archive_GetNextUnusedFileState();
     if (!PrepareDirectoryPathForFile(g_mapInfoFileState, directory, "MAPINFO.BIN"))
         SHEN_DEBUG_NOP();
@@ -95,6 +117,25 @@ void *MAPINFO_Load(int32_t scene, uint32_t area, uint32_t entry) {
     OpenFile(g_mapInfoFileState, mapInfo, size);
     g_mapInfoSize = size;
     return mapInfo;
+}
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void MAPINFO_FinishRead(void *mapInfo) {
+    uint32_t *chunk;
+    FileStatAndProcessIfExists(g_mapInfoFileState);
+    CloseFile(g_mapInfoFileState);
+    chunk = ((uint32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_END, mapInfo)));
+    chunk[1] = 0;
+}
+
+void MAPINFO_InitializeSceneParameters(int32_t scene, uint32_t area, void *mapInfo) {
+    DYNM_LoadMapBlockSize(((MapInfoSubchunk *)(MAPINFO_FindNativeChunk(&MAPINFO_BLKS, mapInfo))));
+    DYNM_LoadMapScene(scene, area, mapInfo);
+    MAPINFO_ApplyMapDisable(((const int32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_MAPD, mapInfo))));
+    MAPINFO_ApplyPreparation(((const int32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_PRER, mapInfo))));
+    ReadSCRL(mapInfo);
+    LoadSPR_0(MAPINFO_FindNativeChunk(&MAPINFO_SCLM, mapInfo));
 }
 #endif
 
@@ -131,6 +172,7 @@ SHEN_BYTE *MAPINFO_FindNativeChunk(const shen_name *tag, void *mapInfo) {
 }
 #endif
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void MAPINFO_FinishRead(void *mapInfo) {
 #if SHENMUE_IS_S1
     uint32_t *chunk;
@@ -144,6 +186,7 @@ void MAPINFO_FinishRead(void *mapInfo) {
     ((uint32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_END, mapInfo)))[1] = 0;
 #endif
 }
+#endif
 
 
 #if (!(SHENMUE_IS_DC && SHENMUE_IS_DEMO) && (SHENMUE_IS_DC && SHENMUE_IS_S1))

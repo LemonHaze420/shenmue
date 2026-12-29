@@ -2,6 +2,7 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/scen/scen_dc.h"
+#include "s1/task/scnt_dialogue_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/char_dc.h"
 #include "s1/initialization_dc.h"
@@ -12,65 +13,20 @@
 #include "s1/ui_dc.h"
 #endif
 
-void SCEN_BeginMapScript(Task *scenario, void *chunk, uint32_t argument) {
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    Startup_EventBase_uint32_t(work->scenarioWindow, ((ScenarioHeader *)(chunk)), argument);
-}
-
-ScenarioFunctionWork *g_scenarioFunctionWork = nullptr;
-int32_t g_scnfDynamicSlotCursor = 0;
+ScenarioFunctionWork *g_scenarioFunctionWork;
+int32_t g_scnfDynamicSlotCursor;
 SHEN_ARRAY(int32_t, SHENMUE_IS_DEMO ? 32 : 24, g_scnfDynamicSlotNames) = SHEN_ZERO;
-uint32_t g_scnfInteractionBlocked = 0;
-uint32_t g_scnfCueStartTicks = 0;
-uint32_t g_scnfPausedCueTicks = 0;
+uint32_t g_scnfInteractionBlocked;
+uint32_t g_scnfCueStartTicks;
+uint32_t g_scnfPausedCueTicks;
 
-float g_animatedSequencePlayDistance = 0.0f;
+float g_animatedSequencePlayDistance;
 
 void CONV_SetPaused(int32_t paused);
 
-ScenarioSequence *ASEQ_SCNC_Init(Task *task);
-CVWK *CVWK_Initialize();
-void SRCH_InitEx(SHEN_CONST SearchEntry *data);
-void SEQ_ParseFrame(ScenarioSequence *sequence);
-void SEQ_Cleanup();
-void CVWK_Update(CVWK *work);
-
-Task *SCEN_Init(queue)
-int16_t queue;
-{
-    const MapControlData *map;
-    size_t bucketIndex;
-    CharacterIdLookupNode * *bucket;
-    Task *const task = HLib_EnqueueTaskWithParameter(SCEN_Callback, queue, 2, sizeof(ScenarioTaskData));
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(task)));
-    work->name = SHEN_NAME_VALUE(TASK_SCEN);
-    work->characterIdRoot = nullptr;
-    for (bucketIndex = 0; bucketIndex < sizeof(work->characterBuckets) / sizeof((work->characterBuckets)[0]); ++bucketIndex) {
-        bucket = &(work->characterBuckets)[bucketIndex];
-        (*bucket) = nullptr;
-    }
-    SCEN_InitializeRelationQueues(work->relationQueues);
-    work->scenarioWindow = ASEQ_SCNW_Init(task);
-    work->scenarioFunctions = ASEQ_SCNF_Init(task);
-    work->scenarioConstants = ASEQ_SCNC_Init(task);
-    work->voiceWork = CVWK_Initialize(task);
-    SRCH_InitEx(nullptr);
-    map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    SCNT_InitializeScenarioDialogue(work, map->windTask);
-    return task;
-}
-
-void SCEN_Callback(TaskData *data) {
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(data));
-    scenParseStackRecursively(work->scenarioWindow);
-    SCNF_Update(work->scenarioFunctions);
-    SEQ_ParseFrame(work->scenarioConstants);
-#if SHENMUE_IS_S1
-    CVWK_Update(work->voiceWork);
-#else
-    SEQ_Cleanup(work->voiceWork);
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/task/scen/task_start_dc.inc"
 #endif
-}
 
 ScenarioFunctionWork *ASEQ_SCNF_Init(Task *scenarioTask) {
 #if SHENMUE_IS_S1
@@ -108,10 +64,9 @@ ScenarioFunctionWork *ASEQ_SCNF_Init(Task *scenarioTask) {
         g_scenSearchCharacters[searchIndex] = 0;
 #endif
     g_scnfDynamicSlotCursor = ((int32_t)((sizeof(g_scnfDynamicSlotNames) / sizeof((g_scnfDynamicSlotNames)[0])))) - 1;
-    for (nameIndex = 0; nameIndex < sizeof(g_scnfDynamicSlotNames) / sizeof((g_scnfDynamicSlotNames)[0]); ++nameIndex) {
-        name = &(g_scnfDynamicSlotNames)[nameIndex];
-        (*name) = -1;
-    }
+    name = g_scnfDynamicSlotNames;
+    for (nameIndex = 0; nameIndex < sizeof(g_scnfDynamicSlotNames) / sizeof(g_scnfDynamicSlotNames[0]); ++nameIndex)
+        *name++ = -1;
     for (slotIndex = 0; slotIndex < sizeof(g_scntScriptSlots) / sizeof((g_scntScriptSlots)[0]); ++slotIndex) {
         slot = &(g_scntScriptSlots)[slotIndex];
 #if SHENMUE_IS_S1
@@ -123,8 +78,13 @@ ScenarioFunctionWork *ASEQ_SCNF_Init(Task *scenarioTask) {
         slot->range = 9.0f;
     }
 #if SHENMUE_IS_S1
-    for (timelineIndex = 0; timelineIndex < (int32_t)(sizeof(g_scenTimelineEntries) / sizeof((g_scenTimelineEntries)[0])); ++timelineIndex) {
-        entry = &(g_scenTimelineEntries)[timelineIndex];
+#if defined(SHENMUE_S1_SHC)
+    entry = g_scenTimelineEntries;
+    for (timelineIndex = 0; timelineIndex < kScenTimelineCapacity; ++timelineIndex, ++entry) {
+#else
+    for (timelineIndex = 0; timelineIndex < kScenTimelineCapacity; ++timelineIndex) {
+        entry = &g_scenTimelineEntries[timelineIndex];
+#endif
         entry->time = ((float)(g_scnfCueStartTicks - *((volatile uint32_t *)(kTimerCounterRegister)))) / 12500000.0f;
         entry->payload = nullptr;
         entry->command = 0;

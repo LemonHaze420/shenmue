@@ -86,7 +86,31 @@ static bool IsEucDialogueByte(uint8_t value) {
 }
 #endif
 
-static void ProcessDialogueRelated(WindEntry *window, int32_t reason, void *context) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/scen/task_start_dc.inc"
+#endif
+
+#if SHENMUE_IS_S1
+void SCEN_InvokeMapEvent(Task *scenario, int32_t event, uint32_t actor) {
+    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    scenParseMapEvent(work->scenarioWindow, event, actor);
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/scen/character_index_dc.inc"
+
+uint16_t DecodeShiftJisGlyph(uint16_t token);
+uint16_t DecodeEucJpGlyph(uint16_t token);
+bool WIND_GetCursor(WindEntry *window, int32_t *column, int32_t *row);
+void AdvanceWindowRow(WindEntry *window);
+uint32_t WriteDialogueGlyph(WindEntry *window, uint16_t glyph, int32_t encodingMode);
+int32_t GetSettingsFlagBit0();
+
+#include "s1/task/scnt_tokens_dc.inc"
+#endif
+
+void ProcessDialogueRelated(WindEntry *window, int32_t reason, void *context) {
     ScntDialogueWork *dialogue = ((ScntDialogueWork *)(context));
 #if SHENMUE_IS_S1
     if (reason)
@@ -94,39 +118,52 @@ static void ProcessDialogueRelated(WindEntry *window, int32_t reason, void *cont
     if (!dialogue->active || !(dialogue->reader.flags & 0x80U))
         return;
 #endif
-    if (reason == 7) {
-        if (dialogue->reader.flags & 1U) {
-            dialogue->reader.flags |= 2U;
-        } else {
-            ResetDialogueWindow(window);
-            ConsumeDialogueTokens(&((*dialogue)), window);
-            WIND_Show(window);
-        }
-    } else if (reason == 6) {
+    switch (reason) {
+    case 6:
         if (dialogue->reader.flags & 8U) {
             WIND_RequestAdvance(window);
             dialogue->reader.flags ^= 8U;
         } else {
             dialogue->reader.flags |= 4U;
         }
-    } else if (!reason && dialogue->surfaceAllocationDelay > 0 && !dialogue->surfaceAllocated) {
-        if (dialogue->surfaceAllocationDelay++ > 4) {
-            WIND_AllocateSurface(window);
-            dialogue->surfaceAllocationDelay = 0;
-            dialogue->surfaceAllocated = 1;
+        break;
+    case 7:
+        if (dialogue->reader.flags & 1U) {
+            dialogue->reader.flags |= 2U;
+        } else {
+            ResetDialogueWindow(window);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+            ConsumeSubtitleTokens(window, dialogue);
+#else
+            ConsumeDialogueTokens(dialogue, window);
+#endif
+            WIND_Show(window);
         }
+        break;
+    case 0:
+        if (dialogue->surfaceAllocationDelay > 0 && !dialogue->surfaceAllocated) {
+            if (dialogue->surfaceAllocationDelay++ > 4) {
+                WIND_AllocateSurface(window);
+                dialogue->surfaceAllocationDelay = 0;
+                dialogue->surfaceAllocated = 1;
+            }
+        }
+        break;
     }
 }
 
 #if SHENMUE_IS_S1
-#pragma inline(ShowSubtitleText)
+void SCNT_ShowSystemSubtitle(Task *scenario, int32_t encodingMode, const char *text) {
+    SCNT_ShowSubtitleText(scenario, encodingMode, text, 2);
+}
 #endif
-static void ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *text, uint32_t speakerClass, bool clearWindow) {
+
+void SCNT_ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *text, uint32_t speakerClass) {
     WindEntry *window;
     ScntDialogueWork *dialogue;
     ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    dialogue = &(work->dialogue);
     window = work->dialogueWindow;
+    dialogue = &(work->dialogue);
     if (!dialogue->surfaceAllocated) {
 #if SHENMUE_IS_S1
         SCNT_RequestDialogueSurface(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask);
@@ -134,8 +171,13 @@ static void ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *t
         dialogue->surfaceAllocationDelay = 1;
 #endif
     }
-    if (!(S1SettingsFlags_Get() & 1U) && !(dialogue->reader.flags & 0x40U) && speakerClass != 2
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (!(uint8_t)GetSettingsFlagBit0() &&
+#else
+    if (!(S1SettingsFlags_Get() & 1U) &&
+#endif
+        !(dialogue->reader.flags & 0x40U) && speakerClass != 2
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP))
         && speakerClass != 3
 #endif
     ) {
@@ -148,8 +190,7 @@ static void ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *t
 #else
     dialogue->reader.flags = 0;
 #endif
-    if (clearWindow)
-        WIND_ClearEntry(window);
+    WIND_ClearEntry(window);
     WIND_SetWait(window, speakerClass);
 #if SHENMUE_IS_S1
     strcpy(((char *)(dialogue + 1)), text);
@@ -157,7 +198,11 @@ static void ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *t
     if (!FindOpeningDialogueQuote(encodingMode, &dialogue->reader.tokenReader))
         InitializeDialogueTokenReader(encodingMode, ((char *)(dialogue + 1)), &dialogue->reader.tokenReader);
     AdvanceDialogueToken(&dialogue->reader.tokenReader);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    ConsumeSubtitleTokens(window, dialogue);
+#else
     ConsumeDialogueTokens(dialogue, window);
+#endif
 #else
     strcpy(work->dialogueSource, text);
     {
@@ -187,36 +232,16 @@ bool quoted = false;
     WIND_Show(window);
     dialogue->reader.flags |= 8U;
 
-#if SHENMUE_IS_S1
-#else
+#if SHENMUE_IS_DEMO
 }
 #endif
 
-#if SHENMUE_IS_S1
-#else
+#if SHENMUE_IS_DEMO
 }
 #endif
 }
 
 uint32_t g_scnfSubtitleFrames = 0;
-
-int32_t SCNT_SubtitlePageIsActive(Task *scenario) {
-#if SHENMUE_IS_S1
-    ScntDialogueWork *dialogue;
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    dialogue = &(work->dialogue);
-    if (dialogue->reader.flags & 0x12U)
-        return 0;
-    return 1;
-#else
-    const ScenarioTaskData *const work = ((const ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    return (work->dialogue.reader.flags & 0x12U) == 0;
-#endif
-}
-
-void SCNT_ShowSubtitleText(Task *scenario, int32_t encodingMode, const char *text, uint32_t speakerClass) {
-    ShowSubtitleText(scenario, encodingMode, text, speakerClass, true);
-}
 
 #if SHENMUE_IS_S1
 
@@ -224,11 +249,20 @@ void SCNT_ShowNativeSubtitle(Task *scenario, int32_t encoding, const char *text,
     WindEntry *window;
     ScntDialogueWork *dialogue;
     ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    dialogue = &(work->dialogue);
     window = work->dialogueWindow;
+    dialogue = &(work->dialogue);
     if (!dialogue->surfaceAllocated)
         SCNT_RequestDialogueSurface(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask);
-    if (!(S1SettingsFlags_Get() & 1U) && !(dialogue->reader.flags & 0x40U) && speakerClass != 2 && speakerClass != 3) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (!(uint8_t)GetSettingsFlagBit0() &&
+#else
+    if (!(S1SettingsFlags_Get() & 1U) &&
+#endif
+        !(dialogue->reader.flags & 0x40U) && speakerClass != 2
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
+        && speakerClass != 3
+#endif
+    ) {
         dialogue->reader.flags = 0x10;
         return;
     }
@@ -240,31 +274,16 @@ void SCNT_ShowNativeSubtitle(Task *scenario, int32_t encoding, const char *text,
     if (!FindOpeningDialogueQuote(encoding, &dialogue->reader.tokenReader))
         InitializeDialogueTokenReader(encoding, ((char *)(dialogue + 1)), &dialogue->reader.tokenReader);
     AdvanceDialogueToken(&dialogue->reader.tokenReader);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    ConsumeNativeSubtitleTokens(window, dialogue);
+#else
     ConsumeDialogueTokens(dialogue, window);
+#endif
     WIND_Show(window);
     dialogue->reader.flags |= 8U;
 }
 
 #endif
-
-void SCNT_DisableSubtitles(Task *scenario) {
-#if SHENMUE_IS_S1
-    WindEntry *window;
-    ScntDialogueWork *dialogue;
-    ScenarioTaskData *work;
-    work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    window = work->dialogueWindow;
-    dialogue = &(work->dialogue);
-    dialogue->reader.flags &= ~0x80U;
-    dialogue->reader.flags = 0x12;
-    WIND_ClearAdvanceRequest(window);
-    strcpy(((char *)(dialogue + 1)), "");
-#else
-    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
-    work->dialogue.reader.flags = 2;
-    WIND_ClearAdvanceRequest(work->dialogueWindow);
-#endif
-}
 
 void SCNT_AdvanceSubtitlePage(Task *scenario) {
 #if SHENMUE_IS_S1
@@ -299,6 +318,58 @@ void SCNT_AdvanceSubtitlePage(Task *scenario) {
 #endif
 }
 
+void SCNT_DisableSubtitles(Task *scenario) {
+#if SHENMUE_IS_S1
+    WindEntry *window;
+    ScntDialogueWork *dialogue;
+    ScenarioTaskData *work;
+    work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    window = work->dialogueWindow;
+    dialogue = &(work->dialogue);
+    dialogue->reader.flags &= ~0x80U;
+    dialogue->reader.flags = 0x12;
+    WIND_ClearAdvanceRequest(window);
+    strcpy(((char *)(dialogue + 1)), "");
+#else
+    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    work->dialogue.reader.flags = 2;
+    WIND_ClearAdvanceRequest(work->dialogueWindow);
+#endif
+}
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void SCNT_ReleaseDialogueSurface(Task *scenario) {
+    ScenarioTaskData *const work = (ScenarioTaskData *)HLib_GetTaskDataForTask(scenario);
+    WindEntry *const window = work->dialogueWindow;
+    ScntDialogueWork *const dialogue = &work->dialogue;
+    dialogue->reader.flags = 0x12;
+    WIND_ReleaseSurface(window);
+    dialogue->surfaceAllocated = 0;
+}
+#endif
+
+#if SHENMUE_IS_S1
+void SCNT_RequestDialogueSurface(Task *scenario) {
+    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    ScntDialogueWork *const dialogue = &work->dialogue;
+    dialogue->surfaceAllocationDelay = 1;
+}
+#endif
+
+int32_t SCNT_SubtitlePageIsActive(Task *scenario) {
+#if SHENMUE_IS_S1
+    ScntDialogueWork *dialogue;
+    ScenarioTaskData *const work = ((ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    dialogue = &(work->dialogue);
+    if (dialogue->reader.flags & 0x12U)
+        return 0;
+    return 1;
+#else
+    const ScenarioTaskData *const work = ((const ScenarioTaskData *)(HLib_GetTaskDataForTask(scenario)));
+    return (work->dialogue.reader.flags & 0x12U) == 0;
+#endif
+}
+
 #if SHENMUE_IS_S1
 
 void SCNT_ForceSubtitleDisplay(Task *scenario) {
@@ -308,6 +379,23 @@ void SCNT_ForceSubtitleDisplay(Task *scenario) {
     dialogue->reader.flags |= 0x40U;
 }
 
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/scen/relations_dc.inc"
+
+int32_t SCEN_ResetRelationQueue(int32_t handle, int32_t mode) {
+    ScenarioRelationQueue *queue;
+    if (handle < 0 || handle >= 2)
+        return -1;
+    if (mode != 1)
+        return -1;
+    queue = &g_scenarioRelationQueues[handle];
+    queue->count = 0;
+    queue->read = queue->write = queue->buffer;
+    *((uint32_t *)queue->read) = 0;
+    return 0;
+}
 #endif
 
 int32_t EnqueueScenarioRelationData(int32_t handle, const void *source, int32_t size) {
@@ -482,31 +570,6 @@ void SCNT_NoOp_12() {
 
 #endif
 
-void SCNT_InitializeScenarioDialogue(ScenarioTaskData *data, Task *windTask) {
-    ScntDialogueWork *dialogue;
-    WindEntry *const window = WIND_CreateWindow(windTask, &kSubtitleWindowParameters);
-    data->dialogueWindow = window;
-    dialogue = &(data->dialogue);
-    dialogue->surfaceAllocationDelay = 0;
-    dialogue->surfaceAllocated = 1;
-#if SHENMUE_IS_S1
-    dialogue->active = 1;
-    dialogue->mode = 0;
-#endif
-    dialogue->reader.columns = 46;
-    dialogue->reader.config[0] = 2;
-    dialogue->reader.config[1] = 0;
-    dialogue->reader.config[2] = 0;
-    dialogue->reader.config[3] = 0;
-    dialogue->reader.flags = 2;
-#if SHENMUE_IS_S1
-    data->dialogueSource[0] = 0;
-#endif
-    window->callback = ProcessDialogueRelated;
-    window->callbackContext = &(*dialogue);
-    ProcessDialogueRelated(window, 5, &(*dialogue));
-}
-
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
@@ -518,12 +581,14 @@ void navSetDebugAnimationFlag(uint8_t value) {
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+int32_t navGetDebugAnimationFlag(void) {
+    return g_debugAnimationFlag;
+}
+#else
 bool SCNT_IsTimeLimitComplete() {
     return g_freetalk_timer_complete_flag;
 }
-
 #endif
 
-#if (SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1))
-const WindWindowParameters kSubtitleWindowParameters = {0, 46, 2, 0, 384, 21, 1, -1, -1, 640, 96, -1, 30};
 #endif

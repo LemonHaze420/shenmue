@@ -26,32 +26,18 @@ struct MapLoadingScreenEntry {
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #define TASK_LDGJ ((shen_name)(SHEN_NAME4('L', 'D', 'G', 'J')))
 SHEN_INLINE constexpr shen_name MAPINFO_LSCN = SHEN_NAME4('L', 'S', 'C', 'N');
-SHEN_INLINE constexpr MapLoadingScreenEntry kMapIdList[] = {{"D000", "LDDOBUIT.GZ", 256, 0}, {"DKTY", "LDBUNKAD.GZ", 256, 0}, {"KOTO", "LDBUNKAD.GZ", 256, 0},
-    {"JHD0", "LDHAZUKI.GZ", 512, 0}, {"JOMO", "LDOMOYA.GZ", 512, 0}, {"OMIN", "LDOMOYA.GZ", 512, 0}, {"YDB1", "LDCHIKA.GZ", 512, 0},
-    {"JU00", "LDYAMANO.GZ", 256, 0}, {"JD00", "LDSAKURA.GZ", 256, 0}, {"DTAT", "LDTATOO.GZ", 512, 0}, {"TATQ", "LDTATOO.GZ", 512, 0},
-    {"DAZA", "LDASIARK.GZ", 512, 0}, {"MFSY", "LDSINYKK.GZ", 512, 0}, {"ARAR", "LDASIARK.GZ", 512, 0}, {"MS08", "LDDAI8SO.GZ", 512, 0},
-    {"DTKY", "LDRIYOMA.GZ", 512, 0}, {"MKSG", "LDKYUSOK.GZ", 512, 0}, {"DSKI", "LDSEKAIR.GZ", 512, 0}, {"DCHA", "LDAJIITI.GZ", 512, 0},
-    {"DBHB", "LDBARHAR.GZ", 512, 0}, {"DGCT", "LDGAMEYU.GZ", 512, 0}, {"DSBA", "LDSOBAYA.GZ", 512, 0}, {"DJAZ", "LDBARMJQ.GZ", 128, 0},
-    {"DBYO", "LDBARYKS.GZ", 512, 0}, {"DRSA", "LDROSIYA.GZ", 512, 0}, {"DCBN", "LDTOMATO.GZ", 512, 0}, {"DRHT", "LDRYURIH.GZ", 512, 0},
-    {"DRME", "LDMANPUK.GZ", 512, 0}, {"DMAJ", "LDDAISAN.GZ", 256, 0}, {"DPIZ", "LDBPIZZA.GZ", 512, 0}, {"DSUS", "LDTAKARA.GZ", 256, 0},
-    {"DYKZ", "LDNAGAIK.GZ", 512, 0}, {"DURN", "LDRAPISU.GZ", 256, 0}, {"DSLI", "LDLINDA.GZ", 256, 0}, {"DKPA", "LDKARAOK.GZ", 512, 0},
-    {"JABE", "LDABESYO.GZ", 256, 0}, {"MN01", "LDDAI1SO.GZ", 512, 0}, {"MN02", "LDDAI2SO.GZ", 512, 0}, {"MN03", "LDDAI3SO.GZ", 512, 0},
-    {"MN04", "LDDAI4SO.GZ", 512, 0}, {"MN05", "LDDAI5SO.GZ", 512, 0}, {"MN06", "LDDAI6SO.GZ", 512, 0}, {"MN07", "LDDAI7SO.GZ", 512, 0},
-    {"MN08", "LDDAI8SO.GZ", 512, 0}, {"MN09", "LDDAI9SO.GZ", 512, 0}, {"MN10", "LDDAI10S.GZ", 512, 0}, {"MN11", "LDDAI11S.GZ", 512, 0},
-    {"MN12", "LDDAI12S.GZ", 512, 0}, {"MN13", "LDDAI13S.GZ", 512, 0}, {"MN14", "LDDAI14S.GZ", 512, 0}, {"MN15", "LDDAI15S.GZ", 512, 0},
-    {"MN16", "LDDAI16S.GZ", 512, 0}, {"MN17", "LDDAI17S.GZ", 512, 0}, {"OP00", "LD4DAYAF.GZ", 512, 0}, {"JOMO", "LDKITAKU.GZ", 256, 0},
-    {"DHQB", "LDBARHAR.GZ", 512, 0}, {"DSLT", "LDSLOTHO.GZ", 512, 0}, {"MS8A", "LDDAI8SO.GZ", 512, 0}, {"MS8S", "LDDAI8SO.GZ", 512, 0},
-    {"MO01", "LDJIMSYO.GZ", 512, 0}, {"MKS1", "LDDAI1SO.GZ", 512, 0}, {"MKS2", "LDDAI2SO.GZ", 512, 0}, {"MKS3", "LDDAI3SO.GZ", 512, 0},
-    {"MKS4", "LDDAI4SO.GZ", 512, 0}, {"MKS5", "LDDAI5SO.GZ", 512, 0}, {"MKS6", "LDDAI6SO.GZ", 512, 0}, {"MKS7", "LDDAI7SO.GZ", 512, 0},
-    {"MKS8", "LDDAI8SO.GZ", 512, 0}, {"MKS9", "LDDAI9SO.GZ", 512, 0}, {"TOKI", "LDROSIYA.GZ", 512, 0}, {"JD00", "LDKOUJIG.GZ", 512, 0},
-    {"GMCT", "LDGAMEYU.GZ", 512, 0}, {"MN18", "LDDAI18S.GZ", 512, 0}, {"MO99", "LDDAI8SO.GZ", 512, 0}, {"MKS0", "LDDAI10S.GZ", 512, 0},
-    {"MKYU", "LDKYUKEI.GZ", 512, 0}, {"MA00", "LDSINYKK.GZ", 512, 0}, {"JOMO", "LDRYROOM.GZ", 256, 0}, {"TERY", "LDSINYKK.GZ", 512, 0},
-    {"MSYO", "LDWASYOK.GZ", 512, 0}, {"BETD", "LDHAZUKI.GZ", 512, 0}, {"DNOZ", "LDSAKURA.GZ", 256, 0}, {"MSBS", "LDHAZUKI.GZ", 512, 0},
-    {"YDMA", "LDHAZUKI.GZ", 512, 0}, {"OP00", "LDOPNING.GZ", 256, 0}, {"9999", nullptr, 0, 0}};
-SHEN_INLINE constexpr MapLoadingScreenEntry kDebugMapIdList[] = {"9999", nullptr, 0, 0};
+#ifndef CDTT_JAPANESE
+#define CDTT_JAPANESE 0
+#endif
+#if !CDTT_JAPANESE
 SHEN_INLINE SHEN_CONSTEXPR const char *kCdttSpecialDateArchives[4] = {"LD_0101.GZ", "LD_1224.GZ", "LD_1225.GZ", "LD_1231.GZ"};
+#endif
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+extern uint8_t kCdttWeekdayTextures[7];
+#else
 extern const uint8_t kCdttWeekdayTextures[7];
 extern const uint8_t kCdttMonthTextures[7];
+#endif
 
 extern CDTTMode g_cdttMode;
 extern int8_t g_cdttPresentation;

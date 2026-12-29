@@ -7,7 +7,6 @@
 
 extern const uint8_t kVFContactEffectorNodes[7];
 
-static constexpr float kVFContactEffectorHeights[7] = {0.13f, 0.13f, 0.17f, 0.2f, 0.2f, 0.15f, 0.15f};
 #if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
 extern const uint32_t kVFContactEffectorHeightBits[7];
 #endif
@@ -1119,7 +1118,8 @@ struct VFSlotRuntimeState {
     int16_t healthDifferences[6];
     SHEN_BYTE reserved4c[4];
     uint8_t field50;
-    SHEN_BYTE reserved51[3];
+    uint8_t randomByte;
+    uint16_t randomWord;
     union {
         uint8_t byte54;
         uint8_t random0;
@@ -1167,7 +1167,8 @@ struct VFSlotRuntimeState {
             SHEN_BYTE reserved9d[3];
             uint16_t framesRemaining;
             uint16_t fielda2;
-            int32_t fielda4;
+            uint16_t targetGuardFrames;
+            uint16_t targetLightFrames;
             uint16_t fielda8;
             uint8_t byteaa;
             uint8_t unknownab;

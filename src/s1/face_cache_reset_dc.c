@@ -6,21 +6,17 @@
 
 FaceModelCacheSlot g_faceModelCache[8] = SHEN_ZERO;
 
+#if SHENMUE_IS_DEMO
 void FACE_ResetModelCache() {
     uint8_t index;
     for (index = 0; index < 8; ++index) {
-#if SHENMUE_IS_S1
-        if (((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->modelRoot && ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->filename)
-            FACE_ReleaseCacheReference(((SHEN_CONST FaceWork *)(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->filename)), 0, index);
-#endif
-        strcpy(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->filename, "NULL");
-#if SHENMUE_IS_DEMO
-        ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->enabled = 1;
-#endif
-        ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->state = 0;
-        ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->modelRoot = nullptr;
-        ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(index * sizeof(FaceModelCacheSlot)))))->modelOwner = nullptr;
+        strcpy(g_faceModelCache[index].filename, "NULL");
+        g_faceModelCache[index].enabled = 1;
+        g_faceModelCache[index].state = 0;
+        g_faceModelCache[index].modelRoot = nullptr;
+        g_faceModelCache[index].modelOwner = nullptr;
     }
 }
+#endif
 
 #endif

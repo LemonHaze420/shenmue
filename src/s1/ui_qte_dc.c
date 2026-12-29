@@ -15,15 +15,21 @@
 #include "enhancements/misc_mods_dc.h"
 #endif
 
-IconMenuPosition g_qteMenuPosition = SHEN_ZERO;
-ScreenSpaceParams g_qtePresentation = SHEN_ZERO;
-QteOverlayWork g_qteOverlayWork = SHEN_ZERO;
-int8_t g_qteRequested = 0;
-int8_t g_qteAnimation = 0;
-int16_t g_qtePreviousResult = 0;
 #if SHENMUE_IS_S1
-int32_t g_qteTimeoutBoostCount = 0;
-int32_t g_qteSessionActive = 0;
+static const uint16_t kQteSymbolSprites[5] = {263, 270, 273, 274, 0};
+#else
+static const uint16_t kQteSymbolSprites[5] = {17, 25, 28, 29, 0};
+#endif
+
+IconMenuPosition g_qteMenuPosition;
+ScreenSpaceParams g_qtePresentation;
+QteOverlayWork g_qteOverlayWork;
+int8_t g_qteRequested;
+int8_t g_qteAnimation;
+int16_t g_qtePreviousResult;
+#if SHENMUE_IS_S1
+int32_t g_qteTimeoutBoostCount;
+int32_t g_qteSessionActive;
 int32_t g_qteFlashOnFrames = 0;
 int32_t g_qteFlashOffFrames = 0;
 #else
@@ -265,8 +271,8 @@ void UI_ICMCMainCallback(TaskData *taskData) {
 #if SHENMUE_IS_S1
 void UI_QteReadInput() {
     QteOverlayWork *work;
-    const int32_t input = ((uint16_t)(UI_GetCachedInput(1) & 0xf6c6));
-    uint16_t mask = kQteDirectionMasks[(uint8_t)(input >> 12)];
+    register const int32_t input = ((uint16_t)(UI_GetCachedInput(1) & 0xf6c6));
+    register uint16_t mask = kQteDirectionMasks[(uint8_t)(input >> 12)];
     int8_t count = 0;
     if (input & 0x400U) {
         ++count;
@@ -427,7 +433,7 @@ void UI_QteReadDirectionInput() {
 #endif
     if (expected & mask) {
         work->result = ((int16_t)(mask | 0x2000U));
-        (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0xa00ab, 0, 0) : shenExecuteAICACommand(0x900ab, 0, 0);
+        (work->flags & 8) && (work->flags & 1U) ? shenExecuteAICACommand(0xa00ab, 0, 0) : shenExecuteAICACommand(0x900ab, 0, 0);
         work->state = 4;
         UpdateAveragedRuntimeStatPageSlot(0, work->elapsed);
     } else if (work->timeoutFrames != 0x80) {
@@ -635,8 +641,10 @@ void UI_QteSessionControl(uint8_t mode) {
         PAUS_SetFreeState();
         break;
     case 1:
-        if (g_qteSessionActive == 1 && ++g_qteTimeoutBoostCount <= 2)
-            g_qteTimeoutAccumulatedFrames = ((int16_t)(g_qteTimeoutAccumulatedFrames + g_qteTimeoutStepFrames));
+        if (g_qteSessionActive == 1) {
+            if (++g_qteTimeoutBoostCount <= 2)
+                g_qteTimeoutAccumulatedFrames = ((int16_t)(g_qteTimeoutAccumulatedFrames + g_qteTimeoutStepFrames));
+        }
         break;
     case 2:
         g_qteTimeoutBoostCount = 0;
@@ -663,7 +671,7 @@ void UpdateAveragedRuntimeStatPageSlot(int8_t slotIndex, int32_t sampleValue) {
     const int32_t offset = slotIndex * 2;
     SHEN_BYTE *const pages = ((SHEN_BYTE *)(&g_playerStats.pages));
     const uint16_t count = *((uint16_t *)(pages + 0xe70 + offset));
-    const uint16_t stored = *((uint16_t *)(pages + 0xe74 + offset));
+    const uint32_t stored = *((uint16_t *)(pages + 0xe74 + offset));
     uint32_t next = count + 1;
     float average;
     if (count)

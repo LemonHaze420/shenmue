@@ -66,21 +66,21 @@ int32_t DSWK_GetRequestState(int32_t index) {
     offset = ((int16_t)(((int16_t)(index)) * sizeof(DSWKRequestSlot)));
 
     switch (((DSWKRequestSlot *)(((SHEN_BYTE *)(work->requestSlots)) + offset))->state) {
-    case DSWK_REQ_NOT_READY:
-        result = DSWK_REQ_NOT_READY;
+    case DSWK_REQ_PENDING:
+        result = DSWK_REQ_PENDING;
         break;
     case DSWK_REQ_FAILED:
     default:
         result = DSWK_REQ_FAILED;
+        break;
+    case DSWK_REQ_NOT_READY:
+        result = DSWK_REQ_NOT_READY;
         break;
     case DSWK_REQ_COMPLETE:
         result = DSWK_REQ_COMPLETE;
         break;
     case DSWK_REQ_ACTIVE:
         result = DSWK_REQ_ACTIVE;
-        break;
-    case DSWK_REQ_PENDING:
-        result = DSWK_REQ_PENDING;
         break;
     }
     ((DSWKRequestSlot *)(((SHEN_BYTE *)(work->requestSlots)) + offset))->releaseDelayFrames = 0;
@@ -117,7 +117,7 @@ void DSWK_BindTablesAndInitState(ScenarioContext *context, void *rawParams) {
     work->mot_selectors = ((DoorMotionSelectorBlock *)(params->auxTable0Off));
     work->mot_descs = ((ScnDoorMotionDescriptor *)(params->auxTable1Off));
     work->door_actors_by_slot = ((shen_name *)(params->doorActorHandlesOff));
-    work->actor = SCEN_FindCharacterByFunctionId(context, *lookupKey);
+    work->actor = SCEN_FindCharacterByFunctionId(context, params->actorLookupKey);
     work->lookup_key = *lookupKey;
     work->state = DSWK_TASK_IDLE;
     work->metric_cur = 0;
@@ -171,71 +171,49 @@ void DSWK_DoorUtils(ScenarioContext *context, void *rawParams) {
     switch (params->command) {
     case DOOR_CMD_ALLOC_ENTRY_SLOT:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_BeginDoorRequest(((uint32_t)(*int4)), *int8))));
-        return;
+        break;
     case DOOR_CMD_FIND_CLOSEST_ELEMENT:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_BeginNearestDoorRequest(((uint32_t)(*int4)), ((const Vector3 *)(*int8)), *intC))));
-        return;
+        break;
     case DOOR_CMD_FIND_CLOSEST_POINT:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_FindNearestCandidate(work, ((const Vector3 *)(*int4))))));
-        return;
+        break;
     case DOOR_CMD_PRIME:
     case DOOR_CMD_SET_AND_UPDATE:
         work->state = ((DSWKTaskState)(params->command));
-        return;
+        break;
     case DOOR_CMD_FIND_MAP_ENTRY:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_FindMapObject(work, *int4, *int8))));
-        return;
+        break;
     case DOOR_CMD_FIND_BEST_DOOR_CAND:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_FindBestCandidate(work, *((const float *)(int4))))));
-        return;
+        break;
     case DOOR_CMD_FIND_CLOSEST_ELEMENT_ANGLE:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_ResolveNearestApproach(((Vector3 *)(*int4)), ((int32_t *)(*int8))))));
-        return;
+        break;
     case DOOR_CMD_TEST_LINE_INTERSECTION:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_QueryDoorLine(((const Vector3 *)(*int4)), ((const Vector3 *)(*int8))))));
-        return;
+        break;
     case DOOR_CMD_TIMER_START:
         g_dswk_tickTime = ((int32_t)(*((volatile uint32_t *)(kTimerCounterRegister))));
-        return;
+        break;
     case DOOR_CMD_TIMER_GET_DELTA_SCALED:
         g_dswk_tickTime = ((int32_t)(((uint32_t)(g_dswk_tickTime)) - *((volatile uint32_t *)(kTimerCounterRegister))));
         SCEN_WriteAccumulatorFloat(context, ((float)(g_dswk_tickTime)) / 12.5f);
-        return;
+        break;
     case DOOR_CMD_SET_IDLE:
         work->state = DSWK_TASK_IDLE;
-        return;
+        break;
     case DOOR_CMD_POLL_REQUESTS:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_GetRequestState(*int4))));
-        return;
+        break;
     case DOOR_CMD_CALC_VECTOR_FROM_ANGLE:
         SCEN_WriteAccumulatorWord(context, ((uint32_t)(DSWK_ComputeDoorApproachPose(*int4, ((Vector3 *)(*int8)), ((int32_t *)(*intC))))));
-        return;
+        break;
     default:
-        return;
+        break;
     }
 }
-
-#endif
-
-int32_t DSWK_FindNearestCandidate(const DSWK_t *work, const Vector3 *position) {
-    int32_t index;
-    int32_t selected = -1;
-    float nearest = 99999.0f;
-    for (index = 0; index < work->candidateCount; ++index) {
-        const int32_t door = work->candDoorEntryIndices[index];
-        if (door != -1) {
-            const int32_t mapIndex = DSWK_FindMapObject(work, door, 2);
-            const float distance = CalculateDistanceSquaredBetweenPoints(&work->map_object_records[mapIndex].pos, position);
-            if (nearest > distance) {
-                selected = index;
-                nearest = distance;
-            }
-        }
-    }
-    return selected;
-}
-
-#if SHENMUE_IS_S1
 
 int32_t DSWK_BeginDoorRequest(uint32_t actorId, int32_t door) {
     DSWK_t *work;
@@ -255,6 +233,56 @@ int32_t DSWK_BeginDoorRequest(uint32_t actorId, int32_t door) {
 }
 
 int32_t DSWK_FindCandidateByDoorEntry(const DSWK_t *work, int32_t door);
+
+int32_t DSWK_BeginNearestDoorRequest(uint32_t actorId, const Vector3 *position, int32_t motionId) {
+    DSWK_t *work;
+    int32_t index;
+    int32_t row;
+    if (!g_doorSystemTask)
+        return -1;
+    work = ((DSWK_t *)(HLib_GetTaskDataForTask(g_doorSystemTask)));
+    index = DSWK_FindFreeRequest(work);
+    if (index == -1)
+        return -1;
+    work->requestSlots[index].requestedDoorEntryIndex = DSWK_FindNearestDoorEntry(work, position);
+    work->requestSlots[index].requesterActorId = ((int32_t)(actorId));
+    work->requestSlots[index].state = DSWK_REQ_PENDING;
+    work->requestSlots[index].releaseDelayFrames = 5;
+    switch (motionId) {
+    case 3:
+        row = 1;
+        break;
+    case 4:
+        row = 2;
+        break;
+    case 7:
+        row = 3;
+        break;
+    case 8:
+        row = 4;
+        break;
+    case 10:
+        row = 5;
+        break;
+    case 12:
+        row = 8;
+        break;
+    case 13:
+        row = 9;
+        break;
+    case 15:
+        row = 7;
+        break;
+    case 19:
+        row = 6;
+        break;
+    default:
+        row = 9;
+        break;
+    }
+    work->requestSlots[index].requestedMotionVariantRow = row;
+    return index;
+}
 
 int32_t DSWK_ResolveNearestApproach(Vector3 *position, int32_t *yaw) {
     DSWK_t *work;
@@ -337,19 +365,17 @@ void DSWK_ProcessRequests(DSWK_t *work) {
             if (work->requestSlots[index].releaseDelayFrames <= 0) {
                 work->requestSlots[index].state = DSWK_REQ_FREE;
                 work->requestSlots[index].releaseDelayFrames = 5;
-            } else {
-                if (!CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask,
-                        ((uint32_t)(work->requestSlots[index].requesterActorId))))
-                    work->requestSlots[index].releaseDelayFrames = 0;
+            } else if (!CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask,
+                       ((uint32_t)(work->requestSlots[index].requesterActorId)))) {
+                work->requestSlots[index].releaseDelayFrames = 0;
             }
             break;
         case DSWK_REQ_ACTIVE: {
             const int32_t candidate = work->requestSlots[index].candidateSlotIndex;
             const uint32_t requester = ((uint32_t)(work->requestSlots[index].requesterActorId));
-            const uint32_t owner = SHEN_NAME_VALUE(work->owner_actor_by_slot[candidate]);
-            if (!owner)
+            if (!SHEN_NAME_VALUE(work->owner_actor_by_slot[candidate]))
                 work->requestSlots[index].state = DSWK_REQ_COMPLETE;
-            else if (owner != requester)
+            else if (SHEN_NAME_VALUE(work->owner_actor_by_slot[candidate]) != requester)
                 work->requestSlots[index].state = DSWK_REQ_FAILED;
             break;
         }
@@ -380,7 +406,7 @@ void DoorSystemTask_Main(TaskData *taskData) {
         actor = work->actor;
         CHAR_GetPosition(actor, &actorPosition);
         CAME_GetEyePosition(&eye);
-        eye.y = actorPosition.y;
+        eye.y = (&actorPosition)->y;
         CAME_GetTargetPosition(&target);
         cameraYaw = Shenmue_Atan2NegatedFixed(target.x - eye.x, target.z - eye.z);
         DSWK_UpdateEntryMetrics(work, &actorPosition, &eye, cameraYaw, MOTM_GetWorldYaw(actor), 1);
@@ -391,7 +417,7 @@ void DoorSystemTask_Main(TaskData *taskData) {
         actor = work->actor;
         CHAR_GetPosition(actor, &actorPosition);
         CAME_GetEyePosition(&eye);
-        eye.y = actorPosition.y;
+        eye.y = (&actorPosition)->y;
         CAME_GetTargetPosition(&target);
         cameraYaw = Shenmue_Atan2NegatedFixed(target.x - eye.x, target.z - eye.z);
         initialize = 0;
@@ -439,27 +465,18 @@ void DSWK_ResetEntries(DSWK_t *work) {
         work->candidateCount = count;
 }
 
-void DSWK_ResetCandidates(DSWK_t *work) 
+void DSWK_ResetCandidates(DSWK_t *work)
 #if SHENMUE_IS_S1
 {
-    DSWKCandidateSlot *pDVar1;
-    int iVar2;
-    iVar2 = 0;
-    pDVar1 = work->slots;
-    do {
-        pDVar1->doorEntryIndex = -1;
-        pDVar1->coarseMetric = 9999999.0;
-        pDVar1->selectionMetric = 9999999.0;
-        pDVar1->viewAngleDelta = 0;
-        iVar2 = iVar2 + 2;
-        pDVar1->retainedThisFrame = 0;
-        pDVar1[1].doorEntryIndex = -1;
-        pDVar1[1].coarseMetric = 9999999.0;
-        pDVar1[1].selectionMetric = 9999999.0;
-        pDVar1[1].viewAngleDelta = 0;
-        pDVar1[1].retainedThisFrame = 0;
-        pDVar1 = pDVar1 + 2;
-    } while (iVar2 < 10);
+    DSWKCandidateSlot *slot = work->slots;
+    int32_t index;
+    for (index = 0; index < 10; ++index, ++slot) {
+        slot->doorEntryIndex = -1;
+        slot->coarseMetric = 9999999.0f;
+        slot->selectionMetric = 9999999.0f;
+        slot->viewAngleDelta = 0;
+        slot->retainedThisFrame = 0;
+    }
 }
 #else
 {
@@ -547,7 +564,10 @@ void DSWK_UpdateEntryMetrics(DSWK_t *work, const Vector3 *actor, const Vector3 *
             if (delta < 0)
                 delta = -delta;
             facing = CosFixed(delta);
-            facingWeight = facing < 0.0f ? -(facing * 0.29999999f) : facing;
+            if (facing < 0.0f)
+                facingWeight = -(facing * 0.29999999f);
+            else
+                facingWeight = facing;
             divisor = SHEN_FMA(0.55f, facingWeight, 0.45f);
             entry->selection_metric = CalculateDistanceSquaredBetweenPoints(&approach, actor) / (divisor * divisor);
             break;
@@ -624,28 +644,21 @@ int32_t DSWK_ComputeApproachPoint(const MapObjectRecord *record, const DoorResou
 float DSWK_ResolveApproachPointAndSide(const MapObjectRecord *record, const DoorResourceDescriptor *resource, const Vector3 *source, Vector3 *output) {
     const int32_t negativeYaw = ((int16_t)(~record->yawFixed16 + 1));
     if (DSWK_ComputeApproachPoint(record, resource, output)) {
-        float dz;
-        float dx;
-        float sine;
         float lateral;
         int32_t yaw;
-        dz = source->z - record->pos.z;
-        sine = SinFixed(negativeYaw);
-        dx = source->x - record->pos.x;
-        if (0.0f > SHEN_FMA(dz, sine, dx * CosFixed(negativeYaw)))
+        lateral = SHEN_FMA(source->z - record->pos.z, SinFixed(negativeYaw), (source->x - record->pos.x) * CosFixed(negativeYaw));
+        if (0.0f > lateral)
             lateral = -0.45f;
         else
             lateral = 0.45f;
         yaw = record->yawFixed16;
         output->x = SHEN_FMA(lateral, CosFixed(yaw), output->x);
-        output->z -= lateral * SinFixed(yaw);
+        output->z = output->z - lateral * SinFixed(yaw);
     }
     {
-        float depth = source->z - record->pos.z;
-        float offset;
-        depth *= CosFixed(negativeYaw);
-        offset = source->x - record->pos.x;
-        return depth - offset * SinFixed(negativeYaw);
+        float depth = (source->z - record->pos.z) * CosFixed(negativeYaw);
+        depth -= (source->x - record->pos.x) * SinFixed(negativeYaw);
+        return depth;
     }
 }
 
@@ -668,26 +681,26 @@ void DSWK_PublishCandidates(DSWK_t *work) {
     int32_t candidateOffset;
     int32_t processed;
     const int32_t count = work->candidateCount;
-    DSWKCandidateSlot *slots = work->slots;
-    int32_t *states = work->doorTaskStateBySlot;
+    register DSWKCandidateSlot *slots = work->slots;
+    register int32_t *states = work->doorTaskStateBySlot;
     int32_t *assignedEntries;
     shen_name *actors;
-    for (index = 0; index < count; ++index) {
-        slots[index].retainedThisFrame = 0;
-        if (states[index] <= 2)
-            states[index] = 0;
+    for (index = 0; index < count; ++index, ++slots, ++states) {
+        slots->retainedThisFrame = 0;
+        if (*states <= 2)
+            *states = 0;
     }
     assignedEntries = work->candDoorEntryIndices;
     states = work->doorTaskStateBySlot;
-    for (assigned = 0; assigned < count; ++assigned) {
-        int32_t index;
+    for (assigned = 0; assigned < count; ++assigned, ++states) {
         if (assignedEntries[assigned] == -1)
             continue;
-        for (index = 0; index < count; ++index) {
-            if (slots[index].doorEntryIndex == assignedEntries[assigned]) {
-                if (states[assigned] <= 2)
-                    states[assigned] = 1;
-                slots[index].retainedThisFrame = 1;
+        slots = work->slots;
+        for (index = 0; index < count; ++index, ++slots) {
+            if (slots->doorEntryIndex == assignedEntries[assigned]) {
+                if (*states <= 2)
+                    *states = 1;
+                slots->retainedThisFrame = 1;
                 break;
             }
         }
@@ -883,54 +896,40 @@ int32_t DSWK_FindBestCandidate(DSWK_t *work, float threshold) {
     return selected;
 }
 
-int32_t DSWK_BeginNearestDoorRequest(uint32_t actorId, const Vector3 *position, int32_t motionId) {
-    DSWK_t *work;
+#endif
+
+int32_t DSWK_FindNearestCandidate(const DSWK_t *work, const Vector3 *position) {
     int32_t index;
-    int32_t row;
-    if (!g_doorSystemTask)
-        return -1;
-    work = ((DSWK_t *)(HLib_GetTaskDataForTask(g_doorSystemTask)));
-    index = DSWK_FindFreeRequest(work);
-    if (index == -1)
-        return -1;
-    work->requestSlots[index].requestedDoorEntryIndex = DSWK_FindNearestDoorEntry(work, position);
-    work->requestSlots[index].requesterActorId = ((int32_t)(actorId));
-    work->requestSlots[index].state = DSWK_REQ_PENDING;
-    work->requestSlots[index].releaseDelayFrames = 5;
-    switch (motionId) {
-    case 3:
-        row = 1;
-        break;
-    case 4:
-        row = 2;
-        break;
-    case 7:
-        row = 3;
-        break;
-    case 8:
-        row = 4;
-        break;
-    case 10:
-        row = 5;
-        break;
-    case 12:
-        row = 8;
-        break;
-    case 13:
-        row = 9;
-        break;
-    case 15:
-        row = 7;
-        break;
-    case 19:
-        row = 6;
-        break;
-    default:
-        row = 9;
-        break;
+    int32_t selected = -1;
+    float nearest = 99999.0f;
+    for (index = 0; index < work->candidateCount; ++index) {
+        const int32_t door = work->candDoorEntryIndices[index];
+        if (door != -1) {
+            const int32_t mapIndex = DSWK_FindMapObject(work, door, 2);
+            const float distance = CalculateDistanceSquaredBetweenPoints(&work->map_object_records[mapIndex].pos, position);
+            if (nearest > distance) {
+                selected = index;
+                nearest = distance;
+            }
+        }
     }
-    work->requestSlots[index].requestedMotionVariantRow = row;
-    return index;
+    return selected;
+}
+
+#if SHENMUE_IS_S1
+
+int32_t DSWK_FindCandidateByDoorEntry(const DSWK_t *work, int32_t door) {
+    const int32_t *entry = work->candDoorEntryIndices;
+    const int32_t count = work->candidateCount;
+    int32_t candidate = -1;
+    int32_t index;
+    for (index = 0; index < count; ++index, ++entry) {
+        if (*entry == door) {
+            candidate = index;
+            break;
+        }
+    }
+    return candidate;
 }
 
 int32_t DSWK_FindNearestDoorEntry(const DSWK_t *work, const Vector3 *position) {
@@ -951,20 +950,6 @@ int32_t DSWK_FindNearestDoorEntry(const DSWK_t *work, const Vector3 *position) {
         }
     }
     return selected;
-}
-
-int32_t DSWK_FindCandidateByDoorEntry(const DSWK_t *work, int32_t door) {
-    const int32_t *entry = work->candDoorEntryIndices;
-    const int32_t count = work->candidateCount;
-    int32_t candidate = -1;
-    int32_t index;
-    for (index = 0; index < count; ++index, ++entry) {
-        if (*entry == door) {
-            candidate = index;
-            break;
-        }
-    }
-    return candidate;
 }
 
 void DSWK_InsertCandidates(DSWK_t *work) {
@@ -1014,8 +999,7 @@ int32_t DSWK_QueryDoorLine(const Vector3 *start, const Vector3 *end) {
     Vector3 localEnd;
     Vector3 localStart;
     CollisionLineQuery query;
-    const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    Character *const player = map->ryo;
+    Character *const player = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(player));
     mask = MAPCTRL_GetCollisionMask();
 

@@ -20,14 +20,18 @@
 float g_fCurrWorldToGridFactor = 0.0f;
 #endif
 Vector3 g_objeCameraPosition = SHEN_ZERO;
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 Matrix4x4 g_mapClipBaseMatrix = SHEN_ZERO;
+#endif
 int32_t g_ActiveGridTier = 0;
 int32_t g_shouldUseLODVisibilityThisFrame = 0;
 int16_t g_objeCameraGridX = 0;
 int16_t g_objeCameraGridZ = 0;
 #if SHENMUE_IS_S1
 Vector2s g_objeCameraCell = SHEN_ZERO;
+#if !defined(SHENMUE_S1_SHC)
 Matrix4x4 g_mapAlphaClipBaseMatrix = SHEN_ZERO;
+#endif
 #endif
 
 Task *OBJE_Init_int16_t(int16_t queue) {
@@ -145,8 +149,19 @@ void OBJE_DrawTransformedMaps(void *param) {
 
 #if SHENMUE_IS_S1
 
+#if defined(SHENMUE_S1_SHC)
+#define OBJE_CELL_INPUTS(count, cells, runs, records) count, cells, runs, records
+#else
+#define OBJE_CELL_INPUTS(count, cells, runs, records) records, count, cells, runs
+#endif
+
 void OBJE_DrawStaticMaps(void *param) {
     int16_t index;
+#if defined(SHENMUE_S1_SHC)
+
+    register const float transparent = 1.1920929e-07f;
+    register const float opaque = 1.0f;
+#endif
     if (!g_framePresentationPermission)
         return;
     CAME_GetEyePosition(&g_objeCameraPosition);
@@ -154,7 +169,11 @@ void OBJE_DrawStaticMaps(void *param) {
     for (index = 0; index < 32; ++index) {
         DynamicMapEntry *map;
         Vector4 savedColour;
+#if defined(SHENMUE_S1_SHC)
+        register float savedIntensity;
+#else
         float savedIntensity;
+#endif
         int32_t savedLightMode;
         int32_t reflected;
         if (!DYNM_GetMapModel(index) || !DYNM_GetRenderEnabled(index))
@@ -166,12 +185,18 @@ void OBJE_DrawStaticMaps(void *param) {
             Vector4 colour;
             GetGlobalSceneLighting(&savedColour);
             savedIntensity = GetLightIntensity(0);
+#if defined(SHENMUE_S1_SHC)
+            colour.x = colour.y = colour.z = colour.w = Weather_GetPublishedAmbient();
+            lightSetGlobalSceneLighting(&colour);
+            SetLightIntensity(0, Weather_GetPublishedIntensity());
+#else
             colour.x = g_weatherPublishedAmbient;
             colour.y = g_weatherPublishedAmbient;
             colour.z = g_weatherPublishedAmbient;
             colour.w = g_weatherPublishedAmbient;
             lightSetGlobalSceneLighting(&colour);
             SetLightIntensity(0, g_weatherPublishedIntensity);
+#endif
             savedLightMode = LGHT_GetMode();
             SetLightProcessingMode(1);
             UpdateEffectLightsForCamera();
@@ -209,25 +234,35 @@ void OBJE_DrawStaticMaps(void *param) {
                 origin = g_objeCameraCell;
             } else {
                 Vector3 local;
+#if defined(SHENMUE_S1_SHC)
+                register const float deltaX = g_objeCameraPosition.x - position.x;
+                register const float deltaZ = g_objeCameraPosition.z - position.z;
+#else
                 const float deltaX = g_objeCameraPosition.x - position.x;
                 const float deltaZ = g_objeCameraPosition.z - position.z;
+#endif
                 Vector2 rotation;
                 CalculateFixedSinCos(((uint16_t)(yaw)), &rotation);
                 local.x = __builtin_fmaf(deltaX, rotation.y, rotation.x * deltaZ);
                 local.y = 0.0f;
                 local.z = rotation.y * deltaZ - rotation.x * deltaX;
                 DYNM_GetClipCellCoordinates(&local, &origin);
-                njTranslate(nullptr, position.x, position.y, position.z);
-                njRotateY(nullptr, yaw);
+                TranslateCurrent(position.x, position.y, position.z);
+                RotateCurrentY(yaw);
             }
             opacity = map->lightingOverride01;
+#if defined(SHENMUE_S1_SHC)
+            if (opacity != opaque) {
+                if (!(__builtin_fabsf(opacity) < transparent))
+#else
             if (opacity != 1.0f) {
                 if (!(__builtin_fabsf(opacity) < 1.1920929e-07f))
-                    OBJE_DrawAlphaCellRuns(records, cellCount, cells, runs, runCount, origin.x, origin.y, opacity);
+#endif
+                    OBJE_DrawAlphaCellRuns(OBJE_CELL_INPUTS(cellCount, cells, runs, records), runCount, origin.x, origin.y, opacity);
             } else if (g_shouldUseLODVisibilityThisFrame && DYNM_GetOcclusionEnabled(index)) {
-                OBJE_DrawOccludedCellRuns(records, cellCount, cells, runs, runCount, origin.x, origin.y);
+                OBJE_DrawOccludedCellRuns(OBJE_CELL_INPUTS(cellCount, cells, runs, records), runCount, origin.x, origin.y);
             } else {
-                OBJE_DrawCellRuns(records, cellCount, cells, runs, runCount, origin.x, origin.y);
+                OBJE_DrawCellRuns(OBJE_CELL_INPUTS(cellCount, cells, runs, records), runCount, origin.x, origin.y);
             }
         }
         if (map->drawState) {
@@ -276,16 +311,20 @@ void OBJE_DrawTransformedMaps(void *param) {
             local.y = 0.0f;
             local.z = rotation.y * deltaZ - rotation.x * deltaX;
             DYNM_GetClipCellCoordinates(&local, &origin);
-            njTranslate(nullptr, position.x, position.y, position.z);
-            njRotateY(nullptr, yaw);
+            TranslateCurrent(position.x, position.y, position.z);
+            RotateCurrentY(yaw);
         }
         if (g_shouldUseLODVisibilityThisFrame && g_dynamicMapStaticTransforms[index].retainedControl)
-            OBJE_DrawOccludedCellRuns(map->sceneObjectData, cellCount, cells, map->clipCellPointers, map->sceneObjectCount, origin.x, origin.y);
+            OBJE_DrawOccludedCellRuns(
+                OBJE_CELL_INPUTS(cellCount, cells, map->clipCellPointers, map->sceneObjectData), map->sceneObjectCount, origin.x, origin.y);
         else
-            OBJE_DrawCellRuns(map->sceneObjectData, cellCount, cells, map->clipCellPointers, map->sceneObjectCount, origin.x, origin.y);
+            OBJE_DrawCellRuns(
+                OBJE_CELL_INPUTS(cellCount, cells, map->clipCellPointers, map->sceneObjectData), map->sceneObjectCount, origin.x, origin.y);
         Matrix4x4_Pop(1);
     }
 }
+
+#undef OBJE_CELL_INPUTS
 #endif
 
 #endif

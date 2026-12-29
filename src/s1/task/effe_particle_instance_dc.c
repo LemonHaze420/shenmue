@@ -103,9 +103,9 @@ static void ParticleKind2Swirl(Particle *particle, ParticleChannel *unused1) {
     particle->position.y += particle->velocity.y;
     particle->position.z = SHEN_FMA(sine, particle->velocity.z, particle->position.z);
     if (++alpha >= 127) {
-        particle->velocity.x = SHEN_FMA(0.0019999999f, RandomFloat(), -0.0009999999f);
-        particle->velocity.z = SHEN_FMA(0.0019999999f, RandomFloat(), -0.0009999999f);
-        particle->velocity.y = SHEN_FMA(particle->velocity.y, RandomFloat(), 0.0009999999f);
+        particle->velocity.x = SHEN_FMA(0.0019999999f, RandomFloat(), -0.00099999994f);
+        particle->velocity.z = SHEN_FMA(0.0019999999f, RandomFloat(), -0.00099999994f);
+        particle->velocity.y = SHEN_FMA(particle->velocity.y, RandomFloat(), 0.00099999994f);
         particle->update = ParticleKind2Fade;
         alpha = 127;
     }
@@ -265,7 +265,7 @@ int32_t EFFE_CreateParticleInstance(const Vector3 *position, const Vector3 *rang
     EffeRegistryCallback tune;
     int32_t token;
     EffeInstance *instance;
-    float decayStep;
+    register float decayStep;
     float decayScale;
     float particleScale;
     float fftStep;
@@ -291,7 +291,7 @@ int32_t EFFE_CreateParticleInstance(const Vector3 *position, const Vector3 *rang
     instance->flags = flags;
     instance->count = count;
     instance->kind = kind;
-    decayStep = 0.0060392143f;
+    decayStep = 0.0060392144f;
     decayScale = 1.2019607f;
     particleScale = 0.1f;
     fftStep = 128.0f;
@@ -409,12 +409,12 @@ int32_t EFFE_CreateParticleInstance(const Vector3 *position, const Vector3 *rang
 #if SHENMUE_IS_S1
 
 int32_t EFFE_ConfigureParticleInstance(
-    int32_t kind, int32_t index, const Vector3 *position, const Vector3 *range, int32_t count, float probability, uint32_t flags) {
+    register int32_t kind, register int32_t index, const Vector3 *position, const Vector3 *range, int32_t count, float probability, uint32_t flags) {
     Vector3 velocity;
     Vector3 velocityRange;
     float falloff[64];
     ParticleUpdate spawn;
-    EffeInstance *instance;
+    register EffeInstance *instance;
     float decayStep;
     float decayScale;
     float particleScale;
@@ -432,14 +432,18 @@ int32_t EFFE_ConfigureParticleInstance(
     instance->count = count;
     instance->kind = kind;
     decayScale = 1.2019607f;
-    decayStep = 0.0060392143f;
+    decayStep = 0.0060392144f;
     particleScale = 0.1f;
     switch (instance->kind) {
     case 0:
         instance->decayStep = g_effeParticleKind0.decayStep = decayStep;
         instance->decayScale = g_effeParticleKind0.decayScale = decayScale;
         instance->particleScale = g_effeParticleKind0.particleScale = particleScale;
+#if defined(SHENMUE_S1_SHC)
+        spawn = SpawnInactiveParticle;
+#else
         spawn = ParticleKind0Spawn;
+#endif
         break;
     case 1:
         instance->decayStep = decayStep;
@@ -481,7 +485,7 @@ int32_t EFFE_ConfigureParticleInstance(
     }
     if (instance->shared) {
         SetFftEffectFalloff(g_effeFftData[instance->shared->channel], ScaleFftFalloff(5.0f, BuildFftFalloff(2.8f, falloff)));
-        SetFftEffectPhaseScale(g_effeFftData[instance->shared->channel], 0.29999998f);
+        SetFftEffectPhaseScale(g_effeFftData[instance->shared->channel], 0.299999983f);
     }
     SetParticleChannelCallback(instance->channel, spawn);
     SetParticleChannelPositionRange(

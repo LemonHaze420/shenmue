@@ -4,6 +4,7 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 #include "platform/dc/particle_effects_dc.h"
+#include "platform/dc/particle_simulation_dc.h"
 #include "platform/dc/matrix_dc.h"
 
 ParticleTestAttachment g_particleTestAttachment = SHEN_ZERO;
@@ -128,7 +129,11 @@ int32_t EFFE_InitializeParticleTest() {
     SetFftEffectColour(g_particleTestFftChannel, 0xffff);
     SetFftEffectPixels(g_particleTestFftChannel, g_particleTestPixels);
     SetFftEffectActive(g_particleTestFftChannel, 1);
+#if defined(SHENMUE_S1_SHC)
+    InitializeParticleChannelWithSpawnMode(g_particleTestChannels[0], 600, 0, g_particleTestParticles[0], 0);
+#else
     InitializeParticleChannelParticles(g_particleTestChannels[0], 600, 0, g_particleTestParticles[0]);
+#endif
     SetParticleChannelPositionRange(g_particleTestChannels[0], parameters->position.x, parameters->position.y, parameters->position.z,
         parameters->positionRange.x, parameters->positionRange.y, parameters->positionRange.z);
     SetParticleChannelCallback(g_particleTestChannels[0], ParticleTestSpawn);
@@ -141,7 +146,11 @@ int32_t EFFE_InitializeParticleTest() {
     SetParticleChannelDepthMode(g_particleTestChannels[0], 1);
     SetParticleChannelActive(g_particleTestChannels[0], 1);
     g_particleChannels[g_particleTestChannels[0]].colour = parameters->colour;
+#if defined(SHENMUE_S1_SHC)
+    InitializeParticleChannelWithSpawnMode(g_particleTestChannels[1], 600, 0, g_particleTestParticles[1], 0);
+#else
     InitializeParticleChannelParticles(g_particleTestChannels[1], 600, 0, g_particleTestParticles[1]);
+#endif
     SetParticleChannelPositionRange(g_particleTestChannels[1], parameters->position.x + parameters->secondPositionOffset.x,
         parameters->position.y + parameters->secondPositionOffset.y, parameters->position.z + parameters->secondPositionOffset.z,
         parameters->positionRange.x, parameters->positionRange.y, parameters->positionRange.z);

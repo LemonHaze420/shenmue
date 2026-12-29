@@ -390,7 +390,7 @@ const SearchEntry *const entry = g_searchEntries + (-1 - g_searchCurrentIdentifi
         g_searchDistanceParameter = 20.0f;
         CHAR_SetWorldYaw(ryo, ((int32_t)(g_searchCameraReferenceYaw)));
         break;
-    
+
 }
 }
     case 3: {
@@ -733,6 +733,250 @@ float g_searchLockTargetDistance = 0.0f;
 float g_searchLockTargetVelocity = 0.0f;
 
 #if SHENMUE_IS_S1
+#include "s1/player_control_dc.h"
+#include "s1/player_stats_dc.h"
+#include "s1/input_dc.h"
+#include "s1/task/scen/retail_dc.h"
+#include "s1/task/scen/flags_retail_dc.h"
+#include "s1/ui_state_retail_dc.h"
+
+#if defined(SHENMUE_S1_SHC)
+
+#pragma inline(SRCH_ClearLockOnFlags)
+static void SRCH_ClearLockOnFlags() {
+    ((SearchLockFlagBits *)&g_searchLockOnFlags)->active = 0;
+    ((SearchLockFlagBits *)&g_searchLockOnFlags)->selected = 0;
+    ((SearchLockFlagBits *)&g_searchLockOnFlags)->bit29 = 0;
+}
+#endif
+
+void SRCH_InitEx(SHEN_CONST SearchEntry *entries) {
+#if defined(SHENMUE_S1_SHC)
+    SRCH_ClearLockOnFlags();
+#else
+    volatile uint8_t *const flags = ((volatile uint8_t *)(&g_searchLockOnFlags)) + 3;
+    *flags = ((uint8_t)(*flags & 0x7fU));
+    *flags = ((uint8_t)(*flags & 0xbfU));
+    *flags = ((uint8_t)(*flags & 0xdfU));
+#endif
+    g_searchEntries = entries;
+    g_searchEntrySelectorFilter = -1;
+    g_searchLockSelection.pendingSelectedIdentifier = -1;
+    g_searchCandidateYawConeWidth = 0x6aaa;
+    g_maxCharacterSearchExtent = 2.5f;
+    g_fallbackSearchExtent = 2.5f;
+    g_searchTargetDistance = 0.59999997f;
+    g_searchAnyInputPressedLatched = 0;
+    g_searchAPressedLatched = 0;
+    g_currentSearchState = 0;
+#if SHENMUE_SRCH_TRACK_FOCUS
+    g_searchCurrentIdentifier = -1;
+#endif
+    g_searchCandidateId = -1;
+    g_searchPendingExplicitMapInfoId = 0;
+    g_searchAccumulatedOffset = g_searchCameraTransitionActive = 0;
+    g_searchTemporaryFocusedCharacter = 0;
+#if SHENMUE_SRCH_TRACK_FOCUS
+    {
+        const int32_t phase = 0;
+        g_searchFocusedAction = nullptr;
+        g_searchFocusPhase = phase;
+        SetScenarioFlagOrStat(15, 7, phase);
+    }
+#endif
+}
+
+void SRCH_SetPendingSelectedIdentifier(int32_t identifier) {
+#if defined(SHENMUE_S1_SHC)
+
+    g_searchEntrySelectorFilter = identifier;
+#else
+    g_searchLockSelection.pendingSelectedIdentifier = identifier;
+#endif
+}
+
+void SRCH_SetPendingExplicitMapInfoId(int32_t identifier) {
+    g_searchPendingExplicitMapInfoId = identifier;
+}
+
+#if defined(SHENMUE_S1_SHC)
+void SRCH_SetCandidateYawConeWidth(float value) {
+    g_searchCandidateYawConeWidth = (int16_t)value;
+}
+#endif
+
+void SRCH_SetPrimaryCharacterSearchExtent(float value) {
+    g_maxCharacterSearchExtent = value;
+}
+
+void SRCH_SetFallbackCharacterSearchExtent(float value) {
+    g_fallbackSearchExtent = value;
+}
+
+void SRCH_SetTargetDistance(float value) {
+    g_searchTargetDistance = value;
+}
+
+void SRCH_ReleaseLockOnCamera() {
+#if defined(SHENMUE_S1_SHC)
+    SearchLockFlagBits *const flags = ((SearchLockFlagBits *)&g_searchLockOnFlags);
+    if (flags->active) {
+        flags->active = 0;
+        SRCH_ClearLockOnFlags();
+#else
+    volatile uint8_t *const flags = ((volatile uint8_t *)(&g_searchLockOnFlags)) + 3;
+    if (*flags & 0x80U) {
+        *flags = ((uint8_t)(*flags & 0x7fU));
+        *flags = ((uint8_t)(*flags & 0x7fU));
+        *flags = ((uint8_t)(*flags & 0xbfU));
+        *flags = ((uint8_t)(*flags & 0xdfU));
+#endif
+        SRCH_ExecuteCommand(2);
+    }
+    g_searchAnyInputPressedLatched = 0;
+    g_searchAPressedLatched = 0;
+}
+
+#if defined(SHENMUE_S1_SHC)
+int32_t SRCH_GetPendingSelectedTarget(Vector3 *position) {
+    *position = g_searchLockSelection.lockTargetPosition;
+    return g_searchLockSelection.pendingSelectedIdentifier;
+}
+#endif
+
+int32_t SRCH_ExecuteCommand(int32_t command) {
+    int32_t result = -1;
+    if (command == 2) {
+        switch (g_currentSearchState) {
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+            UI_SetDefaultHelp(g_searchPreviousHelpToken, g_searchPreviousHelpButton);
+            break;
+        }
+        g_currentSearchState = 0;
+        g_searchCandidateId = -1;
+        g_searchTemporaryFocusedCharacter = 0;
+        g_searchAPressedLatched = g_searchAnyInputPressedLatched = 0;
+        return 0;
+    }
+    if (command == 3) {
+        int32_t candidate = g_searchCandidateId;
+        if (candidate < 0) {
+            switch (g_currentSearchState) {
+            case 2:
+            case 3:
+            case 5:
+                candidate = -1 - candidate;
+                break;
+            default:
+                candidate = -1;
+                break;
+            }
+        }
+        return candidate;
+    }
+    if (command == 6)
+        return g_searchTemporaryFocusedCharacter;
+    if (command != -1 && command != 1)
+        return 0;
+
+    g_searchTickCount = ((int32_t)(((uint32_t)(g_searchTickCount)) + 1U));
+    if (command == 1)
+        g_searchUpdatesThisFrame = ((int32_t)(((uint32_t)(g_searchUpdatesThisFrame)) + 1U));
+    if (!(((const int8_t *)(&g_searchLockOnFlags))[3] & 0x80)) {
+        if (g_searchTickCount > 1) {
+            if (command == 1) {
+                if (g_searchUpdatesThisFrame > 1) {
+                    command = 0;
+                    result = g_searchCachedFocused;
+                }
+            } else if (((int32_t)(((uint32_t)(g_searchTickCount)) - g_searchUpdatesThisFrame)) > 1) {
+                command = 0;
+                result = g_searchCachedUpdateResult;
+            }
+        } else {
+            switch (g_currentSearchState) {
+            case 2:
+            case 3:
+            case 5:
+                srchUpdateForCurrentDetected();
+                break;
+            default:
+                g_searchAPressedLatched = g_searchAnyInputPressedLatched = 0;
+                break;
+            }
+            srchUpdate();
+        }
+        if (command) {
+            if ((command == 1 || g_searchAPressedLatched) && SRCH_CanSelectTarget(0) && srchUpdateLockOnCamTargetPosRot()) {
+                if (command != 1) {
+                    PlayerStatsPages *const pages = &g_playerStats.pages;
+                    g_searchAPressedLatched = g_searchAnyInputPressedLatched = 0;
+                    if (!++pages->searchSelectCount)
+                        --pages->searchSelectCount;
+                }
+                if (g_searchLockSelection.selectedEntryType != 1 && g_searchLockSelection.selectedEntryType != -2) {
+                    result = g_searchLockSelection.pendingSelectedIdentifier;
+                    g_searchLockSelection.pendingSelectedIdentifier = -1;
+                } else {
+                    srchComputeCameraForLockOnObject();
+                }
+            }
+            if (command == 1)
+                g_searchCachedFocused = result;
+            else
+                g_searchCachedUpdateResult = result;
+        }
+    } else if (g_searchTickCount > 1) {
+        result = g_searchCachedResult;
+    } else {
+        srchUpdateForCurrentDetected();
+        switch (g_searchLockCameraPhase) {
+        case 0:
+            if (srchUpdateLockOnCam())
+                ++g_searchLockCameraPhase;
+            break;
+        case 1: {
+#if defined(SHENMUE_S1_SHC)
+            ((uint8_t *)&g_searchLockOnFlags)[3] |= 0x40U;
+#else
+            volatile uint8_t *const flags = ((volatile uint8_t *)(&g_searchLockOnFlags)) + 3;
+            *flags = ((uint8_t)(*flags | 0x40U));
+#endif
+            result = g_searchLockSelection.pendingSelectedIdentifier;
+            g_searchLockSelection.pendingSelectedIdentifier = -1;
+            ++g_searchLockCameraPhase;
+            break;
+        }
+        case 2:
+            if (g_searchAnyInputPressedLatched)
+                ++g_searchLockCameraPhase;
+            break;
+        case 3: {
+#if defined(SHENMUE_S1_SHC)
+            ((uint8_t *)&g_searchLockOnFlags)[3] &= 0x7fU;
+            g_currentSearchState = 5;
+            SRCH_ClearLockOnFlags();
+#else
+            volatile uint8_t *const flags = ((volatile uint8_t *)(&g_searchLockOnFlags)) + 3;
+            *flags = ((uint8_t)(*flags & 0x7fU));
+            g_currentSearchState = 5;
+            *flags = ((uint8_t)(*flags & 0x7fU));
+            *flags = ((uint8_t)(*flags & 0xbfU));
+            *flags = ((uint8_t)(*flags & 0xdfU));
+#endif
+            g_searchAPressedLatched = g_searchAnyInputPressedLatched = 0;
+            break;
+        }
+        }
+        g_searchCachedResult = result;
+    }
+    return result;
+}
+
 void srchComputeCameraForLockOnObject() {
     Vector3 direction;
     Vector3 eye;
@@ -820,10 +1064,6 @@ uint16_t g_searchDirectionInputLatched = 0;
 uint16_t g_searchLastProcessedDirectionInput = 0;
 int32_t g_searchPreviousGameState = 0;
 int32_t g_searchSavedAuthorState = 0;
-int16_t AbsAngle16(int32_t angle) {
-    const uint16_t value = ((uint16_t)(angle));
-    return ((int16_t)(value <= 0x8000U ? value : -((int16_t)(value))));
-}
 
 #endif
 
@@ -849,40 +1089,7 @@ int16_t AbsAngle16(int32_t angle) {
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
-#if SHENMUE_IS_S1
-int32_t srchUpdateLockOnCamTargetPosRot() {
-    SearchLockSelection *const selection = &g_searchLockSelection;
-    int32_t identifier;
-    const SearchEntry *entry;
-    Vector3 direction;
-    Vector3 eye;
-    selection->pendingSelectedIdentifier = -1;
-    identifier = g_searchCandidateId;
-    if (identifier < 0)
-        return 0;
-    entry = g_searchEntries + identifier;
-    selection->pendingSelectedIdentifier = ((int32_t)(entry->name));
-    selection->selectedEntryFlags = ((uint8_t)(entry->flags));
-    selection->selectedEntryType = entry->attachmentType;
-    if (entry->attachmentType < 0) {
-        selection->lockTargetPosition = entry->position;
-    } else {
-        Character *const character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, entry->name);
-        if (!character)
-            return 0;
-        CHAR_GetPosition(character, &selection->lockTargetPosition);
-        selection->lockTargetPosition.x += entry->position.x;
-        selection->lockTargetPosition.y += entry->position.y;
-        selection->lockTargetPosition.z += entry->position.z;
-    }
-    CAME_GetEyePosition(&eye);
-    direction.x = selection->lockTargetPosition.x - eye.x;
-    direction.y = selection->lockTargetPosition.y - eye.y;
-    direction.z = selection->lockTargetPosition.z - eye.z;
-    SRCH_VectorToAngles(&direction, &selection->targetYaw, &selection->targetPitch);
-    return 1;
-}
-#else
+#if SHENMUE_IS_DEMO
 int32_t srchUpdateLockOnCamTargetPosRot() {
     int32_t identifier;
     const SearchEntry *entry;
@@ -951,6 +1158,51 @@ int32_t srchUpdateLockOnCam() {
     return complete;
 }
 
+#if SHENMUE_IS_S1
+int32_t srchUpdateLockOnCamTargetPosRot() {
+    SearchLockSelection *const selection = &g_searchLockSelection;
+    int32_t identifier;
+    const SearchEntry *entry;
+    Vector3 direction;
+    Vector3 eye;
+    selection->pendingSelectedIdentifier = -1;
+    identifier = g_searchCandidateId;
+    if (identifier < 0)
+        return 0;
+    entry = g_searchEntries + identifier;
+    selection->pendingSelectedIdentifier = ((int32_t)(entry->name));
+    selection->selectedEntryFlags = ((uint8_t)(entry->flags));
+    selection->selectedEntryType = entry->attachmentType;
+    if (entry->attachmentType < 0) {
+        selection->lockTargetPosition = entry->position;
+    } else {
+        Character *const character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, entry->name);
+        if (!character)
+            return 0;
+        CHAR_GetPosition(character, &selection->lockTargetPosition);
+        selection->lockTargetPosition.x += entry->position.x;
+        selection->lockTargetPosition.y += entry->position.y;
+        selection->lockTargetPosition.z += entry->position.z;
+    }
+    CAME_GetEyePosition(&eye);
+    direction.x = selection->lockTargetPosition.x - eye.x;
+    direction.y = selection->lockTargetPosition.y - eye.y;
+    direction.z = selection->lockTargetPosition.z - eye.z;
+    SRCH_VectorToAngles(&direction, &selection->targetYaw, &selection->targetPitch);
+    return 1;
+}
+
+void srchUpdateForCurrentDetected() {
+    const InputSlot *const input = PADC_GetInput(MAPCTRL_GetPadCaptureEntry());
+    if (input) {
+        if (input->pressedPriority & 0x400U)
+            g_searchAPressedLatched = 1;
+        if (input->pressedPriority & 0xf6c6U)
+            g_searchAnyInputPressedLatched = 1;
+    }
+}
+#endif
+
 float SRCH_VectorToAngles(const Vector3 *direction, int32_t *yaw, int32_t *pitch) {
     const float length = njScalor(direction);
     if (length > 0.001f) {
@@ -982,11 +1234,29 @@ void SRCH_DecayCameraDistance(float *distance, float *velocity, float coefficien
         step = 0.01f;
     if (step > current)
         step = current;
-    if (step > 0.29999998f)
-        step = 0.29999998f;
+    if (step > 0.299999983f)
+        step = 0.299999983f;
     *distance = *distance - step;
     *velocity = step;
 }
+
+#if SHENMUE_IS_S1
+int32_t SRCH_CanSelectTarget(int32_t scripted) {
+    int32_t state;
+    int32_t token;
+    state = CAME_GetAuthorGameState();
+    token = HLib_GetTaskDataForTask(g_mapControlTask)->taskToken;
+    if (!scripted) {
+        if (state == 0 || state == 17 || state == 9) {
+            if (token)
+                return 1;
+        }
+    } else if (state == 17 && ShouldRun() && token) {
+        return 1;
+    }
+    return 0;
+}
+#endif
 
 void SRCH_PolarToPosition(float distance, int32_t yaw, int32_t pitch, Vector3 *position) {
     position->x = 0.0f;
@@ -1003,6 +1273,11 @@ void SRCH_PolarToPosition(float distance, int32_t yaw, int32_t pitch, Vector3 *p
 #endif
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 #define SHENMUE_SRCH_STATE(name) name
+
+int16_t AbsAngle16(int32_t angle) {
+    const uint16_t value = ((uint16_t)(angle));
+    return ((int16_t)(value <= 0x8000U ? value : -((int16_t)(value))));
+}
 
 int32_t srchGetTransformedEntityPosition(Vector3 *position, const Vector3 *origin) {
     int32_t result = -1;
@@ -1067,7 +1342,7 @@ int32_t FindCandidateInWorldOrScreen(const Vector3 *cameraPoint, Vector3 *positi
     int32_t euler[3];
     Matrix4x4 view;
     volatile float yawX;
-    volatile float yawZ;
+    float yawZ;
     volatile float turnX;
     volatile float turnZ;
     int32_t index;
@@ -1083,14 +1358,14 @@ int32_t FindCandidateInWorldOrScreen(const Vector3 *cameraPoint, Vector3 *positi
         UpdateWorldToScreenMatrix(640.0f, 480.0f);
     } else {
         maxDistance = 1.0f;
-        secondaryDistance = maxDistance;
+        secondaryDistance = 1.0f;
         CAME_CopyViewMatrix(&view);
         LoadMatrix(&view);
         Matrix4x4_TransformPoint(position, &viewPosition);
     }
     for (index = 0; ((int16_t)(entry->flags)) >= 0; ++entry, ++index) {
         float extent;
-        int32_t candidateYaw;
+        uint16_t candidateYaw;
         float x;
         float y;
         float z;
@@ -1111,7 +1386,7 @@ int32_t FindCandidateInWorldOrScreen(const Vector3 *cameraPoint, Vector3 *positi
             UnitCurrentMatrix();
             Matrix4x4_preTranslate(candidate.x, candidate.y, candidate.z);
             if (entry->useYaw) {
-                CHAR_GetWorldRotation(character, ((Vector3i *)(&euler)));
+                CHAR_GetWorldRotation(character, ((Vector3i *)(&euler[0])));
                 Matrix4x4_SetViewMatrixFromEuler(euler[0], euler[1], euler[2]);
             } else {
                 turnX = candidate.x - origin->x;
@@ -1122,7 +1397,7 @@ int32_t FindCandidateInWorldOrScreen(const Vector3 *cameraPoint, Vector3 *positi
             GetTranslation(&candidate);
             Matrix4x4_Pop(1);
         }
-        if (origin->y > candidate.y || candidate.y > origin->y + 2.5f)
+        if (candidate.y < origin->y || candidate.y > origin->y + 2.5f)
             continue;
         yawX = yawReference->x - candidate.x;
         yawZ = yawReference->z - candidate.z;
@@ -1186,7 +1461,7 @@ bool IsOutsideViewCone(const Vector3 *destination, const Vector3 *source) {
     Vector3 point;
     x = destination->x - source->x;
     z = destination->z - source->z;
-    scalar = 0.14999999f / SHEN_SQRT(SHEN_FMA(x, x, z * z));
+    scalar = 0.1499999911f / SHEN_SQRT(SHEN_FMA(x, x, z * z));
     z *= scalar;
     x *= scalar;
     point.x = source->x - z;
@@ -1209,36 +1484,30 @@ uint32_t srchFindClosestCharacterToScreenCenter(Vector3 *worldStart, const Vecto
     Character *character;
     Vector2 screen;
     g_searchTemporaryFocusedCharacter = 0;
-    characters = g_scenSearchCharacters;
-    Matrix4x4_Push(nullptr);
-    maxDistance = 99999999;
-    UpdateWorldToScreenMatrix(640.0f, 480.0f);
-    while ((name = *characters++) != 0) {
-        character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
-        if (!character)
-            continue;
-        mtwkGetCharaBonePosition(character, 0x2f, worldStart);
-        worldStart->y += 0.049999997f;
-        if (IsOutsideViewCone(destination, worldStart))
-            continue;
-        ProjectWorldPointToScreen(worldStart, &screen);
-        screen.x -= 320.0f;
-        screen.y -= 240.0f;
-        if (!(screen.x > -180.0f))
-            continue;
-        if (!(180.0f > screen.x))
-            continue;
-        if (!(screen.y > -140.0f))
-            continue;
-        if (!(140.0f > screen.y))
-            continue;
-        distance = (int32_t)SHEN_FMA(screen.x, screen.x, screen.y * screen.y);
-        if (distance >= maxDistance)
-            continue;
-        g_searchTemporaryFocusedCharacter = name;
-        maxDistance = distance;
+    if ((characters = SCEN_GetSearchCharacters()) != nullptr) {
+        maxDistance = 99999999;
+        Matrix4x4_Push(nullptr);
+        UpdateWorldToScreenMatrix(640.0f, 480.0f);
+        while ((name = *characters++) != 0) {
+            if ((character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name)) != nullptr) {
+                mtwkGetCharaBonePosition(character, 0x2f, worldStart);
+                worldStart->y += 0.049999998f;
+                if (IsOutsideViewCone(destination, worldStart))
+                    continue;
+                ProjectWorldPointToScreen(worldStart, &screen);
+                screen.x -= 320.0f;
+                screen.y -= 240.0f;
+                if (!(screen.x > -180.0f && screen.x < 180.0f && screen.y > -140.0f && screen.y < 140.0f))
+                    continue;
+                distance = (int32_t)SHEN_FMA(screen.x, screen.x, screen.y * screen.y);
+                if (distance >= maxDistance)
+                    continue;
+                maxDistance = distance;
+                g_searchTemporaryFocusedCharacter = name;
+            }
+        }
+        Matrix4x4_Pop(1);
     }
-    Matrix4x4_Pop(1);
     return g_searchTemporaryFocusedCharacter;
 }
 
@@ -1262,63 +1531,62 @@ void srchFindClosestPointOnMapWithinAngle(int32_t center) {
     coneMinDot = CosFixed(0x471c);
     coneMaxDot = CosFixed(0xe38);
     closest = 0;
-    characters = g_scenSearchCharacters;
-    overallDistance = 1e+08f;
-    coneDistance = 1e+08f;
-    Matrix4x4_Push(nullptr);
-    CAME_CopyViewMatrix(&m);
-    LoadMatrix(&m);
-    Matrix4x4_TransformPoint(&g_searchCharacterCameraHistory[0], &viewCurrent);
-    while ((name = *characters++) != 0) {
-        if (name == g_searchTemporaryFocusedCharacter)
-            continue;
-        character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name);
-        if (!character)
-            continue;
-        mtwkGetCharaBonePosition(character, 0x2f, &head);
-        head.y += 0.049999997f;
-        Matrix4x4_TransformPoint(&head, &viewHead);
-        deltaX = viewCurrent.x - viewHead.x;
-        deltaZ = viewCurrent.z - viewHead.z;
-        distance = SHEN_FMA(deltaX, deltaX, deltaZ * deltaZ);
-        if (!(overallDistance > distance))
-            continue;
-        if (center & 0xffff0000) {
-            overallDistance = distance;
-            closest = name;
-            continue;
+    characters = SCEN_GetSearchCharacters();
+    if (characters) {
+        overallDistance = 99999999.0f;
+        coneDistance = 99999999.0f;
+        Matrix4x4_Push(nullptr);
+        CAME_CopyViewMatrix(&m);
+        LoadMatrix(&m);
+        Matrix4x4_TransformPoint(&g_searchCharacterCameraHistory[0], &viewCurrent);
+        while ((name = *characters++) != 0) {
+            if (name == g_searchTemporaryFocusedCharacter)
+                continue;
+            if (!(character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, name)))
+                continue;
+            mtwkGetCharaBonePosition(character, 0x2f, &head);
+            head.y += 0.049999998f;
+            Matrix4x4_TransformPoint(&head, &viewHead);
+            deltaX = viewCurrent.x - viewHead.x;
+            deltaZ = viewCurrent.z - viewHead.z;
+            distance = SHEN_FMA(deltaX, deltaX, deltaZ * deltaZ);
+            if (!(overallDistance > distance))
+                continue;
+            if (center & 0xffff0000) {
+                overallDistance = distance;
+                closest = name;
+                continue;
+            }
+            dot = CosFixed((ArcTan2Fixed(deltaX, -deltaZ) - center) & 0xffff);
+            if (!(dot > coneMinDot))
+                continue;
+            if (dot > coneMaxDot) {
+                overallDistance = distance;
+                coneMinDot = coneMaxDot;
+            } else if (coneDistance > distance) {
+                coneDistance = distance;
+            } else {
+                distance = -1.0f;
+            }
+            if (distance > 0.0f)
+                closest = name;
         }
-        dot = CosFixed((ArcTan2Fixed(deltaX, -deltaZ) - center) & 0xffff);
-        if (!(dot > coneMinDot))
-            continue;
-        if (dot > coneMaxDot) {
-            overallDistance = distance;
-            coneMinDot = coneMaxDot;
-        } else if (coneDistance > distance) {
-            coneDistance = distance;
-        } else {
-            distance = -1.0f;
-        }
-        if (distance > 0.0f)
-            closest = name;
+        Matrix4x4_Pop(1);
     }
-    Matrix4x4_Pop(1);
     if (closest)
         g_searchTemporaryFocusedCharacter = closest;
 }
 
 void srchResolveFocusedTarget() {
-    const uint32_t *characters = &(g_scenSearchCharacters[0]);
-    int32_t characterIndex;
-    for (characterIndex = 0; characterIndex < 9; ++characterIndex) {
-        const uint32_t name = characters[characterIndex];
-        if (!name)
-            break;
-        if (name == g_searchTemporaryFocusedCharacter) {
-            const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-            if (CHID_Find(control->scenarioTask, name))
-                return;
-            break;
+    const uint32_t *characters;
+    uint32_t name;
+    if ((characters = SCEN_GetSearchCharacters()) != nullptr) {
+        while ((name = *characters++) != 0) {
+            if (name == g_searchTemporaryFocusedCharacter) {
+                if (CHID_Find(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask, name))
+                    return;
+                break;
+            }
         }
     }
     g_searchTemporaryFocusedCharacter = 0;
@@ -1338,107 +1606,138 @@ uint32_t SRCH_GetEntryYaw(int32_t index, const Vector3 *position, const Vector3 
 #endif
 #if SHENMUE_IS_S1
 
-void convUpdateAnchorSmoothing() {
-    const float verticalScale = convShouldComputeBetweenTwoEntities() ? 0.79999995f : 0.29999998f;
-    constexpr float horizontalThreshold = 0.29999998f;
-    constexpr float stopThreshold = 0.01f;
-    const float verticalThreshold = verticalScale * horizontalThreshold;
-    Vector3 anchorB;
-    Vector3 anchorA;
-    Vector3 offset = SHEN_ZERO;
-    bool stepB = false;
-    int16_t progressB = 0;
-    float easeB;
-    uint8_t activeA;
-    int16_t progressA = 0;
-    float easeA;
-    anchorB = ConversationBonePosition(g_Conv.anchorEntityB, kMotnHeadBase);
-    anchorA = ConversationBonePosition(g_Conv.anchorEntityA, kMotnHeadBase);
-    MatrixStack_WorldToYawFrame(&anchorB, &anchorA, &g_Conv.smoothedAnchorB, &offset);
-    if (!g_Conv.anchorBSmoothingActive) {
-        if (SHEN_FABS(offset.x) > horizontalThreshold || SHEN_FABS(offset.y) > verticalThreshold || SHEN_FABS(offset.z) > horizontalThreshold) {
-            g_Conv.anchorBSmoothingStartFrame = g_Conv.activeCueBlendFrame;
-            g_Conv.anchorBSmoothingActive = 1;
-            stepB = true;
-        }
-    } else if (SHEN_FABS(offset.x) < stopThreshold && SHEN_FABS(offset.y) < stopThreshold && SHEN_FABS(offset.z) < stopThreshold) {
-        g_Conv.anchorBSmoothingActive = 0;
-    } else {
-        stepB = g_Conv.anchorBSmoothingActive == 1;
-    }
-    if (stepB)
-        progressB = ++g_Conv.anchorBSmoothingProgressFrames;
-    else
-        g_Conv.anchorBSmoothingProgressFrames = 0;
-    easeB = FlushConversationEpsilon(ConversationSmoothingEase(progressB, g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorBSmoothingStartFrame));
-    anchorB = ConversationBonePosition(g_Conv.anchorEntityB, kMotnHeadBase);
-    g_Conv.smoothedAnchorB.x = BlendConversationValue(g_Conv.smoothedAnchorB.x, anchorB.x, easeB);
-    g_Conv.smoothedAnchorB.y = BlendConversationValue(g_Conv.smoothedAnchorB.y, anchorB.y, easeB);
-    g_Conv.smoothedAnchorB.z = BlendConversationValue(g_Conv.smoothedAnchorB.z, anchorB.z, easeB);
+#include "s1/task/cycle_shutter_retail_dc.h"
+#include "s1/model_loader_dc.h"
 
-    anchorA = ConversationBonePosition(g_Conv.anchorEntityA, kMotnHeadBase);
-    anchorB = ConversationBonePosition(g_Conv.anchorEntityB, kMotnHeadBase);
-    MatrixStack_WorldToYawFrame(&anchorA, &anchorB, &g_Conv.smoothedAnchorA, &offset);
-    activeA = g_Conv.anchorASmoothingActive;
-    if (activeA) {
-        if (SHEN_FABS(offset.x) < stopThreshold && SHEN_FABS(offset.y) < stopThreshold) {
-            if (SHEN_FABS(offset.z) < stopThreshold)
-                activeA = 0;
-            g_Conv.anchorASmoothingActive = activeA;
-        }
-    } else if (SHEN_FABS(offset.x) > horizontalThreshold || SHEN_FABS(offset.y) > verticalThreshold || SHEN_FABS(offset.z) > horizontalThreshold) {
-        activeA = 1;
-        g_Conv.anchorASmoothingStartFrame = g_Conv.activeCueBlendFrame;
-        g_Conv.anchorASmoothingActive = 1;
-    }
-    if (g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex]) {
-        if (activeA == 1)
-            progressA = ((int16_t)(g_Conv.anchorASmoothingProgressFrames + 1));
-    } else {
-        g_Conv.anchorASmoothingActive = 0;
-    }
-    g_Conv.anchorASmoothingProgressFrames = progressA;
-    easeA = FlushConversationEpsilon(ConversationSmoothingEase(progressA, g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorASmoothingStartFrame));
-    anchorA = ConversationBonePosition(g_Conv.anchorEntityA, kMotnHeadBase);
-    g_Conv.smoothedAnchorA.x = BlendConversationValue(g_Conv.smoothedAnchorA.x, anchorA.x, easeA);
-    g_Conv.smoothedAnchorA.y = BlendConversationValue(g_Conv.smoothedAnchorA.y, anchorA.y, easeA);
-    g_Conv.smoothedAnchorA.z = BlendConversationValue(g_Conv.smoothedAnchorA.z, anchorA.z, easeA);
-}
-
-bool GetDistanceBetweenEntities(Character *character, SHEN_CREF(Vector3) start, float deltaX, float deltaZ, float lengthSquared) {
+bool GetDistanceBetweenEntities(Character *character, const SearchBlockingQuery *query) {
     Vector3 position;
-    float offsetX;
-    float offsetZ;
     float along;
     float distanceSquared;
-    float perpendicularX;
-    float perpendicularZ;
+    float perpendicularSquared;
     CHAR_GetPosition(character, &position);
-    offsetX = position.x - start.x;
-    offsetZ = position.z - start.z;
-    along = SHEN_FMA(deltaX, offsetX, deltaZ * offsetZ) / lengthSquared;
-    distanceSquared = SHEN_FMA(offsetX, offsetX, offsetZ * offsetZ);
-    perpendicularX = offsetX - deltaX * along;
-    perpendicularZ = offsetZ - deltaZ * along;
-    return along > 0.099999994f && lengthSquared > distanceSquared && SHEN_FMA(perpendicularX, perpendicularX, perpendicularZ * perpendicularZ) < 0.59999996f &&
-        character != g_searchLockTargetCharacter;
+    position.x -= query->start.x;
+    position.z -= query->start.y;
+    along = SHEN_FMA(query->direction.x, position.x, query->direction.y * position.z) / query->lengthSquared;
+    distanceSquared = SHEN_FMA(position.x, position.x, position.z * position.z);
+    position.x -= query->direction.x * along;
+    position.z -= query->direction.y * along;
+    perpendicularSquared = SHEN_FMA(position.x, position.x, position.z * position.z);
+    return along > 0.099999994f && query->lengthSquared > distanceSquared && perpendicularSquared < 0.59999996f && g_searchLockTargetCharacter != character;
+}
+
+bool COLS_SearchSegmentHitsCycleCharacter(Character *character, const SearchBlockingQuery *query) {
+    const Mt5Object *model;
+    float offsetX;
+    float offsetZ;
+    float blockerT;
+    Vector3i entityEuler;
+    Vector3 entityPosition;
+    Vector3 sideA;
+    Vector3 sideB;
+    float denominator;
+    float subjectT;
+    Task *const scenario = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->scenarioTask;
+    const uint32_t cycleId = SCEN_PromoteCharacterIndexNode(scenario, character);
+    uint32_t identifier;
+#if defined(SHENMUE_S1_SHC)
+    Vector3i *const angles = &entityEuler;
+    const int32_t *const angleX = &angles->x;
+    const int32_t *const angleY = &angles->y;
+    const int32_t *const angleZ = &angles->z;
+    void *const *modelSlot = &character->model;
+    const float *const startX = &query->start.x;
+    const float *const startZ = &query->start.y;
+    const float *const directionX = &query->direction.x;
+    const float *const directionZ = &query->direction.y;
+#else
+    const Vector2 *start = &query->start;
+    const Vector2 *direction = &query->direction;
+#endif
+    int32_t index;
+    for (index = 0; (identifier = GetShutterNameByIndex(index)) != 0; ++index) {
+        const Vector3 *position;
+        const Vector3i *rotation;
+        if (identifier != cycleId)
+            continue;
+
+        CHAR_GetPosition(character, &entityPosition);
+#if defined(SHENMUE_S1_SHC)
+        CHAR_GetWorldRotation(character, angles);
+        model = (const Mt5Object *)*modelSlot;
+#else
+        CHAR_GetWorldRotation(character, &entityEuler);
+        model = (const Mt5Object *)character->model;
+#endif
+        Matrix4x4_Push(nullptr);
+        UnitCurrentMatrix();
+        Matrix4x4_preTranslate(entityPosition.x, entityPosition.y, entityPosition.z);
+#if defined(SHENMUE_S1_SHC)
+        Matrix4x4_SetViewMatrixFromEuler(*angleX, *angleY, *angleZ);
+#else
+        Matrix4x4_SetViewMatrixFromEuler(entityEuler.x, entityEuler.y, entityEuler.z);
+#endif
+        position = &model->position;
+        Matrix4x4_preTranslate(position->x, position->y, position->z);
+        rotation = &model->rotation;
+        Matrix4x4_SetViewMatrixFromEuler(rotation->x, rotation->y, rotation->z);
+        Matrix4x4_Push(nullptr);
+        Matrix4x4_preTranslate(2.5f, 0.0f, 0.0f);
+        GetTranslation(&sideA);
+        Matrix4x4_Pop(1);
+        Matrix4x4_preTranslate(-2.5f, 0.0f, 0.0f);
+        GetTranslation(&sideB);
+        Matrix4x4_Pop(1);
+
+        sideB.x -= sideA.x;
+        sideB.z -= sideA.z;
+#if defined(SHENMUE_S1_SHC)
+        offsetX = sideA.x - *startX;
+        offsetZ = sideA.z - *startZ;
+        denominator = sideB.x * (*directionZ) - sideB.z * (*directionX);
+#else
+        offsetX = sideA.x - start->x;
+        offsetZ = sideA.z - start->y;
+        denominator = direction->y * sideB.x - direction->x * sideB.z;
+#endif
+        if (denominator > 0.000001f || denominator < -0.000001f) {
+#if defined(SHENMUE_S1_SHC)
+            blockerT = (*directionX * offsetZ - *directionZ * offsetX) / denominator;
+#else
+            blockerT = (direction->x * offsetZ - direction->y * offsetX) / denominator;
+#endif
+            if (blockerT < 1.0f && blockerT > 0.0f) {
+#if defined(SHENMUE_S1_SHC)
+                if (*directionX > 0.000001f || *directionX < -0.000001f)
+                    subjectT = SHEN_FMA(blockerT, sideB.x, offsetX) / *directionX;
+                else if (*directionZ > 0.000001f || *directionZ < -0.000001f)
+                    subjectT = SHEN_FMA(blockerT, sideB.z, offsetZ) / *directionZ;
+#else
+                if (direction->x > 0.000001f || direction->x < -0.000001f)
+                    subjectT = SHEN_FMA(sideB.x, blockerT, offsetX) / direction->x;
+                else if (direction->y > 0.000001f || direction->y < -0.000001f)
+                    subjectT = SHEN_FMA(sideB.z, blockerT, offsetZ) / direction->y;
+#endif
+                else
+                    subjectT = -1.0f;
+                if (subjectT < 1.0f && subjectT > 0.0f)
+                    return true;
+            }
+        }
+        return false;
+    }
+    return false;
 }
 
 int32_t srchCheckBlockingRyo(Character *character, int32_t parameter) {
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    const SearchBlockingQuery *query;
-    Vector3 start;
-    if (character == control->ryo || !CHAR_IsActive(character))
+    if (character == ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo || !CHAR_IsActive(character))
         return 1;
-    query = ((const SearchBlockingQuery *)(parameter));
-    start.x = query->start.x;
-    start.y = 0.0f;
-    start.z = query->start.y;
     if (MOTM_HasComponent(character)) {
-        if (GetDistanceBetweenEntities(character, start, query->direction.x, query->direction.y, query->lengthSquared))
+        if (GetDistanceBetweenEntities(character, (const SearchBlockingQuery *)parameter))
             return 0;
-    } else if (COLS_SearchSegmentHitsCycleCharacter(character, &query->start, &query->direction)) {
+    } else if (COLS_SearchSegmentHitsCycleCharacter(character, (const SearchBlockingQuery *)parameter)) {
+#if SHENMUE_SRCH_TRACK_FOCUS
         g_searchBlockedByCycleObject = 1;
+#endif
         return 0;
     }
     return 1;
@@ -1447,7 +1746,9 @@ int32_t srchCheckBlockingRyo(Character *character, int32_t parameter) {
 bool srchCheckCanLockon(int32_t id, const Vector3 *cameraPosition, const Vector3 *target) {
     SearchBlockingQuery query;
     SearchBlockingQuery *blocking;
+#if SHENMUE_SRCH_TRACK_FOCUS
     g_searchBlockedByCycleObject = 0;
+#endif
     if (g_areaId == SHEN_NAME4('Y', 'D', 'B', '1'))
         return false;
     if (g_areaId == SHEN_NAME4('D', 'C', 'B', 'N'))
@@ -1476,34 +1777,46 @@ bool srchCheckCanLockon(int32_t id, const Vector3 *cameraPosition, const Vector3
 }
 
 void SRCH_ComputeSearchCameraPose(Vector3 *eye, Vector3 *fullEye, const Vector3 *target, int32_t yaw, int32_t identifier) {
-    const MapControlData *control;
+    Character *ryo;
     float distance;
     float blend;
-    int32_t reverseYaw;
-    int32_t axis;
-    if (identifier < 0 && (g_currentSearchState == 2 || g_currentSearchState == 3 || g_currentSearchState == 5))
-        identifier = -1 - identifier;
+    if (identifier < 0) {
+        switch (g_currentSearchState) {
+        case 2:
+        case 3:
+        case 5:
+            identifier = -1 - identifier;
+            break;
+        }
+    }
 
-    if (identifier >= 0 && g_searchEntries && (g_searchEntries[identifier].flags & 0x100U)) {
-        distance = 1.0999999f;
+    if (identifier >= 0 && g_searchEntries && ((int16_t)g_searchEntries[identifier].flags & 0x100)) {
+        distance = 1.09999991f;
         blend = 0.35f;
     } else {
-        distance = 2.1999998f;
+        distance = 2.19999982f;
         blend = 0.25f;
     }
     if (g_searchCameraTransitionActive)
-        blend = SHEN_FMA(0.0031249998f, g_searchAccumulatedOffset, blend);
-    control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    if (control->ryo)
-        mtwkGetCharaBonePosition(control->ryo, 0x2f, fullEye);
-    else
+        blend += 0.00312499985f * g_searchAccumulatedOffset;
+    ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+    if (!ryo)
         *fullEye = *target;
-    reverseYaw = ((int32_t)(0U - ((uint32_t)(yaw))));
-    fullEye->x = target->x - distance * njSin(reverseYaw);
+    else
+        mtwkGetCharaBonePosition(ryo, 0x2f, fullEye);
+#if defined(SHENMUE_S1_SHC)
+    fullEye->x = target->x - distance * SinFixed(-yaw);
+    fullEye->y += 0.149999992f;
+    fullEye->z = target->z + distance * CosFixed(-yaw);
+#else
+    yaw = (int32_t)(0U - (uint32_t)yaw);
+    fullEye->x = target->x - distance * njSin(yaw);
     fullEye->y += 0.14999999f;
-    fullEye->z = SHEN_FMA(njCos(reverseYaw), distance, target->z);
-    for (axis = 0; axis < 3; ++axis)
-        (&eye->x)[axis] = SHEN_FMA(blend, (&fullEye->x)[axis] - (&target->x)[axis], (&target->x)[axis]);
+    fullEye->z = SHEN_FMA(njCos(yaw), distance, target->z);
+#endif
+    eye->x = SHEN_FMA(blend, fullEye->x - target->x, target->x);
+    eye->y = SHEN_FMA(blend, fullEye->y - target->y, target->y);
+    eye->z = SHEN_FMA(blend, fullEye->z - target->z, target->z);
 }
 
 int32_t SRCH_GetCameraEyeAndTarget(Vector3 *eye, Vector3 *target) {
@@ -1536,9 +1849,9 @@ void srchUpdate() {
     int16_t stickX;
     int16_t stickY;
     int16_t primaryTrigger;
-    uint16_t held;
+    uint32_t held;
     uint16_t lowTrigger;
-    uint16_t pressed;
+    uint32_t pressed;
     uint16_t highTrigger;
     int32_t desiredYaw;
     const InputSlot *pad;
@@ -1549,6 +1862,19 @@ void srchUpdate() {
     Vector3 ryoHead;
     Vector3 eye;
     Vector3 target;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU))
+    float initialDistance;
+    float smoothingStep;
+#define SRCH_INITIAL_DISTANCE initialDistance
+#define SRCH_SMOOTHING_STEP smoothingStep
+#define SRCH_NEAR_DISTANCE (initialDistance * 0.35f)
+#define SRCH_MIN_SMOOTHING 0.1f
+#else
+#define SRCH_INITIAL_DISTANCE 15.0f
+#define SRCH_SMOOTHING_STEP 0.069999993f
+#define SRCH_NEAR_DISTANCE 5.2499995f
+#define SRCH_MIN_SMOOTHING 0.099999994f
+#endif
     if (!g_currentSearchState) {
         g_searchRetargetDelay = 30;
         g_searchCandidateId = -1;
@@ -1558,8 +1884,7 @@ void srchUpdate() {
         g_searchTemporaryFocusedCharacter = 0;
         g_searchStateFlag = 0;
     }
-    ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
-    if (!ryo)
+    if (!(ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo))
         return;
     mtwkGetCharaBonePosition(ryo, 0x2f, &ryoHead);
     ryoHead.y += 0.14999999f;
@@ -1568,8 +1893,7 @@ void srchUpdate() {
         return;
     if ((uint8_t)(GetNotebookHelpOverrideActive()))
         return;
-    pad = PADC_GetInput(MAPCTRL_GetPadCaptureEntry());
-    if (!pad) {
+    if (!(pad = PADC_GetInput(MAPCTRL_GetPadCaptureEntry()))) {
         primaryTrigger = 0;
         pressed = 0;
         held = 0;
@@ -1598,6 +1922,7 @@ void srchUpdate() {
         desiredYaw = -1;
     CAME_GetEyePosition(&eye);
     CAME_GetTargetPosition(&target);
+#if SHENMUE_SRCH_TRACK_FOCUS
     g_searchCurrentIdentifier = -1;
     g_searchFocusStickX = stickX;
     g_searchFocusStickY = stickY;
@@ -1605,6 +1930,11 @@ void srchUpdate() {
     g_searchFocusReferencePosition = ryoPosition;
     g_searchFocusEye = eye;
     g_searchFocusTarget = target;
+#endif
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU))
+    initialDistance = 15.0f;
+    smoothingStep = 0.07f;
+#endif
     switch (((SearchState)(g_currentSearchState))) {
     case SHENMUE_SRCH_STATE(IdleAwaitingTarget): {
         Vector3 lockAt;
@@ -1619,7 +1949,9 @@ void srchUpdate() {
             position = target;
             current = FindCandidateInWorldOrScreen(&eye, &position, &eye, &ryoPosition, -1, ((int16_t)(ArcTan2Fixed(eye.x - target.x, eye.z - target.z))), true);
         }
+#if SHENMUE_SRCH_TRACK_FOCUS
         g_searchCurrentIdentifier = current;
+#endif
         if (current >= 0) {
             const uint32_t rotationY = SRCH_GetEntryYaw(current, &position, &ryoPosition);
             SRCH_ComputeSearchCameraPose(&lockAt, &candidateCamera, &position, rotationY, current);
@@ -1628,15 +1960,18 @@ void srchUpdate() {
                 g_searchCandidateId = -1 - current;
                 g_searchScriptTarget = position;
                 g_searchScriptTargetYaw = rotationY;
-            } else if (g_searchBlockedByCycleObject) {
+            }
+#if SHENMUE_SRCH_TRACK_FOCUS
+            else if (g_searchBlockedByCycleObject) {
                 g_searchCurrentIdentifier = -1;
             }
+#endif
         }
         if (((SearchState)(g_currentSearchState)) == SHENMUE_SRCH_STATE(IdleAwaitingTarget) && g_searchRetargetDelay <= 0 &&
             srchFindClosestCharacterToScreenCenter(&position, &ryoHead)) {
-            int8_t sampleIndex;
+            int16_t sampleIndex;
             g_currentSearchState = ((int32_t)(SHENMUE_SRCH_STATE(AutoCharacterLockOn)));
-            g_searchDistanceParameter = 15.0f;
+            g_searchDistanceParameter = SRCH_INITIAL_DISTANCE;
             for (sampleIndex = 0; sampleIndex < 6; ++sampleIndex)
                 g_searchCharacterCameraHistory[sampleIndex] = position;
             g_searchSmoothingFactor = 0.0f;
@@ -1669,45 +2004,52 @@ void srchUpdate() {
     }
     case SHENMUE_SRCH_STATE(PendingScriptedLockOn):
         g_currentSearchState = ((int32_t)(SHENMUE_SRCH_STATE(ScriptedLockOnActive)));
-        g_searchDistanceParameter = 15.0f;
+        g_searchDistanceParameter = SRCH_INITIAL_DISTANCE;
         g_searchSmoothingFactor = 0.0f;
         ryoHoldSearchInput();
         UI_SetDefaultHelp(1, 0);
         CHAR_SetWorldYaw(ryo, ((int32_t)(g_searchScriptTargetYaw)));
+#if SHENMUE_SRCH_TRACK_FOCUS
         g_searchCurrentIdentifier = g_searchCandidateId;
         if (g_searchCurrentIdentifier < 0)
             g_searchCurrentIdentifier = -1 - g_searchCurrentIdentifier;
+#endif
         break;
     case SHENMUE_SRCH_STATE(ScriptedLockOnActive): {
         Vector3 lockAt;
         float blend;
+        float opacity;
         uint16_t direction;
-        uint16_t accepted;
         int32_t next;
         ryoHoldSearchInput();
         UI_SetDefaultHelp(1, 0);
-        if (g_searchDistanceParameter < 5.2499995f) {
-            g_searchSmoothingFactor -= 0.06999999f;
-            if (g_searchSmoothingFactor < 0.099999994f)
-                g_searchSmoothingFactor = 0.099999994f;
-            if (!g_searchCameraTransitionActive) {
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU))
+        if (g_framePresentationPermission == 1)
+            return;
+#endif
+        if (g_searchDistanceParameter < SRCH_NEAR_DISTANCE) {
+            g_searchSmoothingFactor -= SRCH_SMOOTHING_STEP;
+            if (g_searchSmoothingFactor < SRCH_MIN_SMOOTHING)
+                g_searchSmoothingFactor = SRCH_MIN_SMOOTHING;
+            if (g_searchCameraTransitionActive) {
+                float step = ((float)(((int16_t)(highTrigger)) - ((int16_t)(lowTrigger)))) / 8.0f;
+                step -= g_searchAccumulatedOffset;
+                if (step > 3.0f || step < -3.0f) {
+                    step *= 0.033329998f;
+                } else {
+                    if (step > SRCH_MIN_SMOOTHING)
+                        step = SRCH_MIN_SMOOTHING;
+                    if (step < -SRCH_MIN_SMOOTHING)
+                        step = -SRCH_MIN_SMOOTHING;
+                }
+                g_searchAccumulatedOffset += step;
+            } else {
                 if (((int16_t)(highTrigger)) < 10 && ((int16_t)(lowTrigger)) < 10)
                     g_searchCameraTransitionActive = 1;
                 g_searchAccumulatedOffset = 0.0f;
-            } else {
-                float step = ((float)(((int16_t)(highTrigger)) - ((int16_t)(lowTrigger)))) / 8.0f - g_searchAccumulatedOffset;
-                if (step > 3.0f || step < -3.0f) {
-                    step *= 0.033329997f;
-                } else {
-                    if (step > 0.099999994f)
-                        step = 0.099999994f;
-                    if (step < -0.099999994f)
-                        step = -0.099999994f;
-                }
-                g_searchAccumulatedOffset += step;
             }
         } else {
-            g_searchSmoothingFactor += 0.06999999f;
+            g_searchSmoothingFactor += SRCH_SMOOTHING_STEP;
             if (g_searchSmoothingFactor > 1.0f)
                 g_searchSmoothingFactor = 1.0f;
             if (g_searchAccumulatedOffset > 3.0f)
@@ -1722,14 +2064,14 @@ void srchUpdate() {
             g_searchDistanceParameter = 0.0f;
         SRCH_ComputeSearchCameraPose(&lockAt, &cameraPosition, &g_searchScriptTarget, ((int32_t)(g_searchScriptTargetYaw)), g_searchCandidateId);
         blend = 2.0f / (g_searchDistanceParameter + 2.0f);
-        eye.x = blend * (lockAt.x - eye.x) + eye.x;
-        eye.y = blend * (lockAt.y - eye.y) + eye.y;
-        eye.z = blend * (lockAt.z - eye.z) + eye.z;
-        target.x = blend * (g_searchScriptTarget.x - target.x) + target.x;
-        target.y = blend * (g_searchScriptTarget.y - target.y) + target.y;
-        target.z = blend * (g_searchScriptTarget.z - target.z) + target.z;
-        if (ryo->renderOpacity > 0.0009999999f) {
-            float opacity = ryo->renderOpacity - ryo->renderOpacity * blend;
+        eye.x += blend * (lockAt.x - eye.x);
+        eye.y += blend * (lockAt.y - eye.y);
+        eye.z += blend * (lockAt.z - eye.z);
+        target.x += blend * (g_searchScriptTarget.x - target.x);
+        target.y += blend * (g_searchScriptTarget.y - target.y);
+        target.z += blend * (g_searchScriptTarget.z - target.z);
+        if ((opacity = ryo->renderOpacity) > 0.0009999999f) {
+            opacity -= opacity * blend;
             if (opacity < 0.0009999999f)
                 opacity = 0.0f;
             ryo->renderOpacity = opacity;
@@ -1741,16 +2083,15 @@ void srchUpdate() {
         direction = pressed & 0xf000U;
         if (!direction)
             direction = g_searchDirectionInputLatched;
-        accepted = direction;
         if (direction != g_searchLastProcessedDirectionInput && direction && g_searchDistanceParameter > 0.0f) {
-            accepted = 0;
             g_searchDirectionInputLatched = direction;
+            direction = 0;
         }
-        if (accepted) {
+        if (direction) {
             g_searchDirectionInputLatched = 0;
-            g_searchLastProcessedDirectionInput = accepted;
+            g_searchLastProcessedDirectionInput = direction;
         }
-        switch (accepted) {
+        switch (direction) {
         case 0x1000U:
             desiredYaw = 0x8000;
             break;
@@ -1779,9 +2120,11 @@ void srchUpdate() {
                 g_searchScriptTargetYaw = rotationY;
             }
         }
+#if SHENMUE_SRCH_TRACK_FOCUS
         g_searchCurrentIdentifier = g_searchCandidateId;
         if (g_searchCurrentIdentifier < 0)
             g_searchCurrentIdentifier = -1 - g_searchCurrentIdentifier;
+#endif
         if (((pressed & 0x200U) && primaryTrigger < 192) ||
             (g_searchDistanceParameter <= 0.0f && srchCheckCanLockon(g_searchCandidateId, &cameraPosition, &g_searchScriptTarget)))
             g_currentSearchState = ((int32_t)(SHENMUE_SRCH_STATE(ExitAndRestoreState)));
@@ -1797,16 +2140,24 @@ void srchUpdate() {
     case SHENMUE_SRCH_STATE(AutoCharacterLockOn): {
         uint32_t previousFocused;
         Character *character;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+        g_searchCurrentIdentifier = 0x5a5a5a5a;
+#elif SHENMUE_SRCH_TRACK_FOCUS
         g_searchCurrentIdentifier = 99999;
+#endif
         ryoHoldSearchInput();
-        if (g_searchDistanceParameter >= 5.2499995f) {
-            g_searchSmoothingFactor += 0.06999999f;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU))
+        if (g_framePresentationPermission == 1)
+            return;
+#endif
+        if (!(g_searchDistanceParameter >= SRCH_NEAR_DISTANCE)) {
+            g_searchSmoothingFactor -= SRCH_SMOOTHING_STEP;
+            if (g_searchSmoothingFactor < SRCH_MIN_SMOOTHING)
+                g_searchSmoothingFactor = SRCH_MIN_SMOOTHING;
+        } else {
+            g_searchSmoothingFactor += SRCH_SMOOTHING_STEP;
             if (g_searchSmoothingFactor > 1.0f)
                 g_searchSmoothingFactor = 1.0f;
-        } else {
-            g_searchSmoothingFactor -= 0.06999999f;
-            if (g_searchSmoothingFactor < 0.099999994f)
-                g_searchSmoothingFactor = 0.099999994f;
         }
         g_searchDistanceParameter -= g_searchSmoothingFactor;
         if (g_searchDistanceParameter < 1e-05f)
@@ -1829,11 +2180,11 @@ void srchUpdate() {
             case 0x6000U:
                 desiredYaw = 0x2000;
                 break;
-            case 0x8000U:
-                desiredYaw = 0xc000;
-                break;
             case 0x9000U:
                 desiredYaw = 0xa000;
+                break;
+            case 0x8000U:
+                desiredYaw = 0xc000;
                 break;
             case 0xa000U:
                 desiredYaw = 0xe000;
@@ -1846,7 +2197,7 @@ void srchUpdate() {
             srchFindClosestPointOnMapWithinAngle(desiredYaw);
         character = nullptr;
         if (g_searchTemporaryFocusedCharacter != previousFocused)
-            g_searchDistanceParameter = 15.0f;
+            g_searchDistanceParameter = SRCH_INITIAL_DISTANCE;
         if (g_searchTemporaryFocusedCharacter)
             character = CHID_Find(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, g_searchTemporaryFocusedCharacter);
         if (!character || ((pressed & 0x200U) && primaryTrigger < 192)) {
@@ -1859,14 +2210,15 @@ void srchUpdate() {
             float distance;
             float weight;
             float pull;
-            int8_t policy;
-            int8_t sampleIndex;
+            int32_t policy;
+            int32_t sampleIndex;
             const uint32_t *list;
             int32_t listCount;
             float lengthSquared;
             float blend;
+            float opacity;
             mtwkGetCharaBonePosition(character, 0x2f, &head);
-            head.y += 0.049999997f;
+            head.y += 0.049999998f;
             deltaX = head.x - ryoPosition.x;
             deltaZ = head.z - ryoPosition.z;
             CHAR_GetPosition(character, &average);
@@ -1878,29 +2230,41 @@ void srchUpdate() {
                 policy = 2;
             else
                 policy = CONV_FindCyclePolicy(g_searchTemporaryFocusedCharacter);
-            pull = 0.54999995f;
-            if (!policy) {
+            switch (policy) {
+            case 0:
                 weight = 0.333333f;
                 pull = 0.25f;
                 sampleIndex = 1;
-                distance += 0.54999995f;
-            } else if (policy == 1) {
+                distance += 0.54999996f;
+                break;
+            case 1:
                 weight = 0.2f;
                 pull = 0.4f;
                 sampleIndex = 3;
                 distance += 0.7f;
-            } else {
+                break;
+            default:
                 sampleIndex = 5;
                 weight = 0.14285699f;
+                pull = 0.54999996f;
                 distance += 0.9f;
+                break;
             }
+#if defined(SHENMUE_S1_SHC)
+            average = head;
+#else
             average.x = head.x;
             average.z = head.z;
+#endif
             for (; sampleIndex >= 0; --sampleIndex) {
                 average.x += g_searchCharacterCameraHistory[sampleIndex].x;
                 average.z += g_searchCharacterCameraHistory[sampleIndex].z;
             }
+#if defined(SHENMUE_S1_SHC)
+            average.y += g_searchCharacterCameraHistory[0].y;
+#else
             average.y = head.y + g_searchCharacterCameraHistory[0].y;
+#endif
             for (sampleIndex = 5; sampleIndex > 0; --sampleIndex) {
                 average.y += g_searchCharacterCameraHistory[sampleIndex].y;
                 g_searchCharacterCameraHistory[sampleIndex] = g_searchCharacterCameraHistory[sampleIndex - 1];
@@ -1909,14 +2273,14 @@ void srchUpdate() {
             average.x *= weight;
             average.y *= 0.14285699f;
             average.z *= weight;
-            list = &g_scenSearchCharacters[0];
+            list = SCEN_GetSearchCharacters();
             listCount = 0;
             if (list) {
                 while (*list++)
                     ++listCount;
             }
             if (listCount > 1) {
-                pull = 0.79999995f;
+                pull = 0.79999996f;
                 distance = 0.0f;
             }
             head.x = (ryoHead.x - average.x) * pull;
@@ -1924,7 +2288,12 @@ void srchUpdate() {
             head.z = (ryoHead.z - average.z) * pull;
             lengthSquared = head.x * head.x + head.z * head.z;
             if (lengthSquared < distance * distance) {
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_PASSPORT) || defined(SHENMUE_TARGET_S1_DC_EU))
+                float scale = distance;
+                scale /= SHEN_SQRT(lengthSquared);
+#else
                 const float scale = distance / SHEN_SQRT(lengthSquared);
+#endif
                 head.x *= scale;
                 head.y *= scale;
                 head.z *= scale;
@@ -1933,15 +2302,15 @@ void srchUpdate() {
             head.y += average.y;
             head.z += average.z;
             blend = 2.0f / (g_searchDistanceParameter + 2.0f);
-            eye.x = blend * (head.x - eye.x) + eye.x;
-            eye.y = blend * (head.y - eye.y) + eye.y;
-            eye.z = blend * (head.z - eye.z) + eye.z;
-            target.x = blend * (average.x - target.x) + target.x;
-            target.y = blend * (average.y - target.y) + target.y;
-            target.z = blend * (average.z - target.z) + target.z;
+            eye.x += blend * (head.x - eye.x);
+            eye.y += blend * (head.y - eye.y);
+            eye.z += blend * (head.z - eye.z);
+            target.x += blend * (average.x - target.x);
+            target.y += blend * (average.y - target.y);
+            target.z += blend * (average.z - target.z);
             CHAR_SetWorldYaw(ryo, ArcTan2Fixed(eye.x - target.x, eye.z - target.z) & 0xffff);
-            if (ryo->renderOpacity > 0.0009999999f) {
-                float opacity = ryo->renderOpacity - ryo->renderOpacity * blend;
+            if ((opacity = ryo->renderOpacity) > 0.0009999999f) {
+                opacity -= opacity * blend;
                 if (opacity < 0.0009999999f)
                     opacity = 0.0f;
                 ryo->renderOpacity = opacity;
@@ -1959,7 +2328,7 @@ void srchUpdate() {
         break;
     }
     case SHENMUE_SRCH_STATE(RecenterAndFlipToScript):
-        g_searchDistanceParameter = 15.0f;
+        g_searchDistanceParameter = SRCH_INITIAL_DISTANCE;
         if (g_searchCandidateId >= 0)
             g_searchCandidateId = -1 - g_searchCandidateId;
         g_currentSearchState = ((int32_t)(SHENMUE_SRCH_STATE(ScriptedLockOnActive)));
@@ -1983,18 +2352,51 @@ void srchUpdate() {
         break;
     }
     if (g_searchStateFlag) {
+#if defined(SHENMUE_S1_SHC)
+        g_searchCameraOffsets[0] += 728;
+        g_searchCameraOffsets[1] += 546;
+        g_searchCameraOffsets[2] += 364;
+        eye.x = SinFixed(g_searchCameraOffsets[0] &= 0xffff) * 0.005f + eye.x;
+        eye.y = SinFixed(g_searchCameraOffsets[1] &= 0xffff) * 0.005f + eye.y;
+        eye.z = SinFixed(g_searchCameraOffsets[2] &= 0xffff) * 0.005f + eye.z;
+#else
         g_searchCameraOffsets[0] = ((uint16_t)(g_searchCameraOffsets[0] + 728));
         g_searchCameraOffsets[1] = ((uint16_t)(g_searchCameraOffsets[1] + 546));
         g_searchCameraOffsets[2] = ((uint16_t)(g_searchCameraOffsets[2] + 364));
         eye.x = SinFixed(g_searchCameraOffsets[0]) * 0.005f + eye.x;
         eye.y = SinFixed(g_searchCameraOffsets[1]) * 0.005f + eye.y;
         eye.z = SinFixed(g_searchCameraOffsets[2]) * 0.005f + eye.z;
+#endif
         CAME_SetEyePosition(&eye);
         CAME_SetTargetPosition(&target);
     }
 }
+#undef SRCH_INITIAL_DISTANCE
+#undef SRCH_SMOOTHING_STEP
+#undef SRCH_NEAR_DISTANCE
+#undef SRCH_MIN_SMOOTHING
 
 #undef SHENMUE_SRCH_STATE
+
+#if SHENMUE_SRCH_TRACK_FOCUS
+#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#define SEARCH_AREA_JABE ((shen_name)(SHEN_NAME4('J', 'A', 'B', 'E')))
+int32_t SRCH_GetScriptedFocusIdentifier() {
+    int32_t identifier;
+    switch (g_areaId) {
+    case SHEN_NAME_VALUE(SEARCH_AREA_JABE):
+    case SHEN_NAME_VALUE(SEARCH_AREA_DCBN):
+    case SHEN_NAME_VALUE(SEARCH_AREA_MKYU):
+        if (!(identifier = GetScenarioFlagOrStat(15, 7)))
+            identifier = -1;
+        break;
+    default:
+        identifier = -1;
+        break;
+    }
+    return identifier;
+}
+#endif
 
 int32_t SRCH_FindWorldFocusTarget(const Vector3 *position, const Vector3 *eye, const Vector3 *target) {
     int32_t index = -1;
@@ -2046,6 +2448,7 @@ int32_t SRCH_FindWorldFocusTarget(const Vector3 *position, const Vector3 *eye, c
         index = kSearchScreenConstraints[index].value;
     return index;
 }
+#endif
 
 #endif
 
@@ -2072,4 +2475,56 @@ const SearchScreenConstraint kSearchScreenConstraints[] = {{-6.79999971f, -16.50
     {2.19999981f, 103.699997f, 41870, 6000}, {-17.5999985f, 80.0000000f, 24576, 6001}, {-24.3999996f, 73.6999969f, 24576, 6001},
     {-86.5999985f, 56.5000000f, 57344, 6002}, {-83.5999985f, 60.0000000f, 57344, 6002}, {-82.6999969f, 68.5000000f, 57344, 6003},
     {0.00000000f, 0.00000000f, 0, -1}};
+#endif
+
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
+void convUpdateAnchorSmoothing() {
+    constexpr float horizontalThreshold = 0.29999998f;
+    constexpr float stopThreshold = 0.01f;
+    const float verticalScale = convShouldComputeBetweenTwoEntities() ? 0.79999995f : 0.29999998f;
+    Vector3 offsetB;
+    Vector3 offsetA;
+    Vector3 anchorB;
+    Vector3 anchorA;
+    float ease;
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+    MatrixStack_WorldToYawFrame(&anchorB, &anchorA, &g_Conv.smoothedAnchorB, &offsetB);
+    if (!g_Conv.anchorBSmoothingActive) {
+        if (SHEN_FABS(offsetB.x) > horizontalThreshold || SHEN_FABS(offsetB.y) > verticalScale * horizontalThreshold || SHEN_FABS(offsetB.z) > horizontalThreshold) {
+            g_Conv.anchorBSmoothingActive = 1;
+            g_Conv.anchorBSmoothingStartFrame = g_Conv.activeCueBlendFrame;
+        }
+    } else if (SHEN_FABS(offsetB.x) < stopThreshold && SHEN_FABS(offsetB.y) < stopThreshold && SHEN_FABS(offsetB.z) < stopThreshold) {
+        g_Conv.anchorBSmoothingActive = 0;
+    }
+    if (g_Conv.anchorBSmoothingActive == 1)
+        ++g_Conv.anchorBSmoothingProgressFrames;
+    else
+        g_Conv.anchorBSmoothingProgressFrames = 0;
+    ease = ConversationSmoothingEase(g_Conv.anchorBSmoothingProgressFrames, g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorBSmoothingStartFrame);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &offsetB);
+    Vector3_CalculatePartialVectorSubtraction(&g_Conv.smoothedAnchorB, &g_Conv.smoothedAnchorB, &offsetB, ease);
+
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &anchorA);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityB, kMotnHeadBase, &anchorB);
+    MatrixStack_WorldToYawFrame(&anchorA, &anchorB, &g_Conv.smoothedAnchorA, &offsetA);
+    if (!g_Conv.anchorASmoothingActive) {
+        if (SHEN_FABS(offsetA.x) > horizontalThreshold || SHEN_FABS(offsetA.y) > verticalScale * horizontalThreshold || SHEN_FABS(offsetA.z) > horizontalThreshold) {
+            g_Conv.anchorASmoothingActive = 1;
+            g_Conv.anchorASmoothingStartFrame = g_Conv.activeCueBlendFrame;
+        }
+    } else if (SHEN_FABS(offsetA.x) < stopThreshold && SHEN_FABS(offsetA.y) < stopThreshold && SHEN_FABS(offsetA.z) < stopThreshold) {
+        g_Conv.anchorASmoothingActive = 0;
+    }
+    if (!g_Conv.cueCameraSlotTable.domains[g_Conv.activeCueIndex])
+        g_Conv.anchorASmoothingActive = 0;
+    if (g_Conv.anchorASmoothingActive == 1)
+        ++g_Conv.anchorASmoothingProgressFrames;
+    else
+        g_Conv.anchorASmoothingProgressFrames = 0;
+    ease = ConversationSmoothingEase(g_Conv.anchorASmoothingProgressFrames, g_Conv.activeCueDurationFrames30Hz - g_Conv.anchorASmoothingStartFrame);
+    mtwkGetCharaBonePosition(g_Conv.anchorEntityA, kMotnHeadBase, &offsetA);
+    Vector3_CalculatePartialVectorSubtraction(&g_Conv.smoothedAnchorA, &g_Conv.smoothedAnchorA, &offsetA, ease);
+}
 #endif

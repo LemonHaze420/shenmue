@@ -13,10 +13,10 @@
 #include "s1/task/char_retail_dc.h"
 #endif
 
-uint32_t g_cycleManagerFlags = 0;
-Vector3 g_cyclePlayerPosition = SHEN_ZERO;
-int32_t g_cm_unk_flag = 0;
-int32_t g_loadingActive = 0;
+uint32_t g_cycleManagerFlags;
+Vector3 g_cyclePlayerPosition;
+int32_t g_cm_unk_flag;
+int32_t g_loadingActive;
 
 void ResetDebugState() {
     int32_t index;
@@ -119,15 +119,8 @@ void RenderCycleObjects(void *unused) {
     }
 }
 
-#if SHENMUE_IS_S1
-
-#endif
-
+#if SHENMUE_IS_DEMO
 static inline void MoveToNearQueue(MobjEntry *entry, MobjEntry **head) {
-#if SHENMUE_IS_S1
-    MobjEntry *next = entry->nextDormantProgram;
-    MoveQueueEntry(entry, &(next), &((*head)), &(g_NearQueue));
-#else
     MobjEntry *const previous = entry->previous;
     MobjEntry *const next = entry->nextDormantProgram;
     if (previous) {
@@ -144,41 +137,13 @@ static inline void MoveToNearQueue(MobjEntry *entry, MobjEntry **head) {
         g_NearQueue->previous = entry;
     }
     g_NearQueue = entry;
-#endif
 }
 
 void SetLoadingEnabled(int32_t enabled) {
-#if SHENMUE_IS_S1
-    if (enabled)
-        g_cm_unk_flag = 1;
-    else
-#else
     if (enabled) {
         g_cm_unk_flag = 1;
         return;
     }
-#endif
-#if SHENMUE_IS_S1
-    {
-        MobjEntry *entry;
-        MobjEntry *next;
-        g_cm_unk_flag = 0;
-        entry = g_LoadQueue;
-        if (entry) {
-            next = entry->nextDormantProgram;
-            if (g_loadingActive)
-                entry->ctx->loadQueueDisposition = 2;
-            else
-                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
-            entry = next;
-            while (entry) {
-                next = entry->nextDormantProgram;
-                MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
-                entry = next;
-            }
-        }
-    }
-#else
     g_cm_unk_flag = 0;
     if (g_LoadQueue) {
         MobjEntry *entry;
@@ -195,71 +160,8 @@ void SetLoadingEnabled(int32_t enabled) {
             entry = next;
         }
     }
-#endif
 }
 
-#if SHENMUE_IS_S1
-void ReclaimLoadedModels() {
-    MobjEntry *entry;
-    MobjEntry *next;
-    entry = g_FarQueue;
-    if (entry) {
-        while (entry) {
-            next = entry->nextDormantProgram;
-            ReleaseCycleModel(entry->ctx);
-            MoveQueueEntry(entry, &next, &g_FarQueue, &g_NearQueue);
-            entry = next;
-        }
-    }
-    entry = g_MidQueue;
-    if (entry) {
-        while (entry) {
-            next = entry->nextDormantProgram;
-            ReleaseCycleModel(entry->ctx);
-            MoveQueueEntry(entry, &next, &g_MidQueue, &g_NearQueue);
-            entry = next;
-        }
-    }
-}
-
-void ReclaimActiveModels() {
-    MobjEntry *entry;
-    MobjEntry *next;
-    entry = g_SimSetHead;
-    if (entry) {
-        while (entry) {
-            if (entry->ctx && entry->ctx->obj)
-                RemoveRenderCallbacksForParameter(entry->ctx->obj);
-            next = entry->nextDormantProgram;
-            ReleaseCycleModel(entry->ctx);
-            MoveQueueEntry(entry, &next, &g_SimSetHead, &g_NearQueue);
-            entry = next;
-        }
-    }
-    entry = g_PromoteList;
-    if (entry) {
-        while (entry) {
-            if (entry->ctx && entry->ctx->obj)
-                RemoveRenderCallbacksForParameter(entry->ctx->obj);
-            next = entry->nextDormantProgram;
-            ReleaseCycleModel(entry->ctx);
-            MoveQueueEntry(entry, &next, &g_PromoteList, &g_NearQueue);
-            entry = next;
-        }
-    }
-    entry = g_LoadQueue;
-    if (entry) {
-        entry->ctx->loadQueueDisposition = 2;
-        entry = entry->nextDormantProgram;
-        while (entry) {
-            next = entry->nextDormantProgram;
-            MoveQueueEntry(entry, &next, &g_LoadQueue, &g_NearQueue);
-            entry = next;
-        }
-    }
-    ResetPublishedSceneState();
-}
-#else
 void ReclaimLoadedModels() {
     MobjEntry *entry = g_FarQueue;
     while (entry) {
@@ -568,16 +470,6 @@ void InitializeCycleMotionParameters(MobjCycle *cycle) {
     cycle->retained110 = 0;
 }
 
-int32_t GetCurrentTimeAndRefresh() {
-    GameDateTime time;
-    shenGetCurrentDateTime(&time);
-    if (g_cycleCalendarDay != ((int32_t)(((int8_t)(time.day)))) && !g_LoadQueue) {
-        g_cycleCalendarDay = ((int8_t)(time.day));
-        RefreshDaySchedules();
-    }
-    return ((int32_t)(((int8_t)(time.hours)))) * 3600 + ((int32_t)(((int8_t)(time.minutes)))) * 60 + ((int8_t)(time.seconds));
-}
-
 void Init() {
     char directory[32];
     int32_t index;
@@ -674,7 +566,7 @@ MobjCycle *const cycle = entry->cycle;
             }
             ++output;
         }
-    
+
 }
 }
 }
@@ -724,40 +616,6 @@ void Setup(const char *directory, const char *filename) {
 }
 
 void MotionCallbackNoOp() {
-}
-
-void SetCharacterSuspended(Character *character, int32_t suspended) {
-    Task *const task = CHAR_GetOwnerTask(character);
-    if (!task)
-        return;
-    if (suspended == 1) {
-        CHAR_SetMotionFlags(character, 0, 0);
-        HLib_DelayTask(task, 0);
-    } else {
-        HLib_ResumeTask(task);
-        CHAR_SetMotionFlags(character, 0, 1);
-    }
-}
-
-void SetCharacterTaskSuspended(Character *character, int32_t suspended) {
-    Task *const task = CHAR_GetOwnerTask(character);
-    if (!task)
-        return;
-    if (suspended == 1)
-        HLib_DelayTask(task, 0);
-    else
-        HLib_ResumeTask(task);
-}
-
-uint32_t IsCycleInSimSet(MobjCycle *cycle) {
-    MobjEntry *entry;
-    if (!cycle)
-        return 1;
-    for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
-        if (cycle == entry->cycle)
-            return 1;
-    }
-    return 0;
 }
 
 void DebugUpdateNoOp() {

@@ -46,11 +46,19 @@ void CollectionGrid_DrawOwnedIcons(SHEN_CONST uint8_t *counts, int32_t columns, 
 
 void CollectionGrid_DrawStackCount(float x, float y, uint16_t count) {
     float left;
+#if defined(SHENMUE_S1_SHC)
+    extern const int32_t cashDenominations[8];
+#else
     constexpr int32_t denominations[8] = {10000000, 1000000, 100000, 10000, 1000, 100, 10, 1};
+#endif
     left = x + -144.0f;
     {
         const int32_t *denomination;
+#if defined(SHENMUE_S1_SHC)
+        for (denomination = cashDenominations; denomination != &cashDenominations[8]; ++denomination) {
+#else
         for (denomination = &denominations[0]; denomination != &denominations[0] + sizeof(denominations) / sizeof(denominations[0]); ++denomination) {
+#endif
             if (count >= (*denomination))
                 break;
             left += 16.0f;
@@ -101,7 +109,7 @@ void UI_DrawItemMenu(void *data) {
     float borderX;
     float borderY;
     float innerX;
-    float iconsX;
+    register float iconsX;
     float iconsY;
     float utilityY;
     int16_t selection;
@@ -112,7 +120,7 @@ void UI_DrawItemMenu(void *data) {
     float captionX;
     float leftX;
     float countY;
-    ScreenSpaceParams *cash;
+    register ScreenSpaceParams *cash;
     if (!g_framePresentationPermission) {
         return;
     }
@@ -290,9 +298,9 @@ void CollectionGrid_DrawTiles(float x, float y, float depth, int32_t columns, in
     column = columns;
     while (column) {
         int32_t row = rows;
-        float nextY = y;
+        register float nextY = y;
         while (row) {
-            AdjustAspectRatioMatrix(&g_collectionTileStrip, 5, ((int32_t)(nextX)), ((int32_t)(nextY)), 40, 40, 0);
+            PlaceScreenQuad(&g_collectionTileStrip, 5, ((int32_t)(nextX)), ((int32_t)(nextY)), 40, 40);
             SetRenderFlags_UnmapAndDraw_0(&g_collectionTileStrip, texture, depth);
             nextY += 40.0f;
             --row;
@@ -318,10 +326,17 @@ void CollectionGrid_DrawFrameFade(float x, float y, float width, float height, f
         (&strip)->corner1 = 0x05000020;
         (&strip)->corner2 = 0xbf000000;
         (&strip)->corner3 = 0xbf000000;
-        AdjustAspectRatioMatrix(&strip, 0, ((int32_t)(x)), ((int32_t)(y)), ((int32_t)(width)), ((int32_t)(height)), 0);
+        PlaceScreenQuad(&strip, 0, ((int32_t)(x)), ((int32_t)(y)), ((int32_t)(width)), ((int32_t)(height)));
         (&strip)->flags |= 0x400;
         DrawOriginalStrip(&strip, depth);
     }
+}
+
+void UI_DrawIconFrame(float x, float y, float depth, int32_t segments) {
+    CollectionGrid_DrawBorderRow(x, y, depth, segments, 1, 0);
+    CollectionGrid_DrawBorderRow(x, y + 48.0f, depth, segments, 1, 1);
+    CollectionGrid_DrawTiles(x + 35.0f, y + 24.0f, depth - 2.0f, segments, 1);
+    CollectionGrid_DrawFrameFade(x + 15.0f, y + 4.0f, ((float)(segments * 40)), 40.0f, depth - 1.0f);
 }
 
 #endif

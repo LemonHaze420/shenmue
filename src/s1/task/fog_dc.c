@@ -71,10 +71,10 @@ void FOG_InitFog() {
     g_fogB = 1.0f;
     g_fogG = 800.0f;
     g_fogR = 20.0f;
-    g_cloudXY[0] = 0x00ffffffU;
-    g_cloudXY[1] = 0x00ffffffU;
-    g_cloudXY[2] = 0x00ffffffU;
-    g_cloudXY[3] = 0x00ffffffU;
+    g_skyScroll.cloudColours[0] = 0x00ffffffU;
+    g_skyScroll.cloudColours[1] = 0x00ffffffU;
+    g_skyScroll.cloudColours[2] = 0x00ffffffU;
+    g_skyScroll.cloudColours[3] = 0x00ffffffU;
 #endif
     HLib_QueueWeatherCallback(TaskUtil_InitStaticSize, nullptr);
     HLib_QueueWeatherCallback(Fog_DoFogEffectsTask, nullptr);

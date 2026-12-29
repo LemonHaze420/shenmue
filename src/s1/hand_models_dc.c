@@ -26,6 +26,10 @@
 #include "s1/initialization_dc.h"
 #include <stdio.h>
 #include <string.h>
+#if SHENMUE_IS_S1
+SHEN_INLINE constexpr char kHandModelSuffixes[4][8] = {"_TL.MT5", "_TR.MT5", "_UL.MT5", "_UR.MT5"};
+#endif
+
 extern HandFingerProbe g_handFingerProbes[5];
 extern const int16_t kHandJointMatrixIndices[71];
 extern const int16_t kHandJointProbeIndices[71];
@@ -33,12 +37,29 @@ extern const HandFingerProbe kHandFingerProbes[5];
 void HND_CaptureRootTransform(Character *character, HandModelWork *hand);
 void HND_TransformJointOutputs(const Matrix4x4 *root, Vector3 *positions, Matrix4x4 *extraMatrices, const HandFingerNode *hierarchy);
 
+void HND_UpdateArmShadow(Character *character) {
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || SHENMUE_DC_HOST || (!defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)))
+    if (!g_framePresentationPermission)
+        return;
+#endif
+    {
+        const HandModelWork *const hand = HND_GetRightWork(character);
+        if (hand && hand->primaryRoot && hand->renderMode > 0)
+            HND_DrawArmShadow(character, 2);
+    }
+}
+
 #if SHENMUE_IS_S1
 int32_t HND_AcquireMotionModel(const char *filename, int32_t kind) {
-    PackSlot *pack = PACK_IsCacheEnabled() ? PACK_GetActiveReader() : nullptr;
-    int32_t tableIndex = -1;
+    int32_t index;
+    PackSlot *pack;
+    int32_t tableIndex;
+    if (PACK_IsCacheEnabled())
+        pack = PACK_GetActiveReader();
+    else
+        pack = nullptr;
+    tableIndex = -1;
     if (!SIMM_CompareNames(filename + 3, kHandModelSuffixes[kind])) {
-        int32_t index;
         for (index = 0; g_handMotionTable[index].name[0] && tableIndex < 0; ++index) {
             if (!memcmp(filename, g_handMotionTable[index].name, 3))
                 tableIndex = index;
@@ -57,11 +78,14 @@ int32_t HND_AcquireMotionModel(const char *filename, int32_t kind) {
             data = g_hndb;
             g_handMotionTable[tableIndex].borrowed = 1;
         } else {
-            data = nullptr;
-            if (pack)
+            if (pack) {
                 data = LoadFileIntoHeapMem(pack, motionName, SHEN_NAME_VALUE(PACK_FILE_BIN));
+                if (!data)
+                    pack = nullptr;
+            } else {
+                data = nullptr;
+            }
             if (!data) {
-                pack = nullptr;
                 sprintf(directory, "scene/%02d/model/hand", ((int)(g_sceneId)));
                 data = ReadLooseFile(directory, motionName, SHEN_NAME_VALUE(HAND_MODEL_DATA));
             }
@@ -221,7 +245,6 @@ void HND_Allocate(Character *character, const char *left, const char *right, int
     }
     if (!leftName[0])
         return;
-    hand = nullptr;
     kind = 0;
     side = 0;
     if (!SIMM_CompareNames(leftName + 3, kHandModelSuffixes[2])) {
@@ -234,6 +257,8 @@ void HND_Allocate(Character *character, const char *left, const char *right, int
         hand = ((HandModelWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_HNDR), sizeof(HandModelWork), HND_Callback)));
         SetHeapMemoryFreeCallback(character, SHEN_NAME_VALUE(COMPONENT_HNDR), HND_Cleanup);
         kind = 3;
+    } else {
+        hand = nullptr;
     }
     if (!hand)
         return;
@@ -344,7 +369,7 @@ void HND_Callback(Character *character, void *payload) {
     if (animation->animationFlags && animation->blendFrames > 0) {
         bool complete;
         int32_t joint;
-        int32_t steps = animation->blendFrames / 2;
+        int16_t steps = animation->blendFrames / 2;
         if (steps < 1)
             steps = 1;
         animation->blendFrames = ((int16_t)(animation->blendFrames - 2));
@@ -417,13 +442,17 @@ void HND_Callback(Character *character, void *payload) {
 
 void HND_Cleanup(Character *character, void *payload) {
     HandModelWork *const hand = ((HandModelWork *)(payload));
-    if (hand->primaryRoot && hand->animation.deformedVertices && hand->animation.sourceVertices) {
-        HLib_FreeTaskDataDefault(((TaskData *)(hand->animation.deformedVertices)));
-        ((BuiltInModel *)(hand->primaryRoot->mesh))->vertices = hand->animation.sourceVertices;
-        hand->animation.sourceVertices = nullptr;
-        hand->animation.deformedVertices = nullptr;
+    HandAnimationState *const animation = &hand->animation;
+#if SHENMUE_IS_S1
+    int32_t index;
+#endif
+    if (hand->primaryRoot && animation->deformedVertices && animation->sourceVertices) {
+        HLib_FreeTaskDataDefault(((TaskData *)(animation->deformedVertices)));
+        ((BuiltInModel *)(hand->primaryRoot->mesh))->vertices = animation->sourceVertices;
+        animation->sourceVertices = nullptr;
+        animation->deformedVertices = nullptr;
     }
-    if (hand->animation.side == 1 || hand->animation.side == 2) {
+    if (animation->side == 1 || animation->side == 2) {
         if (hand->primaryPack && hand->primaryModelData)
             PAKF_ReleaseCharacterModel(((PackModel *)(hand->primaryModelData)));
         if (hand->secondaryPack && hand->secondaryModelData)
@@ -440,15 +469,14 @@ void HND_Cleanup(Character *character, void *payload) {
         hand->extraMatrixPool = nullptr;
     }
 #if SHENMUE_IS_S1
-    if (hand->motionCacheIndex >= 0) {
-        HandMotionEntry *entry = &(g_handMotionTable[hand->motionCacheIndex]);
-        entry->references = ((int16_t)(((uint16_t)(((uint16_t)(entry->references)) - 1U))));
-        if (entry->references <= 0) {
-            if (entry->motion && !entry->borrowed)
-                HLib_FreeTaskDataDefault(((TaskData *)(entry->motion)));
-            entry->motion = nullptr;
-            entry->borrowed = 0;
-            entry->references = 0;
+    index = hand->motionCacheIndex;
+    if (index >= 0) {
+        if (--g_handMotionTable[index].references <= 0) {
+            if (g_handMotionTable[index].motion && !g_handMotionTable[index].borrowed)
+                HLib_FreeTaskDataDefault(((TaskData *)(g_handMotionTable[index].motion)));
+            g_handMotionTable[index].motion = nullptr;
+            g_handMotionTable[index].borrowed = 0;
+            g_handMotionTable[index].references = 0;
         }
     }
 #endif
@@ -499,25 +527,31 @@ HandModelWork *HND_GetRightWork(Character *character) {
 }
 
 void HND_CaptureRootTransform(Character *character, HandModelWork *hand) {
-    if (hand->animation.side == 1 || hand->animation.side == 2) {
-        LoadMatrix(GetTransformForFACE_ForSpecificChara(character, hand->animation.side == 1 ? 12 : 18));
+    HandAnimationState *const animation = &hand->animation;
+    if (animation->side == 1 || animation->side == 2) {
+        const int16_t face = animation->side == 1 ? 12 : 18;
+        LoadMatrix(GetTransformForFACE_ForSpecificChara(character, face));
         {
         Mt5Object *const root = hand->primaryRoot;
         if (root) {
             MATRIX_CALL(preTranslate)(root->position.x, root->position.y, root->position.z);
-            CHAR_RotateHierarchyXYZ(root->rotation.x, root->rotation.y, root->rotation.z);
+            Matrix4x4_SetViewMatrixFromEuler(root->rotation.x, root->rotation.y, root->rotation.z);
         }
     }
     } else {
         Vector3 position;
         Vector3i rotation;
-        const int16_t nodeKind = hand->animation.side == 3 ? 13 : 8;
+        const int16_t nodeKind = animation->side == 3 ? 13 : 8;
+#if defined(SHENMUE_S1_SHC)
+        UnitCurrentMatrix();
+#else
         njUnitMatrix(nullptr);
+#endif
 
         CHAR_GetLocalPosition(character, &position);
         CHAR_GetLocalRotation(character, &rotation);
         MATRIX_CALL(preTranslate)(position.x, position.y, position.z);
-        CHAR_RotateHierarchyXYZ(rotation.x, rotation.y, rotation.z);
+        Matrix4x4_SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
 #if SHENMUE_IS_S1
         {
         Mt5Object *node = ((Mt5Object *)(character->model));
@@ -528,7 +562,7 @@ void HND_CaptureRootTransform(Character *character, HandModelWork *hand) {
         for (; node; node = node->child) {
 #endif
             MATRIX_CALL(preTranslate)(node->position.x, node->position.y, node->position.z);
-            CHAR_RotateHierarchyXYZ(node->rotation.x, node->rotation.y, node->rotation.z);
+            Matrix4x4_SetViewMatrixFromEuler(node->rotation.x, node->rotation.y, node->rotation.z);
             if (node->kind == nodeKind)
                 break;
         }
@@ -536,23 +570,11 @@ void HND_CaptureRootTransform(Character *character, HandModelWork *hand) {
     }
 }
 
-void HND_UpdateArmShadow(Character *character) {
-#if SHENMUE_IS_S1
-    if (!g_framePresentationPermission)
-        return;
-#endif
-    {
-    const HandModelWork *const hand = HND_GetRightWork(character);
-    if (hand && hand->primaryRoot && hand->renderMode > 0)
-        HND_DrawArmShadow(character, 2);
-}
-}
-
 void HND_WalkGripGeometry(int8_t *limits, Mt5Object *node) {
     if (node->sibling)
         Matrix4x4_Push(nullptr);
     MATRIX_CALL(preTranslate)(node->position.x, node->position.y, node->position.z);
-    CHAR_RotateHierarchyXYZ(node->rotation.x, node->rotation.y, node->rotation.z);
+    Matrix4x4_SetViewMatrixFromEuler(node->rotation.x, node->rotation.y, node->rotation.z);
 #if SHENMUE_IS_DEMO
     if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
 #endif
@@ -585,6 +607,7 @@ void HND_ClassifyTargetGrip(HandModelWork *hand) {
     Vector3 position;
 #if SHENMUE_IS_S1
     Vector3 scale;
+    Vector3i *angles;
 #endif
     Vector3i rotation;
     for (index = 0; index < 5; ++index)
@@ -594,10 +617,11 @@ void HND_ClassifyTargetGrip(HandModelWork *hand) {
 #if SHENMUE_IS_S1
     UnitCurrentMatrix();
     CHAR_GetPosition(hand->gripTarget, &position);
-    CHAR_GetWorldRotation(hand->gripTarget, &rotation);
+    angles = &rotation;
+    CHAR_GetWorldRotation(hand->gripTarget, angles);
     CHAR_GetScale(hand->gripTarget, &scale);
     MATRIX_CALL(preTranslate)(position.x, position.y, position.z);
-    CHAR_RotateHierarchyXYZ((&rotation)->x, (&rotation)->y, (&rotation)->z);
+    Matrix4x4_SetViewMatrixFromEuler(angles->x, angles->y, angles->z);
     MATRIX_CALL(Scale)(scale.x, scale.y, scale.z);
     g_handGripProbeIndex = 0;
     {
@@ -627,7 +651,7 @@ void HND_ClassifyTargetGrip(HandModelWork *hand) {
     CHAR_GetLocalPosition(hand->gripTarget, &position);
     CHAR_GetLocalRotation(hand->gripTarget, &rotation);
     MATRIX_CALL(preTranslate)(position.x, position.y, position.z);
-    CHAR_RotateHierarchyXYZ(rotation.x, rotation.y, rotation.z);
+    Matrix4x4_SetViewMatrixFromEuler(rotation.x, rotation.y, rotation.z);
     g_handGripProbeIndex = 0;
     {
     Mt5Object *const model = ((Mt5Object *)(hand->gripTarget->attachmentControl));
@@ -711,9 +735,10 @@ void HND_SetNewData(HandModelWork *hand, int16_t sequenceId, int16_t startFrame,
     endFrame = ((int16_t)(endFrame - 1));
     initialFrame = ((int16_t)(initialFrame - 1));
     hand->control = control & 0xf7U;
-    allocation = g_handMotionRoot.next;
-    while (allocation && (sequenceId < allocation->firstSequence || sequenceId > allocation->lastSequence))
-        allocation = allocation->next;
+    for (allocation = g_handMotionRoot.next; allocation; allocation = allocation->next) {
+        if (sequenceId >= allocation->firstSequence && sequenceId <= allocation->lastSequence)
+            break;
+    }
     if (allocation) {
         HandMotionSequence *const record = ((HandMotionSequence *)(((const uintptr_t *)(allocation->data))[sequenceId - allocation->firstSequence + 1]));
         hand->activeMotionRecord = record;
@@ -736,11 +761,15 @@ void HND_SetNewData(HandModelWork *hand, int16_t sequenceId, int16_t startFrame,
     hand->endFrame = endFrame;
     if (endFrame >= ((int32_t)(animation->sequenceDuration)) || endFrame < 0)
         hand->endFrame = ((int16_t)(animation->sequenceDuration - 1U));
-    if (hand->endFrame < hand->startFrame)
-        hand->endFrame = hand->startFrame = 0;
+    if (hand->startFrame > hand->endFrame)
+        hand->startFrame = hand->endFrame = 0;
     hand->frameIndex = initialFrame;
-    if (initialFrame < hand->startFrame || initialFrame > hand->endFrame)
-        hand->frameIndex = hand->control & 2U ? hand->endFrame : hand->startFrame;
+    if (initialFrame < hand->startFrame || initialFrame > hand->endFrame) {
+        if (hand->control & 2U)
+            hand->frameIndex = hand->endFrame;
+        else
+            hand->frameIndex = hand->startFrame;
+    }
     hand->previousFrameIndex = hand->frameIndex;
     hand->frame = ((float)(hand->frameIndex));
     if (frameStep > 0.0f)
@@ -749,7 +778,7 @@ void HND_SetNewData(HandModelWork *hand, int16_t sequenceId, int16_t startFrame,
     animation->blendFrames = blendFrames;
     if (blendFrames > 0) {
         animation->animationFlags = 2;
-        HND_SetTargetFrame(hand->frameIndex, animation);
+        HND_SetTargetFrame(hand->frameIndex, animation, (Matrix4x4 *)g_handNodePoolPrimary);
     }
     hand->gripTarget = nullptr;
 }
@@ -824,13 +853,11 @@ void HND_SetJointAnglesDegrees(HandModelWork *hand, SHEN_CONST int8_t *angles, f
     HandAnimationState *const animation = &hand->animation;
     Vector3i *delta;
     int32_t joint;
-    int16_t frames;
     animation->animationFlags = 1;
     delta = animation->targetAngleDeltas;
-    for (joint = 0; joint < 71; ++joint, ++delta) {
-        delta->z = 0;
-        delta->y = 0;
-        delta->x = 0;
+    for (joint = 71; joint; --joint) {
+        delta->x = delta->y = delta->z = 0;
+        ++delta;
     }
     for (joint = 0; joint < 19; ++joint) {
         delta = &animation->targetAngleDeltas[kHandPoseJointIndices[joint]];
@@ -838,9 +865,8 @@ void HND_SetJointAnglesDegrees(HandModelWork *hand, SHEN_CONST int8_t *angles, f
         delta->y = (((int32_t)(*angles++)) * 8192) / 45;
         delta->z = (((int32_t)(*angles++)) * 8192) / 45;
     }
-    frames = ((int16_t)(((uint16_t)(((int32_t)(blendFrames))))));
-
-    animation->blendFrames = frames < 1 ? 1 : frames;
+    if ((animation->blendFrames = (int16_t)(int32_t)blendFrames) < 1)
+        animation->blendFrames = 1;
 }
 
 #endif
@@ -877,8 +903,8 @@ int32_t HND_LoadOneModel(Character *character, HandModelWork *hand) {
         pack = PACK_GetReadyPack();
     else
         pack = nullptr;
-    result = 2;
     animation = &hand->animation;
+    result = 2;
     if (!hand->primaryRoot && !hand->secondaryRoot) {
         animation->vertexCount = 0;
         animation->sourceVertices = nullptr;
@@ -899,10 +925,8 @@ int32_t HND_LoadOneModel(Character *character, HandModelWork *hand) {
             sprintf(directory, "scene/%02d/model/hand", ((int)(g_sceneId)));
             strcpy(filename, hand->filename);
 #if SHENMUE_IS_S1
-            model = FindBuiltInCharacterModel(filename);
-            if (!model && pack)
-                model = PACK_FindCharacterModel(pack, filename);
-            if (model) {
+            if ((model = FindBuiltInCharacterModel(filename)) != nullptr ||
+                (pack && (model = PACK_FindCharacterModel(pack, filename)) != nullptr)) {
                 hand->primaryPack = nullptr;
                 hand->primaryModelData = model;
             } else {
@@ -913,10 +937,8 @@ int32_t HND_LoadOneModel(Character *character, HandModelWork *hand) {
                 hand->primaryRoot = ((Mt5Object *)(((PackModel *)(hand->primaryModelData))->model));
             if (hand->alternateModelEnabled) {
                 filename[4] = 'X';
-                model = FindBuiltInCharacterModel(filename);
-                if (!model && pack)
-                    model = PACK_FindCharacterModel(pack, filename);
-                if (model) {
+                if ((model = FindBuiltInCharacterModel(filename)) != nullptr ||
+                    (pack && (model = PACK_FindCharacterModel(pack, filename)) != nullptr)) {
                     hand->secondaryPack = nullptr;
                     hand->secondaryModelData = model;
                 } else {
@@ -967,8 +989,8 @@ int32_t HND_LoadOneModel(Character *character, HandModelWork *hand) {
     }
     if (animation->vertexCount > 0 && animation->sourceVertices && animation->deformedVertices) {
         int32_t index;
-        BuiltInModelVertex *deformed = animation->deformedVertices;
         const BuiltInModelVertex *source = animation->sourceVertices;
+        BuiltInModelVertex *deformed = animation->deformedVertices;
         for (index = 0; index < animation->vertexCount; ++index)
             *deformed++ = *source++;
     }

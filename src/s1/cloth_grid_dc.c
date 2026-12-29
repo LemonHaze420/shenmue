@@ -8,7 +8,7 @@
 
 #if   SHENMUE_IS_S1
 #define CLMD_COLUMNS(chain, row) ((chain)->columns)
-#define CLMD_NODE(chain, row, column) ((chain)->nodes[(row) * (chain)->columns + (column)])
+#define CLMD_NODE(chain, row, column) ((chain)->nodes[(chain)->columns * (row) + (column)])
 #else
 #define CLMD_COLUMNS(chain, row) ((chain)->columns[row])
 #define CLMD_NODE(chain, row, column) ((chain)->nodes[row][column])
@@ -22,6 +22,7 @@ void CLMD_InitializeGrid(ClothChain *chain) {
     uint8_t row;
     uint8_t index;
     uint8_t first;
+    uint8_t passes;
     uint8_t lastRow;
     uint8_t minimumIndex[2];
 #if SHENMUE_IS_S1
@@ -42,15 +43,17 @@ void CLMD_InitializeGrid(ClothChain *chain) {
     Vector3 edge;
     Vector3 delta;
 #endif
+    int16_t nodeKind;
     const uint8_t count = ((uint8_t)(chain->vertexCount));
     for (index = 0; index < count; ++index) {
         heights[index] = chain->current[index].position.y;
         indices[index] = index;
     }
-    for (first = 0; first < ((uint8_t)(count - 1)); ++first) {
+    passes = count - 1;
+    for (first = 0; first < passes; ++first) {
         uint8_t index;
         for (index = count - 1; index > first; --index) {
-            if (heights[index] > heights[index - 1]) {
+            if (heights[index - 1] < heights[index]) {
                 uint8_t vertex;
                 const float height = heights[index];
                 heights[index] = heights[index - 1];
@@ -63,18 +66,17 @@ void CLMD_InitializeGrid(ClothChain *chain) {
     }
 
 #if SHENMUE_IS_S1
-
-    tolerance = 0.049999997f;
+    tolerance = 0.049999998f;
 #else
     tolerance = 0.05f;
 #endif
     for (;;) {
 #if SHENMUE_IS_S1
+        lastRow = 0;
         irregular = 0;
         previous = heights[0];
         for (row = 0; row < 9; ++row)
             columns[row] = 0;
-        lastRow = 0;
 #else
         uint8_t row;
         uint8_t index;
@@ -100,7 +102,7 @@ void CLMD_InitializeGrid(ClothChain *chain) {
             if (row && columns[row] != columns[row - 1])
                 irregular = 1;
         }
-        if (irregular != 1 || tolerance != 0.049999997f)
+        if (irregular != 1 || tolerance != 0.049999998f)
             break;
         tolerance = 0.03f;
 #else
@@ -181,6 +183,7 @@ void CLMD_InitializeGrid(ClothChain *chain) {
                     Vector3 edge;
                     Vector3 delta;
 #endif
+                    float dotProduct;
                     const Vector3 *aboveLeft = &(chain->current[CLMD_NODE(chain, row - 1, column - 1).vertexIndex].position);
                     const Vector3 *above = &(chain->current[CLMD_NODE(chain, row - 1, column).vertexIndex].position);
                     edge.x = above->x - aboveLeft->x;
@@ -189,7 +192,8 @@ void CLMD_InitializeGrid(ClothChain *chain) {
                     delta.x = to->x - from->x;
                     delta.y = to->y - from->y;
                     delta.z = to->z - from->z;
-                    if (SHEN_FMA(delta.z, edge.z, SHEN_FMA(delta.x, edge.x, edge.y * delta.y)) < 0.0f)
+                    dotProduct = SHEN_FMA(delta.z, edge.z, SHEN_FMA(delta.x, edge.x, edge.y * delta.y));
+                    if (dotProduct < 0.0f)
                         continue;
                 }
                 nearest = distance;
@@ -209,16 +213,16 @@ void CLMD_InitializeGrid(ClothChain *chain) {
             indices[selected] = -1;
         }
     }
-    if (chain->nodeKind == -75 || chain->nodeKind == -76 || chain->nodeKind == -77 || chain->nodeKind == -78 || chain->nodeKind == -70) {
+    nodeKind = chain->nodeKind;
+    if (nodeKind == -75 || nodeKind == -76 || nodeKind == -77 || nodeKind == -78 || nodeKind == -70) {
         uint8_t row;
         for (row = 0; row < chain->rows; ++row) {
-            const int16_t firstVertex = CLMD_NODE(chain, row, 0).vertexIndex;
-            const int16_t lastVertex = CLMD_NODE(chain, row, CLMD_COLUMNS(chain, row) - 1).vertexIndex;
-            const float distance = CalculateDistanceBetweenPoints(
-                &(chain->current[((uint8_t)(firstVertex))].position), &(chain->current[((uint8_t)(lastVertex))].position));
-            CLMD_NODE(chain, row, 0).left.vertexIndex = ((uint8_t)(lastVertex));
+            const uint8_t firstVertex = CLMD_NODE(chain, row, 0).vertexIndex;
+            const uint8_t lastVertex = CLMD_NODE(chain, row, CLMD_COLUMNS(chain, row) - 1).vertexIndex;
+            const float distance = CalculateDistanceBetweenPoints(&chain->current[firstVertex].position, &chain->current[lastVertex].position);
+            CLMD_NODE(chain, row, 0).left.vertexIndex = lastVertex;
             CLMD_NODE(chain, row, 0).left.restLength = distance;
-            CLMD_NODE(chain, row, CLMD_COLUMNS(chain, row) - 1).right.vertexIndex = ((uint8_t)(firstVertex));
+            CLMD_NODE(chain, row, CLMD_COLUMNS(chain, row) - 1).right.vertexIndex = firstVertex;
             CLMD_NODE(chain, row, CLMD_COLUMNS(chain, row) - 1).right.restLength = distance;
         }
     }

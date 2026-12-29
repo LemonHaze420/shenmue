@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 void CAME_SetTurnYawOffset(int32_t yaw);
+int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *position);
 int32_t CAME_IsPointInTerrainQuad(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *fourth, const Vector3 *position);
 
 #endif
@@ -22,6 +23,7 @@ int32_t CAME_IsPointInTerrainQuad(const Vector3 *first, const Vector3 *second, c
 bool CAME_IsLookAtEnabled();
 void CAME_SetLookAtEnabled(int32_t enabled);
 void CAME_SetAnalogInputEnabled(int32_t enabled);
+int32_t CAME_GetAnalogInputEnabled();
 void CAME_ResetFollowBlendForTurn();
 
 struct CameTaskDataPrefix {
@@ -119,7 +121,6 @@ void CAME_InitializeTerrainAdjustment(int32_t enabled);
 void CAME_SetTerrainTarget(int32_t state, const Vector3 *target);
 void CAME_ApplyTerrainAdjustment();
 float CAME_GetTerrainHeight(const Vector3 *position);
-int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *position);
 int32_t CAME_QueryTerrainGridTriangle(Vector3 *triangle, const Vector3 *position);
 int32_t CAME_QueryTerrainMeshTriangle(const CameraTerrainMeshPrefix *mesh, Vector3 *triangle, const Vector3 *position);
 void CAME_ResetPerspectiveTransitions();
@@ -639,18 +640,11 @@ extern int32_t g_CameraFOVState;
 extern uint8_t g_cameraSequenceHold;
 extern Vector3 g_smoothedCameraEye;
 extern Vector3 g_smoothedCameraTarget;
-SHEN_INLINE constexpr float kCameraProjectionAspect = 1.3333333f;
-SHEN_INLINE constexpr float kCameraPalProjectionAspect = 1.5466665f;
-SHEN_INLINE constexpr float kCameraPalFieldOfViewScale = 0.9f;
-SHEN_INLINE constexpr float kCameraNearClip = 0.099999994f;
-SHEN_INLINE constexpr float kCameraFarClip = 200000.0f;
 SHEN_INLINE constexpr float kCameraPlanarDirectionEpsilon = 1.1920929e-07f;
 SHEN_INLINE constexpr float kCameraYawDirectionEpsilon = 0.0009999999f;
-SHEN_INLINE constexpr float kCameraShakeEpsilon = 0.0029999998f;
-SHEN_INLINE constexpr float kCameraRadiansPerHalfTurn = 3.1415f;
-SHEN_INLINE constexpr float kCameraFixedUnitsPerRadian = 10430.378f;
-SHEN_INLINE constexpr float kCameraFixedUnitsPerDegree = 182.04443f;
+#if !defined(SHENMUE_S1_SHC)
 SHEN_INLINE SHEN_CONSTEXPR const char *kScene80CameraAreas[11] = {"SYPF", "CHAF", "KOTF", "GICF", "HGRF", "HGYF", "HGMF", "HGSF", "HGCF", "HGOF", "HGNF"};
+#endif
 extern int8_t g_bIsConversationCamInactive;
 extern int8_t g_CameraOverrideActiveFlag;
 enum { CameraSequenceMoving = 0x10000000U };
@@ -718,6 +712,9 @@ void CAME_SetRollAngle(int32_t angle);
 int32_t CAME_GetBaseFieldOfView();
 void CAME_SetBaseFieldOfView(int32_t angle);
 int32_t CAME_GetFieldOfView();
+#if defined(SHENMUE_S1_SHC)
+int32_t CAME_GetVerticalFieldOfView(void);
+#endif
 void CAME_GetEyePosition(Vector3 *position);
 void CAME_GetTargetPosition(Vector3 *position);
 void CAME_SetEyePosition(const Vector3 *position);
@@ -727,6 +724,7 @@ int32_t CAME_IsCameraMoveActive();
 int32_t ReturnCurrentFixed16Angle();
 float CAME_SetDistanceOffset(float distance);
 void CAME_ResetFollowCameraNullsub();
+void CAME_NoOp_2(float value);
 extern Vector3 g_faceCameraPreviousEye;
 extern Vector3 g_faceCameraOuterEye;
 extern Vector3 g_faceCameraTransitionStep;
@@ -769,8 +767,6 @@ extern int8_t g_followCameraCam1ExitAllowed;
 #define kPlayerFollowInitialDistance 3.1f
 #define kPlayerFollowInitialHeight 1.3f
 #define kPlayerFollowInitialAngle 1.2f
-SHEN_INLINE constexpr float kPlayerFollowInitialDistanceOffset = 0.79999995f;
-SHEN_INLINE constexpr float kPlayerFollowResetBlend = 0.19999999f;
 extern int32_t g_VF_camera_active;
 extern int32_t g_combatCameraAvailability;
 extern float CameraDistanceFromPlayer;
@@ -817,16 +813,6 @@ struct CameraCollisionProbe {
 };
 
 #define CAMERA_HEIGHT_BIAS_REGION ((shen_name)(SHEN_NAME4('C', 'A', 'M', '3')))
-SHEN_INLINE constexpr float kFollowCollisionRadius = 0.16f;
-SHEN_INLINE constexpr float kFollowCollisionPadding = 0.06999999f;
-SHEN_INLINE constexpr float kFollowCollisionRecoveryScale = 0.02f;
-SHEN_INLINE constexpr float kFollowCollisionRecoveryLimit = 0.29999998f;
-SHEN_INLINE constexpr float kFollowExtensionMinimumLengthSquared = 0.01f;
-SHEN_INLINE constexpr float kFollowCloseBlendStep = 0.099999994f;
-SHEN_INLINE constexpr float kFollowCloseHeightLimit = 0.59999996f;
-SHEN_INLINE constexpr float kFollowCloseEyeClearance = 1.9499999f;
-SHEN_INLINE constexpr float kFollowCloseEyeScale = 1.01f;
-SHEN_INLINE constexpr float kFollowCloseTargetScale = 0.39999998f;
 void CAME_CalculateFollowOffset(Vector3 *offset);
 void RotateAroundYAndTransformWorldCoords(const Vector3 *offset, Vector3 *output, const Vector3 *anchor, int32_t yaw);
 float CAME_TraceFollowCollision(const CameraCollisionProbe *probe);
@@ -878,6 +864,9 @@ int32_t CAME_IsLookAroundInputActive();
 int32_t CAME_GetDampingMode();
 int32_t ctrlUpdateCameraLookAtVectors();
 int32_t ApplyAnalogStickRotationSmoothing(int32_t angle, int32_t target, int32_t frames);
+#if defined(SHENMUE_S1_SHC)
+void CAME_SetLookAtEnabled(int32_t enabled);
+#endif
 void ctrlSeedLookAtFromHeadAngles();
 int32_t CAME_IsLookAroundPoseBlocked();
 int32_t CAME_GetVerticalInputSign();
@@ -916,7 +905,11 @@ void CAME_LimitVerticalStep(Vector3 *point, const Vector3 *filtered, Vector3 *pr
 bool CAME_IsNormalOrZero(const Vector3 *point);
 void camBeginDampedAnalogControl();
 void camCtrlUpdateTargetFromInputAndDistance(float weight);
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void SmoothCameraMovement(int32_t incremental);
+#else
 void SmoothCameraMovement(int32_t incremental, int32_t mode);
+#endif
 void RotateAndNormalise(CameraOrbitWork *orbit, const Vector3 *anchor, int32_t yaw, int32_t pitch, int32_t mode, Vector3 *output);
 extern int32_t g_lookAroundAuthorState;
 extern Vector3 g_tmp_interpolated_cam_pos;
@@ -961,20 +954,7 @@ float CAME_UpdateAnalogPressure(int32_t mode);
 int32_t CAME_GetPlayerFacingYaw();
 int32_t CAME_UpdatePlayerState(CameraPlayerState *state);
 PadCaptureEntry *CAME_GetCombatPad();
-SHEN_INLINE constexpr float kPlayerFollowDefaultBlend = 0.06999999f;
 SHEN_INLINE constexpr float kPlayerFollowStepIncrease = 0.031999998f;
-SHEN_INLINE constexpr float kPlayerFollowOffsetBlend = 0.099999994f;
-SHEN_INLINE constexpr float kPlayerFollowOpacityBlend = 0.089999996f;
-SHEN_INLINE constexpr float kPlayerFollowFullOpacityThreshold = 0.97999996f;
-SHEN_INLINE constexpr float kPlayerFollowFovBlend = 0.074999996f;
-SHEN_INLINE constexpr float kPlayerFollowMinimumDistance = 0.37999997f;
-SHEN_INLINE constexpr float kPlayerFollowCollisionRadius = 0.14999999f;
-SHEN_INLINE constexpr float kPlayerFollowCandidateBlend = 0.34999996f;
-SHEN_INLINE constexpr float kPlayerFollowRecoveryBlend = 0.049999997f;
-SHEN_INLINE constexpr float kPlayerFollowSmoothingMultiplier = 1.8f;
-SHEN_INLINE constexpr float kPlayerFollowFadeDistanceSquared = 0.032399997f;
-SHEN_INLINE constexpr float kPlayerFollowHideDistanceSquared = 0.016899997f;
-SHEN_INLINE constexpr float kPlayerFollowFadeDistanceBias = -0.13f;
 extern int8_t g_followCameraOwnsPlayerInput;
 extern Vector3 g_followCameraDesiredEye;
 extern Vector3 g_CameraLookDirection;
@@ -1017,8 +997,14 @@ extern char g_developerCameraCharacterName[5];
 extern float g_developerCameraGuideHeight;
 extern float g_developerCameraGuideVelocity;
 extern int32_t g_developerCameraSelectionAccumulator;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_DEVELOPER_CAMERA_OWNER)
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+const char *const kDeveloperCameraModeNames[10] = {
+#else
 SHEN_INLINE SHEN_CONSTEXPR const char *kDeveloperCameraModeNames[10] = {
+#endif
     "ABS", "REL-FACE", "LOC-FACE", "REL-FACE-POLE", "LOC-FACE-POLE", "REL-STEP", "LOC-STEP", "REL-STEP-POLE", "LOC-STEP-POLE", "ABS"};
+#endif
 void DeveloperCamera_CaptureView();
 void DeveloperCamera_MakePlayerRelative(Vector3 *eye, Vector3 *target);
 void DeveloperCamera_GetWorldView(Vector3 *eye, Vector3 *target);
@@ -1035,6 +1021,26 @@ void CAME_SetSequenceHold(int32_t hold);
 int32_t CAME_GetCameraInterpolationActive();
 void CAME_ReservedParameter(float unused);
 
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+struct PlayerCameraBlend {
+    Vector3 offset;
+    int32_t inputMode;
+    int32_t yaw;
+    int32_t pitch;
+    int32_t fieldOfView;
+};
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+struct LookAroundCollisionProbe {
+    const Vector3 *start;
+    const Vector3 *direction;
+    int32_t *hitRecord;
+    float radius;
+    uint32_t flags;
+};
 #endif
 
 #endif

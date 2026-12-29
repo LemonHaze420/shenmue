@@ -45,7 +45,11 @@ int32_t PACK_CancelLoadingRead();
 int32_t PACK_IsCacheEnabled();
 void PACK_ResetOwner(PackOwner *owner);
 int32_t PACK_GetSlotIndex(PackSlot *slot);
+#if defined(SHENMUE_S1_SHC)
+PackSlot *PACK_AllocateSlot(const char *name, PackOwner *owner, int32_t pkfIndex, int32_t pksIndex);
+#else
 PackSlot *PACK_AllocateSlot(const char *name, PackOwner *owner, int16_t pkfIndex, int16_t pksIndex);
+#endif
 int32_t PACK_CompareNamePrefix(const char *left, const char *right);
 int32_t PACK_CompareNameCaseless(const char *left, const char *right, int32_t count);
 PackSlot *PACK_QueueLoosePackage(const char *directory, const char *name);

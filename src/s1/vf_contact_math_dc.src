@@ -1,0 +1,1502 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _vfclResolveHitVsHitOutcome
+    .EXPORT _vfclPrepareContact
+    .EXPORT _vfResolveAttackOrPush
+    .EXPORT _vfResolveMutualPush
+    .IMPORT _ArcTan2Fixed
+    .IMPORT _Matrix4x4_RotateAroundY_Wrapper
+    .IMPORT _Matrix4x4_Transform
+    .IMPORT _UnitCurrentMatrix
+    .IMPORT _Vector3_ScaleToLength
+    .IMPORT _kVFContactConfigurations
+    .IMPORT _kVFContactDiameter
+    .IMPORT _kVFContactMaskAnimations
+    .IMPORT _kVFMoveCategoryMasks
+    .IMPORT _kVFParityAnimations
+    .IMPORT _vfSetNearbyFighterXZ
+    .IMPORT _vfclAdjustForSlideAndStick
+    .IMPORT _vfclApplyImpactBySlot
+    .IMPORT _vfclComputePenetrationAndOverlap
+    .IMPORT _vfclMoveEntityWithContactHistory
+
+    .DATA.L H'3C23D70A ; 0.01f
+    .DATA.L H'3D4CCCCD ; 0.05f
+    .DATA.L H'3ECCCCCD ; 0.4f
+    .DATA.L H'3F266666 ; 0.65f
+LcontactBoundary:
+    .DATA.L H'3B23D70A ; 0.0025f
+
+_vfclResolveHitVsHitOutcome:
+    MOV.L R10,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    MOV.L R9,@-R15
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV R4,R12
+    MOV R5,R8
+    MOV R6,R9
+    MOV.L @(4,R12),R0
+    SHLL2 R5
+    SHLL2 R6
+    MOV.L LrefActors,R1
+    ADD R1,R0
+    MOV.L @(R0,R5),R14
+    MOV.L @(R0,R6),R13
+    MOV.L LrefvfclCheckSlotConnection,R0
+    MOV R8,R4
+    JSR @R0
+    MOV R9,R5
+    MOV.L R0,@-R15
+    MOV.L LrefvfclCheckSlotConnection,R1
+    MOV R9,R4
+    JSR @R1
+    MOV R8,R5
+    MOV R0,R4
+    MOV.L @R15+,R3
+    MOV #0,R7
+    TST R3,R3
+    BT LcheckSecond
+    TST R4,R4
+    BF LcompareHits
+    BRA Ldispatch
+    MOV #2,R7
+LrefActors:
+    .DATA.L H'E4
+LrefvfclCheckSlotConnection:
+    .DATA.L _vfclCheckSlotConnection
+LcompareHits:
+    MOV.L LrefHitFlags,R0
+    MOV.L @(R0,R14),R1
+    MOV.L @(R0,R13),R2
+    XOR R2,R1
+    MOV.L LrefPriorityFlag,R0
+    TST R0,R1
+    BF LpriorityHit
+    MOV.L LrefHitDamage,R0
+    MOV.B @(R0,R14),R3
+    MOV.B @(R0,R13),R4
+    CMP/GT R4,R3
+    BT/S Ldispatch
+    MOV #2,R7
+    CMP/GT R3,R4
+    BT/S Ldispatch
+    MOV #1,R7
+    MOV.L LrefAttackEnd,R0
+    MOV.W @(R0,R14),R3
+    MOV.W @(R0,R13),R4
+    CMP/GT R3,R4
+    BT/S Ldispatch
+    MOV #2,R7
+    CMP/GT R4,R3
+    BT/S Ldispatch
+    MOV #1,R7
+    BRA Ldispatch
+    MOV #3,R7
+    .RES.B 2
+LrefHitFlags:
+    .DATA.L H'2EC
+LrefPriorityFlag:
+    .DATA.L H'8000
+LrefHitDamage:
+    .DATA.L H'2AE
+LrefAttackEnd:
+    .DATA.L H'294
+LpriorityHit:
+    MOV.L LrefPriorityFlag2,R0
+    TST R0,R2
+    BT/S Ldispatch
+    MOV #2,R7
+    BRA Ldispatch
+    MOV #1,R7
+LrefPriorityFlag2:
+    .DATA.L H'8000
+LcheckSecond:
+    TST R4,R4
+    BT Ldispatch
+    BRA Ldispatch
+    MOV #1,R7
+Loutcomes:
+    .DATA.L LfinishHits
+    .DATA.L LsecondHit
+    .DATA.L LfirstHit
+    .DATA.L LbothHits
+Ldispatch:
+    MOV #4,R0
+    CMP/GE R0,R7
+    BT Ldispatch
+    MOV.L Lrefoutcomes,R0
+    SHLL2 R7
+    MOV.L @(R0,R7),R1
+    MOV.L LrefApplyImpactBySlot,R10
+    JMP @R1
+    NOP
+    .RES.B 2
+Lrefoutcomes:
+    .DATA.L Loutcomes
+LrefApplyImpactBySlot:
+    .DATA.L _vfclApplyImpactBySlot
+LbothHits:
+    MOV R12,R4
+    MOV R8,R5
+    JSR @R10
+    MOV R9,R6
+    MOV R12,R4
+    MOV R9,R5
+    JSR @R10
+    MOV R8,R6
+    BRA LfinishHits
+    NOP
+LsecondHit:
+    MOV R12,R4
+    MOV R9,R5
+    JSR @R10
+    MOV R8,R6
+    BRA LfinishHits
+    NOP
+LfirstHit:
+    MOV R12,R4
+    MOV R8,R5
+    JSR @R10
+    MOV R9,R6
+LfinishHits:
+    LDS.L @R15+,PR
+    MOV.L @R15+,R8
+    MOV.L @R15+,R9
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    RTS
+    MOV.L @R15+,R10
+
+_vfclPrepareContact:
+    MOV.L R12,@-R15
+    MOV R4,R12
+    MOV.L @(4,R12),R7
+    SHLL2 R5
+    SHLL2 R6
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FMOV FR12,@-R15
+    MOV.L R14,@-R15
+    MOV.L R13,@-R15
+    MOV.L R11,@-R15
+    MOV.L R10,@-R15
+    MOV.L R9,@-R15
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV.W LrefActors2,R0
+    ADD R7,R0
+    MOV.L @(R0,R5),R14
+    MOV.L @(R0,R6),R13
+    MOV.L R14,@(8,R12)
+    BSR _vfclFindContactType
+    MOV.L R13,@(12,R12)
+    MOV.L @(16,R12),R0
+    TST #1,R0
+    BF LfinishContact
+    NOP
+    BSR _vfclSetAttackMask
+    MOV #0,R4
+    BSR _vfclSetAttackMask
+    MOV #1,R4
+    MOV.L LrefComputePenetrationAndOverlap,R0
+    MOV R12,R4
+    MOV R14,R5
+    JSR @R0
+    MOV R13,R6
+    MOV #48,R0
+    FMOV @(R0,R12),FR5
+    MOV #52,R0
+    FMOV @(R0,R12),FR6
+    FLDI0 FR7
+    MOV.L LrefShakeHistory,R1
+    ADD R14,R1
+    FMOV @R1+,FR0
+    FMOV @R1+,FR1
+    FMOV @R1+,FR2
+    FMOV @R1+,FR3
+    FMOV FR0,FR4
+    FADD FR1,FR4
+    FADD FR2,FR4
+    FADD FR3,FR4
+    FMOV FR2,@-R1
+    FMOV FR1,@-R1
+    FMOV FR0,@-R1
+    BRA LaverageShake
+    NOP
+    .ALIGN 4
+LsampleCount:
+    .DATA.L H'40800000 ; 4.0f
+LaverageShake:
+    MOV.L LrefsampleCount,R0
+    FMOV @R0,FR1
+    FDIV FR1,FR4
+    MOV.L LrefShakeAverage,R0
+    FMOV FR4,@(R0,R14)
+    FADD FR5,FR6
+    FADD FR3,FR6
+    FCMP/EQ FR7,FR6
+    BT LfinishContact
+    MOV.L LrefAdjustForSlideAndStick,R0
+    JSR @R0
+    MOV R12,R4
+LfinishContact:
+    LDS.L @R15+,PR
+    MOV.L @R15+,R8
+    MOV.L @R15+,R9
+    MOV.L @R15+,R10
+    MOV.L @R15+,R11
+    MOV.L @R15+,R13
+    MOV.L @R15+,R14
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    RTS
+    MOV.L @R15+,R12
+LrefActors2:
+    .DATA.W H'E4
+LrefComputePenetrationAndOverlap:
+    .DATA.L _vfclComputePenetrationAndOverlap
+LrefShakeHistory:
+    .DATA.L H'8A4
+LrefsampleCount:
+    .DATA.L LsampleCount
+LrefShakeAverage:
+    .DATA.L H'8A0
+LrefAdjustForSlideAndStick:
+    .DATA.L _vfclAdjustForSlideAndStick
+
+; R12 holds the contact context, R4 selects the participant.
+_vfclSetAttackMask:
+    SHLL2 R4
+    ADD R12,R4
+    MOV.L @(8,R4),R6
+    MOV #0,R7
+    MOV.W LrefHitState,R0
+    MOV.L LrefAttacking,R1
+    MOV.L @(R0,R6),R2
+    TST R1,R2
+    BT LstoreMask
+    MOV.W LrefAnimationEnd,R0
+    MOV.W @(R0,R6),R1
+    MOV.W LrefAttackEnd2,R0
+    MOV.W @(R0,R6),R2
+    CMP/GT R1,R2
+    BF LstoreMask
+    MOV.W LrefMoveId,R0
+    MOV.B @(R0,R6),R0
+    CMP/EQ #41,R0
+    BT LstoreMask
+    MOV.L LrefkVFMoveCategoryMasks,R1
+    SHLL2 R0
+    MOV.L @(R0,R1),R7
+LstoreMask:
+    MOV #40,R0
+    RTS
+    MOV.L R7,@(R0,R4)
+LrefHitState:
+    .DATA.W H'324
+LrefAnimationEnd:
+    .DATA.W H'41C
+LrefAttackEnd2:
+    .DATA.W H'294
+LrefMoveId:
+    .DATA.W H'2AC
+    .RES.B 2
+LrefAttacking:
+    .DATA.L H'100
+LrefkVFMoveCategoryMasks:
+    .DATA.L _kVFMoveCategoryMasks
+
+; R14 and R13 hold the defender and attacker from vfclPrepareContact.
+_vfclFindContactType:
+    MOV #0,R7
+    MOV.W LrefHitState2,R0
+    MOV.L @(R0,R14),R5
+    MOV.L @(R0,R13),R4
+    MOV R5,R1
+    AND R4,R1
+    MOV.L LrefAttacking2,R0
+    TST R0,R1
+    BT LcheckDown
+    MOV.W LrefAnimation,R0
+    MOV.W @(R0,R14),R1
+    MOV.W @(R0,R13),R2
+    MOV.L LrefkVFParityAnimations,R3
+LfindParity:
+    MOV.W @R3+,R0
+    CMP/EQ #-1,R0
+    BT LcheckDown
+    CMP/EQ R0,R1
+    BT LforceParity
+    CMP/EQ R0,R2
+    BF LfindParity
+LforceParity:
+    MOV.W LrefStyleOffset,R0
+    BRA LmergeFlags
+    OR R0,R7
+LrefHitState2:
+    .DATA.W H'324
+LrefAnimation:
+    .DATA.W H'410
+LrefStyleOffset:
+    .DATA.W H'2
+LrefAttacking2:
+    .DATA.L H'100
+LrefkVFParityAnimations:
+    .DATA.L _kVFParityAnimations
+LcheckDown:
+    MOV R5,R1
+    OR R4,R1
+    MOV.L LrefDownFlags,R0
+    AND R0,R1
+    CMP/EQ R0,R1
+    BF LcheckStyle
+    MOV #1,R0
+    BRA LmergeFlags
+    OR R0,R7
+    .RES.B 2
+LrefDownFlags:
+    .DATA.L H'C0000
+LcheckStyle:
+    MOV.L LrefStyleOffset2,R0
+    MOV.B @(R0,R13),R1
+    MOV.L LrefSpecialStyle,R2
+    CMP/EQ R1,R2
+    BT LslideFirst
+    MOV.B @(R0,R14),R1
+    CMP/EQ R1,R2
+    BT LslideSecond
+    MOV R5,R1
+    XOR R4,R1
+    MOV.L LrefAttacking3,R0
+    TST R0,R1
+    BT LbothAttacking
+    MOV.W LrefMoveId2,R0
+    MOV.B @(R0,R14),R1
+    MOV.B @(R0,R13),R2
+    MOV #41,R0
+    CMP/EQ R0,R1
+    BT LbothAttacking
+    CMP/EQ R0,R2
+    BT LbothAttacking
+    MOV #2,R0
+    BRA LmergeFlags
+    OR R0,R7
+LrefMoveId2:
+    .DATA.W H'2AC
+    .RES.B 2
+LrefStyleOffset2:
+    .DATA.L H'2
+LrefSpecialStyle:
+    .DATA.L H'15
+LrefAttacking3:
+    .DATA.L H'100
+LbothAttacking:
+    MOV R5,R1
+    AND R4,R1
+    MOV.L LrefAttacking4,R0
+    TST R0,R1
+    BT LmergeFlags
+    MOV #4,R0
+    OR R0,R7
+LmergeFlags:
+    MOV R5,R3
+    OR R4,R3
+    MOV.L LrefContactBit,R0
+    TST R0,R3
+    BT LselectProfile
+    MOV #8,R0
+    OR R0,R7
+LselectProfile:
+    MOV #0,R6
+    MOV #5,R0
+    TST R0,R7
+    BF LloadProfile
+    MOV.L LrefHasPriority,R0
+    TST R0,R3
+    BF LfirstPriority
+    MOV.L LrefTerrainContact,R0
+    MOV.B @(R0,R14),R1
+    TST R1,R1
+    BF LslideFirst
+    MOV.B @(R0,R13),R1
+    TST R1,R1
+    BF LslideSecond
+    MOV.L LrefCollisionHit,R0
+    MOV.L @(R0,R14),R1
+    TST R1,R1
+    BF LslideFirst
+    MOV.L @(R0,R13),R1
+    TST R1,R1
+    BF LslideSecond
+    MOV.L LrefHitState3,R0
+    MOV.L @(R0,R14),R1
+    MOV.L @(R0,R13),R2
+    MOV.L LrefDownFlags2,R0
+    TST R0,R1
+    BF LslideFirst
+    TST R0,R2
+    BF LslideSecond
+    MOV #2,R0
+    TST R0,R7
+    BT LloadProfile
+    MOV.L LrefAttacking4,R0
+    TST R0,R5
+    BT/S LloadProfile
+    MOV #4,R6
+    MOV.L LrefLockedMotion,R1
+    MOV R4,R2
+    AND R1,R2
+    CMP/EQ R2,R1
+    BT LslideSecond
+    MOV.L LrefMotionFlags,R0
+    MOV.L @(R0,R13),R1
+    MOV.L LrefLockedState,R0
+    TST R0,R1
+    BF LslideSecond
+    BRA LloadProfile
+    MOV #3,R6
+LrefAttacking4:
+    .DATA.L H'100
+LrefContactBit:
+    .DATA.L H'4000
+LrefHasPriority:
+    .DATA.L H'10000
+LrefTerrainContact:
+    .DATA.L H'7F5
+LrefCollisionHit:
+    .DATA.L H'898
+LrefHitState3:
+    .DATA.L H'324
+LrefDownFlags2:
+    .DATA.L H'C0000
+LrefLockedMotion:
+    .DATA.L H'10002000
+LrefMotionFlags:
+    .DATA.L H'334
+LrefLockedState:
+    .DATA.L H'200000
+LslideFirst:
+    BRA LloadProfile
+    MOV #1,R6
+LslideSecond:
+    BRA LloadProfile
+    MOV #2,R6
+LfirstPriority:
+    TST R5,R0
+    BT LsecondPriority
+    MOV.L LrefPriorityFlag3,R0
+    TST R5,R0
+    BF LslideFirst
+    MOV.L LrefForcedContact,R0
+    TST R4,R0
+    BT LslideFirst
+    MOV.L LrefHitFlags2,R0
+    MOV.L @(R0,R13),R1
+    MOV.L LrefForceFlags,R0
+    TST R1,R0
+    BT LslideFirst
+    BRA LloadProfile
+    MOV #5,R6
+    .RES.B 2
+LrefPriorityFlag3:
+    .DATA.L H'8000
+LrefForcedContact:
+    .DATA.L H'400000
+LrefHitFlags2:
+    .DATA.L H'2EC
+LrefForceFlags:
+    .DATA.L H'1010
+LsecondPriority:
+    MOV.L LrefPriorityFlag4,R0
+    TST R4,R0
+    BF LslideSecond
+    MOV.L LrefForcedContact2,R0
+    TST R5,R0
+    BT LslideSecond
+    MOV.L LrefHitFlags3,R0
+    MOV.L @(R0,R14),R1
+    MOV.L LrefForceFlags2,R0
+    TST R0,R1
+    BT LslideSecond
+    MOV #6,R6
+LloadProfile:
+    MOV.L R7,@(16,R12)
+    MOV.L R6,@(20,R12)
+    SHLL2 R6
+    SHLL2 R6
+    MOV.L LrefkVFContactConfigurations,R1
+    ADD R6,R1
+    MOV.L @R1+,R2
+    MOV.L @R1+,R3
+    FMOV @R1+,FR0
+    FMOV @R1,FR1
+    MOV.L R2,@(24,R12)
+    MOV.L R3,@(28,R12)
+    MOV #32,R0
+    FMOV FR0,@(R0,R12)
+    ADD #4,R0
+    FMOV FR1,@(R0,R12)
+    MOV.W LrefAnimation2,R0
+    MOV.W @(R0,R14),R1
+    MOV.W @(R0,R13),R2
+    MOV.L LrefkVFContactMaskAnimations,R3
+    MOV.W @R3+,R0
+    CMP/EQ R0,R1
+    BT LmaskDefender
+    MOV.W @R3,R0
+    CMP/EQ R0,R1
+    BF LtestAttacker
+LmaskDefender:
+    MOV.L @(24,R12),R0
+    MOV.L LrefMaskFilter,R1
+    AND R1,R0
+    MOV.L R0,@(24,R12)
+LtestAttacker:
+    MOV.L LrefkVFContactMaskAnimations,R3
+    MOV.W @R3+,R0
+    CMP/EQ R0,R2
+    BT LmaskAttacker
+    MOV.W @R3,R0
+    CMP/EQ R0,R2
+    BF LtypeDone
+LmaskAttacker:
+    MOV.L @(28,R12),R0
+    MOV.L LrefMaskFilter,R1
+    AND R1,R0
+    MOV.L R0,@(28,R12)
+LtypeDone:
+    RTS
+    NOP
+LrefAnimation2:
+    .DATA.W H'410
+LrefPriorityFlag4:
+    .DATA.L H'8000
+LrefForcedContact2:
+    .DATA.L H'400000
+LrefHitFlags3:
+    .DATA.L H'2EC
+LrefForceFlags2:
+    .DATA.L H'1010
+LrefkVFContactConfigurations:
+    .DATA.L _kVFContactConfigurations
+LrefkVFContactMaskAnimations:
+    .DATA.L _kVFContactMaskAnimations
+LrefMaskFilter:
+    .DATA.L H'FFFF93FF
+
+; R4 and R5 are slot indices. R12 holds the contact context.
+_vfclCheckSlotConnection:
+    MOV.L R14,@-R15
+    MOV.L R13,@-R15
+    MOV R4,R2
+    MOV R5,R3
+    MOV.L @(4,R12),R1
+    SHLL2 R4
+    SHLL2 R5
+    ADD R1,R4
+    ADD R1,R5
+    MOV.L LrefActors3,R0
+    MOV.L @(R0,R4),R14
+    MOV.L @(R0,R5),R13
+    MOV #1,R7
+    SHLD R3,R7
+    MOV.L @(4,R13),R1
+    MOV.L LrefNoConnection,R0
+    TST R0,R1
+    BF LclearLink
+    MOV.W LrefHitState4,R0
+    MOV.W LrefAttacking5,R4
+    MOV.L @(R0,R14),R1
+    TST R1,R4
+    BT LclearLink
+    MOV.L @(R0,R13),R1
+    MOV.L LrefNoConnection,R0
+    TST R0,R1
+    BF LclearLink
+    MOV.L LrefAirborne,R0
+    TST R0,R1
+    BT LcheckAnimation
+    MOV.L LrefCategoryFlags,R0
+    MOV.L @(R0,R13),R1
+    TST R1,R1
+    BT LclearLink
+    MOV.L LrefHitState5,R0
+    MOV.L @(R0,R1),R1
+    MOV.L LrefNoConnection,R0
+    TST R0,R1
+    BT LcheckAnimation
+LclearLink:
+    MOV.W LrefConnections,R0
+    NOT R7,R2
+    MOV.B @(R0,R14),R1
+    AND R2,R1
+    MOV.B R1,@(R0,R14)
+    BRA LlinkDone
+    MOV #0,R0
+LrefHitState4:
+    .DATA.W H'324
+LrefAttacking5:
+    .DATA.W H'100
+LrefConnections:
+    .DATA.W H'7F4
+    .RES.B 2
+LrefActors3:
+    .DATA.L H'E4
+LrefNoConnection:
+    .DATA.L H'40000
+LrefAirborne:
+    .DATA.L H'80000
+LrefCategoryFlags:
+    .DATA.L H'24
+LrefHitState5:
+    .DATA.L H'324
+LcheckAnimation:
+    MOV.W LrefAnimation3,R0
+    MOV.W @(R0,R14),R2
+    MOV.W LrefPreviousAnimation,R0
+    MOV.W @(R0,R14),R1
+    CMP/EQ R1,R2
+    BT LcheckLink
+    MOV.L LrefConnections3,R0
+    NOT R7,R2
+    MOV.B @(R0,R14),R1
+    AND R2,R1
+    MOV.B R1,@(R0,R14)
+LcheckLink:
+    MOV.W LrefConnections2,R0
+    MOV.B @(R0,R14),R1
+    TST R1,R7
+    BF/S LlinkDone
+    MOV #0,R0
+    MOV.W LrefAnimationEnd2,R0
+    MOV.W @(R0,R14),R1
+    MOV.W LrefAttackEnd3,R0
+    MOV.W @(R0,R14),R2
+    CMP/GT R1,R2
+    BT/S LlinkDone
+    MOV #0,R0
+    MOV.L R7,@-R15
+    MOV #0,R6
+    MOV.W LrefMoveId3,R0
+    MOV.L LrefkVFMoveCategoryMasks2,R2
+    MOV.B @(R0,R14),R0
+    SHLL2 R0
+    MOV.L @(R0,R2),R5
+    MOV.W LrefContactVolumes,R0
+    MOV.L @(R0,R14),R4
+    ADD #18,R4
+    MOV #0,R3
+LattackVolume:
+    MOV.W @R4,R1
+    EXTU.W R1,R1
+    TST R5,R1
+    BT LnextAttack
+    MOV #0,R2
+    MOV.W LrefContactVolumes,R0
+    MOV.L @(R0,R13),R7
+    ADD #18,R7
+LdefenceVolume:
+    MOV.W LrefContactMasks,R1
+    ADD R13,R1
+    MOV R2,R0
+    SHLL2 R0
+    MOV.L @(R0,R1),R1
+    MOV.W @R4,R0
+    TST R0,R1
+    BT/S LnextDefence
+    MOV #10,R1
+    MOV.W @R7,R0
+    EXTU.W R0,R0
+    OR R0,R6
+LnextDefence:
+    ADD #1,R2
+    CMP/GE R1,R2
+    BF/S LdefenceVolume
+    ADD #20,R7
+LnextAttack:
+    MOV #10,R0
+    ADD #1,R3
+    CMP/GE R0,R3
+    BF/S LattackVolume
+    ADD #20,R4
+    MOV.L @R15+,R7
+    MOV.W LrefMetadataFilter,R0
+    MOV.L @(R0,R13),R1
+    MOV.W LrefContactMetadata,R0
+    NOT R1,R1
+    AND R1,R6
+    MOV.L R6,@(R0,R13)
+    TST R6,R6
+    BT/S LlinkDone
+    MOV #0,R0
+    MOV.W LrefConnections2,R0
+    MOV.B @(R0,R14),R1
+    OR R7,R1
+    MOV.B R1,@(R0,R14)
+    MOV.W LrefTriggerMask,R0
+    MOV.W LrefTriggerState,R4
+    MOV #8,R2
+    MOV.L @(R0,R14),R3
+    ADD R14,R4
+    TST R2,R3
+    BT LpairTrigger
+    MOV.L @R4,R0
+    OR R2,R0
+    MOV.L R0,@R4
+LpairTrigger:
+    MOV #2,R2
+    TST R2,R3
+    BT LsetRank
+    MOV.W LrefRank,R0
+    MOV.W LrefRequiredRank,R1
+    ADD R14,R0
+    ADD R14,R1
+    MOV.B @R0,R0
+    MOV.W @R1,R1
+    CMP/EQ R0,R1
+    BF LsetRank
+    MOV.L @R4,R0
+    OR R2,R0
+    MOV.L R0,@R4
+LsetRank:
+    MOV.W LrefRank,R0
+    MOV.B @(R0,R14),R1
+    MOV.W LrefOtherRank,R0
+    MOV.B R1,@(R0,R13)
+    MOV #1,R0
+LlinkDone:
+    MOV.L @R15+,R13
+    RTS
+    MOV.L @R15+,R14
+LrefAnimation3:
+    .DATA.W H'410
+LrefPreviousAnimation:
+    .DATA.W H'414
+LrefConnections2:
+    .DATA.W H'7F4
+LrefAnimationEnd2:
+    .DATA.W H'41C
+LrefAttackEnd3:
+    .DATA.W H'294
+LrefMoveId3:
+    .DATA.W H'2AC
+LrefContactVolumes:
+    .DATA.W H'9B8
+LrefContactMasks:
+    .DATA.W H'870
+LrefMetadataFilter:
+    .DATA.W H'7EC
+LrefContactMetadata:
+    .DATA.W H'7F0
+LrefTriggerMask:
+    .DATA.W H'938
+LrefTriggerState:
+    .DATA.W H'93C
+LrefRank:
+    .DATA.W H'8D3
+LrefRequiredRank:
+    .DATA.W H'944
+LrefOtherRank:
+    .DATA.W H'8D6
+LrefConnections3:
+    .DATA.L H'7F4
+LrefkVFMoveCategoryMasks2:
+    .DATA.L _kVFMoveCategoryMasks
+
+_vfResolveAttackOrPush:
+    MOV.L R14,@-R15
+    STS.L PR,@-R15
+    MOV #16,R0
+    MULU.W R0,R5
+    STS MACL,R5
+    ADD R4,R5
+    MULU.W R0,R6
+    MOV #4,R0
+    MOV.L @(R0,R5),R7
+    STS MACL,R6
+    ADD R4,R6
+    MOV.L @(R0,R6),R14
+    MOV.W LrefHitState6,R0
+    MOV.L @(R0,R14),R1
+    MOV.L LrefDownFlags3,R2
+    TST R1,R2
+    BT LtestWave
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R14
+LrefHitState6:
+    .DATA.W H'324
+    .RES.B 2
+LrefDownFlags3:
+    .DATA.L H'C0000
+LtestWave:
+    MOV #8,R0
+    MOV.L @(R0,R7),R2
+    TST R2,R2
+    BT/S LcheckMove
+    MOV #0,R3
+    MOV #64,R0
+    MOV.B @(R0,R2),R0
+    CMP/EQ #3,R0
+    BT LpushMain
+    CMP/EQ #4,R0
+    BT LpushMain
+    CMP/EQ #5,R0
+    BF LcheckMove
+LpushMain:
+    BRA Ldistance
+    MOV #1,R3
+LcheckMove:
+    MOV.L LrefHasPriority2,R2
+    TST R1,R2
+    BT LcheckCollision
+    BRA Ldistance
+    MOV #2,R3
+LrefHasPriority2:
+    .DATA.L H'10000
+LcheckCollision:
+    MOV.W LrefCollisionHit2,R0
+    MOV.L @(R0,R14),R1
+    TST R1,R1
+    BT LcheckMotion
+    BRA Ldistance
+    MOV #2,R3
+LrefCollisionHit2:
+    .DATA.W H'898
+LcheckMotion:
+    MOV.W LrefMotionFlags2,R0
+    MOV.L @(R0,R14),R1
+    MOV.L LrefDirectedMotion,R2
+    TST R1,R2
+    BT Ldistance
+    MOV #2,R3
+Ldistance:
+    MOV #12,R0
+    FMOV @(R0,R7),FR3
+    MOV.W LrefContactX,R0
+    FMOV @(R0,R14),FR4
+    FSUB FR4,FR3
+    MOV #20,R0
+    FMOV FR3,FR7
+    FMOV @(R0,R7),FR4
+    MOV.W LrefContactZ,R0
+    FMOV @(R0,R14),FR0
+    FSUB FR0,FR4
+    FMUL FR7,FR7
+    FMOV FR4,FR8
+    FMUL FR8,FR8
+    MOV.L LrefkVFContactDiameter,R0
+    FADD FR8,FR7
+    FMOV @R0,FR9
+    FMOV FR9,FR8
+    FMUL FR9,FR9
+    FCMP/GT FR7,FR9
+    BT Lpush
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R14
+LrefMotionFlags2:
+    .DATA.W H'334
+LrefContactX:
+    .DATA.W H'F4
+LrefContactZ:
+    .DATA.W H'FC
+LrefDirectedMotion:
+    .DATA.L H'C00
+LrefkVFContactDiameter:
+    .DATA.L _kVFContactDiameter
+Lpush:
+    SHLL2 R3
+    SHLL2 R3
+    MOV.L LrefkVFContactConfigurations2,R0
+    ADD R3,R0
+    FMOV @R0+,FR5
+    FMOV @R0,FR6
+    ADD #-12,R15
+    MOV R15,R1
+    MOV R1,R2
+    ADD #8,R2
+    ADD #-12,R15
+    MOV R15,R3
+    MOV R3,R4
+    ADD #4,R4
+    FLDI0 FR0
+    FMOV FR0,@R4
+    ADD #4,R4
+    MOV #8,R0
+    FMOV @(R0,R5),FR1
+    FMOV @(R0,R6),FR2
+    FSUB FR2,FR1
+    ADD #4,R0
+    FMOV @(R0,R5),FR2
+    FMOV @(R0,R6),FR9
+    FCMP/GT FR0,FR7
+    BT/S Lmoving
+    FSUB FR9,FR2
+    FMOV FR1,@R3
+    FMOV FR2,@R4
+    MOV.L R7,@-R15
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV R1,R4
+    MOV R3,R5
+    MOV.L LrefVector3ScaleToLength,R0
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    MOV.L @R15+,R7
+    FMOV @R1,FR1
+    BRA LapplyPush
+    FMOV @R2,FR2
+    .RES.B 2
+LrefkVFContactConfigurations2:
+    .DATA.L _kVFContactConfigurations+8
+LrefVector3ScaleToLength:
+    .DATA.L _Vector3_ScaleToLength
+Lmoving:
+    FMOV FR1,FR10
+    FMUL FR3,FR10
+    FMOV FR2,FR9
+    FMUL FR4,FR9
+    FADD FR10,FR9
+    FSQRT FR7
+    FMOV FR3,@R3
+    FMOV FR4,@R4
+    FCMP/GT FR9,FR0
+    BT/S Lturn
+    FSUB FR7,FR8
+    MOV.L R7,@-R15
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV R1,R4
+    MOV R3,R5
+    MOV.L LrefVector3ScaleToLength2,R0
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    MOV.L @R15+,R7
+    FMOV @R1,FR1
+    BRA LapplyPush
+    FMOV @R2,FR2
+    .RES.B 2
+LrefVector3ScaleToLength2:
+    .DATA.L _Vector3_ScaleToLength
+Lturn:
+    MOV.L R7,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    FMOV FR2,FR0
+    FMUL FR3,FR0
+    FMOV FR1,FR10
+    FMUL FR4,FR10
+    FSUB FR10,FR0
+    MOV.L R4,@-R15
+    MOV.L R3,@-R15
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR8,@-R15
+    FMOV FR4,@-R15
+    FMOV FR3,@-R15
+    MOV.L R3,@-R15
+    MOV.L R1,@-R15
+    MOV.L LrefArcTan2Fixed,R0
+    FMOV FR0,FR4
+    JSR @R0
+    FMOV FR9,FR5
+    MOV.L LrefHalfTurn,R4
+    SHLL R0
+    SUB R0,R4
+    MOV.L LrefUnitCurrentMatrix,R0
+    JSR @R0
+    MOV.L R4,@-R15
+    MOV.L @R15+,R4
+    MOV.L LrefAngleMask,R6
+    MOV.L LrefRotateAroundYWrapper,R0
+    JSR @R0
+    AND R6,R4
+    MOV.L @R15+,R1
+    MOV.L @R15+,R3
+    MOV.L LrefTransform,R0
+    MOV R3,R4
+    JSR @R0
+    MOV R1,R5
+    FMOV @R15+,FR3
+    FMOV @R15+,FR4
+    FMOV @R15+,FR8
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    MOV.L @R15+,R3
+    FMOV @R1,FR5
+    FMOV @R2,FR6
+    FSUB FR3,FR5
+    FSUB FR4,FR6
+    MOV.L R3,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV.L LrefVector3ScaleToLength3,R0
+    MOV R3,R4
+    MOV R1,R5
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R3
+    MOV.L @R15+,R4
+    FMOV @R3,FR1
+    FMOV @R4,FR2
+    FADD FR5,FR1
+    FADD FR6,FR2
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R7
+LapplyPush:
+    FMOV FR5,FR4
+    FMUL FR1,FR4
+    FMUL FR2,FR5
+    FMUL FR6,FR1
+    FMUL FR6,FR2
+    FNEG FR1
+    FNEG FR2
+    FMOV FR2,@-R15
+    FMOV FR1,@-R15
+    MOV.L LrefvfSetNearbyFighterXZ,R0
+    JSR @R0
+    MOV R7,R4
+    FMOV @R15+,FR1
+    FMOV @R15+,FR2
+    MOV.L LrefMoveEntityWithContactHistory,R0
+    MOV R14,R4
+    FMOV FR1,FR4
+    JSR @R0
+    FMOV FR2,FR5
+    ADD #24,R15
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R14
+LrefArcTan2Fixed:
+    .DATA.L _ArcTan2Fixed
+LrefHalfTurn:
+    .DATA.L H'8000
+LrefUnitCurrentMatrix:
+    .DATA.L _UnitCurrentMatrix
+LrefAngleMask:
+    .DATA.L H'FFFF
+LrefRotateAroundYWrapper:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LrefTransform:
+    .DATA.L _Matrix4x4_Transform
+LrefVector3ScaleToLength3:
+    .DATA.L _Vector3_ScaleToLength
+LrefvfSetNearbyFighterXZ:
+    .DATA.L _vfSetNearbyFighterXZ
+LrefMoveEntityWithContactHistory:
+    .DATA.L _vfclMoveEntityWithContactHistory
+
+_vfResolveMutualPush:
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV.L R9,@-R15
+    MOV #16,R0
+    MULU.W R0,R5
+    STS MACL,R5
+    ADD R4,R5
+    MULU.W R0,R6
+    MOV #4,R0
+    MOV.L @(R0,R5),R8
+    STS MACL,R6
+    ADD R4,R6
+    MOV.L @(R0,R6),R9
+    MOV #8,R0
+    MOV.L @(R0,R8),R2
+    TST R2,R2
+    BT/S LtestWaveB
+    MOV #0,R3
+    MOV #64,R0
+    MOV.B @(R0,R2),R0
+    CMP/EQ #3,R0
+    BT LdirectedA
+    CMP/EQ #4,R0
+    BT LdirectedA
+    CMP/EQ #5,R0
+    BF LtestWaveB
+LdirectedA:
+    MOV #1,R3
+LtestWaveB:
+    MOV #8,R0
+    MOV.L @(R0,R9),R2
+    TST R2,R2
+    BT/S LmutualDistance
+    NOP
+    MOV #64,R0
+    MOV.B @(R0,R2),R0
+    CMP/EQ #3,R0
+    BT LdirectedB
+    CMP/EQ #4,R0
+    BT LdirectedB
+    CMP/EQ #5,R0
+    BF LmutualDistance
+LdirectedB:
+    MOV #1,R0
+    CMP/EQ R0,R3
+    BF LpushNearby
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+LpushNearby:
+    MOV #2,R3
+LmutualDistance:
+    MOV #12,R0
+    FMOV @(R0,R8),FR3
+    FMOV @(R0,R9),FR4
+    FSUB FR4,FR3
+    MOV #20,R0
+    FMOV FR3,FR7
+    FMOV @(R0,R8),FR4
+    FMOV @(R0,R9),FR0
+    FSUB FR0,FR4
+    FMUL FR7,FR7
+    FMOV FR4,FR8
+    FMUL FR8,FR8
+    MOV.L LrefkVFContactDiameter2,R0
+    FADD FR8,FR7
+    FMOV @R0,FR9
+    FMOV FR9,FR8
+    FMUL FR9,FR9
+    FCMP/GT FR7,FR9
+    BT LmutualPush
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .RES.B 2
+LrefkVFContactDiameter2:
+    .DATA.L _kVFContactDiameter
+LmutualPush:
+    SHLL2 R3
+    SHLL2 R3
+    MOV.L LrefkVFContactConfigurations3,R0
+    ADD R3,R0
+    FMOV @R0+,FR5
+    FMOV @R0,FR6
+    ADD #-12,R15
+    MOV R15,R1
+    MOV R1,R2
+    ADD #8,R2
+    ADD #-12,R15
+    MOV R15,R3
+    MOV R3,R4
+    ADD #4,R4
+    FLDI0 FR0
+    FMOV FR0,@R4
+    ADD #4,R4
+    MOV #8,R0
+    FMOV @(R0,R5),FR1
+    FMOV @(R0,R6),FR2
+    FSUB FR2,FR1
+    ADD #4,R0
+    FMOV @(R0,R5),FR2
+    FMOV @(R0,R6),FR9
+    FCMP/GT FR0,FR7
+    BT/S LmutualMoving
+    FSUB FR9,FR2
+    FMOV FR1,@R3
+    FMOV FR2,@R4
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV R1,R4
+    MOV R3,R5
+    MOV.L LrefVector3ScaleToLength4,R0
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    FMOV @R1,FR1
+    BRA LapplyMutual
+    FMOV @R2,FR2
+    .RES.B 2
+LrefkVFContactConfigurations3:
+    .DATA.L _kVFContactConfigurations+8
+LrefVector3ScaleToLength4:
+    .DATA.L _Vector3_ScaleToLength
+LmutualMoving:
+    FMOV FR1,FR10
+    FMUL FR3,FR10
+    FMOV FR2,FR9
+    FMUL FR4,FR9
+    FADD FR10,FR9
+    FSQRT FR7
+    FMOV FR3,@R3
+    FMOV FR4,@R4
+    FCMP/GT FR9,FR0
+    BT/S LmutualTurn
+    FSUB FR7,FR8
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV R1,R4
+    MOV R3,R5
+    MOV.L LrefVector3ScaleToLength5,R0
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    FMOV @R1,FR1
+    BRA LapplyMutual
+    FMOV @R2,FR2
+    .RES.B 2
+LrefVector3ScaleToLength5:
+    .DATA.L _Vector3_ScaleToLength
+LmutualTurn:
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    FMOV FR2,FR0
+    FMUL FR3,FR0
+    FMOV FR1,FR10
+    FMUL FR4,FR10
+    FSUB FR10,FR0
+    MOV.L R4,@-R15
+    MOV.L R3,@-R15
+    MOV.L R2,@-R15
+    MOV.L R1,@-R15
+    FMOV FR8,@-R15
+    FMOV FR4,@-R15
+    FMOV FR3,@-R15
+    MOV.L R3,@-R15
+    MOV.L R1,@-R15
+    MOV.L LrefArcTan2Fixed2,R0
+    FMOV FR0,FR4
+    JSR @R0
+    FMOV FR9,FR5
+    MOV.L LrefHalfTurn2,R4
+    SHLL R0
+    SUB R0,R4
+    MOV.L LrefUnitCurrentMatrix2,R0
+    JSR @R0
+    MOV.L R4,@-R15
+    MOV.L @R15+,R4
+    MOV.L LrefAngleMask2,R6
+    MOV.L LrefRotateAroundYWrapper2,R0
+    JSR @R0
+    AND R6,R4
+    MOV.L @R15+,R1
+    MOV.L @R15+,R3
+    MOV.L LrefTransform2,R0
+    MOV R3,R4
+    JSR @R0
+    MOV R1,R5
+    FMOV @R15+,FR3
+    FMOV @R15+,FR4
+    FMOV @R15+,FR8
+    MOV.L @R15+,R1
+    MOV.L @R15+,R2
+    MOV.L @R15+,R3
+    FMOV @R1,FR5
+    FMOV @R2,FR6
+    FSUB FR3,FR5
+    FSUB FR4,FR6
+    MOV.L R3,@-R15
+    FMOV FR6,@-R15
+    FMOV FR5,@-R15
+    MOV.L LrefVector3ScaleToLength6,R0
+    MOV R3,R4
+    MOV R1,R5
+    JSR @R0
+    FMOV FR8,FR4
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+    MOV.L @R15+,R3
+    MOV.L @R15+,R4
+    FMOV @R3,FR1
+    FMOV @R4,FR2
+    FADD FR5,FR1
+    FADD FR6,FR2
+    FMOV @R15+,FR5
+    FMOV @R15+,FR6
+LapplyMutual:
+    FMOV FR5,FR4
+    FMUL FR1,FR4
+    FMUL FR2,FR5
+    FMUL FR6,FR1
+    FMUL FR6,FR2
+    FNEG FR1
+    FNEG FR2
+    FMOV FR2,@-R15
+    FMOV FR1,@-R15
+    MOV.L LrefvfSetNearbyFighterXZ2,R0
+    JSR @R0
+    MOV R8,R4
+    FMOV @R15+,FR1
+    FMOV @R15+,FR2
+    FMOV FR1,FR4
+    MOV.L LrefvfSetNearbyFighterXZ2,R0
+    FMOV FR2,FR5
+    JSR @R0
+    MOV R9,R4
+    ADD #24,R15
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+    .RES.B 2
+LrefArcTan2Fixed2:
+    .DATA.L _ArcTan2Fixed
+LrefHalfTurn2:
+    .DATA.L H'8000
+LrefUnitCurrentMatrix2:
+    .DATA.L _UnitCurrentMatrix
+LrefAngleMask2:
+    .DATA.L H'FFFF
+LrefRotateAroundYWrapper2:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LrefTransform2:
+    .DATA.L _Matrix4x4_Transform
+LrefVector3ScaleToLength6:
+    .DATA.L _Vector3_ScaleToLength
+LrefvfSetNearbyFighterXZ2:
+    .DATA.L _vfSetNearbyFighterXZ
+
+; Add four scaled channels with saturation.
+_AddScaledColour4444:
+    MOV.L LrefscaleChannel,R2
+    MOV #15,R3
+    SHLL2 R6
+    MOV R5,R0
+    SHLL2 R6
+    AND R3,R0
+    MOV R4,R1
+    ADD R6,R0
+    AND R3,R1
+    MOV.B @(R0,R2),R0
+    ADD R1,R0
+    CMP/HS R0,R3
+    BT Lgreen
+    MOV R3,R0
+Lgreen:
+    MOV.L R0,@-R15
+    SHLR2 R4
+    SHLR2 R5
+    SHLR2 R4
+    SHLR2 R5
+    MOV R5,R0
+    AND R3,R0
+    MOV R4,R1
+    ADD R6,R0
+    AND R3,R1
+    MOV.B @(R0,R2),R0
+    ADD R1,R0
+    CMP/HS R0,R3
+    BT Lblue
+    MOV R3,R0
+Lblue:
+    MOV.L R0,@-R15
+    SHLR2 R4
+    SHLR2 R5
+    SHLR2 R4
+    SHLR2 R5
+    MOV R5,R0
+    AND R3,R0
+    MOV R4,R1
+    ADD R6,R0
+    AND R3,R1
+    MOV.B @(R0,R2),R0
+    ADD R1,R0
+    CMP/HS R0,R3
+    BT Lalpha
+    MOV R3,R0
+Lalpha:
+    MOV.L R0,@-R15
+    SHLR2 R4
+    SHLR2 R5
+    SHLR2 R4
+    SHLR2 R5
+    MOV R5,R0
+    AND R3,R0
+    MOV R4,R1
+    ADD R6,R0
+    AND R3,R1
+    MOV.B @(R0,R2),R0
+    ADD R1,R0
+    CMP/HS R0,R3
+    BT LpackColour
+    MOV R3,R0
+LpackColour:
+    SHLL8 R0
+    MOV.L @R15+,R1
+    SHLL2 R0
+    MOV.L @R15+,R2
+    SHLL2 R0
+    MOV.L @R15+,R3
+    SHLL8 R1
+    OR R3,R0
+    SHLL2 R2
+    OR R1,R0
+    SHLL2 R2
+    RTS
+    OR R2,R0
+LrefscaleChannel:
+    .DATA.L LscaleChannel
+LscaleChannel:
+    .DATA.B 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+    .DATA.B 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1
+    .DATA.B 0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,2
+    .DATA.B 0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3
+    .DATA.B 0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,4
+    .DATA.B 0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5
+    .DATA.B 0,0,0,1,1,2,2,2,3,3,4,4,4,5,5,6
+    .DATA.B 0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7
+    .DATA.B 0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,8
+    .DATA.B 0,0,1,1,2,3,3,4,4,5,6,6,7,7,8,9
+    .DATA.B 0,0,1,2,2,3,4,4,5,6,6,7,8,8,9,10
+    .DATA.B 0,0,1,2,2,3,4,5,5,6,7,8,8,9,10,11
+    .DATA.B 0,0,1,2,3,4,4,5,6,7,8,8,9,10,11,12
+    .DATA.B 0,0,1,2,3,4,5,6,6,7,8,9,10,11,12,13
+    .DATA.B 0,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14
+    .DATA.B 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+
+_TestProjectedRadialDistance:
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV @R4+,FR10
+    FLDI1 FR11
+    FTRV XMTRX,FV8
+    FMUL FR8,FR8
+    FMOV FR8,FR0
+    FMUL FR10,FR10
+    FADD FR10,FR0
+    FSQRT FR0
+    MOV #0,R0
+    FSUB FR4,FR0
+    FCMP/GT FR0,FR5
+    BF LdistanceDone
+    MOV #1,R0
+LdistanceDone:
+    RTS
+    NOP
+    .RES.B ((32-(($-LcontactBoundary)&31))&31)
+    .END

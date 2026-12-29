@@ -1,0 +1,465 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _MOTM_DrawPlayerHuman
+    .EXPORT _MOTM_DrawHuman
+    .EXPORT _MOTM_DrawNodeTreeAlpha
+    .EXPORT _MOTM_DrawNodeTree
+    .EXPORT _kMotionNodeDrawCallbacks
+    .EXPORT _MOTM_NoOp_0
+    .EXPORT _g_motionDrawBaseMatrix
+    .IMPORT _ResetGraphicsWorkspace
+    .IMPORT _PushGraphicsWorkspace
+    .IMPORT _Matrix4x4_Push
+    .IMPORT _DrawLitModelAlpha
+    .IMPORT _DrawLitModel
+    .IMPORT _Matrix4x4_Pop
+    .IMPORT _PopGraphicsWorkspace
+    .IMPORT _HND_DrawBodyNode
+    .IMPORT _FACE_DrawBodyNode
+    .IMPORT _hmdlDrawSkinnedNode
+    .AIF CHECK_PRESENTATION EQ 1
+    .IMPORT _g_framePresentationPermission
+    .AENDI
+
+; ASMSH 4 lacks FSCA FPUL,DRn. Use the SH-4 paired register encoding for the even FR index.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+; The hand-written entry points share an aligned matrix workspace and hold the opacity bits in R14.
+    .MACRO SaveCurrent
+    FSCHG
+    FMOV XD14,@-R11
+    MOV #-64,R13
+    FMOV XD12,@-R11
+    FMOV XD10,@-R11
+    FMOV XD8,@-R11
+    FMOV XD6,@-R11
+    FMOV XD4,@-R11
+    FMOV XD2,@-R11
+    FMOV XD0,@-R11
+    FSCHG
+    .ENDM
+    .MACRO LoadCurrent
+    FMOV @R11+,XD0
+    FMOV @R11+,XD2
+    FMOV @R11+,XD4
+    FMOV @R11+,XD6
+    FMOV @R11+,XD8
+    FMOV @R11+,XD10
+    FMOV @R11+,XD12
+    FMOV @R11+,XD14
+    .ENDM
+
+; Draw the player through the alpha path.
+_MOTM_DrawPlayerHuman:
+    .AIF CHECK_PRESENTATION EQ 1
+    MOV.L LAlphaEnabled,R0
+    MOV.L @R0,R0
+    TST R0,R0
+    BT LAlphaDone
+    .AENDI
+    TST R4,R4
+    BT LAlphaDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LAlphaDone
+    MOV.L R8,@-R15
+LwithAlpha:
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FMOV FR12,@-R15
+    FLDS FR4,FPUL
+    STS FPUL,R14
+    MOV.L LAlphaMatrixEnd,R11
+    SaveCurrent
+    MOV.L LAlphaReset,R0
+    JSR @R0
+    PREF @R8
+    BSR _MOTM_DrawNodeTreeAlpha
+    MOV R8,R4
+    FSCHG
+    LoadCurrent
+    FSCHG
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+LAlphaDone:
+    RTS
+    NOP
+    .AIF CHECK_PRESENTATION EQ 1
+LAlphaEnabled:
+    .DATA.L _g_framePresentationPermission
+    .AENDI
+LAlphaMatrixEnd:
+    .DATA.L LmatrixEnd
+LAlphaReset:
+    .DATA.L _ResetGraphicsWorkspace
+
+; Non-unit opacity joins the player path with R8 already saved.
+_MOTM_DrawHuman:
+    .AIF CHECK_PRESENTATION EQ 1
+    MOV.L LOpaqueEnabled,R0
+    MOV.L @R0,R0
+    TST R0,R0
+    BT LOpaqueDone
+    .AENDI
+    TST R4,R4
+    BT LOpaqueDone
+    FLDI0 FR5
+    FCMP/EQ FR5,FR4
+    BT LOpaqueDone
+    FLDI1 FR5
+    FCMP/EQ FR5,FR4
+    BF/S LwithAlpha
+    MOV.L R8,@-R15
+    STS.L PR,@-R15
+    MOV R4,R8
+    MOV.L R9,@-R15
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV.L R13,@-R15
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    FMOV FR13,@-R15
+    FMOV FR12,@-R15
+    MOV.L LOpaqueMatrixEnd,R11
+    SaveCurrent
+    MOV.L LOpaqueReset,R0
+    JSR @R0
+    PREF @R8
+    BSR _MOTM_DrawNodeTree
+    MOV R8,R4
+    FSCHG
+    LoadCurrent
+    FSCHG
+    FMOV @R15+,FR12
+    FMOV @R15+,FR13
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R9
+    LDS.L @R15+,PR
+    RTS
+    MOV.L @R15+,R8
+LOpaqueDone:
+    RTS
+    NOP
+    .ALIGN 4
+    .AIF CHECK_PRESENTATION EQ 1
+LOpaqueEnabled:
+    .DATA.L _g_framePresentationPermission
+    .AENDI
+LOpaqueMatrixEnd:
+    .DATA.L LmatrixEnd
+LOpaqueReset:
+    .DATA.L _ResetGraphicsWorkspace
+
+; A supplied matrix is relative to the original base. Otherwise translate and rotate the active matrix Z, Y, X.
+    .MACRO TransformNode pushWork,pushMatrix,transform,local,rotY,rotX,dispatch
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L @(48,R4),R1
+    STS.L PR,@-R15
+    TST R1,R1
+    BT/S \transform
+    MOV R4,R8
+    MOV.L \pushWork,R0
+    JSR @R0
+    PREF @R1
+    MOV.L \pushMatrix,R0
+    JSR @R0
+    MOV #0,R4
+\transform:
+    MOV.L @(56,R8),R12
+    MOV #32,R1
+    TST R12,R12
+    BT \local
+    FSCHG
+    LoadCurrent
+    ADD #-64,R11
+    FMOV @R12+,DR0
+    FMOV @R12+,DR2
+    FMOV @R12+,DR4
+    FMOV @R12+,DR6
+    FTRV XMTRX,FV0
+    FMOV @R12+,DR8
+    FMOV @R12+,DR10
+    FTRV XMTRX,FV4
+    FMOV @R12+,DR12
+    FMOV @R12+,DR14
+    FTRV XMTRX,FV8
+    FTRV XMTRX,FV12
+    FRCHG
+    FSCHG
+    BRA \dispatch
+    ADD #-64,R12
+\local:
+    ADD R8,R1
+    FMOV @R1+,FR4
+    FMOV @R1+,FR5
+    FMOV @R1,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR4,XD12
+    FMOV DR6,XD14
+    FSCHG
+    MOV.L @(16,R8),R4
+    FLDI0 FR2
+    TST R4,R4
+    BT \rotY
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR3
+    FLDI0 FR6
+    FMOV FR5,FR0
+    FMOV FR4,FR1
+    FNEG FR4
+    FTRV XMTRX,FV0
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD4
+    FMOV DR6,XD6
+    FSCHG
+\rotY:
+    MOV.L @(12,R8),R4
+    FLDI0 FR1
+    TST R4,R4
+    BT \rotX
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR0
+    FMOV FR4,FR2
+    FNEG FR2
+    FMOV FR0,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR5
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+\rotX:
+    MOV.L @(8,R8),R4
+    FLDI0 FR0
+    TST R4,R4
+    BT \dispatch
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR1
+    FMOV FR4,FR2
+    FMOV FR2,FR5
+    FNEG FR5
+    FMOV FR1,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR4
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD4
+    FMOV DR2,XD6
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+\dispatch:
+    .ENDM
+
+; Recursive entries inherit R11 (base matrix), R13 (special node kind) and R14 (alpha only).
+
+
+; The presentation checks move the first traversal off a cache line.
+    .AIF CHECK_PRESENTATION EQ 1
+    .RES.B ((32-($-_MOTM_DrawPlayerHuman))&31)
+    .AENDI
+_MOTM_DrawNodeTreeAlpha:
+    TransformNode LAPushWork,LAPushMatrix,LATransform,LALocal,LAY,LAX,LADispatch
+    MOV.W @R8,R1
+    XOR R0,R0
+    CMP/GT R1,R13
+    BF/S LAMesh
+    MOV R0,R9
+    NEG R1,R1
+    MOVA _kMotionNodeDrawCallbacks,R0
+    ADD R13,R1
+    SHLL2 R1
+    LDS R14,FPUL
+    MOV.L @(R0,R1),R0
+    FSTS FPUL,FR4
+    JSR @R0
+    MOV R8,R4
+    MOV R0,R9
+LAMesh:
+    MOV #1,R2
+    MOV.L @(4,R8),R4
+    TST R2,R9
+    BF LAChild
+    TST R4,R4
+    MOV.L LADraw,R1
+    BT LAChild
+    LDS R14,FPUL
+    JSR @R1
+    FSTS FPUL,FR4
+LAChild:
+    MOV.L @(44,R8),R4
+    MOV #2,R1
+    TST R4,R4
+    BT LASibling
+    TST R1,R9
+    BF LASibling
+    BSR _MOTM_DrawNodeTreeAlpha
+    PREF @R4
+LASibling:
+    MOV.L @(48,R8),R4
+    MOV.L LAPopMatrix,R0
+    TST R4,R4
+    BT LAReturn
+    JSR @R0
+    MOV #1,R4
+    MOV.L LAPopWork,R0
+    JSR @R0
+    NOP
+    MOV #4,R1
+    TST R1,R9
+    BF LAReturn
+    BSR _MOTM_DrawNodeTreeAlpha
+    MOV.L @(48,R8),R4
+LAReturn:
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+LAPushWork:
+    .DATA.L _PushGraphicsWorkspace
+LAPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LADraw:
+    .DATA.L _DrawLitModelAlpha
+LAPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+LAPopWork:
+    .DATA.L _PopGraphicsWorkspace
+
+
+; Align traversal entry to the next cache line.
+    .RES.B ((32-($-_MOTM_DrawPlayerHuman))&31)
+_MOTM_DrawNodeTree:
+    TransformNode LOPushWork,LOPushMatrix,LOTransform,LOLocal,LOY,LOX,LODispatch
+    MOV.W @R8,R1
+    XOR R0,R0
+    CMP/GT R1,R13
+    BF/S LOMesh
+    MOV R0,R9
+    NEG R1,R1
+    MOVA _kMotionNodeDrawCallbacks,R0
+    ADD R13,R1
+    SHLL2 R1
+    MOV.L @(R0,R1),R0
+    FLDI1 FR4
+    JSR @R0
+    MOV R8,R4
+    MOV R0,R9
+LOMesh:
+    MOV #1,R2
+    MOV.L @(4,R8),R4
+    TST R2,R9
+    BF LOChild
+    TST R4,R4
+    MOV.L LODraw,R1
+    BT LOChild
+    JSR @R1
+    NOP
+LOChild:
+    MOV.L @(44,R8),R4
+    MOV #2,R1
+    TST R4,R4
+    BT LOSibling
+    TST R1,R9
+    BF LOSibling
+    BSR _MOTM_DrawNodeTree
+    PREF @R4
+LOSibling:
+    MOV.L @(48,R8),R4
+    MOV.L LOPopMatrix,R0
+    TST R4,R4
+    BT LOReturn
+    JSR @R0
+    MOV #1,R4
+    MOV.L LOPopWork,R0
+    JSR @R0
+    NOP
+    MOV #4,R1
+    TST R1,R9
+    BF LOReturn
+    BSR _MOTM_DrawNodeTree
+    MOV.L @(48,R8),R4
+LOReturn:
+    LDS.L @R15+,PR
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+LOPushWork:
+    .DATA.L _PushGraphicsWorkspace
+LOPushMatrix:
+    .DATA.L _Matrix4x4_Push
+LODraw:
+    .DATA.L _DrawLitModel
+LOPopMatrix:
+    .DATA.L _Matrix4x4_Pop
+LOPopWork:
+    .DATA.L _PopGraphicsWorkspace
+
+; Special node dispatch is addressed by MOVA in both walkers.
+_kMotionNodeDrawCallbacks:
+    .DATA.L _MOTM_NoOp_0
+    .DATA.L _HND_DrawBodyNode
+    .DATA.L _HND_DrawBodyNode
+    .DATA.L _FACE_DrawBodyNode
+    .DATA.L _FACE_DrawBodyNode
+    .DATA.L _FACE_DrawBodyNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+    .DATA.L _hmdlDrawSkinnedNode
+_MOTM_NoOp_0:
+    RTS
+    NOP
+
+; The paired save predecrements from the end of this 4 by 4 matrix.
+_g_motionDrawBaseMatrix:
+    .RES.B 64
+LmatrixEnd:
+    .END

@@ -36,6 +36,18 @@ void MOTN_SolveBoneHierarchyTransform(MotionNodeRuntime *templateNode, MotionNod
 #elif SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/task/char_retail_dc.h"
 
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+#define MOTN_SCALE_FRAME_DELTA(value) ((void)0)
+#else
+#define MOTN_SCALE_FRAME_DELTA(value) \
+    do { \
+        if (g_framePresentationPermission > 0) \
+            (value) *= 1.1875f; \
+        else if (g_framePresentationPermission == 0) \
+            (value) *= 0.0625f; \
+    } while (0)
+#endif
+
 extern const Vector3i *g_motnNextEntityEuler;
 extern Matrix4x4 g_motnBlendStartFrame;
 extern Matrix4x4 g_motnBlendEndFrame;
@@ -57,7 +69,11 @@ void MOTN_AlignBlendNodes(MotionNodeRuntime *reference, MotionNodeRuntime *nodes
 void MOTN_AlignBlendNodesXZ(MotionNodeRuntime *reference, MotionNodeRuntime *nodes, uint32_t tracked);
 void MOTN_ApplyNodeConstraints(MotionInformationWork *motion);
 void MOTN_ApplyArmTargetsAndLengthClamp(MotionNodeRuntime *source, MotionNodeRuntime *active);
+#if defined(SHENMUE_S1_SHC)
+void MOTN_RestoreAnklePositions(MotionNodeRuntime *source, MotionNodeRuntime *active);
+#else
 void MOTN_RestoreAnklePositions(MotionNodeRuntime *source);
+#endif
 void MOTN_ApplyBoneHierarchyTransform(MotionNodeRuntime *templateNode, MotionNodeRuntime *poseNode);
 void MOTN_ApplyBlendedHierarchyTransform(MotionNodeRuntime *templateNode, MotionNodeRuntime *source);
 int32_t MOTN_EvaluateRawPrimaryPose(MotionInformationWork *motion, MotionNodeRuntime *nodes, int32_t stage);

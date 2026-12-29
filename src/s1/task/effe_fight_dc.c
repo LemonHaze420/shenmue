@@ -23,17 +23,23 @@
 #include "s1/model_loader_dc.h"
 
 void vfInitializeFightEffects() {
-    Vector3 origin;
-    uint32_t i;
-    for (i = 0; i < sizeof(g_vfFightEffectFades) / sizeof(g_vfFightEffectFades[0]); ++i)
+    uint8_t i;
+    for (i = 0; i < 5; ++i)
         g_vfFightEffectFades[i].instance = -1;
-    origin.x = origin.y = origin.z = 0.0f;
-    for (i = 0; i < sizeof(g_vfFightGroundTaskSlots) / sizeof(g_vfFightGroundTaskSlots[0]); ++i)
-        g_vfFightGroundTaskSlots[i] = EFFE_CreateParticleInstance(&origin, &origin, 40, 0.0f, 0, 4);
+    {
+        Vector3 origin = {0.0f, 0.0f, 0.0f};
+        for (i = 0; i < 5; ++i)
+            g_vfFightGroundTaskSlots[i] = EFFE_CreateParticleInstance(&origin, &origin, 40, 0.0f, 0, 4);
+    }
     g_vfFightGroundEffectCount = 0;
 }
 
+#if defined(SHENMUE_S1_SHC)
+void EFFE_SpawnVFFightGroundEffect(uint8_t type, void *source) {
+    FightingMotionWork *actor;
+#else
 void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Character *stageCharacter) {
+#endif
     const VFFightGroundEffectConfig *config;
     VFFightEffectFade *fade;
     Vector3 range;
@@ -42,7 +48,9 @@ void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Char
     Vector3 velocity;
     Vector3 velocityRange;
     GameDateTime date;
-    Vector3 colour;
+    float red;
+    float green;
+    float blue;
     Character *character;
     int8_t quadrant;
     uint8_t band;
@@ -53,7 +61,7 @@ void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Char
     int32_t found;
     const uint8_t *row;
     float probability;
-    uint8_t count;
+    int32_t count;
     uint8_t variant;
     float tenth;
     tenth = 0.099999994f;
@@ -82,10 +90,17 @@ void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Char
         return;
 
     if (type == 5) {
+#if defined(SHENMUE_S1_SHC)
+        character = (Character *)source;
+#else
         character = stageCharacter;
+#endif
         actor = nullptr;
         CHAR_GetPosition(character, &position);
     } else {
+#if defined(SHENMUE_S1_SHC)
+        actor = (FightingMotionWork *)source;
+#endif
         character = actor->character;
     }
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
@@ -124,21 +139,28 @@ void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Char
         quadrant = 2;
 
     shenGetCurrentDateTime(&date);
-    band = date.hours < 7 ? 0 : date.hours < 11 ? 1 : date.hours < 15 ? 2 : date.hours < 19 ? 3 : 0;
+    {
+#if defined(SHENMUE_S1_SHC)
+        uint8_t hour = (uint8_t)date.hours;
+#else
+        int8_t hour = date.hours;
+#endif
+        band = hour < 7 ? 0 : hour < 11 ? 1 : hour < 15 ? 2 : hour < 19 ? 3 : 0;
+    }
 
     row = &kVFFightGroundEffectColourByTimeAndArea[(int8_t)(band * 3)];
-    if (quadrant == -1) {
-        colourIndex = row[0];
-    } else {
+    if (quadrant != -1) {
         colourIndex = g_pFightStage->areaMasks[quadrant].groundEffectVariant;
         if (colourIndex == 0)
             colourIndex = row[1];
         else if (colourIndex == 1)
             colourIndex = row[2];
+    } else {
+        colourIndex = row[0];
     }
-    colour.x = kVFFightGroundEffectColours[colourIndex].x;
-    colour.y = kVFFightGroundEffectColours[colourIndex].y;
-    colour.z = kVFFightGroundEffectColours[colourIndex].z;
+    red = kVFFightGroundEffectColours[colourIndex].x;
+    green = kVFFightGroundEffectColours[colourIndex].y;
+    blue = kVFFightGroundEffectColours[colourIndex].z;
     config = &kVFFightGroundEffectConfigs[type];
     velocityRange.x = config->velocityRange;
     velocityRange.z = config->velocityRange;
@@ -158,7 +180,7 @@ void EFFE_SpawnVFFightGroundEffect(uint8_t type, FightingMotionWork *actor, Char
     if (slot != -1) {
         EFFE_SetInstanceFadeParameters(slot, 2.0f, 2.0f);
         EFFE_SetInstanceRadialParameters(slot, 0.0f, 3.0f);
-        EFFE_SetInstanceColour(0, slot, 0, ((int32_t)(colour.x * 16.0f)), ((int32_t)(colour.y * 16.0f)), ((int32_t)(colour.z * 16.0f)));
+        EFFE_SetInstanceColour(0, slot, 0, ((int32_t)(red * 16.0f)), ((int32_t)(green * 16.0f)), ((int32_t)(blue * 16.0f)));
         EFFE_SetInstanceVelocityRange(0, slot, &velocity, &velocityRange);
         EFFE_SetInstanceSize(0, slot, 2.0f);
         EFFE_StartInstance(0, slot);

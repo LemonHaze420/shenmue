@@ -27,8 +27,6 @@ static constexpr SHEN_ARRAY(VFContactVolumeRecord, 10, kVFContactVolumesMgot) = 
     {{0.12f, -0.005f, 0.01f}, 0.188f, 0x0a, 0, 0x0080}, {{0.105f, 0.0f, 0.0f}, 0.148f, 0x0c, 0, 0x0100}, {{0.065f, 0.005f, 0.0f}, 0.477f, 0x14, 0, 0x0200},
     {{0.255f, 0.015f, 0.0f}, 0.265f, 0x1f, 0, 0x0400} SHEN_ARRAY_END};
 
-static constexpr VFContactVolumeRecord kVFContactRootVolume = {{0.0f, -0.265f, 0.0f}, 0.9f, 0, 0, 0x0001};
-
 const uint8_t *StageObjectCollisionMask();
 void vfSetNearbyFighterXZ(VFEnemySlot *fighter, float x, float z);
 void vfclResetContactProfileState(VFActor *actor);
@@ -52,7 +50,7 @@ void vfResetActorCombatRuntimeState(VFMAData *game, uint8_t index) {
     Matrix4x4_Push(nullptr);
     GetTransformAndTransformVector3(&((*actor)));
     VFCL_MATRIX(Pop)(1);
-    for (slot = 0; slot < 10; ++slot)
+    for (slot = 0; slot != 10; ++slot)
         actor->contactProfileMasks[slot] = 0;
     for (slot = 0; slot < 4; ++slot)
         actor->contactShakeHistory[slot] = 0.0f;
@@ -185,10 +183,10 @@ void GetTransformAndTransformVector3(VFActor *actor) {
     {
         const int8_t slot = ((int8_t)(actor->slotIndex * sizeof(Vector3)));
         VFCLTaskData *const context = ((VFCLTaskData *)(actor->game->collisionData));
-        LoadMatrix(MOTN_GetNodeTransform(kVFContactRootVolume.node, nodes));
-        offset.x = kVFContactRootVolume.offset.x;
-        offset.y = kVFContactRootVolume.offset.y;
-        offset.z = kVFContactRootVolume.offset.z;
+        LoadMatrix(MOTN_GetNodeTransform(kVFRootContactVolume.node, nodes));
+        offset.x = kVFRootContactVolume.offset.x;
+        offset.y = kVFRootContactVolume.offset.y;
+        offset.z = kVFRootContactVolume.offset.z;
         VFCL_MATRIX(TransformPoint)(&offset, ((Vector3 *)(((SHEN_BYTE *)(context->previousContact)) + slot)));
     }
 }
@@ -206,10 +204,8 @@ void check_radius_intersections() {
     Vector3 point;
     CollisionQuery query;
     int32_t index;
-    const VFContactVolumeRecord *const root = &kVFContactRootVolume;
-    offset.x = root->offset.x;
-    offset.y = root->offset.y;
-    offset.z = root->offset.z;
+    const VFContactVolumeRecord *const root = &kVFRootContactVolume;
+    offset = root->offset;
     query.mode = CQ_Circle;
     query.shape.circle.radius = root->radius;
     for (index = 0; index < g_pFightStage->maxEnemies; ++index) {
@@ -245,5 +241,30 @@ void check_radius_intersections() {
         }
     }
 }
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/task/vf_internal_dc.h"
+#include "s1/task/sond_dc.h"
+#include "s1/task/vf_actor_sound_dc.inc"
+
+float VF_GetAnimSetImpactScale(uint8_t animSetIndex);
+
+float VF_GetLocalActorAnimScale(const VFActor *actor) {
+    uint8_t animSetIndex;
+    float scale;
+    if (actor->slotIndex != (uint8_t)actor->game->playerSlot)
+        scale = 1.0f;
+    else {
+        if (actor->hitFlags & 0x40000U)
+            animSetIndex = actor->fighterIdAlt2;
+        else if (actor->fighterRankId != 80)
+            animSetIndex = actor->fighterRankId;
+        else
+            animSetIndex = actor->fighterIdAlt;
+        scale = VF_GetAnimSetImpactScale(animSetIndex);
+    }
+    return scale;
+}
+#endif
 
 #endif

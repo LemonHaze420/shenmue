@@ -25,7 +25,11 @@ void MOTI_ApplyRequestedFrame(MotionInformationPrefix *motion) {
 
 #endif
 
+#if defined(SHENMUE_TARGET_S1_DC_EU) || (defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+float MOTN_CalculateFrameBlendRatio(float elapsed, float total) {
+#else
 float MOTN_CalculateBlendRatio(int32_t elapsed, int32_t total) {
+#endif
     float frame;
     float end;
     const float duration = ((float)(total));

@@ -60,19 +60,87 @@ bool MOTI_GetBlendedEffectorPosition(const MotionInformationWork *motion, int32_
 void DrawUmbrellas(MobjEntry *entry) {
     for (; entry; entry = entry->nextDormantProgram) {
         if (entry->ctx->motnSteeringActive) {
-            if (!entry->ctx->mot || !entry->ctx->obj) {
-                entry->ctx->motnSteeringActive = 0;
-            } else {
+            if (entry->ctx->mot && entry->ctx->obj) {
                 if (!entry->ctx->mot->updateMode)
                     cyclDrawUmbrella(entry->ctx);
                 if (mhndGetPoseStatus(entry->ctx->obj, 0) != kUmbrellaHandPose)
                     mhndApplyCharaHandPose(entry->ctx->obj, 0, kUmbrellaHandPose, 0);
+            } else {
+                entry->ctx->motnSteeringActive = 0;
             }
         }
     }
 }
 
 float Vector3_Magnitude(const Vector3 *value);
+
+void cyclUmbrellaHandCallback(MotionInformationWork *motion, void *user) {
+    Vector3 hand;
+    float x;
+    float y;
+    float z;
+    int16_t halfTurn;
+    float depth;
+    Vector3 pivot;
+    Vector3 reach;
+    Vector3 delta;
+    float epsilon;
+    Vector3 origin;
+    Vector3 target;
+    MobjCycle *cycle;
+    Character *character;
+    const MotionNodeRuntime *root;
+    if (!motion)
+        return;
+    cycle = ((MobjCycle *)(motion->mobjCallbackUser));
+    character = cycle->obj;
+    if (!character)
+        return;
+
+    mtwkGetCharaBonePosition(character, 17, &hand);
+    root = MOTN_FindNode(0, ((MotionNodeRuntime *)(motion->secondaryNodes)));
+    if (!root)
+        return;
+    x = hand.x - root->effectorPosition.x;
+    y = hand.y - root->effectorPosition.y;
+    z = hand.z - root->effectorPosition.z;
+    halfTurn = ((int16_t)(((int32_t)(((float)(motion->currentTurnAngle)) * 0.5f))));
+    depth = cos_fixed16(halfTurn) * z - sin_fixed16(halfTurn) * x;
+
+    if (cycle->animHandleActive) {
+        x += 0.049999998f;
+        if (!MOTI_GetBlendedEffectorPosition(motion, 0, &(pivot)) || !MOTI_GetBlendedEffectorPosition(motion, 3, &(reach)))
+            return;
+    } else {
+        MOTM_GetLocalNodePosition(character, 0, &pivot);
+        MOTM_GetLocalNodePosition(character, 4, &reach);
+    }
+    delta.x = reach.x - pivot.x;
+    delta.y = reach.y - pivot.y;
+    delta.z = reach.z - pivot.z;
+    epsilon = 0.00099999994f;
+    if (!(SHEN_FABS(delta.x) < epsilon && SHEN_FABS(delta.y) < epsilon && SHEN_FABS(delta.z) < epsilon)) {
+        float distance;
+        float lift;
+        depth -= SHEN_SQRT(SHEN_FMA(delta.z, delta.z, delta.x * delta.x));
+        distance = Vector3_CalcMagnitude(&delta);
+        lift = (distance - reach.y) + pivot.y;
+        y -= lift * 0.79999996f;
+        x = SHEN_FMA(0.19999999f, lift, x);
+    }
+
+    if (!MOTI_GetBlendedEffectorPosition(motion, 0, &(origin)))
+        return;
+    Matrix4x4_Push(nullptr);
+    TranslateVector(&origin);
+    UMBRELLA_MATRIX(RotateAroundY_Wrapper)(((uint16_t)(motion->spineYaw)));
+    target.x = x;
+    target.y = y;
+    target.z = depth;
+    UMBRELLA_MATRIX(TransformPoint)(UMBRELLA_REF(target), UMBRELLA_REF(target));
+    UMBRELLA_MATRIX(Pop)(1);
+    MOTM_SetWorldTarget(character, 17, &target);
+}
 
 void cyclDrawUmbrella(MobjCycle *cycle) {
     int32_t modelIndex;
@@ -112,7 +180,7 @@ void cyclDrawUmbrella(MobjCycle *cycle) {
     if (cycle->animHandleActive)
         UMBRELLA_MATRIX(preTranslate)(-(span * 0.14999999f), 0.0f, -(span * 0.39999998f));
     else
-        UMBRELLA_MATRIX(preTranslate)(-(span * 0.19999999f), 0.0f, -(span * 0.29999998f));
+        UMBRELLA_MATRIX(preTranslate)(-(span * 0.19999999f), 0.0f, -(span * 0.29999999f));
     name = SHEN_NAME_VALUE(cycle->moveConfig->obj_id);
     if (name == SHEN_NAME4('R', 'K', 'K', 'I') || name == SHEN_NAME4('R', 'I', 'N', 'S')) {
         const uint16_t turn = cycle->mot->lookAtFlags;
@@ -129,11 +197,11 @@ void cyclDrawUmbrella(MobjCycle *cycle) {
         tilt = 3640;
     }
     UMBRELLA_MATRIX(RotateAroundX_Wrapper)(tilt);
-    UMBRELLA_MATRIX(preTranslate)(0.0f, 0.049999997f, 0.0f);
+    UMBRELLA_MATRIX(preTranslate)(0.0f, 0.049999998f, 0.0f);
     UMBRELLA_MATRIX(Scale)(width, 1.0f, width);
     opacity = character->renderOpacity;
-    if (cycle->motnSteeringActive == 2 && ((float)(cycle->mot->secondaryBlendCountdown)) < 23.999998f) {
-        opacity *= (((float)(cycle->mot->secondaryBlendCountdown)) + -8.999999f) / 15.0f;
+    if (cycle->motnSteeringActive == 2 && ((float)(cycle->mot->secondaryBlendCountdown)) < 23.999999f) {
+        opacity *= (((float)(cycle->mot->secondaryBlendCountdown)) + -8.9999991f) / 15.0f;
         if (0.01f > opacity)
             opacity = 0.0f;
     }
@@ -142,74 +210,6 @@ void cyclDrawUmbrella(MobjCycle *cycle) {
     else
         MT5_DrawTransparent(g_rainStateModels[modelIndex], opacity);
     UMBRELLA_MATRIX(Pop)(1);
-}
-
-void cyclUmbrellaHandCallback(MotionInformationWork *motion, void *user) {
-    Vector3 hand;
-    float x;
-    float y;
-    float z;
-    int16_t halfTurn;
-    float depth;
-    Vector3 pivot;
-    Vector3 reach;
-    Vector3 delta;
-    float epsilon;
-    Vector3 origin;
-    Vector3 target;
-    MobjCycle *cycle;
-    Character *character;
-    const MotionNodeRuntime *root;
-    if (!motion)
-        return;
-    cycle = ((MobjCycle *)(motion->mobjCallbackUser));
-    character = cycle->obj;
-    if (!character)
-        return;
-
-    mtwkGetCharaBonePosition(character, 17, &hand);
-    root = MOTN_FindNode(0, ((MotionNodeRuntime *)(motion->secondaryNodes)));
-    if (!root)
-        return;
-    x = hand.x - root->effectorPosition.x;
-    y = hand.y - root->effectorPosition.y;
-    z = hand.z - root->effectorPosition.z;
-    halfTurn = ((int16_t)(((int32_t)(((float)(motion->currentTurnAngle)) * 0.5f))));
-    depth = cos_fixed16(halfTurn) * z - sin_fixed16(halfTurn) * x;
-
-    if (cycle->animHandleActive) {
-        x += 0.049999997f;
-        if (!MOTI_GetBlendedEffectorPosition(motion, 0, &(pivot)) || !MOTI_GetBlendedEffectorPosition(motion, 3, &(reach)))
-            return;
-    } else {
-        MOTM_GetLocalNodePosition(character, 0, &pivot);
-        MOTM_GetLocalNodePosition(character, 4, &reach);
-    }
-    delta.x = reach.x - pivot.x;
-    delta.y = reach.y - pivot.y;
-    delta.z = reach.z - pivot.z;
-    epsilon = 0.0009999999f;
-    if (!(SHEN_FABS(delta.x) < epsilon && SHEN_FABS(delta.y) < epsilon && SHEN_FABS(delta.z) < epsilon)) {
-        float distance;
-        float lift;
-        depth -= SHEN_SQRT(SHEN_FMA(delta.z, delta.z, delta.x * delta.x));
-        distance = Vector3_CalcMagnitude(&delta);
-        lift = (distance - reach.y) + pivot.y;
-        y -= lift * 0.79999995f;
-        x = SHEN_FMA(0.19999999f, lift, x);
-    }
-
-    if (!MOTI_GetBlendedEffectorPosition(motion, 0, &(origin)))
-        return;
-    Matrix4x4_Push(nullptr);
-    TranslateVector(&origin);
-    UMBRELLA_MATRIX(RotateAroundY_Wrapper)(((uint16_t)(motion->spineYaw)));
-    target.x = x;
-    target.y = y;
-    target.z = depth;
-    UMBRELLA_MATRIX(TransformPoint)(UMBRELLA_REF(target), UMBRELLA_REF(target));
-    UMBRELLA_MATRIX(Pop)(1);
-    MOTM_SetWorldTarget(character, 17, &target);
 }
 
 void cyclUmbrellaReleaseCallback(MotionInformationWork *motion, void *user) {
@@ -272,14 +272,14 @@ void BeginUmbrellaRelease(MobjCycle *cycle) {
 void StartDoorFacingHandoff_MobjCycle(MobjCycle *cycle) {
     if (cycle->motnSteeringActive != 1 || !cycle->moveConfig)
         return;
-    if (!cycle->mot || !cycle->obj) {
+    if (cycle->mot && cycle->obj) {
+        cycle->u2.savedTransitionOpcode = ((int16_t)(cycle->currentOpcode));
+        cycle->currentOpcode = CycleOpcode_AuxiliaryAnimationTransition;
+        cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
+        freeTalkConv_SetMoveAndFacingConstraint(cycle->obj, &cycle->pos, cycle->desiredPathYaw, cycle->activeAnimId, 0, 1.0f, 0, 0);
+    } else {
         FreeIfDoorOpeningAnim_MobjCycle(cycle);
-        return;
     }
-    cycle->u2.savedTransitionOpcode = ((int16_t)(cycle->currentOpcode));
-    cycle->currentOpcode = CycleOpcode_AuxiliaryAnimationTransition;
-    cycle->activeAnimId = cycle->moveConfig->motionParamIds[0];
-    freeTalkConv_SetMoveAndFacingConstraint(cycle->obj, &cycle->pos, cycle->desiredPathYaw, cycle->activeAnimId, 0, 1.0f, 0, 0);
 }
 
 void UpdateAuxiliaryMotionTransition(MobjCycle *cycle, int32_t active) {

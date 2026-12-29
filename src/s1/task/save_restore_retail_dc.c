@@ -83,8 +83,10 @@ void SAVE_RestoreSlot(const SaveSlotHeader *header, const SaveSlotPayload *paylo
     for (index = 0; index < 16; ++index, ++dst, ++src)
         *dst = *src;
     memcpy(g_flmwFollowerLoadSnapshots, payload->followerLoadSnapshots, sizeof(payload->followerLoadSnapshots));
-    for (index = 0; index < 16; ++index)
+    index = 0;
+    do {
         g_arcadeHighScores[index] = payload->arcadeHighScores[index];
+    } while (++index < 16);
     memcpy((&g_spaceHarrierScores[0]), payload->spaceHarrierScores, sizeof(payload->spaceHarrierScores));
     memcpy((&g_hangOnScores[0]), payload->hangOnScores, sizeof(payload->hangOnScores));
     g_batteryLives[0] = payload->batteryLives[0];

@@ -336,6 +336,7 @@ bool PATW_Allocate(Character *character) {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
 void MOTM_DrawPlayerHuman(void *model, float opacity) {
     if (!model || opacity == 0.0f)
         return;
@@ -344,12 +345,27 @@ void MOTM_DrawPlayerHuman(void *model, float opacity) {
     MOTM_DrawNodeTreeAlpha(((Mt5Object *)(model)), opacity);
     LoadMatrix(&g_motionDrawBaseMatrix);
 }
+#endif
 
 #if SHENMUE_IS_S1
 
 void navGetPlayerPosition(Vector3 *position) {
     CHAR_GetLocalPosition(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo, position);
 }
+
+#if !SHENMUE_DC_HOST
+void navSetPlayerPosition(const Vector3 *position) {
+    CHAR_SetLocalPosition(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo, position);
+}
+
+int32_t navGetPlayerLocalYaw() {
+    return -CHAR_GetLocalYaw(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo);
+}
+
+void navSetPlayerLocalYaw(int32_t yaw) {
+    CHAR_SetLocalYaw(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo, -(int16_t)yaw);
+}
+#endif
 
 #endif
 

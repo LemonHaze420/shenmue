@@ -186,7 +186,7 @@ bool vfEnemySlotResetAndRestartCycle_s1(VFMAData *game, VFEnemySlot *slot) {
     switch (slot->state) {
     case 0:
     case 4:
-        if (!vfBindEnemySlotToFormationEntry_s1(slot))
+        if (!(uint8_t)vfBindEnemySlotToFormationEntry_s1(slot))
             return false;
         break;
     case 1:
@@ -208,7 +208,7 @@ bool vfEnemySlotResetAndRestartCycle_s1(VFMAData *game, VFEnemySlot *slot) {
         break;
     }
     case 3:
-        if (!vfRestoreInactiveFormation(game, slot))
+        if (!(uint8_t)vfRestoreInactiveFormation(game, slot))
             return false;
         --g_pFightStage->cooldownByTeam[team];
         slot->unknown0b0 = -1.0f;
@@ -232,14 +232,13 @@ uint32_t vfRegisterContactSlot_s1(VFMAData *game, VFEnemySlot *slot) {
     uint8_t index;
     uint8_t team;
     Character *const character = slot->character;
-    index = vfFindCharacterSlot(game, nullptr);
-    if (index == 99)
+    if ((index = vfFindCharacterSlot(game, nullptr)) == 99)
         return 99;
     team = slot->teamId;
     switch (slot->state) {
     case 0:
     case 4:
-        if (!vfBindEnemySlotToFormationEntry_s1(slot))
+        if (!(uint8_t)vfBindEnemySlotToFormationEntry_s1(slot))
             return 99;
         break;
     case 1:
@@ -250,7 +249,7 @@ uint32_t vfRegisterContactSlot_s1(VFMAData *game, VFEnemySlot *slot) {
     case 2:
         return 99;
     case 3:
-        if (!vfRestoreInactiveFormation(game, slot))
+        if (!(uint8_t)vfRestoreInactiveFormation(game, slot))
             return 99;
         --g_pFightStage->cooldownByTeam[team];
         break;
@@ -291,8 +290,7 @@ uint32_t vfRegisterContactSlot_s1(VFMAData *game, VFEnemySlot *slot) {
     motion->mobjCallback = ((void *)(vfclResolveContactPoseConstraints));
     motion->mobjCallbackUser = actor;
     game->u1.slotTeamId[index] = formation->teamId;
-    game->slotHpPoolMode[index] = ((uint8_t)(formation->hpPoolMode));
-    if (!game->slotHpPoolMode[index])
+    if (!(game->slotHpPoolMode[index] = ((uint8_t)(formation->hpPoolMode))))
         game->playerSlot = ((int8_t)(index));
     ++g_pFightStage->activeFightersByTeam[team];
     return index;
@@ -329,7 +327,7 @@ bool vfTransitionEnemySlotToCooldown(VFMAData *game, VFEnemySlot *slot) {
         contactMask = 0;
         for (effector = 0; effector < 7; ++effector) {
             slot->effectorGroundOffsets[effector] = actor->effectorGroundOffsets[effector];
-            if (SHEN_FABS(slot->position.y - slot->effectorGroundOffsets[effector]) > 0.0009999999f)
+            if (SHEN_FABS(slot->position.y - slot->effectorGroundOffsets[effector]) > 0.00099999994f)
                 slot->effectorOffsetActive[effector] = 1;
             else
                 slot->effectorOffsetActive[effector] = 0;
@@ -341,18 +339,32 @@ bool vfTransitionEnemySlotToCooldown(VFMAData *game, VFEnemySlot *slot) {
         motion->mobjCallbackUser = slot;
         slot->u1.u.facingAngle = ((int16_t)(slot->fighter->facingAngleStep));
         slot->quadrant = slot->fighter->cachedQuadrant;
-        for (effector = 0; effector < 7; ++effector)
-            slot->u.effectorHeightBlend[effector] = -10000.0f;
-        flags = (actor->hitStateFlags2 & 0x800U) ? 1U : 0U;
-        if (actor->hitFlags & 0x4000000U)
-            flags |= actor->hitFlags & 0x800U ? 0x20U : 0x10U;
+        {
+            float *blend = slot->u.effectorHeightBlend;
+            effector = 0;
+            do {
+                *blend++ = -10000.0f;
+            } while (++effector < 7);
+        }
+        flags = 0;
+        if (actor->hitStateFlags2 & 0x800U)
+            flags = 1;
+        if (actor->hitFlags & 0x4000000U) {
+            if (!(actor->hitFlags & 0x800U))
+                flags |= 0x10U;
+            else
+                flags |= 0x20U;
+        }
         if (actor->moveFlags & 0x40U)
             flags |= 0x40U;
         if (slot->wave->selectFlags & 0xa0U)
             flags |= 0x80U;
         slot->triggerFlags = flags;
         vfDetachContactSlot(game, slot);
-        --g_pFightStage->activeFightersByTeam[team];
+        {
+            VFFightStage *const stage = g_pFightStage;
+            --stage->activeFightersByTeam[team];
+        }
         break;
     }
     case 3:
@@ -474,9 +486,7 @@ bool vfRestoreInactiveFormation(VFMAData *game, VFEnemySlot *slot) {
         yaw = formation->spawnYaw;
     }
     CHAR_SetWorldPosition(formation->character, &formation->spawnPosition);
-    slot->position.x = formation->spawnPosition.x;
-    slot->position.y = formation->spawnPosition.y;
-    slot->position.z = formation->spawnPosition.z;
+    slot->position = formation->spawnPosition;
     CHAR_SetWorldYaw(formation->character, yaw);
     vfUpdateDefaultReactionAnim_s1(slot, formation->animationId);
     slot->quadrant = vfStageResolveQuadrantForPointXZ(slot->position.x, slot->position.z, 0xff);
@@ -530,9 +540,7 @@ void vfUpdateFormationSlotFromNearestAnchor(VFFormationGroup *formation, float x
         anchorIndex = biasedIndex;
     if (anchorIndex != 99) {
         const VFAnchor *anchor = &(g_pFightStage->anchors[anchorIndex]);
-        formation->spawnPosition.x = anchor->position.x;
-        formation->spawnPosition.y = anchor->position.y;
-        formation->spawnPosition.z = anchor->position.z;
+        formation->spawnPosition = anchor->position;
     }
 }
 
@@ -653,8 +661,7 @@ void vfUpdateRenderOpacityForAll(VFMAData *game) {
                 return;
             if (g_areaId != SHEN_NAME4('M', 'F', 'B', 'T') && !(slot->triggerFlags & 0x80U))
                 return;
-            slot->unknown0b0 -= 0.03f;
-            if (slot->unknown0b0 <= 0.0f) {
+            if ((slot->unknown0b0 -= 0.03f) <= 0.0f) {
                 slot->unknown0b0 = 0.0f;
                 CHAR_SetRenderOpacity(slot->character, 0.0f);
                 vfmaRecycleDefeatedEnemySlots(game);
@@ -749,7 +756,14 @@ void vfUpdateAliveCounters(VFMAData *game) {
     uint8_t alive[2];
     uint8_t normal[2];
     uint8_t index;
-    int32_t slot;
+#if defined(SHENMUE_S1_SHC)
+    uint8_t slot;
+    const uint8_t *team;
+    const uint8_t *activeTeam;
+    FightingMotionWork **actor;
+#else
+    int16_t slot;
+#endif
     uint8_t totalActive = g_pFightStage->activeFightersByTeam[0] + g_pFightStage->activeFightersByTeam[1];
     if (totalActive > 4) {
         while (totalActive > 4) {
@@ -761,6 +775,20 @@ void vfUpdateAliveCounters(VFMAData *game) {
         }
     }
     alive[0] = alive[1] = normal[0] = normal[1] = 0;
+#if defined(SHENMUE_S1_SHC)
+
+    slot = 0;
+    team = game->u1.slotTeamId;
+    activeTeam = team;
+    actor = game->actors;
+    for (; slot < 6; ++slot, ++team, ++activeTeam, ++actor) {
+        if (game->characters[slot] && !(game->actors[slot]->moveFlags & 0x20U)) {
+            ++alive[*team];
+            if (!((*actor)->motionFlags & 0x800U))
+                ++normal[*activeTeam];
+        }
+    }
+#else
     for (slot = 0; slot < 6; ++slot) {
         if (game->characters[((uint8_t)(slot))] && !(game->actors[((uint8_t)(slot))]->moveFlags & 0x20U)) {
             ++alive[game->u1.slotTeamId[slot]];
@@ -768,11 +796,12 @@ void vfUpdateAliveCounters(VFMAData *game) {
                 ++normal[game->u1.slotTeamId[slot]];
         }
     }
+#endif
     for (index = 0; index < g_pFightStage->enemyCount; ++index) {
         uint8_t immediate;
         uint8_t activate;
         VFFormationGroup *formation = &(g_pFightStage->formations[index]);
-        if ((!g_pFightStage->activeFightersByTeam[formation->teamId ^ 1U] && !g_pFightStage->teamRespawnTimer[formation->teamId ^ 1U]) || formation->state ||
+        if ((!g_pFightStage->activeFightersByTeam[formation->teamId ^ 1] && !g_pFightStage->teamRespawnTimer[formation->teamId ^ 1]) || formation->state ||
             !formation->character || formation->character == ((Character *)(0xffffffffU)) || formation->blockedBy || formation->slot->state != 1 ||
             formation->contactType)
             continue;
@@ -799,8 +828,7 @@ void vfUpdateAliveCounters(VFMAData *game) {
             CHAR_GetPosition(formation->character, &position);
             dx = position.x - game->actors[game->playerSlot]->position.x;
             dz = position.z - game->actors[game->playerSlot]->position.z;
-            distance = SHEN_SQRT(dx * dx + dz * dz);
-            if (distance < radius) {
+            if ((distance = SHEN_SQRT(dx * dx + dz * dz)) < radius) {
                 activate = 1;
                 if (distance < 2.5f)
                     immediate = 1;
@@ -814,8 +842,7 @@ void vfUpdateAliveCounters(VFMAData *game) {
             uint8_t rank;
             if (!immediate)
                 continue;
-            rank = vfPickOpponentSlotByPriority(game, ((uint8_t)(formation->selectFlags)));
-            if (rank == 99) {
+            if ((rank = vfPickOpponentSlotByPriority(game, ((uint8_t)(formation->selectFlags)))) == 99) {
                 if (g_pFightStage->activeFightersByTeam[0] + g_pFightStage->activeFightersByTeam[1] == 6)
                     continue;
             } else {
@@ -853,9 +880,10 @@ void vfAssignNearestOpponents_s1(VFMAData *game) {
     playerSlot = game->playerSlot;
     primaryEnemySlot = -1;
     for (self = 0; self < 6; ++self) {
+        int32_t index;
         pairSlots[self] = -1;
-        for (other = 0; other < 6; ++other)
-            distances[self][other] = 9999.0f;
+        for (index = 0; index < 6; ++index)
+            distances[self][index] = 9999.0f;
     }
     for (self = 0; self < 6; ++self) {
         uint8_t sourceTeam;
@@ -908,7 +936,7 @@ void vfAssignNearestOpponents_s1(VFMAData *game) {
             distance = distances[self][other];
             if (!yawDelta) {
                 if ((game->actors[other]->moveFlags & 0x20U) != 0)
-                    distance = 9998.899f;
+                    distance = 9998.8998f;
             }
             if ((int16_t)(relativeYaw[self][other] + yawDelta) >= -9100 && (int16_t)(relativeYaw[self][other] + yawDelta) <= 9100 && distance < 3.0f) {
                 if (!closeFront || bestDistance > distance) {
@@ -921,12 +949,13 @@ void vfAssignNearestOpponents_s1(VFMAData *game) {
                 bestDistance = distance;
             }
         }
-        if (candidateSlot != -1 &&
-            ((int8_t)actor->pairedFighterId == -1 ||
+        if (candidateSlot != -1) {
+            if ((int8_t)actor->pairedFighterId == -1 ||
                 (!(candidateSlot == (int8_t)actor->pairedFighterId && game->characters[candidateSlot] == actor->u13.pairedCharacter) &&
                     *((const uint32_t *)(&actor->deferredPairAction)) == 0 && ((actor->hitStateFlags2 | actor->hitFlags) & 0xc0000U) == 0 &&
-                    ((actor->motionFlags | actor->hitStateFlags) & 0xc00U) == 0)))
-            vfSetPairedFighter(game, self, candidateSlot);
+                    ((actor->motionFlags | actor->hitStateFlags) & 0xc00U) == 0))
+                vfSetPairedFighter(game, self, candidateSlot);
+        }
         pairSlots[self] = actor->pairedFighterId;
     }
     for (self = 0; self < 6; ++self) {
@@ -1019,6 +1048,17 @@ void vfAssignNearestOpponents_s1(VFMAData *game) {
         if (target != -1 && game->characters[target] && (target != actor->targetSlotIndex || game->characters[target] != actor->targetingCharacter))
             vfAssignPrimaryTarget_s1(game, self, target);
     }
+}
+
+void vfSetPairedFighter(VFMAData *game, uint8_t selfId, uint8_t pairedFighterId) {
+    VFActor *self = &(*game->actors[selfId]);
+    Character *previous;
+    self->pairedFighterId = pairedFighterId;
+    self->pairedActor = game->actors[pairedFighterId];
+    previous = self->FMW_U13 pairedCharacterCache;
+    self->FMW_U13 pairedCharacterCache = game->characters[pairedFighterId];
+    if (previous != self->FMW_U13 pairedCharacterCache)
+        self->contactDecisionMask = 0;
 }
 
 #endif

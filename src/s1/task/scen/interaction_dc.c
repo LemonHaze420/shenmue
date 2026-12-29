@@ -239,142 +239,15 @@ int32_t SCEN_IsHelpConversationAvailable() {
 }
 
 int32_t SCEN_IsFocusedInteractionReady(float *distance, int32_t *state) {
-    if (!SRCH_ExecuteCommand(6) &&
-        (!g_scenarioFunctionWork || !g_scenarioFunctionWork->activeObject || g_scenarioFunctionWork->nearestInteractionAngle > 0x2aaa))
-        return 0;
+    if (!SRCH_ExecuteCommand(6)) {
+        if (!g_scenarioFunctionWork || !g_scenarioFunctionWork->activeObject || g_scenarioFunctionWork->nearestInteractionAngle > 0x2aaa)
+            return 0;
+    }
     *distance = 0.0f;
     *state = 0;
     return 1;
 }
 
-int32_t SCEN_InteractiveObjects_float_int32_t(float *distances, int32_t *states) {
-    int32_t selected;
-    float bestDistance;
-    uint16_t bestAngle;
-    int32_t count;
-    int32_t index;
-    if (g_scenarioFunctionWork->activeObject) {
-        const uint32_t focused = SRCH_ExecuteCommand(6);
-        if (focused) {
-            int32_t index;
-            if (focused != g_scenarioFunctionWork->activeObject->name) {
-                int32_t index;
-                g_scenarioFunctionWork->activeObject->walkAwayReply = nullptr;
-                for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
-                    if (g_scenarioFunctionWork->objects[((int16_t)(index))].name == focused) {
-                        g_scenarioFunctionWork->activeObject = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
-                        g_scenarioFunctionWork->activeObjectName = focused;
-                        break;
-                    }
-                }
-            }
-            for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
-                ScenRuntimeObject *object = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
-                if (&(*object) == g_scenarioFunctionWork->activeObject) {
-                    float distance;
-                    uint16_t angle;
-                    const int32_t state = ScenCalcCharacterInRange(object, &distance, &angle);
-                    distances[index] = distance;
-                    states[index] = state;
-                    if (state > 0)
-                        return index;
-                }
-            }
-        }
-    }
-    selected = -1;
-    bestDistance = 1000.0f;
-
-    count = 0;
-    for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
-        ScenRuntimeObject *object = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
-        float distance;
-        uint16_t angle;
-        const int32_t state = ScenCalcCharacterInRange(object, &distance, &angle);
-        distances[index] = distance;
-        states[index] = state;
-        if (state > 0) {
-            if (count < 8)
-                g_scenSearchCharacters[count++] = object->name;
-            if (distance < bestDistance) {
-                selected = index;
-                bestDistance = distance;
-                bestAngle = angle;
-            }
-        }
-    }
-    g_scenSearchCharacters[count] = 0;
-    g_scenarioFunctionWork->nearestInteractionDistance = bestDistance;
-    g_scenarioFunctionWork->nearestInteractionAngle = bestAngle;
-    return selected;
-}
-
-void SCNF_UpdateObjectActivation(ScenRuntimeObject *object, int32_t state, float unused0) {
-    const ScenRuntimeObject *const active = g_scenarioFunctionWork->activeObject;
-    if (active && active != object) {
-        *((uint16_t *)(&object->u.runtimeFlagBytes[2])) &= 0xffdfU;
-        return;
-    }
-    if (state == 2)
-        state = 0;
-    if (state < 0)
-        return;
-    if (object->u.bits.bit18)
-        state = 1;
-    if (object->u.runtimeFlagBytes[3] & 0x40U)
-        state = 1;
-    if (!state) {
-        if (object->walkAwayReply) {
-            if (SCEN_PlayerAllowsInteraction() && (navGetMovementAnimationFrames() > 0 || navGetActiveAnimationFrames() > 0)) {
-                state = 1;
-                g_scenarioFunctionWork->u.flagBytes[1] |= 0x40U;
-                object->savedInstructionPtr = object->instructionPtr;
-                object->instructionPtr = object->walkAwayReply;
-                *((uint16_t *)(&object->u.runtimeFlagBytes[2])) |= 0x4000U;
-            }
-            object->walkAwayReply = nullptr;
-        } else {
-            if (object->u.bits.bit10) {
-                if (g_scenarioFunctionWork->activeObjectName == object->name) {
-                    g_scenarioFunctionWork->activeObjectName = 0;
-                    g_scenarioFunctionWork->activeObject = nullptr;
-                    g_scenarioFunctionWork->u.flagBytes[1] &= 0xbfU;
-                }
-                *((uint16_t *)(&object->u.runtimeFlagBytes[0])) &= 0xfbffU;
-                SCNF_LogStateChange(object, -7);
-                FinalizeScenRuntimeObject_s1(object);
-            }
-            *((uint16_t *)(&object->u.runtimeFlagBytes[0])) &= 0xf7ffU;
-        }
-    }
-    if (state) {
-        if (g_scenarioFunctionWork->activeObject && g_scenarioFunctionWork->activeObjectName != object->name &&
-            g_scenarioFunctionWork->activeObject->u.bits.bit11)
-            state = 0;
-        if (state) {
-            if (!(object->u.bits.bit10)) {
-                SCNF_LogStateChange(object, -6);
-                *((uint16_t *)(&object->u.runtimeFlagBytes[0])) |= 0x400U;
-            }
-            *((uint16_t *)(&object->u.runtimeFlagBytes[0])) |= 0x800U;
-            g_scenarioFunctionWork->u.flagBytes[3] |= 4U;
-            g_scenarioFunctionWork->activeObjectName = object->name;
-            g_scenarioFunctionWork->activeObject = object;
-        }
-    }
-}
-
-void SCNF_LogStateChange(const ScenRuntimeObject *object, int32_t eventCode) {
-    uint32_t event[2];
-    event[0] = object->name;
-    event[1] = ((uint32_t)(eventCode));
-    EnqueueScenarioRelationData(g_scenarioFunctionWork->scnaRelationHandle, event, sizeof(event));
-}
-
-int32_t SCEN_PlayerAllowsInteraction() {
-    return ShouldRun() && ((uint8_t)(UI_GetInputMode())) == 7 && !((uint8_t)(GetNotebookHelpOverrideActive())) && !((int8_t)(g_tmexValHigh)) &&
-        (!CAME_IsAnalogPressureActive() || CAME_GetAuthorGameState() || SRCH_ExecuteCommand(6)) && SRCH_ExecuteCommand(3) < 0;
-}
 #endif
 
 int32_t SCEN_IsLineOfSightBlocked(const Vector3 *target, const Vector3 *player) {
@@ -597,7 +470,7 @@ publish:
 }
 #endif
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || (SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)))
 #include "s1/task/char_dc.h"
 #include "s1/motion_dc.h"
 #include "platform/dc/sdk_dc.h"

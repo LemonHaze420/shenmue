@@ -8,6 +8,12 @@
 #include "s1/file_loader_dc.h"
 #include "s1/input_dc.h"
 #include "s1/notebook_dc.h"
+#include "s1/task/moves_state_retail_dc.h"
+#include "s1/task/metk_dc.h"
+#include "s1/task/padc_dc.h"
+#include "s1/player_control_dc.h"
+#include "s1/ui_inventory_dc.h"
+#include "s1/initialization_dc.h"
 #include "s1/notebook_text_dc.h"
 #include "s1/font_dc.h"
 #include "s1/pvr_decoder_dc.h"
@@ -22,6 +28,10 @@
 #include "s1/task/paus_dc.h"
 #include "s1/task/srch_dc.h"
 #include "s1/task/wind_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/cold_storage_dc.h"
+#include "s1/task/scnt_dialogue_dc.h"
+#endif
 #include "s1/texture_loader_dc.h"
 #include "s1/ui_state_retail_dc.h"
 #include <mathf.h>
@@ -53,7 +63,9 @@ float g_notebookRestX = 0.0f;
 float g_notebookRestZ = 0.0f;
 uint16_t g_notebookSavedUiState = 0;
 uint8_t g_notebookSavedSicnPolicy = 0;
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 int32_t g_notebookRefreshPages = 0;
+#endif
 int32_t g_notebookShowAllLines = 0;
 uint16_t g_notebookLastEntryPage = 0;
 uint16_t g_notebookPersistenceWord = 0;
@@ -62,23 +74,77 @@ CVWKRuntimeSlot *g_notebookJingleSubtitle = nullptr;
 int32_t g_notebookJinglePending = 0;
 int32_t g_notebookJingleDelayFrames = 0;
 
+extern PadCaptureEntry *g_notebookPadEntry[2];
+extern int32_t g_notebookLinesHidden;
+int32_t UI_ICONSystemMenuAllowed();
 void CVWK_Update(CVWK *work);
 void Notebook_RefreshLastEntryPage();
 
 const char *Notebook_GetLineText(int32_t index);
 int32_t Notebook_FormatEnglishLine(char *destination, const char *source);
+#if (!SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN) || (defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP))
+void Notebook_PadLine(char *text, int16_t columns);
+#else
 void Notebook_PadLine(char *text);
+#endif
+#if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
 int32_t Notebook_FormatJapaneseLine(char *destination, const char *source);
+#endif
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+void Notebook_DrawTextLine(SHEN_BYTE *destination, const char *text, int16_t width, uint16_t colour);
+#else
 void Notebook_DrawTextLine(SHEN_BYTE *destination, const char *text, int16_t width, uint16_t colour, int32_t language);
+#endif
+#if defined(SHENMUE_S1_SHC)
+SHEN_BYTE *Notebook_GetTextRow(PakChunkHeader *chunk, int16_t offset);
+#endif
 int32_t Notebook_ReloadTexture(int32_t surface, PakChunkHeader *chunk);
+
+#if SHENMUE_DC_HOST
+void MMTK_ResetForEnqueue() {
+#else
+void EnqueueMETK() {
+#endif
+    NotebookWork *work;
+    int16_t word;
+    g_notebookLinesHidden = 0;
+    work = &(g_notebookWork);
+    work->state = NOTEBOOK_TASK_STATE_VALUE(InactiveClosed);
+    work->drawEnabled = 0;
+    work->modelOwner = nullptr;
+    work->draw.model = nullptr;
+    work->cover = nullptr;
+    work->leftStack = nullptr;
+    work->turningPage = nullptr;
+    work->rightStack = nullptr;
+    work->finalRotation.z = 0.0f;
+    work->curlFrameLimit = 8;
+    work->open = 0;
+    work->finalRotation.x = 0.0f;
+    work->draw.lightColour.x = 2.0f;
+    work->draw.lightColour.y = 2.0f;
+    work->draw.lightColour.z = 2.0f;
+    work->draw.lightColour.w = 2.0f;
+    work->draw.lightYaw = 0;
+    g_notebookSpread = 0;
+    g_notebookScriptSession = 0;
+    g_notebookRepeatedInput = 0;
+    g_notebookHelpOverrideActive = 0;
+    word = g_notebookPersistenceWord;
+    if (word)
+        Notebook_UpdateLastEntryPage(word);
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+    g_notebookRefreshPages = 0;
+#endif
+#if !SHENMUE_DC_HOST
+    HLib_EnqueueTaskWithoutParameter(MMTK_Callback, 14, 0);
+    HLib_EnqueueTaskWithoutParameter(METK_Callback, 15, 0);
+#endif
+}
 
 void SetNotebookPersistence(uint16_t page, uint16_t word) {
     g_notebookLastEntryPage = page;
     g_notebookPersistenceWord = word;
-}
-
-int32_t GetNotebookHelpOverrideActive() {
-    return ((int8_t)(g_notebookHelpOverrideActive));
 }
 
 int32_t GetNotebookPersistence(uint8_t selector) {
@@ -91,15 +157,17 @@ void Notebook_RefreshLastEntryPage() {
         Notebook_UpdateLastEntryPage(word);
 }
 
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 void mmtkRequestPageRefresh() {
     if (g_notebookState == NOTEBOOK_TASK_STATE_VALUE(OpenIdle))
         g_notebookRefreshPages = 1;
 }
+#endif
 
 void CloseNotebook() {
     if (g_notebookModel) {
         shenForceClearCurrentSubtitles(nullptr);
-        shenExecuteAICACommand(0x5a0, 4, 0);
+        SOND_ExecuteAICACommand(0x5a0, 4, 0);
         SOND_SetPaused(false);
         g_notebookState = NOTEBOOK_TASK_STATE_PREFIXED(Closing);
         ProcessNotebookStates();
@@ -110,24 +178,66 @@ void CloseNotebook() {
 
 void shenBeginNotebook() {
     if (!g_notebookScriptSession) {
-        int32_t help;
         g_notebookScriptSession = 1;
-        help = UI_GetDefaultHelp(1);
+        g_notebookSavedHelpToken = (int8_t)UI_GetDefaultHelp(1);
         g_notebookHelpOverrideActive = 1;
-        g_notebookSavedHelpToken = ((int8_t)(help));
     }
 }
 
 void shenEndNotebook() {
     if (g_notebookScriptSession) {
+        int8_t savedHelp;
         SICN_SetUiStateBits(g_notebookSavedUiState, g_notebookSavedSicnPolicy);
         if (g_notebookManualSession && !g_notebookSavedUiState)
             UI_SICNClearAll();
         CloseNotebook();
         g_notebookScriptSession = 0;
-        UI_SetDefaultHelp(g_notebookSavedHelpToken, 0);
+        savedHelp = g_notebookSavedHelpToken;
+        UI_SetDefaultHelp(savedHelp, 0);
         g_notebookHelpOverrideActive = 0;
     }
+}
+
+int32_t GetNotebookHelpOverrideActive() {
+    return ((int8_t)(g_notebookHelpOverrideActive));
+}
+
+void METK_Callback(TaskData *unused0) {
+    if (g_notebookScriptSession && ((uint8_t)(ProcessNotebookStates())))
+        shenEndNotebook();
+}
+
+void MMTK_Callback(TaskData *unused0) {
+    g_notebookPadEntry[0] = AllocateClearedPADCEntry();
+    g_notebookManualSession = 0;
+    HLib_SetCurrentTaskMainCallback(MMTK_Callback_0);
+}
+
+void MMTK_Callback_0(TaskData *unused0) {
+    UpdateJinguruSoundAndUIState();
+    switch (g_notebookManualSession) {
+    case 0:
+        if (UI_ICONSystemMenuAllowed() && (PADC_GetInput(MAPCTRL_GetPadCaptureEntry())->pressedPriority & 4U)) {
+            SOND_ExecuteAICACommand(0x400ab, 0, 0);
+            if (!PADC_IsEntryCaptured(g_notebookPadEntry[0]))
+                g_notebookPadEntry[1] = shenUpdateInputsInto(g_notebookPadEntry[0]);
+            g_notebookManualSession = 1;
+            g_notebookSavedHelpToken = ((int8_t)(UI_GetDefaultHelp(1)));
+            g_notebookHelpOverrideActive = 1;
+        }
+        break;
+    case 1:
+        if (((uint8_t)(ProcessNotebookStates()))) {
+            g_notebookHelpOverrideActive = 0;
+            if (PADC_IsEntryCaptured(g_notebookPadEntry[0]))
+                shenUpdateInputsInto(g_notebookPadEntry[1]);
+            g_notebookManualSession = 0;
+            UI_SetDefaultHelp(g_notebookSavedHelpToken, 0);
+        }
+        break;
+    }
+    if (g_notebookHelpOverrideActive && ((uint8_t)(ryoGetControlMode())) == 2)
+        CHAR_SetDisplacementHandled(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo, 1);
 }
 
 bool Notebook_ClosePressed() {
@@ -143,82 +253,98 @@ bool Notebook_AbortOpen() {
             ReleaseSpriteTexture(g_notebookMemoSurfaceIds[surfaceIndex]);
     }
     HLib_FreeTaskDataDefault(((TaskData *)(g_notebookTextureFile)));
-    shenExecuteAICACommand(0x800ab, 0, 0);
+    SOND_ExecuteAICACommand(0x800ab, 0, 0);
     return true;
 }
 
 bool ProcessNotebookStates() {
+    const InputSlot *input;
     uint16_t pressed;
-    NotebookWork *work = &(g_notebookWork);
+    NotebookWork *work;
     g_notebookPreviousInput = g_notebookInput;
-    g_notebookInput = (&g_inputState)->slots[0].repeatedPresses;
-    pressed = (&g_inputState)->slots[0].pressedPriority;
+    input = &g_inputState.slots[0];
+    g_notebookInput = input->repeatedPresses;
+    pressed = input->pressedPriority;
+    work = &g_notebookWork;
     if (!(g_pauseActiveState & 2)) {
         const float stackScale = kNotebookStackScale;
         switch (work->state) {
         case NOTEBOOK_TASK_STATE_VALUE(OpenIdle):
-            if (Notebook_ClosePressed()) {
+            if ((uint8_t)Notebook_ClosePressed()) {
                 work->state = NOTEBOOK_TASK_STATE_PREFIXED(Closing);
                 SICN_SetUiStateBits(g_notebookSavedUiState, g_notebookSavedSicnPolicy);
                 if (g_notebookManualSession && !g_notebookSavedUiState)
                     UI_SICNClearAll();
                 shenForceClearCurrentSubtitles(nullptr);
-                shenExecuteAICACommand(0x5a0, 4, 0);
+                SOND_ExecuteAICACommand(0x5a0, 4, 0);
                 SOND_SetPaused(false);
             } else if (work->draw.model) {
                 CVWK_Update(nullptr);
                 if (!CVWK_IsSlotActive(nullptr))
                     CVWK_OpenVoiceWithFlags("MEMO", 1);
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
                 if (g_notebookRefreshPages) {
                     GetLoadedSubtitleLanguage();
                     Notebook_RefreshOpenSpread();
                     g_notebookRefreshPages = 0;
                 }
+#endif
                 if (g_notebookInput & 0x8000U) {
                     if (!work->leftPages) {
                         work->state = NOTEBOOK_TASK_STATE_VALUE(OpenIdle);
                     } else {
                         work->state = NOTEBOOK_TASK_STATE_VALUE(BeginTurnRight);
-                        g_notebookRepeatedInput = g_notebookPreviousInput == g_notebookInput;
+                        if (g_notebookPreviousInput != g_notebookInput)
+                            g_notebookRepeatedInput = 0;
+                        else
+                            g_notebookRepeatedInput = 1;
                     }
                 } else if (g_notebookInput & 0x4000U) {
                     if (work->leftPages == 101) {
                         work->state = NOTEBOOK_TASK_STATE_VALUE(OpenIdle);
                     } else {
                         work->state = NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft);
-                        g_notebookRepeatedInput = g_notebookPreviousInput == g_notebookInput;
+                        if (g_notebookPreviousInput != g_notebookInput)
+                            g_notebookRepeatedInput = 0;
+                        else
+                            g_notebookRepeatedInput = 1;
                     }
                 } else if (pressed & 0x1000U) {
                     TurnToPage(0);
                 } else if (pressed & 0x2000U) {
+                    uint8_t page;
                     Notebook_RefreshLastEntryPage();
                     if (((int16_t)(g_notebookLastEntryPage)) < 1)
                         g_notebookLastEntryPage = 0;
-                    TurnToPage(((uint8_t)(g_notebookLastEntryPage)));
+                    page = (uint8_t)g_notebookLastEntryPage;
+                    TurnToPage(page);
                 }
             }
             break;
         case NOTEBOOK_TASK_STATE_VALUE(InactiveClosed): {
             void *file;
-            uint32_t textureBytes;
+            int32_t textureBytes;
             int16_t failed;
-            int16_t surfaceIndex;
             int16_t entry;
             PakChunkHeader *chunk;
             PackModel *model;
-            file = ReadFile("model/item", "MEMOTEX.SPR", SHEN_NAME_VALUE(NOTEBOOK_TEXTURES));
+            file = UI_LoadFile("model/item", "MEMOTEX.SPR", SHEN_NAME_VALUE(NOTEBOOK_TEXTURES), 0);
             if (!file) {
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                SOND_ExecuteAICACommand(0x800ab, 0, 0);
                 return true;
             }
             g_notebookTextureFile = file;
-            textureBytes = ((uint32_t)(shenOpenFile("model/item", "MEMOTEX.SPR")));
+            textureBytes = shenOpenFile("model/item", "MEMOTEX.SPR");
             MEMO_LoadPageTextures(file, textureBytes, g_notebookMemoSurfaceIds, g_notebookMemoTextures);
             failed = 0;
-            for (surfaceIndex = 0; surfaceIndex < 4; ++surfaceIndex) {
-                if (g_notebookMemoSurfaceIds[surfaceIndex] == -1)
-                    failed = 1;
-            }
+            if (g_notebookMemoSurfaceIds[0] == -1)
+                failed = 1;
+            if (g_notebookMemoSurfaceIds[1] == -1)
+                failed = 1;
+            if (g_notebookMemoSurfaceIds[2] == -1)
+                failed = 1;
+            if (g_notebookMemoSurfaceIds[3] == -1)
+                failed = 1;
             if (failed)
                 return Notebook_AbortOpen();
             chunk = ((PakChunkHeader *)(g_notebookTextureFile));
@@ -226,7 +352,7 @@ bool ProcessNotebookStates() {
                 g_notebookMemoChunks[entry] = chunk;
                 chunk = ((PakChunkHeader *)(((SHEN_BYTE *)(chunk)) + chunk->size));
             }
-            file = ReadFile("model/item", "MMA0201G.MT5", SHEN_NAME_VALUE(NOTEBOOK_MODEL));
+            file = UI_LoadFile("model/item", "MMA0201G.MT5", SHEN_NAME_VALUE(NOTEBOOK_MODEL), 0);
             if (!file)
                 return Notebook_AbortOpen();
             model = MEMO_LoadModel(((PakChunkHeader *)(file)), g_notebookModelTextures, g_notebookStripTextures);
@@ -235,25 +361,35 @@ bool ProcessNotebookStates() {
                 return Notebook_AbortOpen();
             }
             {
+#if SHENMUE_DC_HOST
                 const MapControlData *control;
+#else
+                Character *ryo;
+#endif
+                const NotebookTextureBinding *bindings;
+                NotebookTextureBinding *copies;
                 int16_t index;
                 int32_t yaw;
                 Vector3 eye;
+                uint8_t page;
                 work->draw.model = ((Mt5Object *)(model->model));
                 work->modelOwner = model;
                 g_notebookTextureCount = model->textureCount;
+                bindings = g_notebookModelTextures;
+                copies = g_notebookModelTextureCopies;
                 for (index = 0; index < g_notebookTextureCount; ++index)
-                    g_notebookModelTextureCopies[index] = g_notebookModelTextures[index];
+                    copies[index] = bindings[index];
                 UI_SetDefaultHelp(19, 0);
                 g_notebookSavedUiState = ((uint16_t)(UI_SICNQuery(0))) & 0xfdffU;
                 g_notebookSavedSicnPolicy = ((uint8_t)(UI_SICNQuery(1)));
-                if (!(UI_SICNQuery(2) & 0xffffU))
-                    EnqueueSICN(0x23, 1);
-                else
+                if (UI_SICNQuery(2) & 0xffffU)
                     SICN_SetUiStateBits(0x23, 1);
+                else
+                    EnqueueSICN(0x23, 1);
                 work->open = 1;
                 SOND_SetPaused(true);
-                shenExecuteAICACommand(0x5a0, 4, -64);
+                SOND_ExecuteAICACommand(0x5a0, 4, -64);
+#if SHENMUE_DC_HOST
                 control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
                 if (control->ryo) {
                     g_notebookSavedMotionVisible = CHAR_HasMotionFlags(control->ryo, 3);
@@ -261,23 +397,44 @@ bool ProcessNotebookStates() {
                     CHAR_SetMotionFlags(control->ryo, 3, 0);
                     CHAR_SetShadowVisible(control->ryo, 0);
                 }
+#else
+                ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+                if (ryo) {
+                    g_notebookSavedMotionVisible = CHAR_HasMotionFlags(ryo, 3);
+                    g_notebookSavedShadowVisible = CHAR_IsShadowVisible(ryo);
+                    CHAR_SetMotionFlags(ryo, 3, 0);
+                    CHAR_SetShadowVisible(ryo, 0);
+                }
+#endif
                 g_notebookSavedFieldOfView = CAME_GetFieldOfView();
                 CAME_SetFieldOfView(0x2666);
+#if SHENMUE_DC_HOST
                 WIND_SelectTextFont(control->windTask, 0);
+#else
+                WIND_SelectTextFont(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask, 0);
+#endif
                 g_notebookAnimatedNode = work->draw.model->child;
                 work->cover = g_notebookAnimatedNode;
-                g_notebookAnimatedNode = g_notebookAnimatedNode->sibling;
+                g_notebookAnimatedNode = work->cover->sibling;
                 work->turningPage = g_notebookAnimatedNode;
-                g_notebookAnimatedNode = g_notebookAnimatedNode->sibling;
+                g_notebookAnimatedNode = work->turningPage->sibling;
                 work->rightStack = g_notebookAnimatedNode;
-                g_notebookAnimatedNode = g_notebookAnimatedNode->sibling;
+                g_notebookAnimatedNode = work->rightStack->sibling;
                 work->leftStack = g_notebookAnimatedNode;
-                memset(&(work->leftStack->scale), 0, sizeof(work->leftStack->scale));
-                memset(&(work->turningPage->scale), 0, sizeof(work->turningPage->scale));
+                work->leftStack->scale.x = 0.0f;
+                work->leftStack->scale.z = 0.0f;
+                work->leftStack->scale.y = 0.0f;
+                work->turningPage->scale.x = 0.0f;
+                work->turningPage->scale.z = 0.0f;
+                work->turningPage->scale.y = 0.0f;
                 work->rightStack->scale.x = 1.0f;
-                work->rightStack->scale.y = 1.0f;
                 work->rightStack->scale.z = 1.0f;
+                work->rightStack->scale.y = 1.0f;
+#if SHENMUE_DC_HOST
                 yaw = ((int32_t)(0U - ((uint32_t)(CHAR_GetLocalYaw(control->ryo)))));
+#else
+                yaw = navGetPlayerLocalYaw();
+#endif
                 work->draw.rotation.x = 0x31c7;
                 work->draw.rotation.y = ((int32_t)(0U - ((uint32_t)(yaw))));
                 work->draw.rotation.z = 0;
@@ -295,31 +452,41 @@ bool ProcessNotebookStates() {
                     yaw = ReturnCurrentFixed16Angle();
                     work->draw.rotation.y = ((int32_t)(0U - ((uint32_t)(yaw))));
                 } else {
+#if SHENMUE_DC_HOST
                     CHAR_GetLocalPosition(control->ryo, &eye);
+#else
+                    CHAR_GetPosition(((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo, &eye);
+#endif
                     eye.y += 1.6f;
                 }
                 CAME_SetEyePosition(&eye);
-                work->draw.position = eye;
-                work->draw.position.x = SHEN_FMA(CalculateFixedSine(yaw), 0.19999999f, work->draw.position.x);
+                work->draw.position.x = eye.x;
+                work->draw.position.y = eye.y;
+                work->draw.position.z = eye.z;
+                work->draw.position.x += CalculateFixedSine(yaw) * 0.19999999f;
                 work->draw.position.z += -(CalculateFixedCosine(yaw) * 0.19999999f);
                 CAME_SetTargetPosition(&work->draw.position);
                 work->draw.position.y += 0.005f;
-                work->finalRotation.x = 0.0f;
                 g_notebookRestX = work->draw.position.x;
                 g_notebookRestZ = work->draw.position.z;
+                work->finalRotation.x = 0.0f;
                 Notebook_RefreshLastEntryPage();
                 if (((int16_t)(g_notebookLastEntryPage)) < 1)
                     g_notebookLastEntryPage = 0;
-                TurnToPage(((uint8_t)(g_notebookLastEntryPage)));
-                if (!g_notebookScriptSession && (&g_playerStats)->pages.notebookOpenCount != 0xffffU)
-                    ++(&g_playerStats)->pages.notebookOpenCount;
+                page = (uint8_t)g_notebookLastEntryPage;
+                TurnToPage(page);
+                if (!g_notebookScriptSession) {
+                    PlayerStatsRuntimeState *const stats = &g_playerStats;
+                    if (stats->pages.notebookOpenCount < 0xffff)
+                        ++stats->pages.notebookOpenCount;
+                }
                 g_notebookHelpOverrideActive = 1;
             }
             break;
         }
         case NOTEBOOK_TASK_STATE_PREFIXED(Opening):
             work->drawEnabled = 1;
-            work->draw.position.x = SHEN_FMA(CalculateFixedCosine(work->draw.rotation.y), 0.0018f, work->draw.position.x);
+            work->draw.position.x += CalculateFixedCosine(work->draw.rotation.y) * 0.0018f;
             work->draw.position.z += -(CalculateFixedSine(work->draw.rotation.y) * 0.0018f);
             work->turnAngle += 1456;
             if (work->turnAngle < 0x8000) {
@@ -330,38 +497,44 @@ bool ProcessNotebookStates() {
                 work->cover->rotation.z = 0x8000;
                 if (work->leftPages > 0)
                     work->leftStack->rotation.z = 0x8000;
-                ++work->leftPages;
-                if (work->leftPages > 100)
+                if (++work->leftPages >= 101)
                     work->leftPages = 101;
                 work->state = NOTEBOOK_TASK_STATE_VALUE(OpenIdle);
             }
             break;
         case NOTEBOOK_TASK_STATE_PREFIXED(Closing): {
+#if SHENMUE_DC_HOST
             const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
             if (control->ryo) {
                 CHAR_SetMotionFlags(control->ryo, 3, g_notebookSavedMotionVisible);
                 CHAR_SetShadowVisible(control->ryo, g_notebookSavedShadowVisible);
             }
+#else
+            Character *ryo = ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo;
+            if (ryo) {
+                CHAR_SetMotionFlags(ryo, 3, g_notebookSavedMotionVisible);
+                CHAR_SetShadowVisible(ryo, g_notebookSavedShadowVisible);
+            }
+#endif
             SetNewAuthorGameState(g_notebookSavedAuthorState);
             CAME_SetEyePosition(&g_notebookSavedEye);
             CAME_SetTargetPosition(&g_notebookSavedTarget);
             CAME_SetFieldOfView(g_notebookSavedFieldOfView);
             work->state = NOTEBOOK_TASK_STATE_VALUE(Teardown);
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
             g_notebookRefreshPages = 0;
+#endif
             break;
         }
         case NOTEBOOK_TASK_STATE_VALUE(Teardown): {
             size_t surfaceIndex;
-            int32_t surface;
             const MapControlData *control;
             FreePVR(work->modelOwner);
             work->modelOwner = nullptr;
             work->draw.model = nullptr;
             HLib_FreeTaskDataDefault(((TaskData *)(g_notebookTextureFile)));
-            for (surfaceIndex = 0; surfaceIndex < sizeof(g_notebookMemoSurfaceIds) / sizeof((g_notebookMemoSurfaceIds)[0]); ++surfaceIndex) {
-                surface = (g_notebookMemoSurfaceIds)[surfaceIndex];
-                ReleaseSpriteTexture(surface);
-            }
+            for (surfaceIndex = 0; surfaceIndex < sizeof(g_notebookMemoSurfaceIds) / sizeof(g_notebookMemoSurfaceIds[0]); ++surfaceIndex)
+                ReleaseSpriteTexture(g_notebookMemoSurfaceIds[surfaceIndex]);
             work->state = NOTEBOOK_TASK_STATE_VALUE(InactiveClosed);
             work->open = 0;
             control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
@@ -371,78 +544,79 @@ bool ProcessNotebookStates() {
             break;
         }
         case NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft): {
-            uint32_t sound;
             Notebook_PrepareTurnForward();
             ++g_notebookSpread;
 
             if (!work->leftPages) {
                 g_notebookAnimatedNode = work->cover;
-                work->cover->rotation.z = 0;
+                g_notebookAnimatedNode->rotation.z = 0;
                 work->finalRotation.x = 0.0f;
                 work->turnFrameCount = 22;
-                sound = 0xb00ab;
+                SOND_ExecuteAICACommand(0xb00ab, 0, 0);
             } else {
                 g_notebookAnimatedNode = work->turningPage;
                 g_notebookAnimatedNode->rotation.z = 0;
                 g_notebookAnimatedNode->scale.x = 1.0f;
-                g_notebookAnimatedNode->scale.y = 1.0f;
                 g_notebookAnimatedNode->scale.z = 1.0f;
-                --work->rightPages;
-                if (work->rightPages < 2)
+                g_notebookAnimatedNode->scale.y = 1.0f;
+                if (--work->rightPages <= 1)
                     work->rightPages = 1;
                 work->rightStack->scale.y = ((float)(work->rightPages + 2)) * stackScale;
                 work->finalRotation.x = -((float)(work->leftPages)) * kNotebookPageLiftForward + 0.0f;
                 g_notebookAnimatedNode->position.y = work->finalRotation.x;
                 UpdatePageAngles();
-                work->finalRotation.y = (((float)(work->leftPages)) * kNotebookPageLiftStepForward - work->finalRotation.x) / ((float)(work->turnFrameCount));
-                if (work->leftPages == 100)
-                    memset(&(work->rightStack->scale), 0, sizeof(work->rightStack->scale));
-                sound = 0xc00ab;
+                work->finalRotation.y = (float)work->leftPages * kNotebookPageLiftStepForward;
+                work->finalRotation.y = (work->finalRotation.y - work->finalRotation.x) / (float)work->turnFrameCount;
+                if (work->leftPages == 100) {
+                    work->rightStack->scale.x = 0.0f;
+                    work->rightStack->scale.y = 0.0f;
+                    work->rightStack->scale.z = 0.0f;
+                }
+                SOND_ExecuteAICACommand(0xc00ab, 0, 0);
             }
-            shenExecuteAICACommand(sound, 0, 0);
             work->state = NOTEBOOK_TASK_STATE_VALUE(TurnLeftPage);
             break;
         }
         case NOTEBOOK_TASK_STATE_VALUE(BeginTurnRight): {
-            uint32_t sound;
-            --work->leftPages;
-            if (work->leftPages <= 0) {
+            if (--work->leftPages <= 0) {
                 work->leftPages = 0;
-                memset(&(work->leftStack->scale), 0, sizeof(work->leftStack->scale));
+                work->leftStack->scale.x = 0.0f;
+                work->leftStack->scale.y = 0.0f;
+                work->leftStack->scale.z = 0.0f;
             }
             --g_notebookSpread;
             ProgressPages();
 
             if (!work->leftPages) {
                 g_notebookAnimatedNode = work->cover;
-                work->cover->rotation.z = 0x8000;
+                g_notebookAnimatedNode->rotation.z = 0x8000;
                 work->finalRotation.x = 0.0f;
                 work->turnFrameCount = 22;
-                sound = 0xb00ab;
+                SOND_ExecuteAICACommand(0xb00ab, 0, 0);
             } else {
                 g_notebookAnimatedNode = work->turningPage;
                 g_notebookAnimatedNode->rotation.z = 0x8000;
                 g_notebookAnimatedNode->scale.x = 1.0f;
-                g_notebookAnimatedNode->scale.y = 1.0f;
                 g_notebookAnimatedNode->scale.z = 1.0f;
+                g_notebookAnimatedNode->scale.y = 1.0f;
                 work->leftStack->scale.y = ((float)(117 - work->rightPages)) * stackScale;
                 work->finalRotation.x = ((float)(111 - work->rightPages)) * kNotebookPageLiftBack;
                 g_notebookAnimatedNode->position.y = work->finalRotation.x;
                 UpdatePageAngles();
-                work->finalRotation.y =
-                    (-((float)(111 - work->rightPages)) * kNotebookPageLiftForward + 0.0f - work->finalRotation.x) / ((float)(work->turnFrameCount));
-                if (work->leftPages == 1)
-                    memset(&(work->leftStack->scale), 0, sizeof(work->leftStack->scale));
-                sound = 0xc00ab;
+                work->finalRotation.y = -(float)(111 - work->rightPages) * kNotebookPageLiftForward + 0.0f;
+                work->finalRotation.y = (work->finalRotation.y - work->finalRotation.x) / (float)work->turnFrameCount;
+                if (work->leftPages == 1) {
+                    work->leftStack->scale.x = 0.0f;
+                    work->leftStack->scale.y = 0.0f;
+                    work->leftStack->scale.z = 0.0f;
+                }
+                SOND_ExecuteAICACommand(0xc00ab, 0, 0);
             }
-            shenExecuteAICACommand(sound, 0, 0);
             work->state = NOTEBOOK_TASK_STATE_VALUE(TurnRightPage);
             break;
         }
         case NOTEBOOK_TASK_STATE_VALUE(TurnLeftPage):
-            if (!UpdatePageTurnRotation()) {
-                g_notebookAnimatedNode->rotation.z = work->turnAngle;
-            } else {
+            if ((uint8_t)UpdatePageTurnRotation()) {
                 g_notebookAnimatedNode->rotation.z = 0x8000;
                 work->leftStack->scale.y = ((float)(118 - work->rightPages)) * stackScale;
                 if (work->leftPages == 1) {
@@ -450,20 +624,18 @@ bool ProcessNotebookStates() {
                     work->leftStack->scale.x = 1.0f;
                     work->leftStack->scale.z = 1.0f;
                 }
-                ++work->leftPages;
-                if (work->leftPages > 100)
+                if (++work->leftPages >= 101)
                     work->leftPages = 101;
                 work->state = NOTEBOOK_TASK_STATE_VALUE(OpenIdle);
                 Notebook_LeftSide();
+            } else {
+                g_notebookAnimatedNode->rotation.z = work->turnAngle;
             }
             break;
         case NOTEBOOK_TASK_STATE_VALUE(TurnRightPage):
-            if (!UpdatePageTurnRotation()) {
-                g_notebookAnimatedNode->rotation.z = 0x8000 - work->turnAngle;
-            } else {
+            if ((uint8_t)UpdatePageTurnRotation()) {
                 g_notebookAnimatedNode->rotation.z = 0;
-                ++work->rightPages;
-                if (work->rightPages > 110)
+                if (++work->rightPages >= 111)
                     work->rightPages = 111;
                 work->rightStack->scale.y = ((float)(work->rightPages + 2)) * stackScale;
                 if (work->leftPages == 1) {
@@ -476,6 +648,8 @@ bool ProcessNotebookStates() {
                 }
                 work->state = NOTEBOOK_TASK_STATE_VALUE(OpenIdle);
                 Notebook_RightSide();
+            } else {
+                g_notebookAnimatedNode->rotation.z = 0x8000 - work->turnAngle;
             }
             break;
         }
@@ -484,14 +658,10 @@ bool ProcessNotebookStates() {
         SubmitRenderCallback(DrawObjectForUI, &work->draw);
     if (!work->open)
         work->drawEnabled = 0;
-    return work->open == 0;
+    return !work->open;
 }
 
-void METK_Callback(TaskData *unused0) {
-    if (g_notebookScriptSession && ((uint8_t)(ProcessNotebookStates())))
-        shenEndNotebook();
-}
-
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
 void Notebook_RefreshOpenSpread() {
     const int16_t spread = g_notebookSpread > 0 ? ((int16_t)(g_notebookSpread - 1)) : 0;
     MEMO_RenderPageText(((uint16_t)(spread)));
@@ -504,6 +674,7 @@ void Notebook_RefreshOpenSpread() {
     }
     MEMO_UpdateModelTextures(g_notebookModel, g_notebookModelTextures, g_notebookTextureCount, g_notebookStripTextures);
 }
+#endif
 
 void TurnToPage(int16_t page) {
     NotebookWork *work = &(g_notebookWork);
@@ -533,7 +704,7 @@ void TurnToPage(int16_t page) {
         work->leftStack->scale.z = 0.0f;
     }
     Notebook_LeftSide();
-    shenExecuteAICACommand(0xb00ab, 0, 0);
+    SOND_ExecuteAICACommand(0xb00ab, 0, 0);
 }
 
 void UpdatePageAngles() {
@@ -548,30 +719,42 @@ void UpdatePageAngles() {
             work->turnFrameCount = 5;
             work->curlFrameLimit = 1;
             work->finalRotation.w = 1.0f;
-            work->curlMotionId = work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft) ? 1550 : 1551;
+            if (work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft))
+                work->curlMotionId = 1550;
+            else
+                work->curlMotionId = 1551;
         } else {
             work->turnFrameCount = 11;
             work->curlFrameLimit = 4;
             work->finalRotation.w = 2.0f;
-            work->curlMotionId = work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft) ? 1017 : 1018;
+            if (work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft))
+                work->curlMotionId = 1017;
+            else
+                work->curlMotionId = 1018;
         }
     } else {
         work->turnFrameCount = 22;
         work->curlFrameLimit = 8;
         work->finalRotation.w = 1.0f;
-        work->curlMotionId = work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft) ? 1017 : 1018;
+        if (work->state == NOTEBOOK_TASK_STATE_VALUE(BeginTurnLeft))
+            work->curlMotionId = 1017;
+        else
+            work->curlMotionId = 1018;
     }
 }
 
 bool UpdatePageTurnRotation() {
     NotebookWork *work = &(g_notebookWork);
     if (!work->leftPages) {
-        if (work->state == NOTEBOOK_TASK_STATE_VALUE(TurnLeftPage)) {
-            work->draw.position.x = SHEN_FMA(CalculateFixedCosine(work->draw.rotation.y), 0.0018f, work->draw.position.x);
-            work->draw.position.z += -(CalculateFixedSine(work->draw.rotation.y) * 0.0018f);
-        } else if (work->state == NOTEBOOK_TASK_STATE_VALUE(TurnRightPage)) {
-            work->draw.position.x -= CalculateFixedCosine(work->draw.rotation.y) * 0.0018f;
-            work->draw.position.z -= -(CalculateFixedSine(work->draw.rotation.y) * 0.0018f);
+        const float step = 0.0018f;
+        const int32_t *yaw = &work->draw.rotation.y;
+        const NotebookTaskState state = work->state;
+        if (state == NOTEBOOK_TASK_STATE_VALUE(TurnLeftPage)) {
+            work->draw.position.x += CalculateFixedCosine(*yaw) * step;
+            work->draw.position.z += -(CalculateFixedSine(*yaw) * step);
+        } else if (state == NOTEBOOK_TASK_STATE_VALUE(TurnRightPage)) {
+            work->draw.position.x -= CalculateFixedCosine(*yaw) * step;
+            work->draw.position.z -= -(CalculateFixedSine(*yaw) * step);
         }
     }
     if (work->leftPages > 0) {
@@ -596,23 +779,34 @@ bool UpdatePageTurnRotation() {
             work->rightStack->scale.z = 0.0f;
         }
     }
-    if (!work->leftPages || work->curlFrameLimit <= work->turnFrames) {
+    if (!work->leftPages || work->turnFrames >= work->curlFrameLimit) {
         work->finalRotation.x += work->finalRotation.y;
         work->turnAngle += 0x8000 / work->turnFrameCount;
     }
     g_notebookAnimatedNode->position.y = work->finalRotation.x;
-    if (work->turnAngle <= 0x8000)
-        return false;
-    work->turnAngle = 0;
-    work->turnFrames = 0;
-    work->turningPage->scale.x = 0.0f;
-    work->turningPage->scale.z = 0.0f;
-    work->turningPage->scale.y = 0.0f;
-    return true;
+    if (work->turnAngle > 0x8000) {
+        work->turnAngle = 0;
+        work->turnFrames = 0;
+        work->turningPage->scale.x = 0.0f;
+        work->turningPage->scale.z = 0.0f;
+        work->turningPage->scale.y = 0.0f;
+        return true;
+    }
+    return false;
 }
 
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+static void ClearNotebookPages(int16_t page);
+#endif
+
 void Notebook_PrepareTurnForward() {
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+    const int16_t page = g_notebookSpread;
+    ClearNotebookPages(page);
+    MEMO_RenderPageText(page);
+#else
     MEMO_RenderPageText(((uint16_t)(g_notebookSpread)));
+#endif
     g_notebookModelTextures[4] = g_notebookModelTextures[6];
     if (!(g_notebookSpread & 1)) {
         g_notebookModelTextures[6] = g_notebookMemoTextures[1];
@@ -630,7 +824,13 @@ void Notebook_LeftSide() {
 }
 
 void ProgressPages() {
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+    const int32_t page = g_notebookSpread <= 0 ? 0 : g_notebookSpread - 1;
+    ClearNotebookPages(page);
+    MEMO_RenderPageText(page);
+#else
     MEMO_RenderPageText(((uint16_t)(g_notebookSpread - 1 < 0 ? 0 : g_notebookSpread - 1)));
+#endif
     g_notebookModelTextures[5] = g_notebookModelTextures[7];
     if (g_notebookSpread & 1) {
         g_notebookModelTextures[7] = g_notebookMemoTextures[0];
@@ -647,10 +847,10 @@ void Notebook_RightSide() {
     MEMO_UpdateModelTextures(g_notebookModel, g_notebookModelTextures, g_notebookTextureCount, g_notebookStripTextures);
 }
 
-void Notebook_UpdateLastEntryPage(uint16_t flag) {
+void Notebook_UpdateLastEntryPage(int32_t flag) {
     const uint16_t *record;
-    g_notebookPersistenceWord = flag;
-#if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_US) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    g_notebookPersistenceWord = (uint16_t)flag;
+#if defined(SHENMUE_TARGET_S1_DC_JP) || SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
     record = GetLanguage() ? (&kDisabledFlagTable[0]) : (&kEnglishFlagTable[0]);
 #else
     record = GetNotebookLineData(0);
@@ -673,9 +873,175 @@ void Notebook_UpdateLastEntryPage(uint16_t flag) {
 #endif
 }
 
-static const char *const kNotebookBlankLines[2] = {" ", "\xa1\xa1"};
-static int32_t (*const kNotebookLineFormatters[2])(char *, const char *) = {Notebook_FormatEnglishLine, Notebook_FormatJapaneseLine};
+#if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
+const char kNotebookSpace[] = " ";
+const char kNotebookWideSpace[] = "\xa1\xa1";
 
+#pragma inline(CopyNotebookSpace)
+static void CopyNotebookSpace(char *out) {
+    const char *space = kNotebookSpace;
+    *out++ = *space++;
+    *out = *space;
+}
+#else
+static const char *const kNotebookBlankLines[2] = {" ", "\xa1\xa1"};
+#endif
+#if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
+static int32_t (*const kNotebookLineFormatters[2])(char *, const char *) = {Notebook_FormatEnglishLine, Notebook_FormatJapaneseLine};
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
+#pragma inline(Notebook_GetLineText, GetNotebookLineData)
+#endif
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+#if defined(SHENMUE_TARGET_S1_DC_JP)
+static void FormatNotebookPageLine(char *text, const char *raw);
+#endif
+
+#if SHENMUE_S1_DC_WESTERN
+
+static const char *const kNotebookJapaneseText[2 * 8] = {nullptr};
+#endif
+
+void MEMO_RenderPageText(int16_t page) {
+    int16_t language;
+    const NotebookFlagRecord *record;
+    const NotebookFlagRecord *next;
+    PakChunkHeader *left;
+    PakChunkHeader *right;
+    int16_t firstPage;
+    int16_t noPage;
+    int16_t missingLeft;
+    int16_t missingRight;
+    int16_t hidden;
+    int16_t row;
+    char text[20];
+    char raw[20];
+
+    if (!(page & 1)) {
+        left = g_notebookMemoChunks[0];
+        right = g_notebookMemoChunks[1];
+    } else {
+        left = g_notebookMemoChunks[2];
+        right = g_notebookMemoChunks[3];
+    }
+
+#if SHENMUE_S1_DC_WESTERN
+    language = 0;
+#else
+    language = (uint8_t)GetLoadedSubtitleLanguage();
+
+    if (language)
+        record = (const NotebookFlagRecord *)kJapaneseFlagTable;
+    else
+#endif
+        record = (const NotebookFlagRecord *)kEnglishFlagTable;
+    for (;;) {
+        firstPage = record->page;
+        if (firstPage == 128)
+            break;
+        if (firstPage == page)
+            break;
+        ++record;
+    }
+
+    noPage = missingRight = missingLeft = 0;
+    next = record + 1;
+    if (firstPage == 128) {
+        noPage = 1;
+    } else {
+        if (record->page == 128U)
+            missingLeft = 1;
+        else if (record->page != page)
+            missingLeft = 1;
+        if (record->page == 128U)
+            missingRight = 1;
+        else if (next->page == 128U)
+            missingRight = 1;
+        else if (next->page != page)
+            missingRight = 1;
+    }
+
+    for (row = 0; row < 8; ++row) {
+        SHEN_BYTE *destination;
+        hidden = 0;
+        if (!noPage && !missingLeft) {
+            if (!g_notebookShowAllLines) {
+                if (!GetFlag((&record->flags[0])[row])) {
+                    if ((&record->flags[0])[row])
+                        hidden = 1;
+                }
+            }
+            if (language) {
+                if (!kNotebookJapaneseText[firstPage * 16 + row])
+                    hidden = 1;
+            } else if (!kNotebookEnglishText[firstPage * 16 + row])
+                hidden = 1;
+        }
+        if (noPage || hidden || missingLeft)
+#if SHENMUE_S1_DC_WESTERN
+            CopyNotebookSpace(raw);
+#else
+            strcpy(raw, "\xa1\xa1");
+#endif
+        else if (language)
+            strcpy(raw, kNotebookJapaneseText[firstPage * 16 + row]);
+        else
+            strcpy(raw, kNotebookEnglishText[firstPage * 16 + row]);
+#if SHENMUE_S1_DC_WESTERN
+        Notebook_FormatEnglishLine(text, raw);
+        Notebook_PadLine(text, 17);
+#else
+        FormatNotebookPageLine(text, raw);
+        Notebook_PadLine(text, 9);
+#endif
+        destination = Notebook_GetTextRow(left, kNotebookTextRowOffsets[row]);
+        Notebook_DrawTextLine(destination, text, 256, 0xb110);
+
+        hidden = 0;
+        if (!noPage && !missingRight) {
+            if (!g_notebookShowAllLines) {
+                if (!GetFlag((&next->flags[0])[row])) {
+                    if ((&next->flags[0])[row])
+                        hidden = 1;
+                }
+            }
+            if (language) {
+                if (!kNotebookJapaneseText[firstPage * 16 + 8 + row])
+                    hidden = 1;
+            } else if (!kNotebookEnglishText[firstPage * 16 + 8 + row])
+                hidden = 1;
+        }
+        if (noPage || hidden || missingRight)
+#if SHENMUE_S1_DC_WESTERN
+            CopyNotebookSpace(raw);
+#else
+            strcpy(raw, "\xa1\xa1");
+#endif
+        else if (language)
+            strcpy(raw, kNotebookJapaneseText[firstPage * 16 + 8 + row]);
+        else
+            strcpy(raw, kNotebookEnglishText[firstPage * 16 + 8 + row]);
+#if SHENMUE_S1_DC_WESTERN
+        Notebook_FormatEnglishLine(text, raw);
+        Notebook_PadLine(text, 17);
+#else
+        FormatNotebookPageLine(text, raw);
+        Notebook_PadLine(text, 9);
+#endif
+        destination = Notebook_GetTextRow(right, kNotebookTextRowOffsets[row]);
+        Notebook_DrawTextLine(destination, text, 256, 0xb110);
+    }
+
+    if (!(page & 1)) {
+        Notebook_ReloadTexture(g_notebookMemoSurfaceIds[0], left);
+        Notebook_ReloadTexture(g_notebookMemoSurfaceIds[1], right);
+    } else {
+        Notebook_ReloadTexture(g_notebookMemoSurfaceIds[2], left);
+        Notebook_ReloadTexture(g_notebookMemoSurfaceIds[3], right);
+    }
+}
+#else
 void MEMO_RenderPageText(uint16_t requested) {
     const uint16_t *record;
     const uint16_t *next;
@@ -690,7 +1056,7 @@ void MEMO_RenderPageText(uint16_t requested) {
     int16_t row;
     char text[20];
     char raw[20];
-    const int16_t page = ((int16_t)(requested));
+    register const int16_t page = ((int16_t)(requested));
     if (!(page & 1)) {
         left = g_notebookMemoChunks[0];
         right = g_notebookMemoChunks[1];
@@ -735,10 +1101,23 @@ void MEMO_RenderPageText(uint16_t requested) {
             strcpy(raw, kNotebookBlankLines[GetLoadedSubtitleLanguage()]);
         else
             strcpy(raw, Notebook_GetLineText(((int16_t)(firstPage)) * 16 + row));
+#if !SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN
+        Notebook_FormatEnglishLine(text, raw);
+        Notebook_PadLine(text, 17);
+#else
         kNotebookLineFormatters[GetLoadedSubtitleLanguage()](text, raw);
         Notebook_PadLine(text);
+#endif
+#if defined(SHENMUE_S1_SHC)
+        destination = Notebook_GetTextRow(left, kNotebookTextRowOffsets[row]);
+#else
         destination = ((SHEN_BYTE *)(left)) + 0x2c + kNotebookTextRowOffsets[row] * 4;
+#endif
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+        Notebook_DrawTextLine(destination, text, 256, 0xb110);
+#else
         Notebook_DrawTextLine(destination, text, 256, 0xb110, GetLoadedSubtitleLanguage());
+#endif
         hiddenRight = 0;
         if (!noPage && !missingRight) {
             if (!g_notebookShowAllLines && !GetFlag(((int16_t)(next[1 + row]))) && next[1 + row])
@@ -750,10 +1129,23 @@ void MEMO_RenderPageText(uint16_t requested) {
             strcpy(raw, kNotebookBlankLines[GetLoadedSubtitleLanguage()]);
         else
             strcpy(raw, Notebook_GetLineText(((int16_t)(firstPage)) * 16 + row + 8));
+#if !SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN
+        Notebook_FormatEnglishLine(text, raw);
+        Notebook_PadLine(text, 17);
+#else
         kNotebookLineFormatters[GetLoadedSubtitleLanguage()](text, raw);
         Notebook_PadLine(text);
+#endif
+#if defined(SHENMUE_S1_SHC)
+        destination = Notebook_GetTextRow(right, kNotebookTextRowOffsets[row]);
+#else
         destination = ((SHEN_BYTE *)(right)) + 0x2c + kNotebookTextRowOffsets[row] * 4;
+#endif
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
+        Notebook_DrawTextLine(destination, text, 256, 0xb110);
+#else
         Notebook_DrawTextLine(destination, text, 256, 0xb110, GetLoadedSubtitleLanguage());
+#endif
     } while (++row < 8);
     if (!(page & 1)) {
         Notebook_ReloadTexture(g_notebookMemoSurfaceIds[0], left);
@@ -763,15 +1155,55 @@ void MEMO_RenderPageText(uint16_t requested) {
         Notebook_ReloadTexture(g_notebookMemoSurfaceIds[3], right);
     }
 }
+#endif
 
+#if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
 static const int16_t kNotebookLineWidths[2] = {17, 9};
 static const char *const kNotebookPadStrings[2] = {" ", "\xa1\xa1"};
+#endif
 
+void WZOG_PadText(char *text, int16_t columns) {
+    int32_t index;
+    int32_t padding = columns - (strlen(text) >> 1);
+    if (padding) {
+        for (index = 0; index < padding; ++index) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
+            strcat(text, kNotebookWideSpace);
+#else
+            strcat(text, "\xa1\xa1");
+#endif
+        }
+    }
+}
+
+#if !SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN
+void Notebook_PadLine(char *text, int16_t columns) {
+    int32_t index;
+    int32_t padding = columns - strlen(text);
+    if (padding) {
+        for (index = 0; index < padding; ++index) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
+            strcat(text, kNotebookSpace);
+#else
+            strcat(text, " ");
+#endif
+        }
+    }
+}
+#else
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+void Notebook_PadLine(char *text, int16_t columns) {
+#else
 void Notebook_PadLine(char *text) {
+#endif
     int32_t padding;
     int32_t index;
     const int32_t language = GetLoadedSubtitleLanguage();
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+    const int32_t width = language ? columns : kNotebookLineWidths[0];
+#else
     const int32_t width = kNotebookLineWidths[language];
+#endif
     if (language)
         padding = width - (strlen(text) >> 1);
     else
@@ -781,7 +1213,9 @@ void Notebook_PadLine(char *text) {
             strcat(text, kNotebookPadStrings[language]);
     }
 }
+#endif
 
+#if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
 int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
     int32_t index;
     int32_t indent;
@@ -790,10 +1224,26 @@ int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
     int32_t found;
     int32_t replacement;
     char *cursor;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    int32_t marked;
+    char text[22];
+#else
     char text[20];
+#endif
     sprintf(text, "%s", source);
     shifted = 0;
     indent = 0;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    marked = 0;
+    if (text[0] == '0' && text[1] == '0') {
+        marked = 1;
+        for (index = 2; index < 22; ++index) {
+            text[index - 2] = text[index];
+            if (!text[index])
+                break;
+        }
+    }
+#endif
     if (text[0] == '0') {
         shifted = 1;
         indent = text[1] - '0';
@@ -806,19 +1256,17 @@ int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
         }
     }
     cursor = destination;
-    for (index = 0; index < 20; index += 2) {
+    for (index = 0; index < 20; ++index)
         *cursor++ = 0;
-        *cursor++ = 0;
-    }
     if (shifted) {
         for (index = 0; index < indent; ++index)
             strcat(destination, "¡¡");
     }
     count = indent * 2;
     for (index = 0; index < 20; index += 2) {
+        found = 0;
         if (!text[index])
             break;
-        found = 0;
         if (text[index] - '0' >= 1 && text[index] - '0' <= 9) {
             found = 1;
             replacement = (text[index] - '0') * 10 + text[index + 1] - 0x3a;
@@ -836,8 +1284,13 @@ int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
         }
     }
     destination[count] = 0;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    return marked;
+#else
     return 0;
+#endif
 }
+#endif
 
 int32_t Notebook_FormatEnglishLine(char *destination, const char *source) {
     int32_t index;
@@ -857,10 +1310,8 @@ int32_t Notebook_FormatEnglishLine(char *destination, const char *source) {
         }
     }
     cursor = destination;
-    for (index = 0; index < 20; index += 2) {
+    for (index = 0; index < 20; ++index)
         *cursor++ = 0;
-        *cursor++ = 0;
-    }
     if (shifted) {
         for (index = 0; index < indent; ++index)
             strcat(destination, "¡¡");
@@ -876,16 +1327,24 @@ int32_t Notebook_FormatEnglishLine(char *destination, const char *source) {
 }
 
 const char *Notebook_GetLineText(int32_t index) {
+#if !SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN
+    return kNotebookEnglishText[index];
+#else
     const char *const *table;
     if (GetLoadedSubtitleLanguage())
         table = kNotebookJapaneseText;
     else
         table = kNotebookEnglishText;
     return table[index];
+#endif
 }
 
 const uint16_t *GetNotebookLineData(int32_t index) {
+#if !SHENMUE_DC_HOST && SHENMUE_S1_DC_WESTERN
+    const uint16_t *const flags = kEnglishFlagTable;
+#else
     const uint16_t *const flags = GetLoadedSubtitleLanguage() ? (&kJapaneseFlagTable[0]) : (&kEnglishFlagTable[0]);
+#endif
     return flags + index * kNotebookFlagRecordWords;
 }
 
@@ -895,11 +1354,25 @@ int32_t GetLoadedSubtitleLanguage_Wrapper() {
 }
 #endif
 
-#if SHENMUE_IS_S1
-void CVWK_NoOp_0() {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+static void FormatNotebookPageLine(char *text, const char *raw) {
+    const int32_t language = GetLoadedSubtitleLanguage();
+
+    if (!language && !strcmp(raw, kNotebookBlankLines[1]))
+        raw = kNotebookBlankLines[0];
+    kNotebookLineFormatters[language](text, raw);
 }
 #endif
 
+#if defined(SHENMUE_S1_SHC) && (SHENMUE_S1_DC_WESTERN || defined(SHENMUE_TARGET_S1_DC_JP))
+static void ClearNotebookPages(int16_t page) {
+    const int32_t index = (page & 1) * 2;
+    memset((SHEN_BYTE *)g_notebookMemoChunks[index] + 0x2c, 0, 0x10000);
+    memset((SHEN_BYTE *)g_notebookMemoChunks[index + 1] + 0x2c, 0, 0x10000);
+}
+#elif defined(SHENMUE_S1_SHC)
+#include "s1/task/wind_notebook_text_dc.inc"
+#else
 void Notebook_DrawTextLine(SHEN_BYTE *destination, const char *text, int16_t width, uint16_t colour, int32_t language) {
     SHEN_CONST WindFontStorage *font;
     const uint8_t *cursor;
@@ -929,6 +1402,14 @@ void Notebook_DrawTextLine(SHEN_BYTE *destination, const char *text, int16_t wid
         }
     }
 }
+#endif
+
+#if !defined(SHENMUE_S1_SHC) || (!SHENMUE_S1_DC_WESTERN && !defined(SHENMUE_TARGET_S1_DC_JP))
+#if defined(SHENMUE_S1_SHC)
+SHEN_BYTE *Notebook_GetTextRow(PakChunkHeader *chunk, int16_t offset) {
+    return (SHEN_BYTE *)chunk + 0x2c + offset * 4;
+}
+#endif
 
 int32_t Notebook_ReloadTexture(int32_t surface, PakChunkHeader *chunk) {
     const PvrHeader *header;
@@ -942,6 +1423,7 @@ int32_t Notebook_ReloadTexture(int32_t surface, PakChunkHeader *chunk) {
     kmLoadTexture(&g_textureCellStorage[surface].surface, ((Uint32 *)(((SHEN_BYTE *)(chunk)) + 0x2c)), 0, 0);
     return surface;
 }
+#endif
 
 #endif
 
@@ -1241,7 +1723,7 @@ const uint16_t kEnglishFlagTable[9 * 143] = {
 #endif
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && (SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN)
 const uint16_t kJapaneseFlagTable[9 * 143] = {
     0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U,
     0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U, 0x0000U,

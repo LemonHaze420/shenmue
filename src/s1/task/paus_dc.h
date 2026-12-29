@@ -46,6 +46,11 @@ extern int32_t g_pauseBlinkCounter;
 extern int32_t g_pauseTemporaryMessageFrames;
 extern const char *g_pauseTemporaryMessage;
 void PAUS_SetFreeState();
+#if defined(SHENMUE_S1_SHC)
+void PAUS_SetFlag80();
+void PAUS_ClearFlag80();
+int32_t PAUS_IsHelpHidden();
+#endif
 void PAUS_ClearFreeState();
 uint8_t PAUS_GetMenuPauseState();
 #endif
@@ -69,6 +74,11 @@ extern Task *g_pauseTask;
 uint8_t PAUS_GetMenuPauseState();
 void PAUS_ClearFreeState();
 void PAUS_SetFreeState();
+#if defined(SHENMUE_S1_SHC)
+void PAUS_SetFlag80();
+void PAUS_ClearFlag80();
+int32_t PAUS_IsHelpHidden();
+#endif
 
 #endif
 

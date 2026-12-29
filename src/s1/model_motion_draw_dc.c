@@ -1,6 +1,8 @@
 #include "shenmue_dc.h"
 #include "s1/model_loader_dc.h"
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || SHENMUE_IS_DEMO
+
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "common/matrix_stack_dc.h"
 #include "platform/dc/matrix_dc.h"
@@ -125,4 +127,5 @@ void MOTM_DrawNodeTreeAlpha(Mt5Object *node, float opacity) {
 const MotionNodeDrawCallback kMotionNodeDrawCallbacks[15] = {((MotionNodeDrawCallback)(MOTM_DrawNodeNullsub)), HND_DrawBodyNode, HND_DrawBodyNode,
     FACE_DrawBodyNode, FACE_DrawBodyNode, FACE_DrawBodyNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode,
     hmdlDrawSkinnedNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode, hmdlDrawSkinnedNode};
+#endif
 #endif

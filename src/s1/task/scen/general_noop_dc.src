@@ -1,0 +1,8 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _GeneralNoOp
+
+; Direct bytecode calls leave the function in R0. Memory calls leave the table.
+_GeneralNoOp:
+    RTS
+    NOP
+    .END

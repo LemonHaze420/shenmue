@@ -7,9 +7,20 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "platform/dc/runtime_arithmetic_dc.h"
+
+#if SHENMUE_IS_S1
+const uint16_t kNotificationSymbolSprites[5] = {264, 265, 268, 269, 8};
+#else
+const uint16_t kNotificationSymbolSprites[5] = {18, 19, 23, 24, 8};
+#endif
+
 IconNotificationWork g_iconNotificationWork = SHEN_ZERO;
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void UI_ICSVRequest(uint8_t mode) {
+#else
 void UI_ICSVRequest(int8_t mode) {
+#endif
 #if SHENMUE_IS_S1
     g_sleepSaveTrainingState.requested = 1;
     g_sleepSaveTrainingState.scriptResult = 0;
@@ -38,6 +49,13 @@ void UI_ICSVSetScriptResult(int8_t result) {
     g_sleepSaveTrainingScriptResult = result;
 #endif
 }
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+int32_t UI_ICSVGetMenuStatus() {
+    return (!((uint8_t)g_sleepSaveTrainingState.mode & 1) << 1) | (int8_t)g_sleepSaveTrainingState.requested |
+        (!((uint8_t)g_sleepSaveTrainingState.mode & 2) << 2);
+}
+#endif
 
 void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, uint16_t state) {
     int32_t buttons;
@@ -103,7 +121,7 @@ void UI_ICONRequestNotification(uint32_t mask, int16_t delay, int16_t frames, ui
 }
 
 int32_t UI_ICONNotificationIsFadingOut() {
-    return g_iconNotificationWork.state == 5;
+    return g_iconNotificationWork.state == 5 ? 1 : 0;
 }
 
 int32_t UI_GetDefaultHelp(int32_t token) {

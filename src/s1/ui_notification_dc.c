@@ -279,9 +279,9 @@ void UI_ICNQCallback(TaskData *task) {
     sprite->halfScreenY = 424.0f;
     sprite->scaledWidth = 32;
     sprite->scaledHeight = 32;
-#if SHENMUE_IS_S1
-    sprite->positionScaleX = kSicnPromptScale;
-    sprite->positionScaleY = kSicnPromptScale;
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
+    sprite->positionScaleX = 1.1999999f;
+    sprite->positionScaleY = 1.1999999f;
 #else
     sprite->positionScaleX = 1.2f;
     sprite->positionScaleY = 1.2f;

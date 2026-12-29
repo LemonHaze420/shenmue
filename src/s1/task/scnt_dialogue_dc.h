@@ -5,7 +5,7 @@
 #include "s1/task/wind_dc.h"
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-extern const WindWindowParameters kSubtitleWindowParameters;
+void ProcessDialogueRelated(WindEntry *window, int32_t reason, void *context);
 #endif
 
 bool IsShiftJisLeadByte(uint8_t value);

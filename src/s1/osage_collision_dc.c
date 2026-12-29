@@ -6,6 +6,7 @@
 #include "platform/dc/sdk_dc.h"
 #include <mathf.h>
 
+#if !defined(SHENMUE_S1_SHC)
 int16_t ResolveSphereChainPoint(const Vector4 *points, Vector3 *position, int32_t count, float tolerance) {
     float epsilon;
     float distance;
@@ -59,17 +60,6 @@ int16_t ResolveSphereChainPoint(const Vector4 *points, Vector3 *position, int32_
     position->y = SHEN_FMA(scale, difference.y, closest.y);
     position->z = SHEN_FMA(scale, difference.z, closest.z);
     return true;
-}
-
-#if SHENMUE_IS_S1
-
-void OSAG_ProjectEndpoint(float pitch, float length, OsageSegment *segment, Mt5Object *model, const Mt5Object *endpoint, Vector3 *position) {
-    segment->rotation.x = ((uint16_t)(((int32_t)((pitch * 8192.0f) / 45.0f))));
-    OSAG_ApplyTransform(model, segment);
-    Matrix4x4_Push(nullptr);
-    njTranslate(nullptr, endpoint->position.x * length, endpoint->position.y * length, endpoint->position.z * length);
-    GetTranslation(position);
-    Matrix4x4_Pop(1);
 }
 #endif
 

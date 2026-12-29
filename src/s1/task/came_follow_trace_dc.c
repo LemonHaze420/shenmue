@@ -11,8 +11,7 @@ int32_t CAME_TraceFollowCharacters(CollisionQuery *query, int32_t *hitKind) {
     int32_t changed;
     Character *character;
     const CollisionQuery *shape;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    Character *const ryo = control->ryo;
+    Character *const ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
     nearest = query->shape.extended9.CRQ_U1 result.fraction;
     changed = 0;
 

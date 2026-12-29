@@ -5,6 +5,7 @@
 #include "platform/dc/sdk_dc.h"
 #include "s1/adfs_dc.h"
 #include "s1/file_loader_dc.h"
+#include "s1/gzip_decode_dc.h"
 #include "s1/scene_memory_dc.h"
 #include "s1/initialization_dc.h"
 #include "s1/motion_registry_dc.h"
@@ -19,22 +20,28 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC)
+void FileLoader_CheckDriveStatus(void);
+#endif
 void COLS_Free();
 void COLS_Process(void *data);
 void SetSpriteTextureBank(int32_t bank);
 void ResetSpriteTextureBank();
-void decompress(void *source, void *destination, int32_t window, int32_t work, uint32_t size, int32_t reserved, uint32_t compressedSize);
+#if defined(SHENMUE_S1_SHC)
+uint32_t GetGzipUnpackedSize(const SHEN_BYTE *source, uint32_t bytes);
+int32_t CheckGzipHeader(const SHEN_BYTE *source);
+#endif
 
-PackTaskData *g_packTaskData = nullptr;
-Task *g_packTask = nullptr;
-PackOwner g_packOwners[4] = SHEN_ZERO;
-PackSlot g_packSlots[32] = SHEN_ZERO;
-char g_packReadName[24] = SHEN_ZERO;
-int32_t g_packReadSourceSize = 0;
-uint32_t g_packReadHeaderWord = 0;
-PakFileHeader *g_packReadData = nullptr;
-uint32_t g_packReadAllocationSize = 0;
-int32_t g_packReadBytes = 0;
+PackTaskData *g_packTaskData;
+Task *g_packTask;
+PackOwner g_packOwners[4];
+PackSlot g_packSlots[32];
+char g_packReadName[24];
+int32_t g_packReadSourceSize;
+uint32_t g_packReadHeaderWord;
+PakFileHeader *g_packReadData;
+uint32_t g_packReadAllocationSize;
+int32_t g_packReadBytes;
 char *g_globalEntityName = g_packReadName;
 
 static char g_packExtensionFilename[kPackFilenameBytes];
@@ -87,12 +94,11 @@ int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) {
         strcpy(normalized, filename);
         ended = 0;
         for (index = 0; index < 15; ++index) {
-            *(&c) = normalized[index];
+            c = normalized[index];
             if (!c || c == '.')
                 ended = 1;
             if (!ended) {
-                *(&c) = normalized[index];
-                normalized[index] = toupper(c);
+                normalized[index] = toupper(normalized[index]);
             } else {
                 normalized[index] = 0;
             }
@@ -108,7 +114,7 @@ int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) {
         while (low < high) {
             int32_t first;
             int32_t second;
-            uint32_t candidate;
+            register uint32_t candidate;
             const int32_t middle = (low + high) / 2;
             const uint32_t *const entry = ((const uint32_t *)(entries[middle].name));
             candidate = entry[0];
@@ -128,7 +134,8 @@ int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *filename) {
             } else
                 return middle;
         }
-        words = ((const uint32_t *)(entries[low].name));
+        entries = &entries[low];
+        words = (const uint32_t *)entries->name;
         if ((((words[0] << 8) & 0xff0000U) | ((words[0] >> 8) & 0xff00U) | ((words[0] >> 24) & 0xffU) | (words[0] << 24)) == name0 &&
             (((words[1] << 8) & 0xff0000U) | ((words[1] >> 8) & 0xff00U) | ((words[1] >> 24) & 0xffU) | (words[1] << 24)) == name1)
             return low;
@@ -152,6 +159,7 @@ int32_t PACK_FindDirectoryEntry(PakDirectory *directory, uint32_t tag) {
 
 void PACK_OpenLooseRead(PackTaskData *pack, PackSlot *slot, const char *directory, const char *filename) {
     uint32_t size;
+    PakFileHeader *prefix;
     pack->adfsRetryCount = 0;
     slot->asyncCachedRead = 0;
     slot->asyncFile = Archive_GetNextUnusedFileState();
@@ -165,26 +173,35 @@ void PACK_OpenLooseRead(PackTaskData *pack, PackSlot *slot, const char *director
         uint32_t expected;
         const uint32_t alignedSize = (size + 31U) & ~31U;
         const uint32_t prefixSize = size > 0x800U ? 0x800U : alignedSize;
-        PakFileHeader *const prefix = ((PakFileHeader *)(HLib_AllocHeapMemBlock(alignedSize, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')))))));
+        prefix = (PakFileHeader *)HLib_AllocHeapMemBlock(alignedSize, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', (char)(PACK_GetSlotIndex(slot) + 'a'))));
         if (!prefix) {
+#if defined(SHENMUE_S1_SHC)
+            goto prefixFailed;
+#else
             pack->loadingSlot = nullptr;
             PACK_CloseRead(pack, slot, 0);
             return;
+#endif
         }
         OpenFile(((FileState *)(slot->asyncFile)), prefix, ((int32_t)(prefixSize)));
         FileStatAndProcessIfExists(((FileState *)(slot->asyncFile)));
         expected = pack->flags & PackDataLoadPksDirect ? SHEN_NAME4('P', 'A', 'K', 'S') : SHEN_NAME4('P', 'A', 'K', 'F');
-        if (prefix->magic == expected) {
-            slot->pakData = prefix;
-        } else {
-            const uint8_t *const bytes = ((const uint8_t *)(prefix));
+        if (prefix->magic != expected) {
+#if defined(SHENMUE_S1_SHC)
+            if (!CheckGzipHeader((const SHEN_BYTE *)prefix)) {
+#else
+            const uint8_t *const bytes = (const uint8_t *)prefix;
             if (bytes[0] == 0x1f && bytes[1] == 0x8b && bytes[2] == 8 && !(bytes[3] & 0x10)) {
+#endif
                 slot->gzip = 1;
-                if (prefixSize < size)
+                if (size > prefixSize)
                     HLib_ShrinkMemBlock(prefix, prefixSize);
                 slot->pakData = ((PakFileHeader *)(HLib_AllocMemBlock(alignedSize, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')))))));
                 if (!slot->pakData) {
                     HLib_FreeTaskDataDefault(((TaskData *)(prefix)));
+#if defined(SHENMUE_S1_SHC)
+                prefixFailed:
+#endif
                     pack->loadingSlot = nullptr;
                     PACK_CloseRead(pack, slot, 0);
                     return;
@@ -192,10 +209,29 @@ void PACK_OpenLooseRead(PackTaskData *pack, PackSlot *slot, const char *director
                 memcpy(slot->pakData, prefix, prefixSize);
                 HLib_FreeTaskDataDefault(((TaskData *)(prefix)));
             }
+        } else {
+            slot->pakData = prefix;
         }
-        if (prefixSize < size)
+        if (size > prefixSize)
             OpenFile(((FileState *)(slot->asyncFile)), ((SHEN_BYTE *)(slot->pakData)) + prefixSize, ((int32_t)(size - prefixSize)));
     } else {
+#if defined(SHENMUE_S1_SHC)
+        if (!slot->gzip) {
+            slot->pakData = (PakFileHeader *)HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', (char)(PACK_GetSlotIndex(slot) + 'a'))));
+            if (!slot->pakData) {
+                pack->loadingSlot = nullptr;
+                PACK_CloseRead(pack, slot, 0);
+                return;
+            }
+        } else {
+            slot->pakData = (PakFileHeader *)HLib_AllocMemBlock(size, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', (char)(PACK_GetSlotIndex(slot) + 'a'))));
+            if (!slot->pakData) {
+                pack->loadingSlot = nullptr;
+                PACK_CloseRead(pack, slot, 0);
+                return;
+            }
+        }
+#else
         slot->pakData = ((PakFileHeader *)(slot->gzip ? HLib_AllocMemBlock(size, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a'))))) :
                                                                         HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')))))));
         if (!slot->pakData) {
@@ -203,6 +239,7 @@ void PACK_OpenLooseRead(PackTaskData *pack, PackSlot *slot, const char *director
             PACK_CloseRead(pack, slot, 0);
             return;
         }
+#endif
         OpenFile(((FileState *)(slot->asyncFile)), slot->pakData, ((int32_t)(size)));
     }
     strcpy(g_packReadName, slot->name);
@@ -235,8 +272,7 @@ void PACK_OpenAfsRead(PackTaskData *pack, PackSlot *slot, int32_t fileId) {
     slot->asyncFile = ADXF_OpenAfs(slot->ownerOrHumans->adfsWrapper->status, fileId);
     size = ((uint32_t)(ADXF_GetFsizeSct(((ADXF)(slot->asyncFile))))) << 11;
     if (!slot->pakData) {
-        const shen_name token = SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')));
-        slot->pakData = ((PakFileHeader *)(HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(token))));
+        slot->pakData = (PakFileHeader *)HLib_AllocHeapMemBlock(size, SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a'))));
         if (!slot->pakData) {
             pack->loadingSlot = nullptr;
             PACK_CloseRead(pack, slot, 0);
@@ -262,10 +298,10 @@ int32_t PACK_ReadTextures(PackTaskData *pack, PackSlot *slot) {
         return 1;
 
     if (!slot->textureIds) {
+        index = 0;
         slot->textureIds = ((int32_t *)(HLib_AllocMemBlock(((uint32_t)(count + 1)) * 4U, SHEN_NAME_VALUE(PACK_TEXTURES))));
         if (!slot->textureIds)
             return 1;
-        index = 0;
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(slot->pakData)) + ((uintptr_t)(slot->textureIterator)) + sizeof(PakFileHeader)));
         if (cursor->tag == SHEN_NAME4('D', 'U', 'M', 'Y'))
             cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
@@ -273,26 +309,32 @@ int32_t PACK_ReadTextures(PackTaskData *pack, PackSlot *slot) {
         index = slot->textureIndex;
         cursor = slot->textureIterator;
     }
+#if defined(SHENMUE_S1_SHC)
+    start = (float)*(volatile const uint32_t *)kTimerCounterRegister;
+#else
     {
         const float ticks = ((float)(*((volatile const int32_t *)(kTimerCounterRegister))));
         start = ticks < 0.0f ? ticks + 4.2949673e+09f : ticks;
     }
+#endif
     if (slot->specialAllocation)
         SetSpriteTextureBank(2);
     while (index < count &&
            (((int32_t)((start - ((float)(*((volatile const uint32_t *)(kTimerCounterRegister))))) / 12.5f)) <= pack->callbackBudget ||
             pack->callbackBudget == -1)) {
-        slot->textureIds[index++] = LoadTEXN(cursor);
+        slot->textureIds[index] = LoadTEXN(cursor);
+        ++index;
         cursor = ((PakChunkHeader *)(((SHEN_BYTE *)(cursor)) + cursor->size));
     }
     if (slot->specialAllocation)
         ResetSpriteTextureBank();
     slot->textureIndex = ((int16_t)(index));
     slot->textureIterator = cursor;
-    if (index < count)
-        return 0;
-    slot->textureIds[count] = -1;
-    return 1;
+    if (index >= count) {
+        slot->textureIds[count] = -1;
+        return 1;
+    }
+    return 0;
 }
 
 int32_t PACK_ReadContents(PackTaskData *pack, PackSlot *slot) {
@@ -352,10 +394,14 @@ int32_t PACK_ReadContents(PackTaskData *pack, PackSlot *slot) {
             motionIndex = slot->motionIndex;
         }
     }
+#if defined(SHENMUE_S1_SHC)
+    start = (float)*(volatile const uint32_t *)kTimerCounterRegister;
+#else
     {
         const float ticks = ((float)(*((volatile const int32_t *)(kTimerCounterRegister))));
         start = ticks < 0.0f ? ticks + 4.2949673e+09f : ticks;
     }
+#endif
     for (; index < count; ++index) {
         if (((int32_t)((start - ((float)(*((volatile const uint32_t *)(kTimerCounterRegister))))) / kPackTimerTicksPerMicrosecond)) > pack->callbackBudget &&
             pack->callbackBudget != -1)
@@ -364,10 +410,12 @@ int32_t PACK_ReadContents(PackTaskData *pack, PackSlot *slot) {
         case SHEN_NAME_VALUE(PACK_FILE_BIN):
         case SHEN_NAME4('A', 'U', 'T', 'H'):
             break;
-        case SHEN_NAME4('M', 'O', 'T', 'N'):
-            slot->motionHeaders[motionIndex++] =
+        case SHEN_NAME4('M', 'O', 'T', 'N'): {
+            const int32_t motion =
                 MOTN_ReadMOTNHeader(((SHEN_BYTE *)(directory)) + ((PakDirectoryEntry *)(((SHEN_BYTE *)(directory)) + directory->entriesOffset))[index].dataOffset);
+            slot->motionHeaders[motionIndex++] = motion;
             break;
+        }
         case SHEN_NAME4('C', 'O', 'L', 'I'):
             if (!slot->collisionData) {
                 void *const data = ((SHEN_BYTE *)(directory)) + ((PakDirectoryEntry *)(((SHEN_BYTE *)(directory)) + directory->entriesOffset))[index].dataOffset;
@@ -532,12 +580,21 @@ void PACK_ParseCharacterCache(void *data, shen_name token) {
         pack = g_packTaskData;
     else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
+#if defined(SHENMUE_S1_SHC)
+    previousCacheMode = PACK_IsCacheEnabled();
+    PACK_SetCacheEnabled(1);
+#else
     previousCacheMode = pack->usePackCache;
     pack->usePackCache = 1;
+#endif
     pack->chidParseGuard = 1;
     CHRT_Parse(data, g_entryPoint, token);
     pack->chidParseGuard = 0;
+#if defined(SHENMUE_S1_SHC)
+    PACK_SetCacheEnabled(previousCacheMode);
+#else
     pack->usePackCache = previousCacheMode;
+#endif
 }
 
 void PACK_FreeMapModel(PackModel *model) {
@@ -547,9 +604,11 @@ void PACK_FreeMapModel(PackModel *model) {
 
 void PACK_ReleaseSlotCharacters(PackSlot *slot) {
     uint32_t name;
-    PackTaskData *pack = g_packTaskData;
+    PackTaskData *pack;
     PackSlot *previousReader;
-    if (!pack)
+    if (g_packTaskData)
+        pack = g_packTaskData;
+    else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     name = SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')));
     previousReader = pack->activeReader;
@@ -571,6 +630,17 @@ void PACK_ResetOwner(PackOwner *owner) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+PackSlot *PACK_AllocateSlot(const char *name, PackOwner *owner, int32_t pkfIndex, int32_t pksIndex) {
+    PackSlot *slot = nullptr;
+    int32_t i;
+    for (i = 0; i < 32; ++i) {
+        if (!g_packSlots[i].tag) {
+            slot = &g_packSlots[i];
+            break;
+        }
+    }
+#else
 PackSlot *PACK_AllocateSlot(const char *name, PackOwner *owner, int16_t pkfIndex, int16_t pksIndex) {
     PackSlot *slot = nullptr;
     {
@@ -582,6 +652,7 @@ PackSlot *PACK_AllocateSlot(const char *name, PackOwner *owner, int16_t pkfIndex
             }
         }
     }
+#endif
     if (!slot)
         return nullptr;
     memset(slot, 0, sizeof(*slot));
@@ -604,12 +675,19 @@ int32_t PACK_GetSlotIndex(PackSlot *slot) {
 
 void PACK_Callback(TaskData *parameter) {
     PackSlot *slot;
-    PackTaskData *pack = ((PackTaskData *)(parameter));
+#if defined(SHENMUE_S1_SHC)
+    PackTaskData *pack = (PackTaskData *)parameter;
     if (!pack) {
-        pack = g_packTaskData;
-        if (!pack)
+        PackTaskData *fallback = g_packTaskData;
+        if (!fallback)
             return;
+        pack = fallback;
     }
+#else
+    PackTaskData *pack = parameter ? (PackTaskData *)parameter : g_packTaskData;
+    if (!pack)
+        return;
+#endif
     if (!pack->loadingSlot && !pack->pendingPakf && !pack->activeReader) {
         HLib_DelayTask(g_packTask, 0);
         return;
@@ -656,8 +734,13 @@ void PACK_Callback(TaskData *parameter) {
                     pack->loadingSlot = nullptr;
                     PACK_FreeBuffers(loading);
                 }
+#if defined(SHENMUE_S1_SHC)
+                if (!pack->loadingSlot)
+                    FileLoader_CheckDriveStatus();
+#else
                 if (!pack->loadingSlot && gdFsGetDrvStat() == 6)
                     syBtExit();
+#endif
                 break;
             }
             }
@@ -676,7 +759,11 @@ void PACK_Callback(TaskData *parameter) {
                 shen_name token;
                 PakFileHeader *const compressed = slot->pakData;
 
+#if defined(SHENMUE_S1_SHC)
+                size = GetGzipUnpackedSize((const SHEN_BYTE *)compressed, slot->pakSize);
+#else
                 memcpy(&size, ((const SHEN_BYTE *)(compressed)) + slot->pakSize - 4, sizeof(size));
+#endif
                 token = SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')));
                 output = ((PakFileHeader *)(HLib_AllocHeapMemBlock(size, SHEN_NAME_VALUE(token))));
                 window = HLib_AllocMemBlock(0x3000, 0);
@@ -685,7 +772,7 @@ void PACK_Callback(TaskData *parameter) {
                     PACK_LoadFile(slot);
                     return;
                 }
-                decompress(compressed, output, ((intptr_t)(window)), ((intptr_t)(work)) + 0x1000, size, 0, slot->pakSize);
+                GZIP_DECOMPRESS(compressed, output, ((intptr_t)(window)), ((intptr_t)(work)) + 0x1000, size, slot->pakSize);
                 HLib_FreeTaskDataDefault(((TaskData *)(work)));
                 HLib_FreeTaskDataDefault(((TaskData *)(window)));
                 HLib_FreeTaskDataDefault(((TaskData *)(compressed)));
@@ -694,10 +781,14 @@ void PACK_Callback(TaskData *parameter) {
             g_packReadData = slot->pakData;
             g_packReadAllocationSize = HLib_GetAllocationSize(slot->pakData);
             g_packReadHeaderWord = slot->pakData->field_08;
-            if (slot->pakData->magic == SHEN_NAME4('P', 'A', 'K', 'F'))
+            switch (slot->pakData->magic) {
+            case SHEN_NAME4('P', 'A', 'K', 'F'):
                 pack->pendingPakf = slot;
-            else if (slot->pakData->magic == SHEN_NAME4('P', 'A', 'K', 'S'))
+                break;
+            case SHEN_NAME4('P', 'A', 'K', 'S'):
                 pack->activeReader = slot;
+                break;
+            }
         }
     }
     if (pack->pendingPakf) {
@@ -712,7 +803,8 @@ void PACK_Callback(TaskData *parameter) {
     slot = pack->activeReader;
     if (!PACK_ReadContents(pack, slot))
         return;
-    if (slot->pakData->magic == SHEN_NAME4('P', 'A', 'K', 'F')) {
+    switch (slot->pakData->magic) {
+    case SHEN_NAME4('P', 'A', 'K', 'F'): {
         void *scratch;
         uint32_t bytes;
         slot->paksPhase = 1;
@@ -751,7 +843,9 @@ void PACK_Callback(TaskData *parameter) {
                 PACK_OpenLooseRead(pack, slot, pack->rootDirectory, PACK_MakeFilename(slot->name, "PKS"));
             pack->loadingSlot = slot;
         }
-    } else if (slot->pakData->magic == SHEN_NAME4('P', 'A', 'K', 'S')) {
+        break;
+    }
+    case SHEN_NAME4('P', 'A', 'K', 'S'):
         PACK_CloseRead(pack, slot, 0);
         if (pack->chrtData) {
             const shen_name token = SHEN_NAME4('P', 'A', 'K', ((char)(PACK_GetSlotIndex(slot) + 'a')));
@@ -766,6 +860,7 @@ void PACK_Callback(TaskData *parameter) {
                 HLib_KeepMemBlockOnReset(slot->textureIds);
         }
         pack->readyPack = slot;
+        break;
     }
     pack->activeReader = nullptr;
 }
@@ -850,8 +945,8 @@ int32_t transientStorage;
 }
 
 void PACK_Shutdown() {
-    int16_t slotIndex;
-    uint8_t ownerIndex;
+    int32_t slotIndex;
+    int32_t ownerIndex;
     if (!g_packTask)
         return;
     PACK_Drain();
@@ -944,23 +1039,22 @@ int32_t PACK_CancelLoadingRead() {
 }
 
 PackSlot *PACK_LoadHumanByIndex(PackOwner *owner, uint32_t pkfEntryIndex, uint32_t pksEntryIndex) {
-    size_t slotIndex;
+    int32_t slotIndex;
     PackSlot *slot;
     PackTaskData *pack;
     char name[24];
-    const uintptr_t address = ((uintptr_t)(owner));
-    if (address < ((uintptr_t)(&g_packOwners[0])) || address > ((uintptr_t)(&g_packOwners[3])) || !owner->adfsWrapper)
+    if ((uintptr_t)owner < (uintptr_t)&g_packOwners[0] || (uintptr_t)owner > (uintptr_t)&g_packOwners[3] || !owner->adfsWrapper)
         return nullptr;
-    pack = g_packTaskData;
-    if (!pack)
+    if (g_packTaskData)
+        pack = g_packTaskData;
+    else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     if (pack->loadingSlot || pack->pendingPakf || pack->activeReader)
         return nullptr;
 
-    for (slotIndex = 0; slotIndex < sizeof(g_packSlots) / sizeof((g_packSlots)[0]); ++slotIndex) {
-        slot = &(g_packSlots)[slotIndex];
-        if (slot->tag && !SIMM_CompareNames(name, slot->name))
-            return slot;
+    for (slotIndex = 0; slotIndex < 32; ++slotIndex) {
+        if (g_packSlots[slotIndex].tag && !SIMM_CompareNames(name, g_packSlots[slotIndex].name))
+            return &g_packSlots[slotIndex];
     }
     sprintf(name, "%s#%03d#%03d", owner->filename, ((int)(pkfEntryIndex)), ((int)(pksEntryIndex)));
     slot = PACK_AllocateSlot(name, owner, ((int16_t)(pkfEntryIndex)), ((int16_t)(pksEntryIndex)));
@@ -991,8 +1085,7 @@ PackOwner *PACK_ReadAFS(const char *directory, const char *filename) {
     if (index >= 4)
         return nullptr;
     owner = &g_packOwners[index];
-    owner->adfsWrapper = ReadADFS_Wrapper(((char *)(directory)), filename, 1000);
-    if (!owner->adfsWrapper)
+    if (!(owner->adfsWrapper = ReadADFS_Wrapper(((char *)(directory)), filename, 1000)))
         return nullptr;
     strcpy(g_packOwners[index].directory, directory);
     strcpy(g_packOwners[index].filename, filename);
@@ -1030,7 +1123,7 @@ bool PACK_IsValidSlot(PackSlot *slot) {
     else
         pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
     {
-        int32_t index;
+        int16_t index;
         for (index = 0; index < 32; ++index) {
             if (&g_packSlots[index] == slot && slot->tag && slot != pack->loadingSlot && slot != pack->pendingPakf && slot != pack->activeReader)
                 return true;
@@ -1153,13 +1246,8 @@ PackModel *PACK_FindCharacterModel(PackSlot *slot, const char *filename) {
     int32_t model;
     if (!(slot >= &g_packSlots[0] && slot <= &g_packSlots[31] && slot->tag == SHEN_NAME4('H', 'P', 'M', PACK_GetSlotIndex(slot) + 'a')) || !slot->pakData)
         return nullptr;
-    if (!PACK_IsValidSlot(slot)) {
-        PackTaskData *pack = g_packTaskData;
-        if (!pack)
-            pack = ((PackTaskData *)(HLib_GetTaskDataForTask(g_packTask)));
-        if (pack->activeReader != slot)
-            return nullptr;
-    }
+    if (!PACK_IsValidSlot(slot) && PACK_GetActiveReader() != slot)
+        return nullptr;
     {
     PakDirectory *const directory = ((PakDirectory *)(((SHEN_BYTE *)(slot->pakData)) + slot->pakData->directoryOffset));
     index = PACK_FindNamedEntry(directory, filename);

@@ -3,16 +3,15 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "platform/dc/sdk_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/cloth_model_dc.h"
+#endif
 #include "s1/file_loader_dc.h"
 #include "s1/input_dc.h"
 #include "s1/motion_registry_dc.h"
 #include "s1/task/came_dc.h"
 #include "s1/task/char_image_dc.h"
 #include "s1/task/ctrl_dc.h"
-
-
-
-
 
 void TitleCharacter_InitializeWork(TitleCharacterWork *work) {
     work->state = 0;
@@ -21,12 +20,22 @@ void TitleCharacter_InitializeWork(TitleCharacterWork *work) {
     work->moveListState = 0;
 }
 
-#if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void TitleCharacter_NoOp_0() {
 }
 #endif
 
-void TitleCharacter_Cleanup(Character *unused, void *unused1) {
+void TitleCharacter_Cleanup(Character *character, void *data) {
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+    TitleCharacterWork *const work = (TitleCharacterWork *)data;
+    void **const model = &character->model;
+    *model = nullptr;
+    CHAR_SetRenderOpacity(character, 0.0f);
+    if (work->model) {
+        PAKF_ReleaseCharacterModel(work->model);
+        work->model = nullptr;
+    }
+#endif
 }
 
 int32_t CreateTitleCharacter(const char *directory, const char *filename, uint32_t id, const char *imageName) {
@@ -55,7 +64,11 @@ int32_t CreateTitleCharacter(const char *directory, const char *filename, uint32
     CHAR_SetDefaultShadow(character);
     MOTM_Allocate(character, 0);
     CLIP_Allocate(character);
+#if defined(SHENMUE_S1_SHC)
+    CLMD_Allocate(character, 0);
+#else
     CLMD_Setup(character, 0);
+#endif
     OSAG_Allocate(character);
     return 1;
 }
@@ -68,7 +81,7 @@ int32_t InitMTITL() {
 
 void TitleCharacter_Callback(Character *character, void *data) {
     TitleCharacterWork *const work = ((TitleCharacterWork *)(data));
-    MotionInformationWork *const motion = MOTN_getMOTM(character);
+    register MotionInformationWork *const motion = MOTN_getMOTM(character);
     switch (work->state) {
     case 0: {
         Vector3 position;
@@ -83,20 +96,20 @@ void TitleCharacter_Callback(Character *character, void *data) {
         CHAR_SetMotionFlags(character, 3, 1);
         MOTM_SetActive(character, 1);
         motion->motionFlags |= kTitlePendingMotionFlag;
-        motion->pendingAnimId = kTitleCharacterMotions[0];
+        motion->pendingAnimId = kTitleMotion0;
         break;
     }
     case 1:
         if (((float)(MOTN_GetFrameCountFromAnimId(motion->currentAnimId))) / 2.0f > motion->frameTimer) {
             motion->motionFlags |= kTitlePendingMotionFlag;
-            motion->pendingAnimId = kTitleCharacterMotions[1];
+            motion->pendingAnimId = kTitleMotion1;
             ++work->state;
         }
         break;
     case 2:
         if (motion->motionFlags & kTitleMotionCompleteFlag) {
             motion->motionFlags |= kTitlePendingMotionFlag;
-            motion->pendingAnimId = kTitleCharacterMotions[2];
+            motion->pendingAnimId = kTitleMotion2;
             ++work->state;
         }
         break;
@@ -104,21 +117,21 @@ void TitleCharacter_Callback(Character *character, void *data) {
         if (motion->motionFlags & kTitleMotionCompleteFlag) {
             SetLookPointDetails(character, 16, &work->cameraPosition, 0);
             motion->motionFlags |= kTitlePendingMotionFlag;
-            motion->pendingAnimId = kTitleCharacterMotions[3];
+            motion->pendingAnimId = kTitleMotion3;
             ++work->state;
         }
         break;
     case 4:
         if ((motion->motionFlags & kTitleMotionCompleteFlag) && RandomFloat() < 0.25f) {
             motion->motionFlags |= kTitlePendingMotionFlag;
-            motion->pendingAnimId = kTitleCharacterMotions[4];
+            motion->pendingAnimId = kTitleMotion4;
             ++work->state;
         }
         break;
     case 5:
         if (motion->motionFlags & kTitleMotionCompleteFlag) {
             motion->motionFlags |= kTitlePendingMotionFlag;
-            motion->pendingAnimId = kTitleCharacterMotions[5];
+            motion->pendingAnimId = kTitleMotion5;
             work->state = 3;
         }
         break;
@@ -155,6 +168,6 @@ void TitleCharacter_NoOp_1() {
 
 #endif
 
-#if (SHENMUE_IS_DC && SHENMUE_IS_S1)
-const uint16_t kTitleCharacterMotions[6] = {0xb23f, 0xb23e, 0xb23d, 0xb206, 0xb205, 0xb204};
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
+const uint16_t kTitleCharacterMotions[6] = { kTitleMotion0, kTitleMotion1, kTitleMotion2, kTitleMotion3, kTitleMotion4, kTitleMotion5 };
 #endif

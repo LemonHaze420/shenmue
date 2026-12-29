@@ -8,6 +8,9 @@
 #include <mathf.h>
 #include <string.h>
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#pragma inline(Walk3DLength)
+#endif
 static float Walk3DLength(const Vector3 *value) {
     float squared = value->y * value->y;
     squared = SHEN_FMA(value->x, value->x, squared);
@@ -127,6 +130,36 @@ static void HandleWalk3DPhase(Walk3DWork *work, Character *character, Walk3DSegm
     }
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+
+float FightingStyle_NegativeSine(uint32_t angle);
+float FightingStyle_NegativeCosine(uint32_t angle);
+
+static void CalculateWalk3DDisplacement(const Vector2i *angles, Vector3 *displacement, float step) {
+    displacement->x = step * CalculateFixedCosine(angles->y) * FightingStyle_NegativeSine(angles->x);
+    displacement->y = step * CalculateFixedSine(angles->y);
+    displacement->z = step * CalculateFixedCosine(angles->y) * FightingStyle_NegativeCosine(angles->x);
+}
+
+static void ApplyWalk3DMovement(Walk3DWork *work, Character *character) {
+    Vector3 displacement;
+    Vector3i rotation;
+    Vector3i *angles;
+    if (((const Walk3DControlFlags *)work)->snapPosition)
+        CalculateWalk3DDisplacement((const Vector2i *)&work->yaw, &displacement, 0.0f);
+    else
+        CalculateWalk3DDisplacement((const Vector2i *)&work->yaw, &displacement, work->step);
+    CHAR_SetAccumulatedDisplacement(character, &displacement);
+
+    angles = &rotation;
+    CHAR_GetLocalRotation(character, angles);
+    if (!((const Walk3DControlFlags *)work)->keepPitch)
+        angles->x = work->pitch;
+    if (!((const Walk3DControlFlags *)work)->keepYaw)
+        angles->y = work->yaw;
+    CHAR_SetLocalRotation(character, angles);
+}
+#else
 static void ApplyWalk3DMovement(Walk3DWork *work, Character *character) {
     Vector3i rotation;
     const float step = work->flags & W3D_SnapPosition ? 0.0f : work->step;
@@ -147,15 +180,25 @@ static void ApplyWalk3DMovement(Walk3DWork *work, Character *character) {
         rotation.x = work->pitch;
     CHAR_SetLocalRotation(character, &rotation);
 }
+#endif
 
 void W3DW_Callback(Character *character, void *payload) {
     Walk3DWork *work = ((Walk3DWork *)(payload));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    const Walk3DControlFlags *flags = (const Walk3DControlFlags *)work;
+    if (!flags->enabled) {
+#else
     if (!(work->flags & W3D_Enabled)) {
+#endif
         const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
         SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
         return;
     }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (flags->finished) {
+#else
     if (work->flags & W3D_Finished) {
+#endif
         const Vector3 displacement = SHEN_ZERO;
         work->mode = -1;
         CHAR_SetAccumulatedDisplacement(character, &displacement);
@@ -168,8 +211,12 @@ void W3DW_Callback(Character *character, void *payload) {
         HandleWalk3DPhase(&((*work)), character, &(segment));
         ApplyWalk3DMovement(&((*work)), character);
     }
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    CHAR_SetComponentActive(character, SHEN_NAME_VALUE(COMPONENT_W3DW), flags->selfScheduled && !flags->finished && !flags->disabled ? 1 : 0);
+#else
     CHAR_SetComponentActive(
         character, SHEN_NAME_VALUE(COMPONENT_W3DW), (work->flags & W3D_SelfScheduled) && !(work->flags & (W3D_Finished | W3D_Disabled)) ? 1 : 0);
+#endif
 }
 
 Walk3DWork *W3DW_GetWork(Character *character) {
@@ -202,6 +249,14 @@ static void SetWalk3DHeading(Walk3DWork *work, const Vector3 *delta) {
     work->yaw = Shenmue_Atan2Fixed(delta->x, delta->z);
 #endif
 }
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+static void BeginWalk3DSegment(Walk3DWork *work, Character *character, Walk3DSegment *segment) {
+    ((Walk3DControlFlags *)work)->phase = 1;
+    work->arc.previousPosition = work->path[work->index].position;
+    work->arc.exitPosition = work->path[segment->currentIndex].position;
+}
+#endif
 
 static void SolveWalk3DArc(Walk3DArc *arc, const Vector3 *corners, float radius) {
     Vector3 incoming;
@@ -237,7 +292,8 @@ static void SolveWalk3DArc(Walk3DArc *arc, const Vector3 *corners, float radius)
     denominator = squaredRadius + incoming.x * outgoing.x + incoming.y * outgoing.y + incoming.z * outgoing.z;
 
     if (denominator > 0.0f) {
-        const float factor = squaredRadius / denominator;
+        float factor = squaredRadius;
+        factor /= denominator;
         centerOffset.x = factor * incoming.x + factor * outgoing.x;
         centerOffset.y = factor * incoming.y + factor * outgoing.y;
         centerOffset.z = factor * incoming.z + factor * outgoing.z;
@@ -289,6 +345,16 @@ static void AdvanceWalk3DSegment(Walk3DWork *work, Character *character, Walk3DS
     segment->currentIndex = ((int16_t)(work->index + 1));
     if (segment->currentIndex >= work->count)
         segment->currentIndex = 0;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if (((Walk3DControlFlags *)work)->newSegment) {
+        ((Walk3DControlFlags *)work)->newSegment = 0;
+        BeginWalk3DSegment(work, character, segment);
+    }
+    if (((Walk3DControlFlags *)work)->snapPosition) {
+        CHAR_SetLocalPosition(character, &work->path[work->index].position);
+        ((Walk3DControlFlags *)work)->snapPosition = 0;
+    }
+#else
     if (work->flags & W3D_NewSegment) {
         work->flags &= ~W3D_NewSegment;
         work->flags = (work->flags & ~0x00700000U) | 0x00100000U;
@@ -299,6 +365,7 @@ static void AdvanceWalk3DSegment(Walk3DWork *work, Character *character, Walk3DS
         CHAR_SetLocalPosition(character, &work->path[work->index].position);
         work->flags &= ~W3D_SnapPosition;
     }
+#endif
     segment->delta.x = work->arc.exitPosition.x - work->currentPosition.x;
     segment->delta.y = work->arc.exitPosition.y - work->currentPosition.y;
     segment->delta.z = work->arc.exitPosition.z - work->currentPosition.z;
@@ -318,7 +385,11 @@ bool W3DW_Allocate(Character *character) {
         return false;
     }
     CHAR_SetComponentActive(character, SHEN_NAME_VALUE(COMPONENT_W3DW), 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    ((Walk3DControlFlags *)work)->enabled = 0;
+#else
     work->flags &= ~W3D_Enabled;
+#endif
     return true;
 }
 
@@ -340,10 +411,18 @@ static Character *FindWalk3DCharacter(ScenarioContext *context, uint32_t id) {
 }
 
 static void SetWalk3DScriptFlags(Walk3DWork *work, uint32_t scriptFlags) {
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    Walk3DControlFlags *flags = (Walk3DControlFlags *)work;
+    flags->fromCurrentPosition = !(scriptFlags & 1);
+    flags->selfScheduled = !!(scriptFlags & 2);
+    flags->keepYaw = !!(scriptFlags & 8);
+    flags->keepPitch = !!(scriptFlags & 16);
+#else
     work->flags = scriptFlags & 1U ? work->flags & ~W3D_FromCurrentPosition : work->flags | W3D_FromCurrentPosition;
     work->flags = scriptFlags & 2U ? work->flags | W3D_SelfScheduled : work->flags & ~W3D_SelfScheduled;
     work->flags = scriptFlags & 8U ? work->flags | W3D_KeepPitch : work->flags & ~W3D_KeepPitch;
     work->flags = scriptFlags & 16U ? work->flags | W3D_KeepYaw : work->flags & ~W3D_KeepYaw;
+#endif
 }
 #else
 void W3DW_SetupPath(Character *character, Walk3DPathKey *path, uint32_t scriptFlags) {
@@ -448,7 +527,10 @@ void W3DW_ScriptSetupPath(ScenarioContext *context, const uint32_t *parameters) 
     work->mode = 0;
     SetWalk3DScriptFlags(work, parameters[2]);
     ((uint8_t *)&work->flags)[3] |= 0x80;
-    ((uint8_t *)&work->flags)[2] = (((uint8_t *)&work->flags)[2] & 0x8f) | 0x10;
+    {
+        uint8_t *mode = &((uint8_t *)&work->flags)[2];
+        *mode = (*mode & 0x8f) | 0x10;
+    }
     ((uint8_t *)&work->flags)[3] &= 0xfb;
     ((uint8_t *)&work->flags)[3] &= 0xfd;
     work->path = ((Walk3DPathKey *)(parameters[1]));

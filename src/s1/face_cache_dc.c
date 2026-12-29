@@ -39,36 +39,20 @@ PackSlot *PACK_FindModelOwner(PackModel *model) {
 
 #endif
 
-void FACE_ReleaseTableBindings(int32_t cacheIndex, uint8_t releaseAllocation) {
-    uint32_t *bindings;
-    if (g_faceTableFiles[((uint8_t)(cacheIndex))]) {
-        if (releaseAllocation) {
-#if SHENMUE_IS_S1
-            HLib_DisableTokenCheck(g_faceTableFiles[((uint8_t)(cacheIndex))]);
-            HLib_FreeTaskDataDefault(((TaskData *)(g_faceTableFiles[((uint8_t)(cacheIndex))])));
-#else
-            UNFO_FreeMemory(g_faceTableFiles[(uint8_t)cacheIndex]);
-#endif
-        }
-        g_faceTableFiles[((uint8_t)(cacheIndex))] = nullptr;
-        bindings = ((uint32_t *)(((SHEN_BYTE *)(g_faceTableBindings)) + ((uint8_t)(((uint32_t)(cacheIndex)) * 20U))));
-        bindings[0] = 0;
-        bindings[1] = 0;
-        bindings[2] = 0;
-        bindings[3] = 0;
-        bindings[4] = 0;
-    }
-}
 #if SHENMUE_IS_S1
 
-void FACE_SetCacheModelName(const char *filename, int32_t reserved, uint32_t cacheIndex) {
+void FACE_SetCacheModelName(const char *filename, int32_t reserved, FaceCacheIndex cacheIndex) {
     strcpy(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(((uint16_t)(cacheIndex)) * sizeof(FaceModelCacheSlot)))))->filename, filename);
     ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(((uint16_t)(cacheIndex)) * sizeof(FaceModelCacheSlot)))))->state = 1;
 }
 
 #endif
 
+#if defined(SHENMUE_S1_SHC)
+uint8_t FACE_FindCacheSlotByModelName(const char *filename, int32_t reserved) {
+#else
 uint8_t FACE_FindCacheSlotByModelName(const char *filename) {
+#endif
     uint8_t index;
     for (index = 0; index < 8; ++index) {
         if (!strcasecmp(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(((uint16_t)(index)) * sizeof(FaceModelCacheSlot)))))->filename, filename))
@@ -83,36 +67,47 @@ uint8_t FACE_FindCacheSlotByModelName(const char *filename) {
     return index;
 }
 
-void FACE_ReleaseCacheReference(SHEN_CONST FaceWork *face, int32_t reserved, int32_t cacheIndex) {
+void FACE_ReleaseCacheReference(SHEN_CONST FaceWork *face, int32_t reserved, FaceCacheReferenceIndex cacheIndex) {
     uint8_t releaseAllocation;
-    const uint8_t offset = ((uint8_t)(((uint16_t)(cacheIndex)) * sizeof(FaceModelCacheSlot)));
 #if SHENMUE_IS_S1
-    if (!strcasecmp(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->filename, "YKB_F.MT5"))
+    if (!strcasecmp(g_faceModelCache[(uint8_t)cacheIndex].filename, "YKB_F.MT5"))
         return;
 #endif
-    if (strcasecmp(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->filename, face->faceName))
+    if (strcasecmp(g_faceModelCache[(uint8_t)cacheIndex].filename, face->faceName))
         return;
-    if (--((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->state > 0)
+    if (--g_faceModelCache[(uint8_t)cacheIndex].state > 0)
         return;
-    strcpy(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + ((uint8_t)(((uint16_t)(cacheIndex)) * sizeof(FaceModelCacheSlot)))))->filename, "NULL");
-    ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->state = 0;
+    strcpy(g_faceModelCache[(uint8_t)cacheIndex].filename, "NULL");
+    g_faceModelCache[(uint8_t)cacheIndex].state = 0;
     releaseAllocation = 0;
-    if (!PACK_FindModelOwner(((PackModel *)(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->modelOwner)))
+    if (!PACK_FindModelOwner((PackModel *)g_faceModelCache[(uint8_t)cacheIndex].modelOwner)
 #if SHENMUE_IS_S1
-        && !FindBuiltInCharacterModelName(((PackModel *)(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->modelOwner)))
+        && !FindBuiltInCharacterModelName((PackModel *)g_faceModelCache[(uint8_t)cacheIndex].modelOwner)
 #endif
     ) {
-        PAKF_ReleaseCharacterModel(((PackModel *)(((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->modelOwner)));
+        PAKF_ReleaseCharacterModel((PackModel *)g_faceModelCache[(uint8_t)cacheIndex].modelOwner);
         releaseAllocation = 1;
     }
-    ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->modelRoot = nullptr;
-    ((FaceModelCacheSlot *)(((SHEN_BYTE *)(g_faceModelCache)) + offset))->modelOwner = nullptr;
+    g_faceModelCache[(uint8_t)cacheIndex].modelRoot = nullptr;
+    g_faceModelCache[(uint8_t)cacheIndex].modelOwner = nullptr;
     FACE_ReleaseTableBindings(cacheIndex, releaseAllocation);
 }
 
 #if SHENMUE_IS_S1
 
-int32_t FACE_AcquireModelCache(const char *directory, const char *filename, uint32_t cacheIndex) {
+void FACE_ResetModelCache() {
+    uint8_t index;
+    for (index = 0; index < 8; ++index) {
+        if (g_faceModelCache[index].modelRoot && g_faceModelCache[index].filename)
+            FACE_ReleaseCacheReference((SHEN_CONST FaceWork *)g_faceModelCache[index].filename, 0, index);
+        strcpy(g_faceModelCache[index].filename, "NULL");
+        g_faceModelCache[index].state = 0;
+        g_faceModelCache[index].modelRoot = nullptr;
+        g_faceModelCache[index].modelOwner = nullptr;
+    }
+}
+
+int32_t FACE_AcquireModelCache(const char *directory, const char *filename, FaceCacheIndex cacheIndex) {
     uint32_t offset;
     PackModel *model;
     int32_t result = 0;

@@ -10,6 +10,11 @@
 int32_t g_dbg_draw_enabled = 0;
 int32_t g_is_busy_transform = 0;
 
+#if SHENMUE_IS_S1
+void CVWK_NoOp_0() {
+}
+#endif
+
 void InitializeMapRenderState() {
     g_dbg_draw_enabled = 0;
 #if SHENMUE_IS_S1

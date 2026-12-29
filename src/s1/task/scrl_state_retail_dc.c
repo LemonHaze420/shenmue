@@ -18,21 +18,6 @@ SHEN_ARRAY(int32_t, 3, g_skySpriteLoaded) = SHEN_ZERO;
 SHEN_ARRAY(TaskData *, 3, g_skySpriteData) = SHEN_ZERO;
 char g_skySpritePaths[3][kSkyNameCapacity] = SHEN_ZERO;
 char g_skySpriteFiles[3][kSkyNameCapacity] = SHEN_ZERO;
-int32_t g_skyTextureLoaded = 0;
-uint32_t g_SkyClearColour = 0;
-int32_t g_bShowSkyTexture = 0;
-int32_t g_skyMode = 0;
-int32_t g_skyFadeFrames = 0;
-int32_t g_skyFadeSlot = 0;
-int32_t g_skyFadeFreesSlot = 0;
-uint32_t g_cloudXY[4] = SHEN_ZERO;
-uint32_t g_shouldOverrideClearColour = 0;
-uint32_t g_overrideClearColour = 0;
-int32_t g_bSkyEnabled = 0;
-int32_t g_shouldAdjustSky = 0;
-uint32_t g_skyCorner = 0;
-int32_t g_spriteVerticalOffset = 0;
-int32_t g_spriteHorizontalOffset = 0;
 int32_t g_sentSkyNumber = 0;
 
 #pragma inline(SCRL_ResetPacket)
@@ -52,7 +37,7 @@ static void SCRL_ResetPacket(OriginalStrip *strip) {
 }
 
 void ReadSCRL(void *mapInfo) {
-    int32_t skyNumber;
+    register int32_t skyNumber;
     int32_t segment;
     const int32_t sky = SCRL_ReadSkyNumber(((const int32_t *)(MAPINFO_FindNativeChunk(&MAPINFO_SCRL, mapInfo))));
     const uint32_t vertical = SCRL_ReadVerticalOffset(((const float *)(MAPINFO_FindNativeChunk(&MAPINFO_SCOF, mapInfo))));
@@ -60,10 +45,10 @@ void ReadSCRL(void *mapInfo) {
     const int32_t entryHasSky = SCRL_ReadEntryOverride(MAPINFO_FindNativeChunk(&MAPINFO_SENT, mapInfo));
     InitSky();
     skyNumber = entryHasSky ? g_sentSkyNumber : sky;
-    g_spriteVerticalOffset = vertical;
-    g_spriteHorizontalOffset = horizontal;
+    g_skyScroll.verticalOffset = vertical;
+    g_skyScroll.horizontalOffset = horizontal;
     if (skyNumber == -1) {
-        g_bShowSkyTexture = 0;
+        g_skyScroll.showSkyTexture = 0;
     } else {
         char directory[24];
         char filename[24];
@@ -71,7 +56,7 @@ void ReadSCRL(void *mapInfo) {
         sprintf(filename, "SCROLL%02d.SPR", skyNumber);
         SCRL_ReadSprite(directory, filename);
     }
-    g_bSkyEnabled = 1;
+    g_skyScroll.enabled = 1;
     segment = 0;
     do {
         g_skyPackets[segment].flags = 0;
@@ -116,7 +101,7 @@ void SCRL_ReadSprite(const char *directory, const char *file) {
     char filename[24];
     int32_t found;
     TaskData *data;
-    if (g_skyMode)
+    if (g_skyScroll.mode)
         RefreshAndFreeCurrentSkyScroll();
 
     sprintf(path, kSkySpriteDirectory);
@@ -153,31 +138,6 @@ void SCRL_ReadSpriteSlot(const char *directory, const char *file, int32_t slot) 
         g_skySpriteLoaded[slot] = 1;
         SCRL_CopySpriteSlotNames(path, file, slot);
     }
-}
-
-void SCRL_SetCloudCornerColour(uint32_t colour, int32_t corner) {
-    g_cloudXY[corner] = colour;
-}
-
-uint32_t SCRL_GetCloudCornerColour(int32_t corner) {
-    return g_cloudXY[corner];
-}
-
-void SCRL_SetOverrideClearColour(uint32_t colour) {
-    g_shouldOverrideClearColour = 1;
-    g_overrideClearColour = colour;
-}
-
-uint32_t SCRL_GetOverrideClearColour() {
-    return g_overrideClearColour;
-}
-
-void SCRL_SetShouldOverrideClearColour(uint32_t enabled) {
-    g_shouldOverrideClearColour = enabled;
-}
-
-uint32_t SCRL_GetShouldOverrideClearColour() {
-    return g_shouldOverrideClearColour;
 }
 
 char g_scrollRequestPath[24] = SHEN_ZERO;

@@ -5,9 +5,15 @@
 #include "s1/motion_keyframes_dc.h"
 #include "s1/motion_manager_dc.h"
 #include "s1/motion_registry_dc.h"
+#define MOTN_UNSIZED_RIG_TABLE
 #include "s1/motion_rigs_dc.h"
+#undef MOTN_UNSIZED_RIG_TABLE
 
+#if defined(SHENMUE_S1_SHC)
+void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, int32_t id) {
+#else
 void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, uint16_t animationId) {
+#endif
     uint32_t allChannels[2] = {0xffffffffU, 0xffffffffU};
     uint8_t slots[80];
     const uint16_t *masks;
@@ -17,10 +23,17 @@ void MOTN_AssignRawChannelSlots(MotionNodeRuntime *nodes, uint16_t animationId) 
     uint8_t index;
     uint8_t bit;
     uint8_t next;
+#if defined(SHENMUE_S1_SHC)
+    uint16_t animationId = (uint16_t)id;
+#endif
     next = 3;
     bit = 0;
+#if defined(SHENMUE_S1_SHC)
+    if ((animation = MOTN_GetDataForAnimId(animationId)) != nullptr) {
+#else
     animation = MOTN_GetDataForAnimId(animationId);
     if (animation) {
+#endif
         masks = ((const uint16_t *)(((const SHEN_BYTE *)(animation)) + 6));
         animationId = animation->sourceRig & 0xffU;
     } else {
@@ -121,20 +134,20 @@ void MOTN_BindChannelsFromRig(int32_t count, const MotionRigNodeSource *source, 
 void MOTN_MirrorRigChannels(MotionNodeRuntime *nodes) {
     MotionNodeRuntime *node;
     for (node = nodes; node->nodeId != -1; ++node) {
-        MotionNodeRuntime *partner;
         const int8_t partnerIndex = ((int8_t)(node->channelSet));
-        if (!partnerIndex)
-            continue;
-        partner = &(nodes[partnerIndex]);
-        if (node->translationKeys || partner->translationKeys) {
-            MotnKeyframeChannel *const translation = node->translationKeys;
-            node->translationKeys = partner->translationKeys;
-            partner->translationKeys = translation;
-        }
-        if (node->rotationKeys || partner->rotationKeys) {
-            MotnKeyframeChannel *const rotation = node->rotationKeys;
-            node->rotationKeys = partner->rotationKeys;
-            partner->rotationKeys = rotation;
+        if (partnerIndex) {
+            if (node->translationKeys || nodes[partnerIndex].translationKeys) {
+                MotnKeyframeChannel **const slot = &node->translationKeys;
+                MotnKeyframeChannel *const translation = *slot;
+                *slot = nodes[partnerIndex].translationKeys;
+                nodes[partnerIndex].translationKeys = translation;
+            }
+            if (node->rotationKeys || nodes[partnerIndex].rotationKeys) {
+                MotnKeyframeChannel **const slot = &node->rotationKeys;
+                MotnKeyframeChannel *const rotation = *slot;
+                *slot = nodes[partnerIndex].rotationKeys;
+                nodes[partnerIndex].rotationKeys = rotation;
+            }
         }
     }
 }
@@ -165,6 +178,7 @@ void MOTN_BindAnimationChannels(
 
 void MOTN_InitializeRigNodes(MotionNodeRuntime *nodes, int32_t rig, MotionNodeRuntime *previousNodes, float scale) {
     int32_t index;
+    size_t matrixOffset = 0;
     const MotionRigNodeSource *source = kMotionRigData[rig].nodes;
     MotionNodeRuntime *destination = nodes;
     const int32_t count = *kMotionRigData[rig].nodeCount;
@@ -178,7 +192,7 @@ void MOTN_InitializeRigNodes(MotionNodeRuntime *nodes, int32_t rig, MotionNodeRu
         destination->nodeKind = source->kind;
         destination->u.u.bindFlags = 0;
         if (source->hasBindTranslation)
-            destination->u.u.bindFlags |= 1U;
+            destination->u.u.bindFlags = 1U;
         destination->bindPosition = &source->position;
         destination->bindEulerSource = &source->rotation;
         destination->effectorPosition.x = source->position.x;
@@ -194,7 +208,8 @@ void MOTN_InitializeRigNodes(MotionNodeRuntime *nodes, int32_t rig, MotionNodeRu
         destination->childCount = ((uint8_t)(source->childCount));
         for (child = 0; child < ((int8_t)(destination->childCount)); ++child)
             destination->children[child] = &nodes[source->children[child]];
-        destination->transform = ((Matrix4x4 *)(g_pMotion->nodeMatrixPool)) + index;
+        destination->transform = (Matrix4x4 *)((SHEN_BYTE *)g_pMotion->nodeMatrixPool + matrixOffset);
+        matrixOffset += sizeof(Matrix4x4);
         destination->pairedSourceNode = previousNodes;
         previousNodes = ((MotionNodeRuntime *)(((uintptr_t)(previousNodes)) + sizeof(MotionNodeRuntime)));
     }

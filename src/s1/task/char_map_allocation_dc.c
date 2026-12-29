@@ -4,6 +4,8 @@
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 #include "s1/task/ctrl_dc.h"
 
+static const int16_t kCharacterTaskQueues[4] = {5, 6, 7, 8};
+
 Character *CHAR_AddMapCharacter(int32_t priority) {
     CharacterBucketNode *node;
     Task *task;

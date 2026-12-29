@@ -7,6 +7,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/collision_dc.h"
+#if defined(SHENMUE_S1_SHC)
+#include "s1/motion_dc.h"
+#endif
 #include "s1/motion_manager_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/scen/scen_dc.h"
@@ -30,9 +33,14 @@ float g_cubicSequenceDistance = 0.0f;
 static const uint32_t kDefaultLocomotionPayload[] = {1374};
 static constexpr uint32_t moveRequestBasePoseAnimations[] = {
     594, 602, 762, 595, 596, 597, 600, 598, 599, 600, 600, 600, 601, 594, 601, 656, 814, 815, 832, 1000, 1405, 0};
-static uint16_t MoveRequestBasePoseAnimationId(int32_t basePoseTemplateIndex) {
-    return ((uint16_t)(moveRequestBasePoseAnimations[basePoseTemplateIndex < 0 || basePoseTemplateIndex > 21 ? 0 : basePoseTemplateIndex]));
+#pragma inline(MoveRequestBasePoseAnimationId)
+static uint32_t MoveRequestBasePoseAnimationId(int32_t basePoseTemplateIndex) {
+    if (basePoseTemplateIndex < 0 || basePoseTemplateIndex > 21)
+        basePoseTemplateIndex = 0;
+    return moveRequestBasePoseAnimations[basePoseTemplateIndex];
 }
+
+#if !defined(SHENMUE_S1_SHC)
 #pragma inline(MoveRequestLocalPoint)
 static Vector3 MoveRequestLocalPoint(const Matrix4x4 *space, const Vector3 *point) {
     Vector3 result;
@@ -43,6 +51,7 @@ static Vector3 MoveRequestLocalPoint(const Matrix4x4 *space, const Vector3 *poin
     WorldToMatrixLocalPoint(space, &result);
     return result;
 }
+#endif
 
 static void SetMoveRequestNodeYaw(Character *character, int32_t yaw) {
     CHAR_SetWorldYaw(character, yaw);
@@ -74,6 +83,27 @@ static void charaSubmitMoveRequestLook(Character *character, CharacterMoveReques
 
 static void MOTI_BeginMoveRequestCubicBlend(Character *character, MotionInformationWork *motion, int32_t yaw, const Vector3 *position, uint32_t animationId, float startFrame);
 
+void MOTM_ClearMovementRequests(Character *character) {
+    CharacterMoveRequestWork *request;
+    MotionPointWork *point;
+    MotionSequenceWork *sequence;
+    LookPointWork *look;
+    request = ((CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
+    if (request && request->state)
+        request->state = 0;
+    point = ((MotionPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_WMPT))));
+    if (point && point->state)
+        point->state = 0;
+    sequence = ((MotionSequenceWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_YMPT))));
+    if (sequence && sequence->state)
+        sequence->state = 0;
+    look = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
+    if (look && look->active) {
+        look->active = 0;
+        look->moveRequestLook = 0;
+    }
+}
+
 void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *work) {
 #if MATCHING
     const Vector3 *volatile rootHome;
@@ -84,7 +114,11 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
     int16_t targetYaw;
     Vector3 local;
     Matrix4x4 space;
+#if defined(SHENMUE_S1_SHC)
+    int16_t localYaw;
+#else
     int32_t localYaw;
+#endif
     if (!character)
         return;
     motion = MOTN_getMOTM(character);
@@ -108,10 +142,10 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
     MATRIX_CALL(Pop)(1);
     local = work->targetPosition;
     WorldToMatrixLocalPoint(&space, &local);
-    localYaw = 0;
-    if (SHEN_FABS(local.x) >= 0.0009999999f || SHEN_FABS(local.z) >= 0.0009999999f)
+    if (SHEN_FABS(local.x) >= 0.00099999995f || SHEN_FABS(local.z) >= 0.00099999995f)
         localYaw = ((int16_t)(Shenmue_Atan2NegatedFixed(local.x, local.z)));
-
+    else
+        localYaw = 0;
 
     switch (work->state) {
     case 0:
@@ -242,6 +276,9 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
         LoadMatrix(&space);
         MATRIX_CALL(RotateAroundY_Wrapper)(((uint16_t)(turnYaw)));
         MATRIX_CALL(preTranslate)(0.0f, 0.0f, step);
+#if defined(SHENMUE_S1_SHC)
+        GetMatrix(&space);
+#endif
         GetTranslation(&work->workPosition);
         MATRIX_CALL(Pop)(1);
         work->workPosition.y = nodeY;
@@ -250,17 +287,25 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
         work->state = 4;
         g_initializeCubicSequence = true;
         SetMoveRequestBlendFrames(motion,
-            ((int32_t)(((float)(((int32_t)(SHEN_FABS(((float)(((int16_t)(work->yawDelta))))) * 3.0517578e-05f * 25.0f + 10.0f)))) / work->playbackRate)));
+            (int32_t)((float)(int32_t)SHEN_FMA(25.0f, SHEN_FABS((float)(int16_t)work->yawDelta) / 32768.0f, 10.0f) / work->playbackRate));
         SetMoveRequestNodeYaw(character, work->currentYaw);
         CHAR_SetWorldPosition(character, &work->workPosition);
         motion->blendMode = 11;
         work->distance = 0.0f;
         if (((int16_t)(work->yawDelta)) < 0) {
+#if defined(SHENMUE_S1_SHC)
+            if (!MOTN_HasMirrorRecord(*payload))
+#else
             if (!MOTN_FindAnimationExtraRecord(*payload, 19))
+#endif
                 motion->motionFlags |= 0x80U;
             work->directionBit = 1;
         } else {
+#if defined(SHENMUE_S1_SHC)
+            if (MOTN_HasMirrorRecord(*payload))
+#else
             if (MOTN_FindAnimationExtraRecord(*payload, 19))
+#endif
                 motion->motionFlags |= 0x80U;
             work->directionBit = 0;
         }
@@ -293,7 +338,7 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
         step = SHEN_FABS(((double)(turn))) <= 2730.0 ? turn : turn / 8;
         work->currentYaw = ((int16_t)(((uint16_t)(motion->entityEuler.y)) + step));
         SetMoveRequestNodeYaw(character, work->currentYaw);
-        if (CalculatePlanarMagnitude(local.x, local.z) < 0.29999998f || (local.x >= 0.0f && local.z >= 0.0f))
+        if (CalculatePlanarMagnitude(local.x, local.z) < 0.29999999f || (local.x >= 0.0f && local.z >= 0.0f))
             work->state = 7;
         return;
     }
@@ -327,7 +372,7 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
         MOTI_BeginMoveRequestCubicBlend(character, motion, work->currentYaw, &work->workPosition, ((uint32_t)(work->animationId)), work->startFrame);
         work->state = 8;
         remainingTurn = ((int16_t)(motion->extractedYaw - targetYaw));
-        frames = ((int32_t)(((float)(((int32_t)(SHEN_FABS(((float)(remainingTurn))) * 3.0517578e-05f * 20.0f + 10.0f)))) / work->playbackRate));
+        frames = (int32_t)((float)(int32_t)SHEN_FMA(20.0f, SHEN_FABS((float)remainingTurn) * (1.0f / 32768.0f), 10.0f) / work->playbackRate);
         motion->blendFrameCount = ((uint16_t)(frames));
         if (motion->currentAnimId == 724 || ((uint16_t)(work->animationId)) == 724)
             motion->blendFrameCount = ((uint16_t)(((uint16_t)(frames)) >> 1U));
@@ -349,7 +394,9 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
         return;
     case 10: {
         int16_t worldYaw;
+#if !defined(SHENMUE_S1_SHC)
         CharacterNode *node;
+#endif
         if (motion->pendingAnimId) {
             MoveRequestEndTransition(work, motion);
             return;
@@ -360,9 +407,13 @@ void ManageStateEndAnimations(Character *character, CharacterMoveRequestWork *wo
             g_initializeCubicSequence = false;
             return;
         }
+#if defined(SHENMUE_S1_SHC)
+        worldYaw = (int16_t)charaGetWorldYaw(character);
+#else
         worldYaw = 0;
         for (node = &character->entity.node; node; node = node->child)
             worldYaw = ((int16_t)(worldYaw + ((uint16_t)(node->rotation.y))));
+#endif
         work->targetYaw = worldYaw;
         work->currentYaw = worldYaw;
         work->yawDelta = 0;
@@ -403,27 +454,42 @@ static void charaSubmitMoveRequestLook(Character *character, CharacterMoveReques
     LookPointWork *lookPoint;
     float headY;
     Vector3 target;
-    MotionInformationWork *const state = MOTN_getMOTM(character);
-    if (!state)
+#if defined(SHENMUE_S1_SHC)
+    if (!character || !work)
         return;
-    motion = state;
+#endif
+    motion = MOTN_getMOTM(character);
+    if (!motion)
+        return;
     lookPoint = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
     if (!lookPoint) {
         lookPoint = ((LookPointWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT), sizeof(LookPointWork), LKPT_Callback)));
+#if defined(SHENMUE_S1_SHC)
+        lookPoint->moveRequestLook = 0;
+        lookPoint->active = 0;
+#else
         if (!lookPoint)
             return;
         lookPoint->active = 0;
         lookPoint->moveRequestLook = 0;
+#endif
     }
-    if (work->mode > 6 || ((0x5aU >> work->mode) & 1U) == 0)
+    if (work->mode != 4 && work->mode != 1 && work->mode != 6 && work->mode != 3)
         return;
-    if (lookPoint->active || ((motion->rootAngleFlags & 0x200040U) == 0x200000U && lookPoint->moveRequestLook != 1))
+    if (lookPoint->active || ((motion->rootAngleFlags & 0x200000U) && !(motion->rootAngleFlags & 0x40U) && lookPoint->moveRequestLook != 1))
         return;
 
+#if defined(SHENMUE_S1_SHC)
+    if (!motion->worldTargets[2])
+        headY = motion->rootOffsetPosition.y;
+    else
+        headY = motion->worldTargets[2]->y;
+#else
     headY = motion->worldTargets[2] ? motion->worldTargets[2]->y : motion->rootOffsetPosition.y;
     target.x = work->targetPosition.x;
     target.y = headY;
     target.z = work->targetPosition.z;
+#endif
     if (distance < 0.7f) {
         Matrix4x4_Push(nullptr);
         UnitCurrentMatrix();
@@ -432,6 +498,11 @@ static void charaSubmitMoveRequestLook(Character *character, CharacterMoveReques
         MATRIX_CALL(preTranslate)(0.0f, headY, -0.5f);
         GetTranslation(&target);
         MATRIX_CALL(Pop)(1);
+#if defined(SHENMUE_S1_SHC)
+    } else {
+        target = work->targetPosition;
+        target.y = headY;
+#endif
     }
     SetCharaLookAtPosition(character, 15, &target, 0);
     lookPoint->moveRequestLook = 1;
@@ -461,7 +532,7 @@ static void MOTI_BeginMoveRequestCubicBlend(character, motion, yaw, position, an
     uint32_t animationId;
     float startFrame;
 {
-    SetMoveRequestNodeYaw(character, ((int16_t)(yaw)));
+    CHAR_SetWorldYaw(character, (int16_t)yaw);
     CHAR_SetWorldPosition(character, position);
     motion->blendMode = 11;
     motion->pendingAnimId = ((uint16_t)(animationId));
@@ -480,6 +551,49 @@ static void XMPT_ApplyDoorRootMotionTarget(
     const MotionInformationWork *motion, CharacterMoveRequestWork *work, const Matrix4x4 *space, Vector3 *local) {
     float distance;
     float frameScale;
+#if defined(SHENMUE_S1_SHC)
+    float approachFrame;
+    Vector3 root;
+    *local = work->targetPosition;
+    local->y = 0.0f;
+    WorldToMatrixLocalPoint(space, local);
+    distance = Vector3_CalcMagnitude(local);
+    frameScale = 10.0f;
+    if ((uint16_t)work->animationId == 0x286)
+        frameScale = 20.0f;
+    if ((uint16_t)work->animationId == 0x277 || (uint16_t)work->animationId == 0x27d)
+        frameScale = 20.0f;
+    if ((uint16_t)work->animationId == 0x27c)
+        frameScale = 20.0f;
+    if ((uint16_t)work->animationId == 0x35)
+        frameScale = 34.0f;
+    if ((uint16_t)work->animationId == 0x33)
+        frameScale = 20.0f;
+    if ((uint16_t)work->animationId == 0x289)
+        frameScale = 34.0f;
+    distance *= 1.5f;
+    approachFrame = frameScale * distance;
+    if (approachFrame > ((work->animationId >> 16) & 0x7fff))
+        approachFrame = (float)((work->animationId >> 16) & 0x7fff);
+    approachFrame = (float)(int32_t)approachFrame;
+    work->startFrame = approachFrame;
+    root.x = root.y = root.z = 0.0f;
+    if (approachFrame - motion->playbackRate > 0.0f)
+        MOTN_ReadRootPositionAtFrame3D((uint16_t)work->animationId, 0, approachFrame - motion->playbackRate, &root);
+    Matrix4x4_Push(nullptr);
+    UnitCurrentMatrix();
+    MATRIX_CALL(SetViewMatrixFromEuler)(0, work->targetYaw, 0);
+    if (work->animationId & 0x80000000U)
+        root.x = -root.x;
+    MATRIX_CALL(preTranslate)(root.x, root.y, root.z);
+    GetTranslation(&root);
+    MATRIX_CALL(Pop)(1);
+    work->targetPosition.x += root.x;
+    work->targetPosition.z += root.z;
+    *local = work->targetPosition;
+    local->y = 0.0f;
+    WorldToMatrixLocalPoint(space, local);
+#else
     float endFrame;
     float approachFrame;
     float sampleFrame;
@@ -531,6 +645,7 @@ static void XMPT_ApplyDoorRootMotionTarget(
     point.y = 0.0f;
     point.z = work->targetPosition.z;
     (*local) = MoveRequestLocalPoint(space, &point);
+#endif
 }
 
 void HandleMapControlTaskStateTransition(Character *character, MotionPointWork *point) {
@@ -539,8 +654,8 @@ void HandleMapControlTaskStateTransition(Character *character, MotionPointWork *
     int32_t yaw;
     Vector3 delta;
     MotionInformationWork *motion;
-    motion = MOTN_getMOTM(character);
-    if (!motion) {
+    const Vector3 *source;
+    if (!(motion = MOTN_getMOTM(character))) {
         SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
         return;
     }
@@ -549,12 +664,14 @@ void HandleMapControlTaskStateTransition(Character *character, MotionPointWork *
     yaw = ((int16_t)(charaGetWorldYaw(character)));
     Matrix4x4_Push(nullptr);
     UnitCurrentMatrix();
-    MoveRequestTranslateXZ(&motion->rootWorldPosition, 0.0f);
+    source = &motion->rootWorldPosition;
+    MoveRequestTranslateXZ(source, 0.0f);
     MATRIX_CALL(SetViewMatrixFromEuler)(0, yaw, 0);
 
     GetMatrix(&frame);
     MATRIX_CALL(Pop)(1);
-    delta = point->targetPosition;
+    source = &point->targetPosition;
+    delta = *source;
     WorldToMatrixLocalPoint(&frame, &delta);
     switch (point->state) {
     case 0:
@@ -579,19 +696,24 @@ void HandleMapControlTaskStateTransition(Character *character, MotionPointWork *
         } else {
             motion->remainingTargetMotionCycles = (int32_t)ceil_float(SHEN_FABS(delta.z) / SHEN_FABS(root.z));
             motion->interpolationAmount = 1.0f - SHEN_FABS(delta.z) / SHEN_FABS(root.z) / ceil_float(SHEN_FABS(delta.z) / SHEN_FABS(root.z));
-            point->residualPosition.z = 0.0f;
             point->residualPosition.x = delta.x - ((root.x * ((float)(motion->remainingTargetMotionCycles))) * (1.0f - motion->interpolationAmount));
+            point->residualPosition.z = 0.0f;
         }
         point->transitionFrames =
             ((float)(MOTN_GetFrameCountFromAnimId(((uint16_t)(point->animationId))) - motnGetRootMotionEndMarker(((uint16_t)(point->animationId)))));
-        rate = SHEN_FMA(
-            ((float)(MOTN_GetFrameCountFromAnimId(((uint16_t)(point->animationId))))) / ((float)(MOTN_GetFrameCountFromAnimId(0x352))) - 1.0f,
-            motion->interpolationAmount, motion->playbackRate);
+        rate = SHEN_FMA(motion->interpolationAmount,
+            (float)MOTN_GetFrameCountFromAnimId((uint16_t)point->animationId) / (float)MOTN_GetFrameCountFromAnimId(0x352) - 1.0f,
+            motion->playbackRate);
         point->transitionFrames = (point->transitionFrames / rate) * ((float)(motion->remainingTargetMotionCycles));
         Matrix4x4_Push(nullptr);
         UnitCurrentMatrix();
+#if defined(SHENMUE_S1_SHC)
+        MATRIX_CALL(RotateAroundY_Wrapper)(yaw);
+        MATRIX_TRANSFORM_POINT(point->residualPosition, point->residualPosition);
+#else
         MATRIX_CALL(RotateAroundY_Wrapper)(((uint16_t)(yaw)));
         Matrix4x4_Transform(&point->residualPosition, &point->residualPosition);
+#endif
         MATRIX_CALL(Pop)(1);
         point->state = 2;
         break;
@@ -611,6 +733,15 @@ void HandleMapControlTaskStateTransition(Character *character, MotionPointWork *
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(MoveRequestTranslateSequenceRoot)
+static void MoveRequestTranslateSequenceRoot(const Vector3 *position, const Vector3 *root) {
+    const float x = root->x;
+    const float z = root->z;
+    MATRIX_CALL(preTranslate)(x, position->y, z);
+}
+#endif
+
 void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) {
     MotionInformationWork *motion;
     float minimumRate;
@@ -619,9 +750,11 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
     Matrix4x4 space;
     float startFrame;
     uint16_t blendRequest;
+#if !defined(SHENMUE_S1_SHC)
     const Vector3 *root;
 #if MATCHING
     const Vector3 *volatile rootHome;
+#endif
 #endif
     if (!character)
         return;
@@ -641,16 +774,24 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
         CHAR_GetPosition(character, &position);
         Matrix4x4_Push(nullptr);
         UnitCurrentMatrix();
+#if defined(SHENMUE_S1_SHC)
+        MoveRequestTranslateSequenceRoot(&position, &motion->rootWorldPosition);
+#else
         root = &motion->rootWorldPosition;
 #if MATCHING
         rootHome = root;
 #endif
         MoveRequestTranslateXZ(root, position.y);
+#endif
         MATRIX_CALL(SetViewMatrixFromEuler)(0, motion->entityEuler.y, 0);
 
         GetMatrix(&space);
         MATRIX_CALL(Pop)(1);
+#if defined(SHENMUE_S1_SHC)
+        sequence->yawDelta = (uint16_t)((uint16_t)sequence->targetYaw - (uint16_t)motion->entityEuler.y);
+#else
         sequence->yawDelta = ((uint16_t)(sequence->targetYaw - ((uint32_t)(((int16_t)(motion->entityEuler.y))))));
+#endif
         local = sequence->targetPosition;
         WorldToMatrixLocalPoint(&space, &local);
         startFrame = 0.0f;
@@ -680,27 +821,21 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
             else
                 sequence->directionBit = 0;
         }
-        blendRequest = ((uint16_t)(((int16_t)(((uint32_t)(sequence->animationFlags)) >> 16U)) & 0x7fff));
+        blendRequest = (uint16_t)((sequence->animationFlags >> 16) & 0x7fff);
         if (blendRequest) {
             motion->blendFrameCount = blendRequest > 1 ? blendRequest : 2;
         } else {
-            float angleFrames;
-            float frames;
-            int32_t integerFrames;
-            float distance;
-            distance = VECTOR3_MAGNITUDE(local);
-            angleFrames = SHEN_FABS(((float)(sequence->yawDelta & 0xffff))) * 0.00018249285f;
-            frames = (SHEN_FMA(8.0f, distance, angleFrames) + 20.0f) / sequence->playbackRate;
-            integerFrames = (int32_t)frames;
-            motion->blendFrameCount = ((uint16_t)(integerFrames));
+            const float dist = VECTOR3_MAGNITUDE(local);
+            motion->blendFrameCount =
+                (uint16_t)(int32_t)((SHEN_FMA(8.0f, dist, SHEN_FABS((float)(sequence->yawDelta & 0xffff)) * 0.00018249285f) + 20.0f) / sequence->playbackRate);
         }
         CHAR_SetWorldPosition(character, &sequence->targetPosition);
         CHAR_SetWorldYaw(character, sequence->targetYaw);
         g_initializeCubicSequence = 1;
         motion->pendingAnimId = ((uint16_t)(sequence->animationFlags));
-        if (startFrame != 0.0f)
+        if (0.0f != startFrame)
             motion->scriptStartFrame = startFrame;
-        if (sequence->animationFlags < 0)
+        if (sequence->animationFlags & 0x80000000U)
             motion->motionFlags |= 0x80U;
         else
             motion->motionFlags &= ~0x80U;
@@ -708,7 +843,7 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
         return;
     case 9:
         if (motion->pendingAnimId) {
-            memcpy(&motion->previousEntityEuler.y, &motion->extractedYaw, sizeof(int32_t));
+            motion->previousEntityEuler.y = motion->extractedYaw;
             motion->blendFrameCount = 5;
             sequence->state = 0;
             sequence->directionBit = 0;
@@ -733,6 +868,14 @@ void SetupAnimationSequence(Character *character, MotionSequenceWork *sequence) 
     }
     motion->rootTransformBlend = 0.5f;
 }
+
+#if defined(SHENMUE_S1_SHC)
+#include "s1/motion_decode_dc.h"
+#include "s1/motion_head_dc.h"
+#include "s1/motion_registry_dc.h"
+#include "common/matrix_stack_dc.h"
+#include "s1/motion_look_point_animation_dc.inc"
+#endif
 
 #if SHENMUE_IS_S1
 void MOTN_RequestSecondaryMotionStop_Wrapper(MotionInformationPrefix *motion) {
@@ -771,11 +914,27 @@ void ManageMotionAnimations(Character *character) {
 void CubicScratch_NoOp(Character *unused0, void *unused1) {
 }
 
+#if defined(SHENMUE_S1_SHC)
+void MotionPoint_NoOp(Character *unused0, void *unused1) {
+}
+#endif
+
 void MoveRequest_NoOp(Character *unused0, void *unused1) {
 }
 
+#if defined(SHENMUE_S1_SHC)
+#define MOTION_REQUEST_MAP ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))
+#define PROMOTE_MOTION_CHARACTER(map, actor) \
+    do { \
+        SCEN_PromoteCharacterIndexNode((map)->scenarioTask, (actor)); \
+    } while (0)
+#endif
+
 void charaSubmitMoveRequest(
     Character *character, const Vector3 *target, int32_t targetYaw, int32_t animationId, const uint32_t *locomotionPayload, float playbackRate, uint32_t mode) {
+#if defined(SHENMUE_S1_SHC)
+    void *scratch;
+#endif
     MotionInformationWork *motion;
     CharacterMoveRequestWork *work = ((CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
     if (!work) {
@@ -784,12 +943,22 @@ void charaSubmitMoveRequest(
         if (!work)
             return;
     }
+#if defined(SHENMUE_S1_SHC)
+    scratch = GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT));
+    if (!scratch)
+#else
     if (!GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT)))
+#endif
         AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT), 0x168, CubicScratch_NoOp);
+#if defined(SHENMUE_S1_SHC)
+    if (!(motion = MOTN_getMOTM(character))) {
+        PROMOTE_MOTION_CHARACTER(MOTION_REQUEST_MAP, character);
+#else
     motion = MOTN_getMOTM(character);
     if (!motion) {
         MapControlData *const control = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
         SCEN_PromoteCharacterIndexNode(control->scenarioTask, character);
+#endif
         return;
     }
     COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(character));
@@ -798,7 +967,13 @@ void charaSubmitMoveRequest(
         work->targetPosition.y = MapProbe_UpdateIntersectionStateAtPoint(target);
         work->targetPosition.z = target->z;
     } else {
+#if defined(SHENMUE_S1_SHC)
+        work->targetPosition.x = motion->rootWorldPosition.x;
+        work->targetPosition.y = motion->rootWorldPosition.y;
+        work->targetPosition.z = motion->rootWorldPosition.z;
+#else
         work->targetPosition = motion->rootWorldPosition;
+#endif
     }
     work->targetYaw = targetYaw;
     work->animationId = animationId;
@@ -809,7 +984,14 @@ void charaSubmitMoveRequest(
     work->yawDelta = 0;
     work->savedPlaybackRate = motion->playbackRate;
     work->startFrame = 0.0f;
+#if defined(SHENMUE_S1_SHC)
+    if (playbackRate != -1.0f)
+        work->playbackRate = playbackRate;
+    else
+        work->playbackRate = work->savedPlaybackRate;
+#else
     work->playbackRate = playbackRate == -1.0f ? motion->playbackRate : playbackRate;
+#endif
     if (locomotionPayload) {
         int32_t i;
         for (i = 0; i < 24; ++i)
@@ -826,10 +1008,12 @@ void charaSubmitAnimationMoveRequest(Character *character, const Vector3 *positi
     charaSubmitMoveRequest(character, position, yaw, 0, animations, radius, 3);
 }
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t charaHasMoveRequest(Character *character) {
     const CharacterMoveRequestWork *const work = ((const CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
     return work && work->state && !work->mode;
 }
+#endif
 
 bool charaIsActiveMode(Character *character, int32_t mode) {
     const CharacterMoveRequestWork *const work = ((const CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
@@ -844,8 +1028,10 @@ bool charaIsActiveModeDefault(Character *character) {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC)
 void MotionSequence_NoOp(Character *unused0, void *unused1) {
 }
+#endif
 
 void charaCancelMoveRequest(Character *character, int32_t keepPosition) {
     CharacterMoveRequestWork *const work = ((CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
@@ -862,17 +1048,25 @@ void charaCancelMoveRequest(Character *character, int32_t keepPosition) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void MotionPoint_NoOp(Character *unused0, void *unused1) {
 }
+#endif
 
 void WMPT_Request(Character *character, const Vector3 *target, uint32_t animationId, float rate) {
     MotionInformationWork *motion;
     MotionPointWork *point = ((MotionPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_WMPT))));
     if (!point)
         point = ((MotionPointWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_WMPT), sizeof(MotionPointWork), MotionPoint_NoOp)));
+#if defined(SHENMUE_S1_SHC)
+    if (!(motion = MOTN_getMOTM(character))) {
+        PROMOTE_MOTION_CHARACTER(MOTION_REQUEST_MAP, character);
+        return;
+#else
     motion = MOTN_getMOTM(character);
     if (!motion) {
         SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
+#endif
     } else {
         point->state = 0;
         if (motion->pendingAnimId == animationId) {
@@ -881,7 +1075,14 @@ void WMPT_Request(Character *character, const Vector3 *target, uint32_t animatio
             point->targetPosition.y = target->y;
             point->targetPosition.z = target->z;
             point->originalPlaybackRate = motion->playbackRate;
+#if defined(SHENMUE_S1_SHC)
+            if (rate != -1.0f)
+                point->playbackRate = rate;
+            else
+                point->playbackRate = point->originalPlaybackRate;
+#else
             point->playbackRate = rate != -1.0f ? rate : point->originalPlaybackRate;
+#endif
             HandleMapControlTaskStateTransition(character, point);
         }
     }
@@ -897,7 +1098,10 @@ bool WMPT_IsActive(Character *character) {
     return active;
 }
 
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+void WMPT_NoOp_0(Character *unused0, void *unused1) {
+}
+#elif SHENMUE_IS_S1
 void WMPT_NoOp_0(void) {
 }
 #endif
@@ -906,23 +1110,38 @@ void freeTalkConv_SetMoveAndFacingConstraint(Character *character, const Vector3
     float playbackRate, float distance, int32_t forceAnimation) {
     const CharacterMoveRequestWork *request;
     MotionSequenceWork *sequence;
+#if defined(SHENMUE_S1_SHC)
+    void *scratch;
+#endif
     Vector3 current;
     if (!character)
         return;
     sequence = ((MotionSequenceWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_YMPT))));
     if (!sequence)
         sequence =
+#if defined(SHENMUE_S1_SHC)
+            ((MotionSequenceWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_YMPT), sizeof(MotionSequenceWork), WMPT_NoOp_0)));
+#else
             ((MotionSequenceWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_YMPT), sizeof(MotionSequenceWork), MotionSequence_NoOp)));
+#endif
     else if (sequence->state)
         return;
     request = ((const CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
     if (request && request->state)
         return;
+#if defined(SHENMUE_S1_SHC)
+    if (!(scratch = GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT))))
+#else
     if (!GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT)))
+#endif
         AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_VMPT), 0x168, CubicScratch_NoOp);
     if (!MOTN_getMOTM(character)) {
         const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+#if defined(SHENMUE_S1_SHC)
+        PROMOTE_MOTION_CHARACTER(map, character);
+#else
         SCEN_PromoteCharacterIndexNode(map->scenarioTask, character);
+#endif
         return;
     }
 
@@ -951,9 +1170,153 @@ void freeTalkConv_SetMoveAndFacingConstraint(Character *character, const Vector3
 bool charaHasBlockingTPMRequest(Character *character) {
     const MotionSequenceWork *sequence = ((const MotionSequenceWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_YMPT))));
     const CharacterMoveRequestWork *request = ((const CharacterMoveRequestWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_XMPT))));
+#if defined(SHENMUE_S1_SHC)
+    if (!request) {
+        if (sequence && sequence->state)
+            return true;
+    } else if (!request->state) {
+        if (sequence && sequence->state)
+            return true;
+    } else if (request->state != 5)
+        return true;
+    return false;
+#else
     if (request && request->state)
         return request->state != 5;
     return sequence && sequence->state;
+#endif
 }
+
+void LKPT_Callback(Character *character, void *payload) {
+    MotionInformationWork *motion;
+    LookPointWork *const work = ((LookPointWork *)(payload));
+    if (!work->active)
+        return;
+    if (!(motion = MOTN_getMOTM(character))) {
+#if defined(SHENMUE_S1_SHC)
+        PROMOTE_MOTION_CHARACTER(MOTION_REQUEST_MAP, character);
+#else
+        SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
+#endif
+        return;
+    }
+    if (!(motion->motionFlags & 0x4000U)) {
+        work->active = 0;
+        return;
+    }
+    MOTM_SetWorldTarget(character, 6, &work->target);
+    motion->motionFlags &= ~0x08000000U;
+}
+
+void SetCharaLookAtPosition(Character *character, int32_t angle, const Vector3 *target, int32_t mode) {
+    LookPointWork *work;
+    MotionInformationWork *motion;
+    if (!(motion = MOTN_getMOTM(character))) {
+#if defined(SHENMUE_S1_SHC)
+        PROMOTE_MOTION_CHARACTER(MOTION_REQUEST_MAP, character);
+#else
+        SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
+#endif
+    } else {
+    if (motion->motionControlLock == 1)
+        return;
+    motion->motionFlags &= ~0x08000000U;
+    work = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
+    if (!work) {
+        work = ((LookPointWork *)(AllocateHeapMemoryMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT), sizeof(LookPointWork), LKPT_Callback)));
+        work->active = 0;
+    }
+    work->moveRequestLook = 0;
+    if (!work->active)
+        motion->headLookTimer = 0;
+    if (angle >= 0 || (!(motion->rootAngleFlags & 0x40U) && work->active == 1)) {
+        int32_t magnitude;
+        if (target) {
+            work->target.x = target->x;
+            work->target.y = target->y;
+            work->target.z = target->z;
+        } else {
+            work->target.x = motion->rootOffsetPosition.x;
+            work->target.y = motion->rootOffsetPosition.y;
+            work->target.z = motion->rootOffsetPosition.z;
+        }
+        MOTI_ResetHeadLookTransition(motion);
+        MOTM_SetWorldTarget(character, 6, &work->target);
+        if (angle >= 0) {
+            if (angle >= 0x10000)
+                motion->headLookAngleCommand = ((uint16_t)(angle));
+            else
+                motion->headLookAngleCommand = ((uint16_t)(kHeadLookCommands[angle]));
+            MOTI_NormalizeHeadLookCommand(motion);
+            work->active = 1;
+            motion->rootAngleFlags |= 0x200000U;
+            MOTI_SetHeadLookMode(motion, mode);
+        } else {
+            magnitude = ((int32_t)(SHEN_FABS(((float)(angle)))));
+            if (angle == -1)
+                magnitude = 12;
+            if (magnitude >= 0x10000)
+                motion->headLookAngleCommand = ((uint16_t)(magnitude));
+            else
+                motion->headLookAngleCommand = ((uint16_t)(kHeadLookCommands[magnitude]));
+            MOTI_NormalizeHeadLookCommand(motion);
+            work->active = 0;
+            motion->headLookTimer = 0;
+            motion->rootAngleFlags |= 0x40U;
+        }
+    }
+    }
+}
+
+void SetLookPointDetails(Character *character, int32_t angle, const Vector3 *target, int32_t mode) {
+    LookPointWork *work;
+    MotionInformationWork *motion;
+    if (!(motion = MOTN_getMOTM(character))) {
+#if defined(SHENMUE_S1_SHC)
+        PROMOTE_MOTION_CHARACTER(MOTION_REQUEST_MAP, character);
+#else
+        SCEN_PromoteCharacterIndexNode(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->scenarioTask, character);
+#endif
+        return;
+    }
+    if (motion->motionControlLock == 1)
+        return;
+    work = ((LookPointWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_LKPT))));
+    if (!work || !work->active || (motion->rootAngleFlags & 0x40U)) {
+        SetCharaLookAtPosition(character, angle, target, mode);
+        return;
+    }
+#if defined(SHENMUE_S1_SHC)
+    if (target) {
+#else
+    if (!target) {
+        work->target = motion->rootOffsetPosition;
+    } else {
+#endif
+        if (work->currentCommand == 0x8065)
+            motion->headLookAngleCommand = work->savedCommand;
+        if (motion->headLookAngleCommand != 0x8065)
+            work->savedCommand = motion->headLookAngleCommand;
+        work->currentCommand = motion->headLookAngleCommand;
+#if defined(SHENMUE_S1_SHC)
+        work->target.x = target->x;
+        work->target.y = target->y;
+        work->target.z = target->z;
+    } else {
+        work->target.x = motion->rootOffsetPosition.x;
+        work->target.y = motion->rootOffsetPosition.y;
+        work->target.z = motion->rootOffsetPosition.z;
+    }
+#else
+        work->target = *target;
+    }
+#endif
+    work->moveRequestLook = 0;
+}
+
+#if defined(SHENMUE_S1_SHC)
+#undef PROMOTE_MOTION_CHARACTER
+#undef MOTION_REQUEST_MAP
+#endif
 
 #endif

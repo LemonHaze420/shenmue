@@ -502,7 +502,7 @@ static void vfUpdateReactAnimationFrames(FightingMotionWorkPrefix *actor) {
 
         if (character)
             ++actorCount;
-    
+
     }
 }
     if (actorCount == 2 && ((actor->target->u10.hitStateFlags2 & 0x9c000U) != 0 || (actor->u10.hitStateFlags2 & 0x40000U) != 0)) {
@@ -1126,7 +1126,7 @@ const VFReactionAnimationWindow *const window =
                 vfApplyHitReactionAndStartMotion(actor);
                 return;
             }
-        
+
 }
 }
     }
@@ -2093,7 +2093,7 @@ void vfUpdatePairedHitReactionState(FightingMotionWorkPrefix *actor) {
                 actor->u10.hitStateFlags2 &= ~0x40U;
                 if ((actor->hitStateFlags & 0x40U) != 0) {
                     actor->u10.hitStateFlags2 |= 0x40U;
-                    actor->facingAngleStep = 0x8000;
+                    actor->facingAngleStep = (int16_t)0x8000;
                 }
             }
             return;
@@ -2192,7 +2192,6 @@ void vfUpdatePairedHitReactionState(FightingMotionWorkPrefix *actor) {
 #if !MATCHING
 void vfRotateRootTranslation(int32_t yaw, const Vector3 *input, Vector3 *output);
 #endif
-void EFFE_SpawnVFFightGroundEffect(uint8_t, VFActor *, Character *);
 bool ApplyPendingHitReaction(VFActor *actor);
 bool ApplyPendingHitReactionAlt(VFActor *actor);
 bool ApplyPendingHitReactionRealignYaw(VFActor *actor);
@@ -2255,6 +2254,62 @@ void vfRescaleReactionFrameWindows(VFActor *actor) {
 #undef VFR_RESCALE_FRAME
 }
 
+#if defined(SHENMUE_S1_SHC)
+const SHEN_BYTE *g_vfFrameEventCursor;
+void vfRunReactionProgram(VFActor *actor);
+
+void vfclInitReactionProgramAndRunHandlers(VFActor *actor) {
+    uint32_t animation;
+    uint16_t frames;
+    uint32_t flags;
+
+    actor->postReactionAnimationId = 0;
+    actor->reactionWindowPhase = 0;
+    actor->facingAngleStep = 0;
+    actor->reactionEventCount = 0;
+    actor->stateFlags2 = 0;
+    actor->reactionState02EndFrame = 0;
+    actor->hitAttributeFlags = 0;
+    actor->fallLandingWindowEndFrame = 0;
+    actor->knockbackAnimationEndFrame = 0;
+    actor->field32c = 0;
+    actor->reactionRequestedMoveId = 0;
+    actor->knockbackAnimationStartParameter = 0;
+    actor->knockbackAnimationId = 0;
+
+    animation = actor->pendingAnimationId;
+    if ((uint16_t)animation == 0)
+        return;
+    animation &= 0xfff;
+    g_vfFrameEventCursor = MOTN_GetMarkerData(animation);
+    frames = MOTN_GetFrameCountFromAnimId(animation);
+    actor->reactionAnimationEndFrame = frames;
+    actor->reactionMidFrame = frames;
+    actor->reactionEndFrame = frames;
+    actor->attackWindowEndFrame = 1;
+
+    actor->savedReactionStateFlags = actor->hitStateFlags2;
+    actor->temporaryHitFlags = actor->hitFlags;
+    actor->temporaryHitStateFlags = actor->hitStateFlags;
+    actor->hitFlags = *(const uint32_t *)g_vfFrameEventCursor;
+    actor->hitStateFlags = *(const uint32_t *)(g_vfFrameEventCursor + 8);
+
+    *(uint16_t *)&actor->reactionMotionRestartMode = *(const uint16_t *)(g_vfFrameEventCursor + 4);
+    actor->previousHitStateFlags = *(const uint16_t *)(g_vfFrameEventCursor + 6);
+    g_vfFrameEventCursor += 12;
+
+    flags = actor->hitFlags;
+    flags &= ~0x200000U;
+    if (flags & 0x40U)
+        actor->facingAngleStep = (int16_t)0x8000;
+    if ((flags & 0x100U) && (flags & 0x8000U))
+        flags = (flags & ~0x8000U) | 0x10000U;
+    actor->hitStateFlags2 = flags;
+    actor->motionFlags = actor->hitStateFlags;
+    FIGP_SetMode(actor->character, 0);
+    vfRunReactionProgram(actor);
+}
+#else
 bool vfclInitReactionProgramAndRunHandlers(VFActor *actor, bool mirrorReaction) {
     int32_t frameCount;
     uint32_t previousHitState;
@@ -2397,6 +2452,7 @@ bool vfclInitReactionProgramAndRunHandlers(VFActor *actor, bool mirrorReaction) 
         actor->moveFlags &= ~0x40U;
     return decoded;
 }
+#endif
 
 uint32_t ReadVFEventU32(const SHEN_BYTE *data) {
     uint32_t value = SHEN_ZERO;
@@ -2413,11 +2469,6 @@ float ReadVFFrameEventFixed16(const SHEN_BYTE *data) {
 uint16_t NextVFFrameEventRandomWord() {
     return ((uint16_t)(RandomInt()));
 }
-
-void vfPlayActorSound(uint32_t command, VFActor *actor);
-
-SHEN_INLINE constexpr SHEN_ARRAY(uint32_t, 6, kVFMoveSfxTypes) = {0x003376abU, 0x003676abU, 0x003776abU, 0x004276abU, 0x000b09a9U, 0x000809a9U};
-SHEN_INLINE constexpr SHEN_ARRAY(uint32_t, 4, kVFAicaSoundCommands) = {0x004076abU, 0x004176abU, 0x004376abU, 0x004476abU};
 
 VFStageObject *VFFrameEventStageObject(const VFActor *actor) {
     if (actor->stageHitObjectIndex < 0 || ((size_t)(actor->stageHitObjectIndex)) >= sizeof(g_vfStageObjs) / sizeof(g_vfStageObjs[0])) {
@@ -2443,14 +2494,42 @@ VOBJ *vfAssignStageObjVelocityXZ(int32_t index, int16_t velocityXZ) {
     return object->VFSO_U2 object;
 }
 
-void vfProcessHitStateAndMovement(VFActor *actor);
+bool vfProcessHitStateAndMovement(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
 
-static SHEN_CONSTEXPR const uint32_t kVFFrameEventSoundCommands[8][8] = {{0, 0, 0, 0, 0, 0, 0, 0},
-    {0x000377abU, 0x000009a9U, 0x000209a9U, 0x003476abU, 0x003c76abU, 0, 0, 0}, {0x000477abU, 0x000209a9U, 0x000309a9U, 0x003276abU, 0x003276abU, 0, 0, 0},
-    {0x000077abU, 0x000709a9U, 0x000409a9U, 0x003976abU, 0x003b76abU, 0, 0, 0}, {0x000177abU, 0x000409a9U, 0, 0x003a76abU, 0x003f76abU, 0, 0, 0},
-    {0x000577abU, 0x000909a9U, 0x000109a9U, 0, 0x003e76abU, 0, 0, 0}, {0x000277abU, 0x000509a9U, 0x000509a9U, 0, 0, 0, 0, 0},
-    {0x000877abU, 0x000609a9U, 0, 0, 0, 0, 0, 0}};
+#if defined(SHENMUE_S1_SHC)
+static const uint32_t kVFFrameEventSoundRows[12][8] = {
+#else
+static SHEN_CONSTEXPR const uint32_t kVFFrameEventSoundCommands[8][8] = {
+    {0, 0, 0, 0, 0, 0, 0, 0},
+#endif
+    {0x000377abU, 0x000009a9U, 0x000209a9U, 0x003476abU, 0x003c76abU, 0, 0, 0},
+    {0x000477abU, 0x000209a9U, 0x000309a9U, 0x003276abU, 0x003276abU, 0, 0, 0},
+    {0x000077abU, 0x000709a9U, 0x000409a9U, 0x003976abU, 0x003b76abU, 0, 0, 0},
+    {0x000177abU, 0x000409a9U, 0, 0x003a76abU, 0x003f76abU, 0, 0, 0},
+    {0x000577abU, 0x000909a9U, 0x000109a9U, 0, 0x003e76abU, 0, 0, 0},
+    {0x000277abU, 0x000509a9U, 0x000509a9U, 0, 0, 0, 0, 0},
+    {0x000877abU, 0x000609a9U, 0, 0, 0, 0, 0, 0},
+#if defined(SHENMUE_S1_SHC)
+    {0x000777abU},
+    {0x000677abU},
+    {0x000777abU},
+    {0x000b77abU, 0x000a09a9U, 0x000709a9U},
+    {0x000c77abU, 0, 0x000b09a9U}
+#endif
+};
 
+#if defined(SHENMUE_S1_SHC)
+static const uint32_t *const kVFFrameEventSoundCommands[19] = {
+    nullptr, kVFFrameEventSoundRows[0], kVFFrameEventSoundRows[1], kVFFrameEventSoundRows[2],
+    kVFFrameEventSoundRows[3], kVFFrameEventSoundRows[4], kVFFrameEventSoundRows[5], kVFFrameEventSoundRows[6],
+    kVFFrameEventSoundRows[7], kVFFrameEventSoundRows[8], kVFFrameEventSoundRows[8], kVFFrameEventSoundRows[8],
+    kVFFrameEventSoundRows[8], kVFFrameEventSoundRows[9], kVFFrameEventSoundRows[10], kVFFrameEventSoundRows[11],
+    kVFFrameEventSoundRows[11], kVFFrameEventSoundRows[11], kVFFrameEventSoundRows[11]};
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+#pragma inline(VFFrameEventSoundStyleGroup)
+#endif
 size_t VFFrameEventSoundStyleGroup(uint8_t fightStyleIndex) {
     switch (fightStyleIndex) {
     case 0:
@@ -2507,24 +2586,81 @@ int32_t vfScaleFrames(float scale, uint16_t frames) {
     return scale == 1.0f || frames == 1 ? frames : ((int32_t)(((float)(frames)) * scale + 0.5f));
 }
 
-bool VFActor_ToggleHitStateFlag2AndAdvanceReactPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+void vfPlayActorSound(uint32_t command, VFActor *actor);
+
+static uint16_t g_vfFrameEventTime;
+
+#define VF_FRAME_WORD(offset) (*(const uint32_t *)(g_vfFrameEventCursor + (offset)))
+#define VF_FRAME_HALF(offset) (*(const uint16_t *)(g_vfFrameEventCursor + (offset)))
+#define VF_FRAME_PARAMETER (*(const int8_t *)(g_vfFrameEventCursor + 3))
+#define VF_FRAME_ADVANCE(actor, size) (*(SHEN_BYTE **)&(actor)->reactionProgramCounter += (size))
+#define VF_FRAME_SKIP(actor, size) VF_FRAME_ADVANCE(actor, size)
+#define VF_FRAME_RANDOM() ((uint16_t)RandomInt())
+#define VF_FRAME_TOGGLE_FLAG 0x08000000U
+#define VF_FRAME_BE16(offset) \
+    ((int16_t)(((uint32_t)*(const int8_t *)(g_vfFrameEventCursor + (offset)) << 8) | *(const uint8_t *)(g_vfFrameEventCursor + (offset) + 1)))
+#define VF_FRAME_FIXED(offset) \
+    ((float)(int32_t)(((uint32_t)VF_FRAME_BE16(offset) << 16) | (uint16_t)VF_FRAME_BE16((offset) + 2)) / 65536.0f)
+#else
+#define VF_FRAME_WORD(offset) ReadVFEventU32(cursor + (offset))
+#define VF_FRAME_HALF(offset) ((uint16_t)((uint8_t)cursor[(offset)] | ((uint16_t)(uint8_t)cursor[(offset) + 1] << 8)))
+#define VF_FRAME_PARAMETER ((int8_t)cursor[3])
+#define VF_FRAME_ADVANCE(actor, size) ((actor)->reactionProgramCounter = (SHEN_BYTE *)(cursor + (size)))
+#define VF_FRAME_SKIP(actor, size) ((actor)->reactionProgramCounter = (SHEN_BYTE *)(actor)->reactionProgramCounter + (size))
+#define VF_FRAME_RANDOM() NextVFFrameEventRandomWord()
+#define VF_FRAME_TOGGLE_FLAG 0x00004000U
+#define VF_FRAME_FIXED(offset) ReadVFFrameEventFixed16(cursor + (offset))
+#endif
+
+bool vfFrameToggleReactionFlag(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     actor->hitStateFlags2 ^= 0x00200000U;
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    actor->reactionProgramCounter = (SHEN_BYTE *)actor->reactionProgramCounter + 4;
+    return false;
 }
 
-bool VFActor_ResetState(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    ((MotionInformationWork *)(actor->motion))->motionFlags &= ~8U;
+bool vfFrameResetState(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    ((MotionInformationWork *)actor->motion)->motionFlags &= ~8U;
+#if defined(SHENMUE_S1_SHC)
+    *(VFActionBitsType *)&actor->action = 0x0d000000U;
+    actor->hitStunFrames = 0;
+    VF_FRAME_ADVANCE(actor, 4);
+#else
     cursor += 4;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
     actor->hitStunFrames = 0;
     memset(&actor->action, 0, sizeof(actor->action));
     actor->action.state = 13;
-    return true;
+#endif
+    return false;
 }
 
-bool VFActor_UpdateKnockbackVelocityAndPosition(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+void vfclSetupAirborneHit(VFActor *actor);
+
+bool vfFrameSetKnockbackVelocity(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    VFMAData *game = actor->game;
+    VFActor *pair = actor->pairedActor;
+    int16_t angle = (int16_t)VF_FRAME_HALF(4);
+    int16_t relative;
+    float sine, cosine;
+    float horizontal, vertical;
+
+    if (actor->moveFlags & 0x40)
+        angle = -angle;
+    relative = -angle;
+    relative += actor->facingAngle;
+    sine = CalculateFixedSine(-relative);
+    cosine = -CalculateFixedCosine(-relative);
+    horizontal = pair->knockbackStrength * VF_FRAME_FIXED(8);
+    vertical = VF_FRAME_FIXED(12) * pair->knockbackStrength;
+    actor->moveVelocity.x = sine * horizontal;
+    actor->moveVelocity.z = cosine * horizontal;
+    actor->moveVelocity.y = pair->knockbackStrength * pair->knockbackStrength * game->knockbackGravityScale * vertical;
+    vfclSetupAirborneHit(actor);
+    VF_FRAME_ADVANCE(actor, 16);
+    return false;
+#else
     int16_t relative;
     float scale;
     float horizontal;
@@ -2551,39 +2687,51 @@ bool VFActor_UpdateKnockbackVelocityAndPosition(VFActor *actor, SHEN_CREF(SHEN_B
     motion->motionFlags |= 0x400U;
     cursor += 16;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    return false;
+#endif
 }
 
-bool VFActor_IncrementReactProgPc(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameSetReactionFlags(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->hitStateFlags2 |= VF_FRAME_WORD(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_SetReactProgStartFlag(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->hitStateFlags2 |= ReadVFEventU32(cursor + 4);
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameMaskReactionFlags(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->hitStateFlags2 &= VF_FRAME_WORD(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_AdvanceReactProgCounter(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->hitStateFlags2 &= ReadVFEventU32(cursor + 4);
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-bool VFActor_ToggleReactProgStartAndIncrementPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->hitStateFlags2 ^= ReadVFEventU32(cursor + 4);
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameToggleReactionFlags(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->hitStateFlags2 ^= VF_FRAME_WORD(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
 bool VFActor_ProcessStepGuardImpact(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
 
-bool VFActor_ProcessSoundCommand(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+bool vfFramePlaySound(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    const uint32_t *commands;
+    uint32_t command;
+    uint32_t group;
+    int8_t table;
+    if (CVWK_IsSlotActive(nullptr) || actor->game->voiceCodeIndex != -1 || (actor->game->flags & PlayerAggro)) {
+        VF_FRAME_ADVANCE(actor, 4);
+        return false;
+    }
+    table = VF_FRAME_PARAMETER;
+    if (table > 0 && table <= 18) {
+        commands = kVFFrameEventSoundCommands[table];
+        group = VFFrameEventSoundStyleGroup(actor->fightStyleIndex);
+        command = commands[group];
+        if (command)
+            vfPlayActorSound(command, actor);
+    }
+    VF_FRAME_ADVANCE(actor, 4);
+    return false;
+#else
     VFMAData *game;
     bool dialogueActive = false;
     dialogueActive = g_pCVWK->slots[0].callback || g_pCVWK->slots[1].callback;
@@ -2599,38 +2747,47 @@ bool VFActor_ProcessSoundCommand(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) 
     }
     cursor += 4;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    return false;
+#endif
 }
 
-bool VFActor_AdvanceReactProgPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    cursor += 16;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-bool VFActor_ProcessReactionStep(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    const uint16_t threshold = ((uint16_t)(VFR_TO_INT(uint8_t, cursor[4]) | (((uint16_t)(VFR_TO_INT(uint8_t, cursor[5]))) << 8U)));
-    if (threshold != 0 && threshold >= NextVFFrameEventRandomWord()) {
-        cursor += 8;
-        actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
+bool vfFrameQueueRandomReaction(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    uint16_t threshold;
+    if ((threshold = VF_FRAME_HALF(4)) == 0 || threshold < VF_FRAME_RANDOM()) {
+#else
+    uint16_t threshold = VF_FRAME_HALF(4);
+    if (threshold == 0 || threshold < VF_FRAME_RANDOM()) {
+#endif
+        actor->queuedReactionEvent = 31;
+        actor->queuedReactionAnimationId = VF_FRAME_HALF(6);
         return true;
     }
-    actor->queuedReactionEvent = 31;
-    actor->queuedReactionAnimationId = ((uint16_t)(VFR_TO_INT(uint8_t, cursor[6]) | (((uint16_t)(VFR_TO_INT(uint8_t, cursor[7]))) << 8U)));
+    VF_FRAME_ADVANCE(actor, 8);
     return false;
 }
 
-bool VFActor_UpdateHitStateFlagsAndAdvanceReactPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    if (VFR_TO_INT(uint8_t, cursor[3]) != 0)
-        actor->hitStateFlags2 &= ~0x00004000U;
+bool vfFrameSetReactionToggle(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    if (VF_FRAME_PARAMETER == 0)
+        actor->hitStateFlags2 |= VF_FRAME_TOGGLE_FLAG;
     else
-        actor->hitStateFlags2 |= 0x00004000U;
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+        actor->hitStateFlags2 &= ~VF_FRAME_TOGGLE_FLAG;
+    VF_FRAME_SKIP(actor, 4);
+    return false;
 }
 
-bool VFReaction_UpdateBattleShake(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+bool vfFrameSetCameraShake(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    if (actor->currentAnimationEndFrame == g_vfFrameEventTime) {
+        float shake = VF_FRAME_FIXED(4);
+        if (actor->slotIndex == (uint8_t)actor->game->playerSlot)
+            shake *= actor->game->playerReactionCameraScale + 1.5f;
+        if ((actor->game->flags & FreeBattleIntroActive) == 0)
+            CAME_SetShakeParameters(0.0f, shake, 0.5f);
+    }
+    VF_FRAME_ADVANCE(actor, 8);
+    return false;
+#else
     const int32_t eventFrame = vfScaleFrames(actor->animationScale, ReadPackedU16(((const uint8_t *)(cursor))));
     if (actor->currentAnimationEndFrame == eventFrame) {
         float shake = ReadVFFrameEventFixed16(cursor + 4);
@@ -2643,252 +2800,206 @@ bool VFReaction_UpdateBattleShake(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor)
     }
     cursor += 8;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    return false;
+#endif
 }
 
-bool VFActor_IncrementGuardStatAndAdvanceReactProgPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+bool vfFrameIncrementGuardStat(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     if (((uint8_t)(actor->guardStat)) < 8U)
         ++actor->guardStat;
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    actor->reactionProgramCounter = (SHEN_BYTE *)actor->reactionProgramCounter + 4;
+    return false;
 }
 
-bool VFActor_AdvanceReactProgPC_0(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameSkip17(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->reactionProgramCounter = (SHEN_BYTE *)actor->reactionProgramCounter + 4;
+    return false;
 }
 
-bool VFActor_AdvanceReactProgAndSetHitStun(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->hitStunFrames = ((uint16_t)(VFR_TO_INT(uint8_t, cursor[4]) | (((uint16_t)(VFR_TO_INT(uint8_t, cursor[5]))) << 8U)));
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameSetHitStun(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->hitStunFrames = VF_FRAME_HALF(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_AdvanceReactProgResetState(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    const int32_t eventFrame = vfScaleFrames(actor->animationScale, ReadPackedU16(((const uint8_t *)(cursor))));
+bool vfFrameResetReactionResume(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    if (actor->currentAnimationEndFrame == g_vfFrameEventTime)
+#else
+    const int32_t eventFrame = vfScaleFrames(actor->animationScale, ReadPackedU16((const uint8_t *)cursor));
     if (actor->currentAnimationEndFrame == eventFrame)
+#endif
         actor->reactionResumeProgramCounter = nullptr;
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+    VF_FRAME_ADVANCE(actor, 8);
+    return false;
 }
 
-bool VFActor_SetReactProgStartState(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+bool vfFrameSetFacingStep(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    actor->facingAngleStep = VF_FRAME_HALF(4);
     actor->hitStateFlags2 |= 0x00000040U;
-    actor->facingAngleStep = ((uint16_t)(VFR_TO_INT(uint8_t, cursor[4]) | (((uint16_t)(VFR_TO_INT(uint8_t, cursor[5]))) << 8U)));
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+#else
+    actor->hitStateFlags2 |= 0x00000040U;
+    actor->facingAngleStep = VF_FRAME_HALF(4);
+#endif
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_ProcessReactionState(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+bool vfFrameQueueGroundReaction(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    uint8_t skip = 0;
+    if (VF_FRAME_PARAMETER == 0)
+        skip = 1;
+    if ((actor->groundContactFlags & 1) != 0)
+        skip ^= 1;
+    if (!skip) {
+        actor->queuedReactionEvent = 31;
+        actor->queuedReactionAnimationId = VF_FRAME_HALF(4);
+        return true;
+    }
+    VF_FRAME_ADVANCE(actor, 8);
+    return false;
+#else
     const bool parameter = VFR_TO_INT(uint8_t, cursor[3]) != 0;
     const bool grounded = (actor->groundContactFlags & 1) != 0;
     if (grounded == parameter) {
         cursor += 8;
         actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-        return true;
+        return false;
     }
     actor->queuedReactionEvent = 31;
     actor->queuedReactionAnimationId = ((uint16_t)(VFR_TO_INT(uint8_t, cursor[4]) | (((uint16_t)(VFR_TO_INT(uint8_t, cursor[5]))) << 8U)));
+    return true;
+#endif
+}
+
+bool vfFrameQueueContactAction(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    if ((VF_FRAME_WORD(4) & actor->contactDecisionMask) != 0 &&
+        VF_FRAME_FIXED(12) >= actor->FMW_U6 contactPoints[((size_t)(actor->targetSlotIndex))]) {
+#if defined(SHENMUE_S1_SHC)
+        *(VFActionBitsType *)&actor->nextAction = VF_FRAME_WORD(8);
+#else
+        actor->nextAction = vfMakeAction(VF_FRAME_WORD(8));
+#endif
+    }
+    VF_FRAME_ADVANCE(actor, 16);
     return false;
 }
 
-bool VFActor_UpdateContactReaction(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    if ((ReadVFEventU32(cursor + 4) & actor->contactDecisionMask) != 0 &&
-        ReadVFFrameEventFixed16(cursor + 12) >= actor->FMW_U6 contactPoints[((size_t)(actor->targetSlotIndex))]) {
-        actor->nextAction = vfMakeAction(ReadVFEventU32(cursor + 8));
-    }
-    cursor += 16;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameSetMotionFlags(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->motionFlags |= VF_FRAME_WORD(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_AdvanceReactProgPc(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    cursor += 12;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+bool vfFrameMaskMotionFlags(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+    actor->motionFlags &= VF_FRAME_WORD(4);
+    VF_FRAME_SKIP(actor, 8);
+    return false;
 }
 
-bool VFActor_AdvanceReactProgPc_0(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    cursor += 28;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-bool VFActor_StartReactProgram(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->motionFlags |= ReadVFEventU32(cursor + 4);
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-bool VFActor_AdvanceReactProgPc_1(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    actor->motionFlags &= ReadVFEventU32(cursor + 4);
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-bool VFActor_UpdateReactProgPC(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    const uint32_t command = ReadVFEventU32(cursor + 4);
+bool vfFrameExecuteSoundCommand(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
+#if defined(SHENMUE_S1_SHC)
+    vfPlayActorSound(VF_FRAME_WORD(4), actor);
+#else
+    const uint32_t command = VF_FRAME_WORD(4);
     if (actor->character && (actor->game->flags & (PlayerAggro | FreeBattleIntroActive)) == 0) {
         SNDWrapper(command, 5U, actor->character);
     }
-    cursor += 8;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
+#endif
+    VF_FRAME_ADVANCE(actor, 8);
+    return false;
 }
 
-bool VFM_vfUpdateWeatherEffects(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    EFFE_SpawnVFFightGroundEffect(VFR_TO_INT(uint8_t, cursor[3]), actor, nullptr);
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
+bool vfFrameSpawnGroundImpact(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
 
 bool VFM_vfStageObjectResetAndActivateForChara(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     cursor += 4;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
     vfStageObjectResetAndActivateForChara(actor->stageHitObjectIndex, actor->character);
-    return true;
+    return false;
 }
 
 bool VFM_vfResetStageObjectMotion(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     cursor += 4;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
     ResetStageObjectMotion(&(*VFFrameEventStageObject(actor)));
-    return true;
+    return false;
 }
 
 bool VFM_vfSetFacingAng(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     cursor += 4;
     actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
     (void)vfAssignStageObjVelocityXZ(actor->stageHitObjectIndex, ((int16_t)(actor->temporaryFacingAngle)));
-    return true;
+    return false;
 }
 
-bool ConsumeVFFrameEvent(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    switch (VFR_TO_INT(uint8_t, cursor[2])) {
-    case 0:
-        vfProcessHitStateAndMovement(actor);
-        return false;
-    case 1:
-        return VFActor_ToggleHitStateFlag2AndAdvanceReactPC(actor, cursor);
-    case 2:
-        return VFActor_ResetState(actor, cursor);
-    case 3:
-        return VFActor_UpdateKnockbackVelocityAndPosition(actor, cursor);
-    case 4:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 5:
-        return VFActor_SetReactProgStartFlag(actor, cursor);
-    case 6:
-        return VFActor_AdvanceReactProgCounter(actor, cursor);
-    case 7:
-        return VFActor_ToggleReactProgStartAndIncrementPC(actor, cursor);
-    case 8:
-        return VFActor_ProcessStepGuardImpact(actor, cursor);
-    case 9:
-        return VFActor_ProcessSoundCommand(actor, cursor);
-    case 10:
-        return VFActor_AdvanceReactProgPC(actor, cursor);
-    case 11:
-        return VFActor_ProcessReactionStep(actor, cursor);
-    case 12:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 13:
-        return VFActor_UpdateHitStateFlagsAndAdvanceReactPC(actor, cursor);
-    case 14:
-        return VFReaction_UpdateBattleShake(actor, cursor);
-    case 15:
-        return VFActor_IncrementGuardStatAndAdvanceReactProgPC(actor, cursor);
-    case 16:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 17:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 18:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 19:
-        return VFActor_AdvanceReactProgAndSetHitStun(actor, cursor);
-    case 20:
-        return VFActor_AdvanceReactProgResetState(actor, cursor);
-    case 21:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 22:
-        return VFActor_SetReactProgStartState(actor, cursor);
-    case 23:
-        return VFActor_ProcessReactionState(actor, cursor);
-    case 24:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 25:
-        return VFActor_UpdateContactReaction(actor, cursor);
-    case 26:
-        return VFActor_AdvanceReactProgPc(actor, cursor);
-    case 27:
-        return VFActor_AdvanceReactProgPc_0(actor, cursor);
-    case 28:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 29:
-        return VFActor_StartReactProgram(actor, cursor);
-    case 30:
-        return VFActor_AdvanceReactProgPc_1(actor, cursor);
-    case 31:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 32:
-        return VFActor_UpdateReactProgPC(actor, cursor);
-    case 33:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 34:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 35:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 36:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 37:
-        return VFActor_AdvanceReactProgPc(actor, cursor);
-    case 38:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 39:
-        return VFActor_AdvanceReactProgPc(actor, cursor);
-    case 40:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 41:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 42:
-        return VFActor_AdvanceReactProgPC_0(actor, cursor);
-    case 43:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 44:
-        return VFActor_IncrementReactProgPc(actor, cursor);
-    case 45:
-        return VFM_vfUpdateWeatherEffects(actor, cursor);
-    case 46:
-        return VFM_vfStageObjectResetAndActivateForChara(actor, cursor);
-    case 47:
-        return VFM_vfResetStageObjectMotion(actor, cursor);
-    case 48:
-        return VFM_vfSetFacingAng(actor, cursor);
-    default:
-        return false;
-    }
-}
+bool vfFrameSkip04(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip10(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip12(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip16(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip18(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip21(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip24(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip26(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip27(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip28(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip31(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip33(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip34(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip35(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip36(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip37(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip38(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip39(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip40(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip41(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip42(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip43(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+bool vfFrameSkip44(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+
+typedef bool (*VFFrameEventHandler)(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor);
+static const VFFrameEventHandler g_vfFrameEventHandlers[49] = {
+    vfProcessHitStateAndMovement, vfFrameToggleReactionFlag, vfFrameResetState, vfFrameSetKnockbackVelocity,
+    vfFrameSkip04, vfFrameSetReactionFlags, vfFrameMaskReactionFlags, vfFrameToggleReactionFlags,
+    VFActor_ProcessStepGuardImpact, vfFramePlaySound, vfFrameSkip10, vfFrameQueueRandomReaction,
+    vfFrameSkip12, vfFrameSetReactionToggle, vfFrameSetCameraShake, vfFrameIncrementGuardStat,
+    vfFrameSkip16, vfFrameSkip17, vfFrameSkip18, vfFrameSetHitStun,
+    vfFrameResetReactionResume, vfFrameSkip21, vfFrameSetFacingStep, vfFrameQueueGroundReaction,
+    vfFrameSkip24, vfFrameQueueContactAction, vfFrameSkip26, vfFrameSkip27,
+    vfFrameSkip28, vfFrameSetMotionFlags, vfFrameMaskMotionFlags, vfFrameSkip31,
+    vfFrameExecuteSoundCommand, vfFrameSkip33, vfFrameSkip34, vfFrameSkip35,
+    vfFrameSkip36, vfFrameSkip37, vfFrameSkip38, vfFrameSkip39,
+    vfFrameSkip40, vfFrameSkip41, vfFrameSkip42, vfFrameSkip43,
+    vfFrameSkip44, vfFrameSpawnGroundImpact, VFM_vfStageObjectResetAndActivateForChara, VFM_vfResetStageObjectMotion,
+    VFM_vfSetFacingAng
+};
 
 void ConsumeVFFrameEvents(VFActor *actor) {
+#if !defined(SHENMUE_S1_SHC)
     if (actor->reactionProgramCounter == nullptr)
         return;
+#endif
     for (;;) {
         int32_t eventFrame;
-        const SHEN_BYTE *cursor = ((const SHEN_BYTE *)(actor->reactionProgramCounter));
-        eventFrame = vfScaleFrames(actor->animationScale, ReadPackedU16(((const uint8_t *)(cursor))));
-        if (actor->currentAnimationEndFrame < ((uint16_t)(eventFrame))) {
-            vfProcessHitStateAndMovement(actor);
+        uint8_t command;
+        const SHEN_BYTE *cursor = (const SHEN_BYTE *)actor->reactionProgramCounter;
+#if defined(SHENMUE_S1_SHC)
+        if (!cursor)
+            return;
+#endif
+        eventFrame = vfScaleFrames(actor->animationScale, ReadPackedU16((const uint8_t *)cursor));
+#if defined(SHENMUE_S1_SHC)
+        g_vfFrameEventTime = (uint16_t)eventFrame;
+        g_vfFrameEventCursor = cursor;
+#endif
+        if (actor->currentAnimationEndFrame < (uint16_t)eventFrame) {
+            vfProcessHitStateAndMovement(actor, cursor);
             return;
         }
-        if (!ConsumeVFFrameEvent(&((*actor)), cursor))
+        command = (uint8_t)cursor[2];
+        if (command >= 49 || g_vfFrameEventHandlers[command](actor, cursor))
             return;
     }
 }
@@ -2943,6 +3054,23 @@ void vfSyncPairedReactionFrameToAttackerWindow(VFActor *actor) {
     actor->previousAnimationEndFrame = frame;
 }
 
+#if defined(SHENMUE_S1_SHC)
+const VFReactionEventEntry *vfFindQueuedReactionEventEntry(const VFActor *actor, uint8_t event) {
+    int8_t remaining = actor->reactionEventCount;
+    const VFReactionEventEntry *entry;
+    if (remaining != 0) {
+        entry = actor->reactionEventTable;
+        for (; remaining != 0; --remaining, ++entry) {
+            if ((int8_t)entry->event == event)
+                return entry;
+            if (event == 4 && (int8_t)entry->event == 1)
+                return entry;
+        }
+    }
+    return nullptr;
+}
+#endif
+
 void ClearVFQueuedAction(VFActor *actor) {
     memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
 }
@@ -2955,82 +3083,173 @@ void vfRecalculateKnockbackFallFrames(VFActor *actor);
 void vfclSetupAirborneHit(VFActor *actor) {
     if ((actor->moveFlags & 4U) == 0) {
         actor->position.y = actor->FMWP_U2 contactCurrentPosition.y;
+#if defined(SHENMUE_S1_SHC)
+        if (((uint8_t)actor->skipAlignment & 1) == 0) {
+#else
         if ((actor->skipAlignment & 1) == 0) {
+#endif
             actor->position.x = actor->FMWP_U2 contactCurrentPosition.x;
             actor->position.z = actor->FMWP_U2 contactCurrentPosition.z;
         }
     }
+#if defined(SHENMUE_S1_SHC)
+    actor->moveFlags |= 0x0cU;
+    actor->hitStateFlags2 |= 0x10U;
+#else
     actor->hitStateFlags2 |= 0x10U;
     actor->moveFlags |= 0x0cU;
+#endif
     ((MotionInformationWork *)(actor->motion))->motionFlags |= 0x400U;
 }
 
+#if defined(SHENMUE_S1_SHC)
+#define VFR_RESTART_REVERSED(actor) ((*(const uint16_t *)&(actor)->reactionMotionRestartMode & 0x80U) != 0)
+#define VFR_ACTION_STATE(action) (((const int8_t *)&(action))[3])
+#define VFR_ACTION_RESOLVE(action) (((int8_t *)&(action))[2])
+#define VFR_TABLE_ENTRY(table, offset) ((int16_t)(((uint32_t)(int8_t)(table)[offset] << 8) | (table)[(offset) + 1]))
+#define VFR_FIGHTER_ID(actor) ((int8_t)(actor)->fighterIdAlt)
+#define VFR_TABLE_ANIMATION(actor, offset) ((int16_t)((actor)->animationTable[(offset) + 1] | ((uint32_t)(int8_t)(actor)->animationTable[offset] << 8)))
+#define VFR_ACTION_ID(action) (*(const uint16_t *)&(action))
+#define VFR_COPY_NEXT_ACTION(actor) (*(VFActionBitsType *)&(actor)->queuedAction = *(const VFActionBitsType *)&(actor)->nextAction)
+#define VFR_CLEAR_ACTION(action) (*(VFActionBitsType *)&(action) = 0)
+#else
+#define VFR_RESTART_REVERSED(actor) ((actor)->reactionMotionRestartMode < 0)
+#define VFR_ACTION_STATE(action) ((action).state)
+#define VFR_ACTION_RESOLVE(action) ((action).resolve)
+#define VFR_FIGHTER_ID(actor) ((actor)->fighterIdAlt)
+#define VFR_TABLE_ANIMATION(actor, offset) VFAnimationTableValue(actor, offset)
+#define VFR_ACTION_ID(action) VFCore_ActionAnimation((action).opcode, (action).index)
+#define VFR_COPY_NEXT_ACTION(actor) ((actor)->queuedAction = (actor)->nextAction)
+#define VFR_CLEAR_ACTION(action) memset(&(action), 0, sizeof(action))
+#endif
+
 void UpdateVFStandingHitReaction(VFActor *actor) {
     int16_t stun;
+#if defined(SHENMUE_S1_SHC)
+    uint8_t phase;
+    int16_t remaining;
+    VFActor *target = actor->FMW_U1 targetActor;
+    const SHEN_BYTE *table = actor->animationTable;
+#else
     VFActor *target;
+#endif
     const uint32_t entryFlags = actor->hitStateFlags2;
+#if defined(SHENMUE_S1_SHC)
+    actor->reactionTimer += 1.0f;
+    if ((int16_t)--actor->hitStunFrames < 0)
+        actor->hitStunFrames = 0;
+#else
     const int16_t decremented = ((int16_t)(actor->hitStunFrames - 1U));
     actor->hitStunFrames = decremented < 0 ? 0 : ((uint16_t)(decremented));
     actor->reactionTimer += 1.0f;
+#endif
     stun = actor->hitStunFrames;
+#if defined(SHENMUE_S1_SHC)
+    if (VFR_ACTION_RESOLVE(actor->queuedAction) == 1)
+        actor->pendingAnimationId = (uint8_t)vfQueueCounterReaction(actor, target);
+    phase = actor->hitPhase;
+    if (phase == 0)
+        goto Start;
+    if (phase == 1)
+        goto CheckMiddle;
+    if (phase == 2)
+        goto HoldMiddle;
+    if (phase == 3)
+        goto FinishStun;
+Start:
+    {
+#else
     if (actor->queuedAction.resolve == 1U) {
         actor->pendingAnimationId = actor->FMW_U1 targetActor && vfQueueCounterReaction(actor, &(*actor->FMW_U1 targetActor)) ? 1U : 0U;
     }
 
     if (actor->hitPhase == 0 || actor->hitPhase > 3) {
+#endif
         actor->moveFlags |= 0x10U;
+#if defined(SHENMUE_S1_SHC)
+        actor->moveVelocity.x = actor->pendingKnockback.x * 1.0f;
+        actor->moveVelocity.z = actor->pendingKnockback.z * 1.0f;
+#else
         actor->moveVelocity.x = actor->pendingKnockback.x;
         actor->moveVelocity.z = actor->pendingKnockback.z;
+#endif
         actor->knockbackSlideX = actor->pendingKnockback.x * 5.0f;
         actor->knockbackSlideZ = actor->pendingKnockback.z * 5.0f;
-        actor->pendingAnimationId = VFCore_ActionAnimation(actor->queuedAction.opcode, actor->queuedAction.index);
+        actor->pendingAnimationId = VFR_ACTION_ID(actor->queuedAction);
         if (actor->pendingAnimationId == 0) {
+#if defined(SHENMUE_S1_SHC)
+            actor->pendingAnimationId = VFR_TABLE_ENTRY(table, 20);
+            if ((entryFlags & 8U) == 0)
+                actor->pendingAnimationId = VFR_TABLE_ENTRY(table, 16);
+#else
             actor->pendingAnimationId = VFAnimationTableValue(actor, (entryFlags & 8U) != 0 ? 20U : 16U);
+#endif
         }
         (void)ApplyPendingHitReaction(VFR_REF(actor));
         actor->hitStateFlags2 |= 1U;
-        if (actor->reactionWindowPhase != 0) {
+        if (actor->reactionWindowPhase == 0) {
+            actor->attackWindowEndFrame = 1;
+            actor->reactionMidFrame = 1;
+            actor->reactionEndFrame = 1;
+        } else {
             if (actor->reactionEndFrame > ((uint16_t)(actor->reactionAnimationEndFrame))) {
                 actor->reactionEndFrame = ((uint16_t)(actor->reactionAnimationEndFrame));
             }
             actor->currentAnimationEndFrame = actor->attackWindowEndFrame;
-            actor->previousAnimationEndFrame = actor->attackWindowEndFrame;
-        } else {
-            actor->attackWindowEndFrame = 1;
-            actor->reactionMidFrame = 1;
-            actor->reactionEndFrame = 1;
+            actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
         }
         ++actor->hitPhase;
+#if !defined(SHENMUE_S1_SHC)
         goto CheckMiddle;
+#endif
     }
+#if !defined(SHENMUE_S1_SHC)
     if (actor->hitPhase == 1)
         goto CheckMiddle;
     if (actor->hitPhase == 2)
         goto HoldMiddle;
     goto FinishStun;
+#endif
 CheckMiddle:
     if (actor->currentAnimationEndFrame < ((uint16_t)(actor->reactionMidFrame - 1U)))
         return;
     ++actor->hitPhase;
 HoldMiddle:
+#if defined(SHENMUE_S1_SHC)
+    remaining = stun - actor->reactionEndFrame;
+    if ((int16_t)(remaining + (actor->reactionMidFrame - 1)) >= 0) {
+#else
     if (((int16_t)(stun + actor->reactionMidFrame - actor->reactionEndFrame)) > 0) {
+#endif
         actor->currentAnimationEndFrame = ((uint16_t)(actor->reactionMidFrame - 1U));
         actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
     } else {
         ++actor->hitPhase;
     FinishStun:
         if (stun <= 0) {
+#if defined(SHENMUE_S1_SHC)
+            VFR_CLEAR_ACTION(actor->queuedAction);
+#endif
             actor->hitStateFlags2 &= ~1U;
             actor->moveFlags &= ~0x10U;
+#if !defined(SHENMUE_S1_SHC)
             ClearVFQueuedAction(actor);
+#endif
         }
     }
+#if !defined(SHENMUE_S1_SHC)
     target = &(*actor->FMW_U1 targetActor);
+#endif
     if (((int16_t)(target->lastHitMoveId)) != actor->lastProcessedHitMoveId && (target->counterReactionFlags & 3U) != 0) {
+#if defined(SHENMUE_S1_SHC)
+        actor->pendingAnimationId = (uint8_t)vfQueueCounterReaction(actor, target);
+        if (actor->pendingAnimationId != 0) {
+#else
         const bool queued = vfQueueCounterReaction(actor, &((*target)));
         actor->pendingAnimationId = queued ? 1U : 0U;
         if (queued) {
-            actor->queuedAction.resolve = 1;
+#endif
+            VFR_ACTION_RESOLVE(actor->queuedAction) = 1;
             actor->hitPhase = 3;
         }
     }
@@ -3038,6 +3257,23 @@ HoldMiddle:
 
 void UpdateVFAlternateHitReaction(VFActor *actor) {
     int16_t stun;
+#if defined(SHENMUE_S1_SHC)
+    uint8_t phase;
+    int16_t hold;
+    int16_t remaining;
+    actor->reactionTimer += actor->knockbackStrength * 0.5f;
+    if ((int16_t)--actor->hitStunFrames < 0)
+        actor->hitStunFrames = 0;
+    stun = actor->hitStunFrames;
+    phase = actor->hitPhase;
+    if (phase == 1)
+        goto CheckMiddle;
+    if (phase == 2)
+        goto HoldMiddle;
+    if (phase == 3)
+        goto FinishStun;
+    actor->motion->motionFlags &= ~8U;
+#else
     const int16_t decremented = ((int16_t)(actor->hitStunFrames - 1U));
     actor->hitStunFrames = decremented < 0 ? 0 : ((uint16_t)(decremented));
     actor->reactionTimer += actor->knockbackStrength * 0.5f;
@@ -3070,18 +3306,24 @@ void UpdateVFAlternateHitReaction(VFActor *actor) {
     if (actor->motion) {
         ((MotionInformationWork *)(actor->motion))->motionFlags &= ~8U;
     }
+#endif
     actor->moveFlags |= 0x10U;
-    if (actor->queuedAction.resolve != 1U) {
+    if (VFR_ACTION_RESOLVE(actor->queuedAction) != 1) {
+#if defined(SHENMUE_S1_SHC)
+        actor->moveVelocity.x = actor->pendingKnockback.x * 1.0f;
+        actor->moveVelocity.z = actor->pendingKnockback.z * 1.0f;
+#else
         actor->moveVelocity.x = actor->pendingKnockback.x;
         actor->moveVelocity.z = actor->pendingKnockback.z;
+#endif
         actor->knockbackSlideX = actor->pendingKnockback.x * 5.0f;
         actor->knockbackSlideZ = actor->pendingKnockback.z * 5.0f;
     }
-    actor->pendingAnimationId = ((uint32_t)(((int16_t)(VFCore_ActionAnimation(actor->queuedAction.opcode, actor->queuedAction.index)))));
+    actor->pendingAnimationId = (uint32_t)(int16_t)VFR_ACTION_ID(actor->queuedAction);
     if (actor->pendingAnimationId != 0) {
         actor->knockbackAcceleration = actor->timeScale;
         if ((actor->hitFlags & 0x00100000U) != 0 && (actor->hitStateFlags & 0x00000004U) == 0 &&
-            (!actor->pairedFighter || actor->pairedFighter->fighterIdAlt != 44U)) {
+            (!actor->pairedFighter || VFR_FIGHTER_ID(actor->pairedFighter) != 44)) {
             actor->facingAngle ^= 0x8000U;
         }
         (void)ApplyPendingHitReactionRealignYaw(VFR_REF(actor));
@@ -3094,14 +3336,174 @@ void UpdateVFAlternateHitReaction(VFActor *actor) {
         vfRecalculateKnockbackFallFrames(actor);
     }
     ++actor->hitPhase;
+#if defined(SHENMUE_S1_SHC)
+    return;
+CheckMiddle:
+    if (actor->currentAnimationEndFrame < (uint16_t)(actor->reactionMidFrame - 1U))
+        return;
+    ++actor->hitPhase;
+HoldMiddle:
+    remaining = stun - actor->reactionEndFrame;
+    hold = actor->reactionMidFrame - 1;
+    if ((int16_t)(remaining + hold) >= 0) {
+        actor->currentAnimationEndFrame = actor->reactionMidFrame - 1;
+        actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
+        return;
+    }
+    actor->moveFlags &= ~0x10U;
+    ++actor->hitPhase;
+FinishStun:
+    if (stun <= 0) {
+        VFR_CLEAR_ACTION(actor->queuedAction);
+        if ((actor->hitStateFlags2 & 0x01000000U) == 0)
+            actor->hitStateFlags2 &= ~1U;
+    }
+#endif
 }
+
+#if defined(SHENMUE_S1_SHC)
+void vfReactionApplyRootMotionAndReconcilePair(VFActor *actor) {
+    VFActor *pair = actor->pairedActor;
+    VFMAData *game = actor->game;
+    MotionInformationWork *motion = (MotionInformationWork *)actor->motion;
+    MotionInformationWork *pairedMotion = (MotionInformationWork *)pair->motion;
+    Vector3 pairedRoot;
+    Vector3 ownRoot;
+    Vector3 pairedRotated;
+    Vector3 ownRotated;
+
+    if ((actor->hitFlags & 0xc0000U) && (int16_t)VFR_ACTION_ID(actor->queuedAction) != 0 &&
+        actor->currentReactionAnimation != (int16_t)VFR_ACTION_ID(actor->queuedAction)) {
+        uint8_t skipCarry;
+        if (actor->hitFlags & 0x40000U)
+            skipCarry = 0;
+        else
+            skipCarry = 1;
+        actor->moveFlags &= ~0x10U;
+        actor->pendingAnimationId = (int16_t)VFR_ACTION_ID(actor->queuedAction);
+        actor->knockbackAcceleration = actor->timeScale;
+        actor->hitStateFlags2 &= ~0x60U;
+        MOTN_ReadVfRootPosition(motion, (float)(int16_t)((actor->currentAnimationEndFrame - 1.0f) * actor->knockbackAcceleration), &ownRoot);
+        (void)ApplyPendingHitReaction(VFR_REF(actor));
+        if (skipCarry == 0 && !(actor->hitStateFlags2 & 0x80U)) {
+            vfRotateRootTranslation(-(int16_t)actor->facingAngle, &ownRoot, &ownRotated);
+            actor->position.x += ownRotated.x;
+            actor->position.z += ownRotated.z;
+            actor->FMWP_U2 contactCurrentPosition.x += ownRotated.x;
+            actor->FMWP_U2 contactCurrentPosition.z += ownRotated.z;
+            actor->separation.x = 0.0f;
+            actor->separation.z = 0.0f;
+        }
+        if (actor->hitStateFlags & 0x400U)
+            actor->moveFlags |= 0x10U;
+        if (skipCarry == 1) {
+            actor->hitPhase = 4;
+        } else {
+            actor->hitPhase = 3;
+            return;
+        }
+    }
+
+    if (actor->hitPhase == 1)
+        goto ReadPairRoots;
+    if (actor->hitPhase == 2)
+        goto StartPairMotion;
+    if (actor->hitPhase == 3)
+        goto ApplyPairMotion;
+    if (actor->hitPhase == 4)
+        goto UpdatePairTriggers;
+
+    actor->moveFlags &= ~0x10U;
+    actor->pendingAnimationId = (int16_t)VFR_ACTION_ID(actor->queuedAction);
+    actor->knockbackAcceleration = actor->timeScale;
+    (void)ApplyPendingHitReaction(VFR_REF(actor));
+    if (game->reactionTypeIndex == 0) {
+        if (*(const VFActionBitsType *)&actor->queuedAction & 0x10000U)
+            vfSelectHitReactionSequence(actor, 4);
+        else
+            vfSelectHitReactionSequence(actor, 3);
+    }
+    actor->moveVelocity.z = 0.0f;
+    actor->moveVelocity.y = 0.0f;
+    actor->moveVelocity.x = 0.0f;
+    ++actor->hitPhase;
+    return;
+
+ReadPairRoots:
+    MOTN_ReadVfRootPosition(motion, 0.0f, &ownRoot);
+    MOTN_ReadVfRootPosition(pairedMotion, 0.0f, &pairedRoot);
+    vfRotateRootTranslation(-(int16_t)pair->facingAngle, &ownRoot, &ownRotated);
+    vfRotateRootTranslation(-(int16_t)pair->facingAngle, &pairedRoot, &pairedRotated);
+    actor->pairAnchor.x = actor->position.x - ownRotated.x;
+    actor->pairAnchor.z = actor->position.z - ownRotated.z;
+    actor->separation.x = pair->position.x - pairedRotated.x;
+    actor->separation.z = pair->position.z - pairedRotated.z;
+    actor->separation.x -= actor->pairAnchor.x;
+    actor->separation.z -= actor->pairAnchor.z;
+    ++actor->hitPhase;
+
+StartPairMotion:
+    ++actor->hitPhase;
+
+ApplyPairMotion:
+    if (actor->hitStateFlags & 0x400U)
+        actor->moveFlags |= 0x10U;
+    if (pair->hitStateFlags2 & 0x80000U) {
+        const int16_t difference = (int16_t)(pair->facingAngle - actor->facingAngle);
+        if (difference < -128 || difference > 128)
+            actor->facingAngle += difference / 2;
+    }
+    if (SHEN_FABS(actor->separation.x) > 0.001f) {
+        actor->separation.x /= 2.0f;
+        actor->position.x += actor->separation.x;
+        actor->FMWP_U2 contactCurrentPosition.x += actor->separation.x;
+    }
+    if (SHEN_FABS(actor->separation.z) > 0.001f) {
+        actor->separation.z /= 2.0f;
+        actor->position.z += actor->separation.z;
+        actor->FMWP_U2 contactCurrentPosition.z += actor->separation.z;
+    }
+
+UpdatePairTriggers:
+    if (!pair->latchedPairContactPriority) {
+        if (actor->triggerMask & 8U)
+            actor->triggerState |= 8U;
+        if ((actor->triggerMask & 2U) && (int8_t)actor->fighterRankId == (int16_t)actor->requiredFighterRank)
+            actor->triggerState |= 2U;
+        pair->fighterIdAlt3 = actor->fighterRankId;
+    }
+    if (actor->currentAnimationEndFrame >= actor->reactionEndFrame)
+        motion->motionFlags &= ~8U;
+    if (actor->currentAnimationEndFrame >= (uint16_t)actor->reactionAnimationEndFrame) {
+        if (actor->previousHitStateFlags != 4) {
+            if ((uint16_t)actor->postReactionAnimationId != 0 && (actor->hitStateFlags & 0xc00U)) {
+                if ((uint16_t)actor->postReactionAnimationId == 0xffffU)
+                    *(VFActionBitsType *)&actor->action = 0x10000000U + actor->currentReactionAnimation;
+                else
+                    *(VFActionBitsType *)&actor->action = 0x10000000U + (uint16_t)actor->postReactionAnimationId;
+            }
+            VFR_CLEAR_ACTION(actor->queuedAction);
+        } else {
+            actor->hitStunFrames = 2;
+            *(VFActionBitsType *)&actor->action = 0x0d000000U;
+        }
+        actor->moveFlags &= ~0x10U;
+    }
+}
+
+void vfPlayHitReactionVoice(void);
+#endif
 
 void UpdateVFHitReactionPhase(VFActor *actor) {
     uint8_t selectionFlags;
     VFActionBitsType queued;
     static constexpr SHEN_ARRAY(uint16_t, 4, kReactionOffsets) = {70U, 74U, 72U, 76U};
     selectionFlags = actor->hitReactionAnimSelectFlags;
+#if defined(SHENMUE_S1_SHC)
+    queued = *(const VFActionBitsType *)&actor->queuedAction;
+#else
     queued = vfActionBits(actor->queuedAction);
+#endif
     if (actor->hitPhase == 0) {
         actor->hitStateFlags2 |= 0x10000U;
         actor->reactionResumeProgramCounter = nullptr;
@@ -3111,7 +3513,7 @@ void UpdateVFHitReactionPhase(VFActor *actor) {
         if ((actor->moveFlags & 1U) == 0)
             return;
         actor->pendingAnimationId = (actor->hitFlags & 0x04000000U) != 0 ? ((uint16_t)((~((uint8_t)(actor->hitFlags >> 10U)) & 0x02U) | 0x03bcU)) :
-                                                                         VFAnimationTableValue(actor, (selectionFlags & 1U) != 0 ? 66U : 68U);
+                                                                         VFR_TABLE_ANIMATION(actor, ((selectionFlags & 1U) != 0 ? 66U : 68U));
         (void)ApplyPendingHitReaction(VFR_REF(actor));
         if ((actor->moveFlags & 0x20U) != 0 || actor->currentHp <= 0) {
             actor->hitPhase = 5;
@@ -3145,8 +3547,13 @@ void UpdateVFHitReactionPhase(VFActor *actor) {
             queued |= 0x400U;
             selection += 2;
         }
-        actor->pendingAnimationId = VFAnimationTableValue(actor, kReactionOffsets[selection]);
+        actor->pendingAnimationId = VFR_TABLE_ANIMATION(actor, kReactionOffsets[selection]);
         (void)ApplyPendingHitReaction(VFR_REF(actor));
+#if defined(SHENMUE_S1_SHC)
+        *(VFActionBitsType *)&actor->queuedAction = queued;
+        if ((int8_t)actor->game->reactionTypeIndex == 1 && (actor->game->battleMeta.waves[(int8_t)actor->slotIndex]->selectFlags & 0xa0U) != 0)
+            vfPlayHitReactionVoice();
+#else
         memcpy(&actor->queuedAction, &queued, sizeof(actor->queuedAction));
         if (actor->game->reactionTypeIndex == 1U && (actor->game->battleMeta.waves[actor->slotIndex]->selectFlags & 0xa0U) != 0 &&
             g_pCVWK->slots[0].callback == nullptr && g_pCVWK->slots[1].callback == nullptr) {
@@ -3154,10 +3561,11 @@ void UpdateVFHitReactionPhase(VFActor *actor) {
             CVWKRuntimeSlot *const subtitle = ProcessSubtitleFile(voices[NextVFFrameEventRandomWord() & 3U], 0, 0, nullptr);
             CVWK_SetVolume(subtitle, 0);
         }
+#endif
         ++actor->hitPhase;
     }
     if (actor->hitPhase == 4 && (actor->hitStateFlags2 & 4U) != 0)
-        memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+        VFR_CLEAR_ACTION(actor->queuedAction);
 }
 
 void UpdateVFFallbackGuardOrReaction(VFActor *actor) {
@@ -3278,40 +3686,59 @@ void UpdateVFProcessHitReaction(VFActor *actor) {
     vfRestartMotionPreservingProgress(actor);
 }
 
+void VFCL_SelectContextReactionAnimation(VFActor *attacker, const VFActor *defender);
+
 void UpdateVFPairedGuardReaction(VFActor *actor) {
+    bool (*const applyReaction)(VFActor *) = ApplyPendingHitReaction;
     uint32_t moveFlags;
-    VFActor *target = &(*actor->FMW_U1 targetActor);
+    VFActor *target = actor->FMW_U1 targetActor;
     if ((target->counterReactionFlags & 2U) != 0 && (actor->groundContactFlags & 1) == 0) {
-        const uint16_t animation = VFCL_SelectReactionAnimation(&((*target)), actor, 0U);
+#if defined(SHENMUE_S1_SHC)
+        uint32_t animation;
+        g_vfHitActionContext = 0;
+        VFCL_SelectContextReactionAnimation(target, actor);
+        animation = g_vfHitActionContext;
+#else
+        const uint16_t animation = VFCL_SelectReactionAnimation(target, actor, 0U);
+#endif
         if (animation != 0) {
             const uint8_t *header;
+#if defined(SHENMUE_S1_SHC)
+            int16_t remaining;
+#endif
             if (actor->currentReactionAnimation == animation) {
                 uint16_t frame = actor->attackWindowEndFrame;
-                if (frame != 0)
+                if ((int16_t)frame != 0)
                     --frame;
                 if (frame < actor->currentAnimationEndFrame) {
                     actor->currentAnimationEndFrame = frame;
                 }
                 return;
             }
+#if defined(SHENMUE_S1_SHC)
+            remaining = target->attackWindowEndFrame - actor->pairReferenceFrame;
+            header = MOTN_FindAnimationExtraRecord(animation & 0x0fffU, 2);
+            if (remaining <= (int16_t)(*(const int16_t *)(header + 2) - 1)) {
+#else
             header = shenLookupAnimationIndex(animation & 0x0fffU, 2);
             if (((int16_t)(ReadPackedU16(header + 2))) > ((int16_t)(target->attackWindowEndFrame - actor->pairReferenceFrame))) {
+#endif
                 actor->pendingAnimationId = animation;
-                (void)ApplyPendingHitReaction(VFR_REF(actor));
+                (void)applyReaction(VFR_REF(actor));
                 return;
             }
         }
     }
     moveFlags = actor->moveFlags;
     if ((actor->hitStateFlags2 & 8U) == 0) {
-        actor->pendingAnimationId = VFAnimationTableValue(actor, 26U);
+        actor->pendingAnimationId = VFR_TABLE_ANIMATION(actor, 26U);
         if ((moveFlags & 1U) != 0) {
-            (void)ApplyPendingHitReaction(VFR_REF(actor));
+            (void)applyReaction(VFR_REF(actor));
             return;
-        } else if (actor->reactionMotionRestartMode < 0) {
+        } else if (VFR_RESTART_REVERSED(actor)) {
             vfRestartMotionReverseProgress(actor);
         } else {
-            (void)ApplyPendingHitReaction(VFR_REF(actor));
+            (void)applyReaction(VFR_REF(actor));
         }
         vfSyncPairedReactionFrameToAttackerWindow(actor);
         return;
@@ -3319,20 +3746,20 @@ void UpdateVFPairedGuardReaction(VFActor *actor) {
 
     actor->pendingAnimationId = 943U;
     if ((actor->hitFlags & 0x2000U) == 0) {
-        if ((moveFlags & 1U) == 0 && actor->reactionMotionRestartMode >= 0) {
+        if ((moveFlags & 1U) == 0 && !VFR_RESTART_REVERSED(actor)) {
             vfRestartMotionPreservingProgress(actor);
             vfSyncPairedReactionFrameToAttackerWindow(actor);
         } else {
-            (void)ApplyPendingHitReaction(VFR_REF(actor));
+            (void)applyReaction(VFR_REF(actor));
         }
         return;
     }
     if (actor->postReactionAnimationId == 0) {
         if ((moveFlags & 1U) != 0)
-            (void)ApplyPendingHitReaction(VFR_REF(actor));
+            (void)applyReaction(VFR_REF(actor));
         return;
     }
-    if ((moveFlags & 1U) != 0 || actor->reactionMotionRestartMode < 0) {
+    if ((moveFlags & 1U) != 0 || VFR_RESTART_REVERSED(actor)) {
         return;
     }
     vfSyncPairedReactionFrameToAttackerWindow(actor);
@@ -3341,22 +3768,31 @@ void UpdateVFPairedGuardReaction(VFActor *actor) {
 void vfSelectFallLandingMotion(VFActor *actor);
 
 void UpdateVFHitReactionFollowThrough(VFActor *actor) {
-    switch (actor->hitPhase) {
+    const uint8_t phase = actor->hitPhase;
+    switch (phase) {
     case 0: {
-        const uint16_t animation = VFCore_ActionAnimation(actor->queuedAction.opcode, actor->queuedAction.index);
+        const uint16_t animation = VFR_ACTION_ID(actor->queuedAction);
         actor->moveFlags |= 0x10U;
         actor->pendingAnimationId = animation;
         actor->knockbackAcceleration = actor->timeScale;
         if ((actor->hitFlags & 0x00100000U) != 0 && (actor->hitStateFlags & 4U) == 0 &&
-            (actor->pairedFighter == nullptr || actor->pairedFighter->fighterIdAlt != 44U))
+            (actor->pairedFighter == nullptr || VFR_FIGHTER_ID(actor->pairedFighter) != 44))
             actor->facingAngle ^= 0x8000U;
         (void)ApplyPendingHitReactionRealignYaw(VFR_REF(actor));
+#if defined(SHENMUE_S1_SHC)
+        if (MOTN_FindAnimationExtraRecord(animation & 0x0fffU, 3)) {
+            actor->moveVelocity.x = 0.0f;
+            actor->moveVelocity.y = 0.0f;
+            actor->moveVelocity.z = 0.0f;
+            ++actor->hitPhase;
+#else
         if (shenLookupAnimationIndex(animation & 0x0fffU, 3)) {
             ++actor->hitPhase;
             memset(&actor->moveVelocity, 0, sizeof(actor->moveVelocity));
+#endif
         } else {
-            actor->moveVelocity.x = actor->pendingKnockback.x;
-            actor->moveVelocity.z = actor->pendingKnockback.z;
+            actor->moveVelocity.x = actor->pendingKnockback.x * 1.0f;
+            actor->moveVelocity.z = actor->pendingKnockback.z * 1.0f;
             actor->knockbackSlideX = actor->pendingKnockback.x * 5.0f;
             actor->knockbackSlideZ = actor->pendingKnockback.z * 5.0f;
             actor->hitPhase = 4;
@@ -3378,7 +3814,7 @@ void UpdateVFHitReactionFollowThrough(VFActor *actor) {
         if ((actor->moveFlags & 4U) == 0) {
             if ((actor->motionFlags & 1U) == 0) {
                 actor->currentAnimationEndFrame = actor->knockbackAnimationEndFrame;
-                actor->previousAnimationEndFrame = actor->knockbackAnimationEndFrame;
+                actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
             }
             actor->hitPhase = 4;
         }
@@ -3386,11 +3822,15 @@ void UpdateVFHitReactionFollowThrough(VFActor *actor) {
     case 4:
         if (actor->currentAnimationEndFrame >= ((uint16_t)(actor->reactionAnimationEndFrame))) {
             if ((actor->hitStateFlags2 & 0x8000U) == 0) {
+#if defined(SHENMUE_S1_SHC)
+                *(VFActionBitsType *)&actor->action = 0x0d000000U;
+#else
                 memset(&actor->action, 0, sizeof(actor->action));
                 actor->action.state = 13;
+#endif
             }
             actor->moveFlags &= ~0x10U;
-            memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+            VFR_CLEAR_ACTION(actor->queuedAction);
         }
         return;
     default:
@@ -3398,6 +3838,7 @@ void UpdateVFHitReactionFollowThrough(VFActor *actor) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void UpdateVFCameraRelativeDodge(VFActor *actor) {
     const VFMAData *game;
     uint16_t camera;
@@ -3423,6 +3864,17 @@ void UpdateVFCameraRelativeDodge(VFActor *actor) {
     (void)StartVFQueuedAnimation(actor, VFAnimationTableValue(actor, offset), false);
     actor->queuedAction = actor->nextAction;
 }
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+void vfPlayHitReactionVoice(void) {
+    static SHEN_CONSTEXPR const char *voices[] = {"BVOICE018", "BVOICE024", "BVOICE025", "BVOICE031"};
+    if (!CVWK_IsSlotActive(nullptr)) {
+        CVWKRuntimeSlot *const subtitle = CVWK_OpenSequenceVoice(voices[RandomInt() & 3U]);
+        CVWK_SetVolume(subtitle, 0);
+    }
+}
+#endif
 
 uint16_t vfResolveAnimIdFor(const VFActor *actor, uint16_t moveId) {
     switch (moveId) {
@@ -3533,6 +3985,68 @@ void UpdateVFDirectionalMoveAnimation(VFActor *actor) {
     ClearVFQueuedAction(actor);
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void UpdateVFSelectFollowupAnimation(VFActor *actor) {
+    int32_t animation;
+    uint8_t moveAngleIndex = actor->moveAngleTableIndex;
+    uint8_t noSector = 0;
+    if (actor->fightStyleIndex == 12 || actor->fightStyleIndex == 57 || actor->fightStyleIndex == 21)
+        actor->followupState = 1;
+    if (actor->followupState == 3 && (actor->inputFlags & 0xf0) == 0) {
+        moveAngleIndex = 0;
+        actor->inputFlags = 0x20;
+    }
+    if (actor->followupState == 2)
+        actor->inputFlags = 0;
+
+    if ((actor->inputFlags & 0xf0) == 0) {
+        noSector = 1;
+        if (actor->hitFlags & 4)
+            return;
+        if ((actor->hitFlags & 2) && !(((const MotionInformationWork *)actor->motion)->motionFlags & 2))
+            return;
+        if (!(actor->moveFlags & 0x400)) {
+            if (actor->fightStyleIndex == 0 && (actor->currentHp < actor->maximumHp / 2 || actor->game->runningCooldownFrames > 0))
+                animation = 1183;
+            else
+                animation = VFR_TABLE_ANIMATION(actor, 318);
+        } else {
+            if (actor->fightStyleIndex == 0 && (actor->currentHp < actor->maximumHp / 2 || actor->game->runningCooldownFrames > 0))
+                animation = 0x849e;
+            else
+                animation = VFR_TABLE_ANIMATION(actor, 320);
+        }
+        if (actor->followupState == 1)
+            animation = (uint16_t)actor->defaultReactionAnimationId;
+    } else if (!(actor->motionFlags & 0x08000000) || (actor->reactionQueuePhase == 1 && !(actor->hitFlags & 4)) ||
+               (actor->followupState == 3 && !(actor->hitFlags & 0x20000000))) {
+        if (actor->fightStyleIndex == 0 && moveAngleIndex == 4)
+            animation = actor->followupState == 1 ? 935 : 621;
+        else
+            animation = actor->followupState == 1 ? VFR_TABLE_ANIMATION(actor, 314) : VFR_TABLE_ANIMATION(actor, 316);
+    } else {
+        const int32_t current = actor->currentReactionAnimation & 0xfff;
+        if (current != 935 && current != 621) {
+            static constexpr int16_t kMoveAngles[] = {0, 1024, 2048, 3072, 4096, -3072, -2048, -1024};
+            actor->facingAngle += kMoveAngles[moveAngleIndex];
+        }
+        animation = actor->followupState == 1 ? VFR_TABLE_ANIMATION(actor, 314) : VFR_TABLE_ANIMATION(actor, 316);
+        if (!(((const MotionInformationWork *)actor->motion)->motionFlags & 2) && !(actor->hitFlags & 4))
+            return;
+    }
+
+    actor->pendingAnimationId = animation;
+    actor->knockbackAcceleration = actor->timeScale * (actor->followupState == 1 ? 1.5f : 0.85f);
+    actor->knockbackAcceleration *= actor->followupKnockbackAccelerationScale;
+    actor->moveFlags &= ~0x40;
+    if (!noSector) {
+        actor->hitFlags &= ~0x00200000;
+        actor->hitStateFlags2 &= ~0x00200000;
+    }
+    (void)ApplyPendingHitReaction(VFR_REF(actor));
+    VFR_CLEAR_ACTION(actor->queuedAction);
+}
+#else
 void UpdateVFSelectFollowupAnimation(VFActor *actor) {
     const MotionInformationWork *motion;
     uint8_t followup;
@@ -3593,6 +4107,7 @@ void UpdateVFSelectFollowupAnimation(VFActor *actor) {
     (void)StartVFQueuedAnimation(actor, animation, false);
     ClearVFQueuedAction(actor);
 }
+#endif
 
 void UpdateVFAutoFollowup(VFActor *actor) {
     bool needsMotion;
@@ -3675,17 +4190,103 @@ void UpdateVFSynchronizedReaction(VFActor *actor) {
     }
 }
 
+#if defined(SHENMUE_S1_SHC)
+bool vfIsYawWithin(int32_t yaw, int32_t center, int16_t range);
+
+void UpdateVFCameraRelativeDodge(VFActor *actor) {
+    const VFMAData *game;
+    uint32_t groundFlags;
+    uint32_t moveFlags;
+    int32_t angle;
+    uint16_t offset;
+    if (VFR_ACTION_STATE(actor->nextAction) == VFR_ACTION_STATE(actor->queuedAction))
+        return;
+    groundFlags = actor->groundContactFlags;
+    moveFlags = actor->moveFlags;
+    game = actor->game;
+    angle = (int8_t)actor->slotIndex == game->playerSlot && (game->gameFlags & 0x00400000U) == 0
+                ? (int16_t)actor->cameraAngleOffset
+                : (int16_t)actor->cameraAngle;
+
+    if ((groundFlags & 1U) == 0) {
+        if (vfIsYawWithin(angle, 0x4000, 0x2000)) {
+            offset = 30;
+            if ((moveFlags & 0x40U) == 0)
+                offset = 32;
+        } else {
+            offset = 32;
+            if ((moveFlags & 0x40U) == 0)
+                offset = 30;
+        }
+    } else {
+        if (vfIsYawWithin(angle, -0x4000, 0x2000)) {
+            offset = 236;
+            if ((moveFlags & 0x40U) == 0)
+                offset = 238;
+        } else {
+            offset = 238;
+            if ((moveFlags & 0x40U) == 0)
+                offset = 236;
+        }
+    }
+    {
+        const uint16_t animation = (uint16_t)VFR_TABLE_ANIMATION(actor, offset);
+        actor->pendingAnimationId = animation;
+    }
+    (void)ApplyPendingHitReaction(VFR_REF(actor));
+    VFR_COPY_NEXT_ACTION(actor);
+}
+#endif
+
 void UpdateVFSimpleReactionLifecycle(VFActor *actor) {
     MotionInformationWork *motion = ((MotionInformationWork *)(actor->motion));
     if (actor->hitPhase == 0) {
-        actor->pendingAnimationId = ((uint32_t)(((int16_t)(VFCore_ActionAnimation(actor->queuedAction.opcode, actor->queuedAction.index)))));
+        actor->pendingAnimationId = (int16_t)VFR_ACTION_ID(actor->queuedAction);
         (void)ApplyPendingHitReaction(VFR_REF(actor));
         ++actor->hitPhase;
     }
     if (motion->currentAnimId == 0)
-        memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+        VFR_CLEAR_ACTION(actor->queuedAction);
 }
 
+#if defined(SHENMUE_S1_SHC)
+void UpdateVFKnockdownSequence(VFActor *actor) {
+    int16_t current;
+    int16_t threshold;
+
+    if (actor->hitPhase == 1)
+        goto Hold;
+    if (actor->hitPhase == 2)
+        goto Sink;
+    if (actor->hitPhase == 3)
+        goto Finish;
+
+    actor->pendingAnimationId = (int16_t)VFR_ACTION_ID(actor->queuedAction);
+    (void)ApplyPendingHitReaction(VFR_REF(actor));
+    actor->minimumGroundY = actor->groundY;
+    ++actor->hitPhase;
+
+Hold:
+    actor->position.y = actor->minimumGroundY;
+    current = (int16_t)vfScaleFrames(actor->animationScale, actor->currentAnimationEndFrame);
+    threshold = (int16_t)vfScaleFrames(actor->animationScale, 14);
+    if (current <= threshold)
+        return;
+    ++actor->hitPhase;
+
+Sink:
+    --actor->currentAnimationEndFrame;
+    actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
+    actor->position.y -= 0.2f;
+    if (!(actor->downedReferenceY + 0.5f > actor->position.y))
+        return;
+    ++actor->hitPhase;
+
+Finish:
+    if (actor->currentAnimationEndFrame >= actor->reactionMidFrame)
+        *(VFActionBitsType *)&actor->queuedAction = 0x0d000000U;
+}
+#else
 void UpdateVFKnockdownSequence(VFActor *actor) {
     if (actor->hitPhase != 1 && actor->hitPhase != 2 && actor->hitPhase != 3) {
         actor->pendingAnimationId = ((uint32_t)(((int16_t)(VFCore_ActionAnimation(actor->queuedAction.opcode, actor->queuedAction.index)))));
@@ -3716,6 +4317,7 @@ void UpdateVFKnockdownSequence(VFActor *actor) {
         actor->queuedAction.state = 13;
     }
 }
+#endif
 
 void UpdateVFTrackingSlide(VFActor *actor) {
     VFActor *target = &(*actor->FMW_U1 targetActor);
@@ -3834,6 +4436,7 @@ void UpdateVFFollowupFacingAndMotion(VFActor *actor) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 const VFReactionEventEntry *vfFindQueuedReactionEventEntry(const VFActor *actor, uint8_t event) {
     uint8_t remaining;
     const VFReactionEventEntry *entry = actor->reactionEventTable;
@@ -3843,52 +4446,82 @@ const VFReactionEventEntry *vfFindQueuedReactionEventEntry(const VFActor *actor,
     }
     return nullptr;
 }
+#endif
 
 void vfCopyActionToQueuedActionAndResetHitPhase(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    if (VFR_ACTION_STATE(actor->queuedAction) != 13)
+        actor->hitPhase = 0;
+    VFR_COPY_NEXT_ACTION(actor);
+#else
     const bool reset = actor->queuedAction.state != 13;
     actor->queuedAction = actor->nextAction;
     if (reset)
         actor->hitPhase = 0;
+#endif
 }
 
 void VF_SetKnockbackAnimationVariablesAndTriggerReaction(VFActor *actor) {
-    if (actor->currentAnimationEndFrame > ((uint16_t)(vfScaleFrames(actor->animationScale, 9))) || actor->nextAction.state != actor->queuedAction.state) {
-        actor->pendingAnimationId = VFAnimationTableValue(actor, 290);
+    const uint16_t frame = actor->currentAnimationEndFrame;
+    if (frame > (uint16_t)vfScaleFrames(actor->animationScale, 9) || VFR_ACTION_STATE(actor->nextAction) != VFR_ACTION_STATE(actor->queuedAction)) {
+        actor->pendingAnimationId = VFR_TABLE_ANIMATION(actor, 290);
         (void)ApplyPendingHitReaction(VFR_REF(actor));
-        actor->queuedAction = actor->nextAction;
+        VFR_COPY_NEXT_ACTION(actor);
     }
 }
 
 void vfQueueStepAnimationIfDue(VFActor *actor) {
-    if (actor->currentAnimationEndFrame > ((uint16_t)(vfScaleFrames(actor->animationScale, 9))) || actor->nextAction.state != actor->queuedAction.state) {
-        actor->pendingAnimationId = VFAnimationTableValue(actor, 286);
+    const uint16_t frame = actor->currentAnimationEndFrame;
+    if (frame > (uint16_t)vfScaleFrames(actor->animationScale, 9) || VFR_ACTION_STATE(actor->nextAction) != VFR_ACTION_STATE(actor->queuedAction)) {
+        actor->pendingAnimationId = VFR_TABLE_ANIMATION(actor, 286);
         (void)ApplyPendingHitReaction(VFR_REF(actor));
-        actor->queuedAction = actor->nextAction;
+        VFR_COPY_NEXT_ACTION(actor);
     }
 }
 
 void vfQueueReactionEventFromEntryTable(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    const uint16_t event = VFR_ACTION_ID(actor->nextAction);
+    if (vfFindQueuedReactionEventEntry(actor, (uint8_t)event))
+        actor->queuedReactionEvent = event;
+#else
     if (vfFindQueuedReactionEventEntry(actor, actor->nextAction.opcode))
         actor->queuedReactionEvent = VFCore_ActionAnimation(actor->nextAction.opcode, actor->nextAction.index);
+#endif
 }
 
 void VFM_ResetHitPhase(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    actor->hitPhase = 0;
+    VFR_COPY_NEXT_ACTION(actor);
+#else
     actor->queuedAction = actor->nextAction;
     actor->hitPhase = 0;
+#endif
 }
 
 void VFActor_UpdateQueuedActionIdx(VFActor *actor) {
-    if (actor->nextAction.state != actor->queuedAction.state) {
-        actor->queuedAction = actor->nextAction;
+    if (VFR_ACTION_STATE(actor->nextAction) != VFR_ACTION_STATE(actor->queuedAction)) {
+        VFR_COPY_NEXT_ACTION(actor);
+#if defined(SHENMUE_S1_SHC)
+        actor->hitPhase = 0;
+        actor->actionPhaseFrameCounter = 0;
+#else
         actor->actionPhaseFrameCounter = 0;
         actor->hitPhase = 0;
+#endif
     }
 }
 
 void VFActor_ClearActionFields(VFActor *actor) {
-    actor->queuedAction = actor->nextAction;
+    VFR_COPY_NEXT_ACTION(actor);
+#if defined(SHENMUE_S1_SHC)
+    actor->hitPhase = 0;
+    actor->actionPhaseFrameCounter = 0;
+#else
     actor->actionPhaseFrameCounter = 0;
     actor->hitPhase = 0;
+#endif
 }
 
 void vfActionNoOp(VFActor *actor) {
@@ -3933,6 +4566,7 @@ void vfDispatchQueuedReactionEvent(VFActor *actor) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void vfReactionApplyRootMotionAndReconcilePair(VFActor *actor) {
     VFActor *pair = &(*actor->pairedActor);
     MotionInformationWork *motion = ((MotionInformationWork *)(actor->motion));
@@ -4040,8 +4674,55 @@ void vfReactionApplyRootMotionAndReconcilePair(VFActor *actor) {
     ++actor->hitPhase;
     memset(&actor->moveVelocity, 0, sizeof(actor->moveVelocity));
 }
+#endif
 
 void vfUpdatePairedHitReactionState(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    VFActor *source = actor->FMWP_U hitSourceActor;
+    uint8_t align;
+    Vector3 sourceRoot;
+    Vector3 outgoing;
+    Vector3 aligned;
+    ((MotionInformationWork *)actor->motion)->motionFlags &= ~8U;
+    if (actor->hitPhase == 1)
+        goto Phase1;
+    if (actor->hitPhase == 2)
+        goto Phase2;
+    if (actor->hitPhase == 3)
+        goto Phase3;
+    if (actor->hitPhase == 4)
+        goto Phase4;
+
+    align = 0;
+    actor->pendingAnimationId = (uint32_t)(int16_t)VFR_ACTION_ID(actor->queuedAction);
+    actor->knockbackAcceleration = actor->timeScale;
+    if ((actor->hitFlags & 0x80000U) != 0) {
+        align = 1;
+        (void)MOTN_ReadVfRootPosition((MotionInformationWork *)actor->motion,
+                                      (float)(int16_t)((actor->currentAnimationEndFrame - 1.0f) * actor->knockbackAcceleration), &outgoing);
+        actor->hitStateFlags2 &= ~0x40U;
+        if ((actor->hitFlags & 0x100000U) != 0)
+            actor->facingAngle ^= 0x8000U;
+    }
+    (void)ApplyPendingHitReactionRealignYaw(VFR_REF(actor));
+    if (align == 1) {
+        (void)MOTN_ReadVfRootPosition((MotionInformationWork *)source->motion, 0.0f, &sourceRoot);
+        outgoing.x -= sourceRoot.x;
+        outgoing.z -= sourceRoot.z;
+        vfRotateRootTranslation(-(int16_t)source->facingAngle, &outgoing, &aligned);
+        actor->position.x = source->position.x + aligned.x;
+        actor->position.z = source->position.z + aligned.z;
+    }
+    actor->moveFacingAngle = source->facingAngleStep;
+    actor->moveFlags |= 0x10U;
+    actor->moveVelocity.x = actor->moveVelocity.y = actor->moveVelocity.z = 0.0f;
+    ++actor->hitPhase;
+    return;
+
+Phase1:
+    {
+        if (actor->knockbackAnimationEndFrame > actor->currentAnimationEndFrame) {
+#else
     bool align;
     Vector3 outgoing;
     VFActor *source = &(*actor->FMWP_U hitSourceActor);
@@ -4049,14 +4730,20 @@ void vfUpdatePairedHitReactionState(VFActor *actor) {
     motion->motionFlags &= ~8U;
     if (actor->hitPhase == 1) {
         if (actor->currentAnimationEndFrame < actor->knockbackAnimationEndFrame) {
+#endif
             if ((actor->hitStateFlags2 & 0x10U) != 0)
                 vfSelectFallLandingMotion(actor);
             if ((source->hitStateFlags2 & 0x40000U) == 0 && (actor->hitStateFlags2 & 0x80000U) != 0 &&
-                ((uint16_t)(actor->field332)) > actor->currentAnimationEndFrame) {
+                (uint16_t)actor->field332 > actor->currentAnimationEndFrame) {
                 actor->moveFlags &= ~0x10U;
+#if defined(SHENMUE_S1_SHC)
+                *(VFActionBitsType *)&actor->action = 0x01000000U;
+                actor->hitStateFlags2 &= ~0x40U;
+#else
                 actor->hitStateFlags2 &= ~0x40U;
                 memset(&actor->action, 0, sizeof(actor->action));
                 actor->action.state = 1;
+#endif
                 if ((actor->hitFlags & 0x40U) != 0) {
                     actor->hitStateFlags2 |= 0x40U;
                     actor->facingAngleStep = 0x8000U;
@@ -4065,44 +4752,97 @@ void vfUpdatePairedHitReactionState(VFActor *actor) {
             return;
         }
         actor->moveFlags &= ~8U;
+#if defined(SHENMUE_S1_SHC)
+        ++actor->hitPhase;
+    }
+Phase2:
+    {
+#else
         actor->hitPhase = 2;
     }
     if (actor->hitPhase == 2) {
+#endif
         if ((actor->moveFlags & 4U) != 0) {
             actor->currentAnimationEndFrame = actor->knockbackAnimationEndFrame;
+#if defined(SHENMUE_S1_SHC)
+            actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
+#else
             actor->previousAnimationEndFrame = actor->knockbackAnimationEndFrame;
+#endif
             return;
         }
         actor->hitStateFlags2 &= ~0x10U;
         if ((actor->motionFlags & 1U) == 0) {
+#if defined(SHENMUE_S1_SHC)
+            const uint8_t stun = (uint8_t)(int)(actor->animationScale * (uint8_t)actor->hitDamage) >> 1;
+            if ((actor->hitStateFlags2 & 0x4000U) != 0) {
+                actor->hitStunFrames = (uint8_t)(stun + actor->guardImpactAccum);
+#else
             const bool special = (actor->hitStateFlags2 & 0x4000U) != 0;
             if (special) {
                 actor->hitStunFrames =
                     ((uint8_t)(((uint8_t)(actor->guardImpactAccum)) + (((uint8_t)(((int)(((uint8_t)(actor->hitDamage)) * actor->animationScale)))) >> 1U)));
+#endif
                 actor->guardImpactAccum = 0;
             }
             if ((actor->hitStateFlags & 0xc00U) != 0) {
                 actor->hitPhase = 4;
+#if defined(SHENMUE_S1_SHC)
+                goto Phase4;
+#endif
             } else {
                 uint8_t selection;
+#if defined(SHENMUE_S1_SHC)
+                int16_t damage = (source->hitStateFlags & 0x400U) != 0 ? ((const uint8_t *)&source->skipAlignment)[1] : (uint8_t)source->hitDamage;
+                selection = (uint8_t)actor->game->battleMeta.waves[(int8_t)actor->slotIndex]->selectFlags;
+#else
                 int16_t damage =
                     (source->hitStateFlags & 0x400U) != 0 ? ((uint8_t)(((uint16_t)(source->skipAlignment)) >> 8U)) : ((uint8_t)(source->hitDamage));
                 selection = ((uint8_t)(actor->game->battleMeta.waves[actor->slotIndex]->selectFlags));
+#endif
                 if (((selection & 0x80U) != 0 && (source->hitStateFlags & 0x4000008U) != 0) ||
                     ((selection & 0x20U) != 0 && (source->hitStateFlags & 0x4000000U) != 0))
                     damage = actor->currentHp;
+#if defined(SHENMUE_S1_SHC)
+                if (damage == 0) {
+                    if ((actor->hitStateFlags2 & 0x4000U) == 0) {
+                        actor->moveFlags &= ~0x10U;
+                        VFR_CLEAR_ACTION(actor->queuedAction);
+                        ((MotionInformationWork *)actor->motion)->motionFlags &= ~8U;
+                        return;
+                    }
+                } else {
+                    damage = (int16_t)(int)(damage * VF_GetLocalActorAnimScale(source) + 0.5f);
+                    vfHandleImpactSfxAndDefeat(actor, damage, 0);
+                }
+#else
                 if (damage != 0) {
                     vfHandleImpactSfxAndDefeat(actor, ((int16_t)(((int32_t)(((double)(VF_GetLocalActorAnimScale(source) * damage)) + 0.5)))), 0);
                 } else if (!special) {
                     actor->moveFlags &= ~0x10U;
-                    memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+                    VFR_CLEAR_ACTION(actor->queuedAction);
                     motion->motionFlags &= ~8U;
                     return;
                 }
+#endif
                 if ((actor->hitStateFlags2 & 0x4000U) == 0) {
+#if defined(SHENMUE_S1_SHC)
+                    if (!actor->currentHp) {
+                        const VFReactionEventEntry *entry = vfFindQueuedReactionEventEntry(actor, 3);
+                        if (entry) {
+                            actor->queuedReactionEvent = (int8_t)entry->event;
+                            ++actor->hitPhase;
+                        } else {
+                            *(VFActionBitsType *)&actor->action = 0x0c000207U;
+                        }
+                    } else {
+                        actor->moveFlags &= ~0x10U;
+                        VFR_CLEAR_ACTION(actor->queuedAction);
+                    }
+#else
                     if (actor->currentHp != 0) {
                         actor->moveFlags &= ~0x10U;
-                        memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+                        VFR_CLEAR_ACTION(actor->queuedAction);
                         return;
                     }
                     if (vfFindQueuedReactionEventEntry(actor, 3)) {
@@ -4114,15 +4854,38 @@ void vfUpdatePairedHitReactionState(VFActor *actor) {
                         actor->action.index = 2;
                         actor->action.state = 12;
                     }
+#endif
                     return;
                 }
             }
         }
+#if defined(SHENMUE_S1_SHC)
+        ++actor->hitPhase;
+    }
+Phase3:
+    if (actor->currentAnimationEndFrame >= (uint16_t)actor->reactionAnimationEndFrame) {
+        if ((actor->moveFlags & 0x20U) != 0 || actor->currentHp <= 0) {
+            actor->hitStateFlags2 |= 0x14000U;
+            actor->hitStateFlags2 &= ~0x80000U;
+        } else {
+            *(VFActionBitsType *)&actor->action = 0x0d000000U;
+        }
+    }
+    return;
+Phase4:
+    {
+#else
         if (actor->hitPhase == 2)
             ++actor->hitPhase;
     }
     if (actor->hitPhase == 4) {
-        if (actor->currentAnimationEndFrame >= ((uint16_t)(actor->reactionAnimationEndFrame))) {
+#endif
+        if (actor->currentAnimationEndFrame >= (uint16_t)actor->reactionAnimationEndFrame) {
+#if defined(SHENMUE_S1_SHC)
+            const uint32_t followup = (uint16_t)actor->postReactionAnimationId;
+            if (followup != 0 && followup != 0xffffU && (actor->hitStateFlags & 0xc00U) != 0)
+                *(VFActionBitsType *)&actor->action = 0x10000000U + (uint16_t)actor->postReactionAnimationId;
+#else
             const uint16_t followup = ((uint16_t)(actor->postReactionAnimationId));
             if (((uint16_t)(followup - 1U)) <= 65533U && (actor->hitStateFlags & 0xc00U) != 0) {
                 memset(&actor->action, 0, sizeof(actor->action));
@@ -4130,11 +4893,13 @@ void vfUpdatePairedHitReactionState(VFActor *actor) {
                 actor->action.index = ((uint8_t)(followup >> 8U));
                 actor->action.state = 16;
             }
+#endif
             actor->moveFlags &= ~0x10U;
-            memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+            VFR_CLEAR_ACTION(actor->queuedAction);
         }
         return;
     }
+#if !defined(SHENMUE_S1_SHC)
     if (actor->hitPhase == 3) {
         if (actor->currentAnimationEndFrame >= ((uint16_t)(actor->reactionAnimationEndFrame))) {
             if ((actor->moveFlags & 0x20U) != 0 || actor->currentHp <= 0) {
@@ -4173,12 +4938,23 @@ void vfUpdatePairedHitReactionState(VFActor *actor) {
     actor->moveFacingAngle = source->facingAngleStep;
     memset(&actor->moveVelocity, 0, sizeof(actor->moveVelocity));
     ++actor->hitPhase;
+#endif
 }
 
 void vfRemoveQueuedActionAtEnd(VFActor *actor) {
     if (actor->currentAnimationEndFrame >= ((uint16_t)(actor->reactionAnimationEndFrame)))
-        memset(&actor->queuedAction, 0, sizeof(actor->queuedAction));
+        VFR_CLEAR_ACTION(actor->queuedAction);
 }
+
+#undef VFR_ACTION_STATE
+#undef VFR_RESTART_REVERSED
+#undef VFR_ACTION_RESOLVE
+#undef VFR_TABLE_ENTRY
+#undef VFR_FIGHTER_ID
+#undef VFR_TABLE_ANIMATION
+#undef VFR_ACTION_ID
+#undef VFR_COPY_NEXT_ACTION
+#undef VFR_CLEAR_ACTION
 
 void vfUpdatePairedReactionSupervisor(VFActor *actor) {
 
@@ -4267,6 +5043,13 @@ void VF_UpdateHitReactionState(VFActor *actor) {
 }
 
 void vfTransitionToDefaultGuardAnim(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    const VFActor *target = actor->FMW_U1 targetActor;
+    if ((target->counterReactionFlags & 1U) != 0)
+        actor->hitStateFlags2 &= ~1U;
+    actor->pendingAnimationId = ((uint16_t)(actor->defaultGuardAnimationId));
+    if (actor->currentReactionAnimation != actor->pendingAnimationId) {
+#else
     uint16_t animation;
     uint16_t current;
     if ((actor->FMW_U1 targetActor->counterReactionFlags & 1U) != 0)
@@ -4275,6 +5058,7 @@ void vfTransitionToDefaultGuardAnim(VFActor *actor) {
     current = actor->currentReactionAnimation;
     actor->pendingAnimationId = animation;
     if (current != animation) {
+#endif
         if ((actor->moveFlags & 1U) != 0)
             (void)ApplyPendingHitReaction(VFR_REF(actor));
         else
@@ -4284,6 +5068,13 @@ void vfTransitionToDefaultGuardAnim(VFActor *actor) {
 }
 
 void vfTransitionToDefaultStanceAnim(VFActor *actor) {
+#if defined(SHENMUE_S1_SHC)
+    const VFActor *target = actor->FMW_U1 targetActor;
+    if ((target->counterReactionFlags & 2U) != 0)
+        actor->hitStateFlags2 &= ~1U;
+    actor->pendingAnimationId = ((uint16_t)(actor->defaultStanceAnimationId));
+    if (actor->currentReactionAnimation != actor->pendingAnimationId) {
+#else
     uint16_t animation;
     uint16_t current;
     if ((actor->FMW_U1 targetActor->counterReactionFlags & 2U) != 0)
@@ -4292,6 +5083,7 @@ void vfTransitionToDefaultStanceAnim(VFActor *actor) {
     current = actor->currentReactionAnimation;
     actor->pendingAnimationId = animation;
     if (current != animation) {
+#endif
         if ((actor->moveFlags & 1U) != 0)
             (void)ApplyPendingHitReaction(VFR_REF(actor));
         else
@@ -4351,76 +5143,86 @@ void vfUpdateMotionTargetPointAndParams(VFActor *actor) {
 
 void vfUpdateMotionStateCategory(VFActor *actor) {
     uint16_t blendFrames;
-    MotionInformationWork *const motion = ((MotionInformationWork *)(actor->motion));
-    if (!motion)
+    const uint32_t hitStateFlags2 = actor->hitStateFlags2;
+    const uint32_t motionFlags = actor->motionFlags;
+#if !defined(SHENMUE_S1_SHC)
+    if (!actor->motion)
         return;
-    blendFrames = 8;
-    if ((actor->hitStateFlags2 & 0x00010000U) != 0) {
+#endif
+    if ((hitStateFlags2 & 0x00010000U) != 0) {
         blendFrames = 5;
-    } else if ((actor->hitStateFlags2 & 0x00024000U) != 0 || (actor->motionFlags & 0x00200000U) != 0) {
+    } else if ((hitStateFlags2 & 0x00024000U) != 0 || (motionFlags & 0x00200000U) != 0) {
         blendFrames = 1;
-    } else if ((actor->hitStateFlags2 & 0x10000000U) != 0 || (actor->motionFlags & 0x02000000U) != 0) {
+    } else if ((hitStateFlags2 & 0x10000000U) != 0 || (motionFlags & 0x02000000U) != 0) {
         blendFrames = 2;
-    } else if ((actor->hitStateFlags2 & 0x00000100U) != 0) {
-        blendFrames = ((uint16_t)(actor->attackWindowEndFrame - actor->currentAnimationEndFrame));
+    } else if ((hitStateFlags2 & 0x00000100U) != 0) {
+        blendFrames = (uint16_t)(actor->attackWindowEndFrame - actor->currentAnimationEndFrame);
+    } else {
+        blendFrames = 8;
     }
-    if (actor->animationScale != 1.0f && blendFrames != 1) {
-        blendFrames = ((uint16_t)(((int32_t)(((float)(blendFrames)) * actor->animationScale + 0.5f))));
-    }
-    blendFrames = VFR_CLAMP_T(uint16_t, blendFrames, 1, 8);
-    if ((actor->game && (actor->game->gameFlags & 0x01000000U) != 0) || (actor->hitStateFlags & 0x00000004U) != 0) {
+    blendFrames = (uint16_t)vfScaleFrames(actor->animationScale, blendFrames);
+    if (blendFrames == 0)
         blendFrames = 1;
+    else if (blendFrames > 8)
+        blendFrames = 8;
+#if defined(SHENMUE_S1_SHC)
+    if ((actor->game->gameFlags & 0x01000000U) != 0 || (actor->hitStateFlags & 0x00008000U) != 0)
+        blendFrames = 1;
+    ((MotionInformationWork *)actor->motion)->blendFrameCount = blendFrames;
+    ((MotionInformationWork *)actor->motion)->blendMode = 1;
+#else
+    if ((actor->game && (actor->game->gameFlags & 0x01000000U) != 0) || (actor->hitStateFlags & 0x00000004U) != 0)
+        blendFrames = 1;
+    ((MotionInformationWork *)actor->motion)->blendFrameCount = blendFrames;
+#endif
+}
+
+void vfSelectCombatShadowLights(VFActor *actor) {
+    Character *const character = actor->character;
+
+    CHAR_SetShadowMode(character, 0);
+    switch (LGHT_GetMode()) {
+    case 2: {
+        int32_t index;
+        int32_t nearest = -1;
+        float nearestDistance = 1000.0f;
+        Vector3 position;
+        for (index = 0; index < 32; ++index) {
+            float distance;
+            lightDisableMaskBit(character, index);
+            if (!GetLightEnabled(index))
+                continue;
+            GetLightPosition(index, &position);
+            distance = CalculateDistanceSquaredBetweenPoints(&position, &actor->u2.contactCurrentPosition);
+            if (nearestDistance > distance) {
+                nearest = index;
+                nearestDistance = distance;
+            }
+        }
+        if (nearest != -1)
+            lightEnableMaskBit(character, nearest);
+        break;
     }
-    motion->blendFrameCount = blendFrames;
+    case 3:
+    default: {
+        int32_t index;
+        for (index = 0; index < 32; ++index) {
+            if (index == 0 || index == 2)
+                lightEnableMaskBit(character, index);
+            else
+                lightDisableMaskBit(character, index);
+        }
+        break;
+    }
+    }
 }
 
 void vfUpdateReactAnimationFrames(VFActor *actor);
 
 void vfResolveKnockbackLanding(VFActor *actor);
 
-void vfSelectFallLandingMotion(VFActor *actor) {
-    int8_t queued = 0;
-    if ((actor->moveFlags & 0x8000U) != 0 && (actor->motionFlags & 1U) == 0) {
-        int16_t difference;
-        if ((actor->hitStateFlags2 & 0x80000U) != 0 && actor->game->guardEffectTimer > 0U) {
-            const uint8_t strength = actor->hitDamage;
-            actor->hitStunFrames = (strength >> 1) + actor->guardImpactAccum;
-            actor->guardImpactAccum = 0;
-            if (strength != 0)
-                vfHandleImpactSfxAndDefeat(actor, strength, 0);
-        }
-        difference = ArcTan2Fixed(actor->moveVelocity.x, actor->moveVelocity.z) -
-            ((actor->hitStateFlags2 & 0x80000U) == 0 ? actor->facingAngle : actor->temporaryFacingAngle);
-        if (difference < 0)
-            difference = -difference;
-        if (difference >= -0x4000 && difference <= 0x4000) {
-            if (((int16_t)actor->airTiltAngle) >= -0x2000 && ((int16_t)actor->airTiltAngle) <= 0x2000 && (actor->hitStateFlags2 & 0x800U) == 0 &&
-                actor->groundY + 0.79999995f <= actor->FMWP_U2 contactCurrentPosition.y) {
-                if (actor->guardProbeWorldPosition.y >= (actor->fightStyleIndex == 6 ? 0.79999995f : 0.59999996f))
-                    actor->queuedReactionAnimationId = actor->FMWP_U2 contactCurrentPosition.y <= actor->groundY + 1.6999999f ? 630 : 644;
-                else
-                    actor->queuedReactionAnimationId = 643;
-                queued = 1;
-            }
-        } else if (((int16_t)actor->airAngle) >= -0x2000 && ((int16_t)actor->airAngle) <= 0x2000 && (actor->hitStateFlags2 & 0x800U) != 0 &&
-                   actor->groundY + 0.79999995f <= actor->FMWP_U2 contactCurrentPosition.y) {
-            queued = 1;
-            actor->queuedReactionAnimationId = 629;
-        }
-        if (queued == 1) {
-            actor->FMWP_U2 contactCurrentPosition.x = actor->position.x;
-            actor->FMWP_U2 contactCurrentPosition.z = actor->position.z;
-            if (actor->moveVelocity.y > 0.0f)
-                actor->moveVelocity.y *= 0.39999998f;
-            actor->temporaryFacingAngle += actor->facingAngleStep;
-            actor->queuedReactionEvent = 31;
-            actor->knockbackAcceleration = actor->timeScale;
-        }
-    }
-}
-
-void UpdateRepeatedReactionHistory(VFActor *actor) {
-    uint8_t first;
+void UpdateRepeatedReactionHistory(register VFActor *actor) {
+    register uint8_t first;
     uint8_t second;
     uint8_t rankIndex;
     VFActor *hitSource;
@@ -4436,7 +5238,7 @@ void UpdateRepeatedReactionHistory(VFActor *actor) {
     }
     slot->aiFlags &= ~0x400U;
     for (first = 0; first < 3; ++first) {
-        const uint16_t animation = slot->VFSRS_U4_U reactionAnimationHistory[first];
+        const int32_t animation = slot->VFSRS_U4_U reactionAnimationHistory[first];
         if (animation == 0)
             continue;
         for (second = first + 1; second < 4; ++second) {
@@ -4483,17 +5285,6 @@ int32_t vfPredictKnockbackFramesToZ(const VFActor *actor, float targetY) {
         frames += 1.0f;
     }
     return ((int32_t)(frames));
-}
-
-void vfSetPairedFighter(VFMAData *game, uint8_t selfId, uint8_t pairedFighterId) {
-    VFActor *self = &(*game->actors[selfId]);
-    Character *previous;
-    self->pairedFighterId = pairedFighterId;
-    self->pairedActor = game->actors[pairedFighterId];
-    previous = self->FMW_U13 pairedCharacterCache;
-    self->FMW_U13 pairedCharacterCache = game->characters[pairedFighterId];
-    if (previous != self->FMW_U13 pairedCharacterCache)
-        self->contactDecisionMask = 0;
 }
 
 void vfAssignPrimaryTarget_s1(VFMAData *game, uint8_t index, uint8_t target) {
@@ -4577,28 +5368,30 @@ void vfUpdateAirborneAnimationTiming(VFActor *actor) {
 }
 
 void vfUpdateAnimFlagsAndEvents(VFActor *actor) {
+    bool (*const applyReaction)(VFActor *) = ApplyPendingHitReaction;
+    int8_t windowPhase;
     uint8_t animationFlags;
     uint8_t retained;
     uint32_t hitFlags;
+    uint32_t hitActive;
     MotionInformationWork *const motion = ((MotionInformationWork *)(actor->motion));
     if (actor->currentReactionAnimation == 0) {
         actor->pendingAnimationId = ((uint16_t)(actor->defaultReactionAnimationId));
-        (void)ApplyPendingHitReaction(VFR_REF(actor));
+        (void)applyReaction(actor);
     } else if (((uint16_t)(actor->reactionAnimationEndFrame)) < actor->currentAnimationEndFrame) {
-        const uint16_t next = ((uint16_t)(actor->postReactionAnimationId));
-        actor->pendingAnimationId = next;
-        if (next == 0xffffU) {
+        actor->pendingAnimationId = (uint16_t)actor->postReactionAnimationId;
+        if ((uint16_t)actor->postReactionAnimationId == 0xffffU) {
             actor->reactionProgram = actor->reactionProgramStart;
             actor->savedReactionStateFlags = actor->hitStateFlags2;
             actor->previousAnimationEndFrame = 1;
             actor->currentAnimationEndFrame = 1;
         } else {
-            if (next == 0)
+            if (actor->postReactionAnimationId == 0)
                 actor->pendingAnimationId = ((uint16_t)(actor->defaultReactionAnimationId));
-            (void)ApplyPendingHitReaction(VFR_REF(actor));
+            (void)applyReaction(actor);
         }
     }
-    if (actor->currentAnimationEndFrame == 0)
+    if (actor->currentAnimationEndFrame < 1)
         actor->currentAnimationEndFrame = 1;
     if (actor->previousReactionAnimationId != 0xffffU || actor->previousAnimationEndFrame != 0xffffU) {
         if (actor->previousReactionAnimationId == 0xffffU)
@@ -4610,7 +5403,11 @@ void vfUpdateAnimFlagsAndEvents(VFActor *actor) {
         if ((actor->moveFlags & 0x20000U) != 0) {
             actor->moveFlags &= ~0x20000U;
             actor->pendingAnimationId = motion->currentAnimId;
-            (void)vfclInitReactionProgramAndRunHandlers(&((*actor)), (actor->moveFlags & 0x40U) != 0);
+#if defined(SHENMUE_S1_SHC)
+            (void)vfclInitReactionProgramAndRunHandlers(actor);
+#else
+            (void)vfclInitReactionProgramAndRunHandlers(actor, (actor->moveFlags & 0x40U) != 0);
+#endif
         } else {
             motion->pendingAnimId = actor->previousReactionAnimationId & 0x0fffU;
         }
@@ -4619,11 +5416,12 @@ void vfUpdateAnimFlagsAndEvents(VFActor *actor) {
         motion->motionFlags |= 0x80U;
     else
         motion->motionFlags &= ~0x80U;
-    (void)motCalcDeltaXZFromAnimTime(motion, (((float)(actor->currentAnimationEndFrame)) - 1.0f) * actor->knockbackStrength, &actor->moveDelta);
-    if (actor->reactionWindowPhase != 0) {
+    (void)motCalcDeltaXZFromAnimTime(motion, actor->knockbackStrength * ((float)actor->currentAnimationEndFrame - 1.0f), &actor->moveDelta);
+    windowPhase = actor->reactionWindowPhase;
+    if (windowPhase != 0) {
         const uint16_t frame = actor->currentAnimationEndFrame;
         uint32_t flags = actor->hitStateFlags2;
-        switch (actor->reactionWindowPhase) {
+        switch (windowPhase) {
         case 1:
             if ((actor->hitFlags & 0x100U) != 0 && (actor->hitFlags & 0x8000U) != 0 && frame >= actor->attackWindowEndFrame)
                 flags &= ~0x10000U;
@@ -4638,7 +5436,8 @@ void vfUpdateAnimFlagsAndEvents(VFActor *actor) {
             if ((flags & 0x100U) != 0)
                 flags &= ~0x8000U;
             actor->motionFlags &= 0x7fffadffU;
-            flags = (flags | 4U) & 0xeffefeffU;
+            flags |= 4U;
+            flags &= 0xeffefeffU;
             ++actor->reactionWindowPhase;
             SHEN_ATTR(fallthrough);
         case 3:
@@ -4657,19 +5456,23 @@ void vfUpdateAnimFlagsAndEvents(VFActor *actor) {
     retained = actor->moveAnimationFlags & 0x78U;
     hitFlags = actor->hitFlags;
     animationFlags = 0;
-    if ((hitFlags & 0x400U) == 0 || (hitFlags & 0x20000000U) != 0) {
-        if ((actor->temporaryHitFlags & 0x400U) != 0)
-            animationFlags = 4;
-    } else {
+    hitActive = hitFlags & 0x400U;
+    if (hitActive != 0 && (hitFlags & 0x20000000U) == 0) {
         animationFlags = 2;
-        if ((hitFlags & 2U) == 0 && ((actor->savedReactionStateFlags & 0x400U) != 0 || (hitFlags & 0x400U) == 0)) {
-            if ((actor->previousMoveAnimationFlags & 0x78U) != retained)
-                animationFlags = 0x82;
-        } else {
+        if ((hitFlags & 2U) != 0 || ((actor->savedReactionStateFlags & 0x400U) == 0 && hitActive != 0)) {
             animationFlags = 3;
+        } else {
+#if defined(SHENMUE_S1_SHC)
+            if (((uint8_t)actor->previousMoveAnimationFlags & 0x78U) ^ retained)
+#else
+            if (((uint8_t)actor->previousMoveAnimationFlags & 0x78U) != retained)
+#endif
+                animationFlags = 0x82;
         }
+    } else if ((actor->temporaryHitFlags & 0x400U) != 0) {
+        animationFlags = 4;
     }
-    if (animationFlags == 0)
+    if ((animationFlags & 0x87U) == 0)
         retained = 0;
     actor->moveAnimationFlags = animationFlags | retained;
     if ((actor->hitStateFlags2 & 0x80000U) != 0 && (actor->hitStateFlags2 & 0x100U) != 0)
@@ -4687,15 +5490,16 @@ void vfUpdateReactAnimationFrames(VFActor *actor) {
     Task *task;
     uint8_t index;
     uint8_t count;
-    task = HLib_FindTaskByOrder(9, 1);
-    if (task && !HLib_GetTaskDataForTask(task))
-        return;
+    if ((task = HLib_FindTaskByOrder(9, 1)) != nullptr) {
+        TaskData *const data = HLib_GetTaskDataForTask(task);
+        if (!data)
+            return;
+    }
     if ((actor->hitFlags & 0x00040100U) == 0 && (actor->hitStateFlags & 0x20000000U) == 0)
         return;
     if (((actor->hitStateFlags2 ^ actor->previousHitStateFlags2) & 4U) == 0 && ((actor->motionFlags ^ actor->previousMotionFlags) & 0x20000000U) == 0)
         return;
-    count = 0;
-    for (index = 0; index < 6; ++index) {
+    for (index = count = 0; index < 6; ++index) {
         if (!actor->game->characters[index])
             continue;
         ++count;
@@ -4846,6 +5650,9 @@ void vfclUpdatePairingFacing(VFActor *actor) {
     uint32_t state;
     uint32_t targetState;
     uint32_t motion;
+    uint32_t specialThrowState;
+    uint32_t lightReaction;
+    uint32_t attackActive;
     int16_t contact;
     uint8_t mode;
     int16_t delta;
@@ -4864,7 +5671,8 @@ void vfclUpdatePairingFacing(VFActor *actor) {
         return;
     if ((state & 0x08404000U) != 0)
         return;
-    if ((state & 0x1000U) != 0 && (state & 0x10U) != 0)
+    lightReaction = state & 0x1000U;
+    if (lightReaction != 0 && (state & 0x10U) != 0)
         return;
     if ((state & 0x10000U) != 0 && (state & 0x100U) == 0 && (targetState & 0x110U) != 0)
         return;
@@ -4889,10 +5697,11 @@ void vfclUpdatePairingFacing(VFActor *actor) {
         if (animation == 1182U)
             return;
     }
+    attackActive = state & 0x100U;
     if ((motion & 0x1000U) != 0) {
         mode = 5;
     } else if ((state & 0x10000000U) != 0) {
-        if ((state & 0x100U) != 0)
+        if (attackActive != 0)
             mode = 0;
         else if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] < 0.4f)
             mode = 2;
@@ -4911,12 +5720,13 @@ void vfclUpdatePairingFacing(VFActor *actor) {
             if (target->hitTimeout > 0)
                 return;
         }
+        specialThrowState = state & 0x8000U;
         if ((state & 0x000c0000U) != 0) {
             if ((state & 2U) == 0)
                 return;
             mode = 4;
         } else if (((motion & 0x800U) != 0 && (state & 0x100U) != 0) || ((motion & 0x400U) != 0 && (targetState & 0x100U) != 0) ||
-            ((state & 0x8000U) != 0 && (state & 0x100U) != 0)) {
+            (specialThrowState != 0 && attackActive != 0)) {
             mode = 2;
         } else if ((state & 4U) != 0) {
             if ((state & 0x14010U) != 0)
@@ -4924,7 +5734,7 @@ void vfclUpdatePairingFacing(VFActor *actor) {
             if ((actor->hitFlags & 0x100U) != 0)
                 return;
             mode = 2;
-        } else if ((state & 0x100U) != 0 || ((state & 0x1000U) != 0 && (state & 2U) != 0)) {
+        } else if (attackActive != 0 || (lightReaction != 0 && (state & 2U) != 0)) {
             mode = 2;
         } else if ((state & 0x20000U) != 0) {
             mode = 0;
@@ -4933,7 +5743,7 @@ void vfclUpdatePairingFacing(VFActor *actor) {
         } else {
             if ((state & 2U) != 0)
                 return;
-            if ((state & 0x8000U) != 0)
+            if (specialThrowState != 0)
                 mode = 0;
             else if ((state & 0x40000000U) != 0)
                 mode = 1;
@@ -5176,7 +5986,8 @@ bool ApplyPendingHitReactionMotion(VFActor *actor, bool guardRealignYaw) {
     enum { kHitReactionLock = 0x00000010U };
     enum { kHasHitbox = 0x00000100U };
 
-    actor->knockbackAccelerationBias = 0.0f;
+    const float zero = 0.0f;
+    actor->knockbackAccelerationBias = zero;
     actor->queuedReactionEvent = 0;
     actor->moveFlags &= ~0x00010200U;
     transitionState = actor->hitStateFlags2;
@@ -5220,10 +6031,14 @@ bool ApplyPendingHitReactionMotion(VFActor *actor, bool guardRealignYaw) {
     actor->currentReactionAnimation = pending;
     actor->currentAnimationEndFrame = 1;
     actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
+#if defined(SHENMUE_S1_SHC)
+    (void)vfclInitReactionProgramAndRunHandlers(actor);
+#else
     (void)vfclInitReactionProgramAndRunHandlers(actor, (actor->moveFlags & kMirrorReactionAngle) != 0);
-    if (actor->knockbackAcceleration != 0.0f) {
+#endif
+    if (actor->knockbackAcceleration != zero) {
         vfUpdateMoveVelocityWithKnockback(actor, actor->knockbackAcceleration);
-        actor->knockbackAcceleration = 0.0f;
+        actor->knockbackAcceleration = zero;
     } else if (actor->knockbackStrength != actor->timeScale) {
         vfUpdateMoveVelocityWithKnockback(actor, actor->timeScale);
     }
@@ -5257,10 +6072,7 @@ bool ApplyPendingHitReactionMotion(VFActor *actor, bool guardRealignYaw) {
     } else {
         actor->rootReactionModeFlags = 0;
     }
-    if ((actor->hitFlags & kHasHitbox) != 0)
-        actor->copiedGroundDelta = actor->FMW_U1 targetActor->headGroundDelta;
-    else
-        actor->copiedGroundDelta = 0.0f;
+    actor->copiedGroundDelta = ((actor->hitFlags & kHasHitbox) != 0) ? actor->FMW_U1 targetActor->headGroundDelta : 0.0f;
 
     return true;
 }
@@ -5280,7 +6092,7 @@ void vfResolveKnockbackLanding(VFActor *actor) {
     ((MotionInformationWork *)(actor->motion))->motionFlags &= ~0x400U;
 }
 
-void vfProcessHitStateAndMovement(VFActor *actor) {
+bool vfProcessHitStateAndMovement(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
     uint32_t hitState;
     Vector3 delta;
     actor->reactionProgram = actor->reactionProgramCounter;
@@ -5295,8 +6107,8 @@ void vfProcessHitStateAndMovement(VFActor *actor) {
     if (actor->currentAnimationEndFrame == 1U) {
         if (actor->moveDelta.x != 0.0f || actor->moveDelta.z != 0.0f) {
             vfRotateRootTranslation(-((int16_t)(actor->facingAngle)), &actor->moveDelta, &delta);
-            actor->position.x = actor->FMWP_U2 contactCurrentPosition.x - delta.x;
-            actor->position.z = actor->FMWP_U2 contactCurrentPosition.z - delta.z;
+            actor->position.x = actor->FMWP_U2 contactCurrentPosition.x - (&delta)->x;
+            actor->position.z = actor->FMWP_U2 contactCurrentPosition.z - (&delta)->z;
             if ((hitState & 0x80U) == 0) {
                 actor->moveDelta.z = 0.0f;
                 actor->moveDelta.x = 0.0f;
@@ -5309,267 +6121,29 @@ void vfProcessHitStateAndMovement(VFActor *actor) {
         actor->moveFlags &= ~0x1000U;
         actor->hitStateFlags2 |= 1U;
     }
-}
-
-uint16_t VFCL_SelectContextReactionAnimation(VFActor *attacker, const VFActor *defender);
-
-bool vfQueueCounterReaction(VFActor *actor, VFActor *other) {
-    const SHEN_BYTE *header;
-    uint32_t animation;
-    int16_t window;
-    const uint16_t lastHitMoveId = actor->lastHitMoveId;
-    if ((actor->hitStateFlags2 & 0x2000U) == 0 || actor->lastProcessedHitMoveId != lastHitMoveId) {
-        if ((actor->groundContactFlags & 1) != 0)
-            return false;
-        g_vfHitActionContext = 0;
-        VFCL_SelectContextReactionAnimation(other, actor);
-        animation = g_vfHitActionContext;
-        if (!animation)
-            return false;
-        window = other->attackWindowEndFrame - actor->pairReferenceFrame;
-        header = MOTN_FindAnimationExtraRecord(animation & 0x0fffU, 2);
-        if (!header || ((int16_t)(*((const uint16_t *)(header + 2)) - 1)) < window)
-            return false;
-        actor->pendingAnimationId = animation;
-        ApplyPendingHitReaction(actor);
-        actor->lastProcessedHitMoveId = lastHitMoveId;
-    } else {
-        uint16_t frame = actor->attackWindowEndFrame;
-        if (((int16_t)(frame)) > 1)
-            --frame;
-        if (((int16_t)(actor->currentAnimationEndFrame)) > ((int16_t)(frame))) {
-            actor->currentAnimationEndFrame = frame;
-            actor->previousAnimationEndFrame = actor->currentAnimationEndFrame;
-        }
-    }
     return true;
-}
-
-void vfHandleImpactSfxAndDefeat(VFActor *self, int16_t damage, uint8_t attackerSelectMode) {
-    VFActor *attacker;
-    uint32_t triggerMask;
-    int16_t groupHpFloor = 0;
-    VFMAData *const game = self->game;
-    enum { kSfxEventPending = 0x00000001U };
-    enum { kHpTeamBased = 0x00020000U };
-    enum { kWaveBased = 0x00080000U };
-    if (game->playerSlot != -1 && (int8_t)self->slotIndex == game->playerSlot) {
-        if ((game->flags & PlayerAggro) != 0)
-            return;
-    } else if ((game->flags & PlayerAggro) != 0 && (game->flags & EnemyAggro) != 0) {
-        return;
-    }
-    if (damage == 0)
-        return;
-
-    switch (attackerSelectMode) {
-    case 0:
-        attacker = self->FMWP_U hitSourceActor;
-        if (!attacker)
-            attacker = self->pairedActor;
-        break;
-    case 1:
-        attacker = self->pairedFighter;
-        if (!attacker)
-            attacker = self->FMW_U1 targetActor;
-        break;
-    default:
-        attacker = nullptr;
-        break;
-    }
-    if (game->playerCharacter && self->character == game->playerCharacter) {
-        damage = (int16_t)(int32_t)((1.0f - game->playerAssistScale) * damage);
-        if (damage < 1)
-            damage = 1;
-    }
-    if (self->fightStyleIndex == 0x1bU && (int8_t)self->slot->VFSRS_U4_U currentHpRegenerationPhase == 3 &&
-        ((int8_t)attacker->fighterRankId == 88 || (int8_t)attacker->fighterRankId == 89))
-        damage = 10000;
-
-    triggerMask = self->triggerMask;
-    if ((triggerMask & 0x04010000U) != 0)
-        return;
-    if ((triggerMask & kWaveBased) != 0 && self->currentHp <= damage && (int8_t)self->fighterIdAlt3 != (int16_t)self->requiredFighterRank)
-        return;
-    if ((triggerMask & kHpTeamBased) != 0)
-        groupHpFloor = (int16_t)self->groupHpFloor;
-    if (self->currentHp > groupHpFloor) {
-        self->currentHp -= damage;
-        if (self->currentHp < groupHpFloor)
-            self->currentHp = groupHpFloor;
-        if (self->currentHp == 0) {
-            if (game->soundFlag != 0 && (game->soundSlots[(int8_t)self->slotIndex] & 1) != 0)
-                vfResetSfxTimers(game);
-            game->soundSlots[(int8_t)self->slotIndex] = 0;
-            if (self->fightStyleIndex != 0) {
-                uint8_t randomSfx;
-                uint8_t sample;
-                randomSfx = 0;
-                if ((self->moveFlags & 0x4000U) == 0) {
-                    uint8_t sfxType;
-                    switch (self->fightStyleIndex) {
-                    case 0x14U:
-                    case 0x1cU:
-                    case 0x1dU:
-                        sfxType = 4;
-                        break;
-                    case 0x06U:
-                    case 0x1bU:
-                        sfxType = 5;
-                        break;
-                    case 0x0dU:
-                        sfxType = 2;
-                        break;
-                    case 0x11U:
-                        sfxType = 3;
-                        break;
-                    case 0x21U:
-                        sfxType = 0;
-                        break;
-                    case 0x05U:
-                    case 0x2eU:
-                        sfxType = 1;
-                        break;
-                    default:
-                        randomSfx = 1;
-                        sample = (int32_t)(RandomFloat() * 4.0f);
-                        vfPlayActorSound(kVFAicaSoundCommands[sample], self);
-                        break;
-                    }
-                    if (randomSfx != 1)
-                        vfPlayActorSound(kVFMoveSfxTypes[sfxType], self);
-                    self->moveFlags |= 0x4000U;
-                }
-            }
-
-            if (self->character != game->playerCharacter && game->state == VFS_InBattle) {
-                ++game->defeatedEnemies;
-                if (attacker) {
-                    if ((int8_t)attacker->slotIndex == game->playerSlot) {
-                        ++game->timer2;
-                        game->comboTimer = 15;
-                    } else if (game->VFMAD_U1 slotTeamId[(int8_t)attacker->slotIndex] == game->VFMAD_U1 slotTeamId[game->playerSlot]) {
-                        ++game->previousDefeatedEnemies;
-                    }
-                }
-            } else {
-                vfPlayActorSound(0x000c77abU, self);
-                if ((self->hitStateFlags2 & 0x0001d010U) == 0) {
-                    ((MotionInformationWork *)self->motion)->motionFlags &= ~8U;
-                    ((MotionInformationWork *)self->motion)->mobjCallback = nullptr;
-                    vfUpdateDefaultReactionAnim_s1(game->battleMeta.groups[(int8_t)self->slotIndex], 0x04ecU);
-                    FIGP_SetMode(self->character, 0);
-                    game->flags |= BattleCamUiLock;
-                }
-                if (g_areaId != SHEN_NAME4('G', 'M', 'C', 'T'))
-                    ResetMoveUsageCounts();
-            }
-
-            if (attacker) {
-                ++attacker->knockoutCount;
-                if ((int8_t)game->reactionTypeIndex == 1) {
-                    switch (attacker->fightStyleIndex) {
-                    case 0: {
-                        VFActor *strongestEnemy;
-                        uint8_t slot;
-                        Character **character;
-                        uint8_t *team;
-                        VFActor **actor;
-                        VFActor *candidate;
-                        if ((game->battleMeta.waves[(int8_t)self->slotIndex]->selectFlags & 0xa0U) == 0) {
-                            vfAssignVoiceFor(game, 11);
-                            vfAssignVoiceFor(game, 12);
-                        }
-                        if (attacker->knockoutCount % 15U == 0) {
-                            vfmaAssignVoiceReactForFrame(game, 10);
-                            vfmaAssignVoiceReactForFrame(game, 14);
-                        }
-                        strongestEnemy = nullptr;
-                        for (slot = 0, character = game->characters, team = game->VFMAD_U1 slotTeamId, actor = game->actors; slot < 6; ++slot, ++actor, ++team, ++character) {
-                            if (*character && *team == 0) {
-                                candidate = *actor;
-                                if (candidate->fightStyleIndex != 0)
-                                    strongestEnemy = candidate;
-                            }
-                        }
-                        if ((int8_t)game->primaryTargetSlot == -1 && attacker->knockoutCount > 25 && strongestEnemy &&
-                            attacker->knockoutCount > (uint8_t)(strongestEnemy->knockoutCount + 15))
-                            vfAssignVoiceFor(game, 3);
-                        break;
-                    }
-                    case 0x1dU:
-                        if ((game->battleMeta.waves[(int8_t)self->slotIndex]->selectFlags & 0xa0U) == 0) {
-                            vfmaAssignVoiceReactForFrame(game, 1);
-                            vfAssignVoiceFor(game, 2);
-                        }
-                        if (attacker->knockoutCount % 5U == 0)
-                            vfmaAssignVoiceReactForFrame(game, 0);
-                        break;
-                    }
-                }
-            }
-        }
-    }
-    if (self->currentHp != 0 && (triggerMask & kSfxEventPending) != 0 && self->currentHp <= self->soundHpFloor)
-        self->triggerState |= kSfxEventPending;
 }
 
 bool VFActor_ProcessStepGuardImpact(VFActor *actor, SHEN_CREF(SHEN_BYTE *) cursor) {
-    if (actor->game->guardEffectTimer != 0) {
-        VFActor *source = &(*actor->FMWP_U hitSourceActor);
-        const uint8_t scaled = ((int32_t)(((float)(((int8_t)(VFR_TO_INT(uint8_t, cursor[3]))))) * (((float)(actor->guardStat)) * 0.049999998f + 1.0f)));
-        const float amount = ((float)(scaled)) * VF_GetLocalActorAnimScale(source);
-        const uint8_t damage = ((int32_t)(amount + 0.5f));
-        actor->guardImpactAccum += ((uint8_t)(((int32_t)(amount * 0.5f + 0.5f))));
+    if ((uint32_t)actor->game->guardEffectTimer <= 0U) {
+        VF_FRAME_ADVANCE(actor, 4);
+        return false;
+    }
+    {
+#if defined(SHENMUE_S1_SHC)
+        const uint8_t scaled = (int32_t)((float)VF_FRAME_PARAMETER * ((float)actor->guardStat * 0.049999998f + 1.0f));
+        const float amount = (float)scaled * VF_GetLocalActorAnimScale(actor->FMWP_U hitSourceActor);
+#else
+        VFActor *source = actor->FMWP_U hitSourceActor;
+        const uint8_t scaled = (int32_t)((float)VF_FRAME_PARAMETER * ((float)actor->guardStat * 0.049999998f + 1.0f));
+        const float amount = (float)scaled * VF_GetLocalActorAnimScale(source);
+#endif
+        const uint8_t damage = (int32_t)(amount + 0.5f);
+        actor->guardImpactAccum += (uint8_t)(int32_t)(amount * 0.5f + 0.5f);
         vfHandleImpactSfxAndDefeat(actor, damage, 0);
     }
-    cursor += 4;
-    actor->reactionProgramCounter = ((SHEN_BYTE *)(cursor));
-    return true;
-}
-
-void vfRecalculateKnockbackFallFrames(VFActor *actor) {
-    Vector3 probe;
-    float ground;
-    float velocity;
-    float threshold;
-    uint8_t remaining;
-    VFMAData *const game = actor->game;
-    actor->predictedGroundLanding = actor->groundY;
-    if (actor->moveVelocity.x == 0.0f && actor->moveVelocity.z == 0.0f)
-        return;
-    probe.x = actor->FMWP_U2 contactCurrentPosition.x + actor->moveVelocity.x * ((float)(((int16_t)(actor->knockbackFramesRemaining))));
-    probe.y = actor->FMWP_U2 contactCurrentPosition.y;
-    probe.z = actor->FMWP_U2 contactCurrentPosition.z + actor->moveVelocity.z * ((float)(((int16_t)(actor->knockbackFramesRemaining))));
-    ground = shenCheckIntersectionWithOffset(actor->character, &probe);
-    if (ground == actor->groundY)
-        return;
-    if (actor->groundY > ground) {
-        remaining = ((uint8_t)(actor->knockbackFramesRemaining));
-        velocity = -actor->moveVelocity.y;
-    } else {
-        remaining = 0;
-        velocity = actor->moveVelocity.y;
-        probe.x = actor->FMWP_U2 contactCurrentPosition.x;
-        probe.z = actor->FMWP_U2 contactCurrentPosition.z;
-    }
-    probe.y = actor->FMWP_U2 contactCurrentPosition.y;
-    threshold = ground + 0.02f;
-    for (;;) {
-        do {
-            probe.x += actor->moveVelocity.x;
-            probe.z += actor->moveVelocity.z;
-            velocity = (velocity - actor->knockbackStrength * actor->knockbackStrength * game->knockbackGravityScale) + actor->knockbackAccelerationBias;
-        } while (!(velocity < 0.0f));
-        shenCheckIntersectionWithOffset(actor->character, &probe);
-        probe.y += velocity;
-        if (threshold > probe.y - actor->knockbackReactionTime && velocity < 0.0f) {
-            actor->knockbackFramesRemaining = remaining;
-            actor->predictedGroundLanding = ground;
-            return;
-        }
-        ++remaining;
-    }
+    VF_FRAME_ADVANCE(actor, 4);
+    return false;
 }
 
 int32_t vfGetGuardLevelDifference(VFActor *actor) {
@@ -5577,7 +6151,11 @@ int32_t vfGetGuardLevelDifference(VFActor *actor) {
     return actor->guardLevel - targetLevel;
 }
 
+#if defined(SHENMUE_S1_SHC)
+bool VF_ReturnZero_1(VFActor *actor) {
+#else
 int32_t VF_ReturnZero_1() {
+#endif
     return 0;
 }
 

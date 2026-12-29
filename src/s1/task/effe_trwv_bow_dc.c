@@ -75,18 +75,19 @@ static void UpdateBowSprayEmitters(void *unused) {
             g_trwvBowSprayEmitters[index].sway -= 0.05f;
         if (g_trwvBowSprayEmitters[index].sway > 1.3f)
             g_trwvBowSprayEmitters[index].sway = 1.3f;
-        else if (g_trwvBowSprayEmitters[index].sway < -0.59999996f)
-            g_trwvBowSprayEmitters[index].sway = -0.59999996f;
+        else if (g_trwvBowSprayEmitters[index].sway < -0.59999999f)
+            g_trwvBowSprayEmitters[index].sway = -0.59999999f;
         emitter = &(g_trwvBowSprayEmitters[index]);
         SetParticleChannelSize(emitter->runtimeSlot, emitter->width + emitter->sway, emitter->height);
     }
-    for (index = 0; index < 6; ++index) {
+    index = 0;
+    do {
         const TrwvBowSprayEmitter *emitter = &(g_trwvBowSprayEmitters[index]);
         SetParticleChannelPositionRange(emitter->runtimeSlot, (emitter->origin.x + g_trwvBowSprayOrigin.x) - 96.0f,
             (emitter->origin.y + g_trwvBowSprayOrigin.y) + -0.0f, (emitter->origin.z + g_trwvBowSprayOrigin.z) - 89.0f, emitter->range.x, emitter->range.y,
             emitter->range.z);
         EFFE_SetEmitterTransform(emitter->runtimeSlot, &waveform->position, &waveform->localOffset, waveform->yaw);
-    }
+    } while (++index < 6);
 }
 
 int32_t TRWV_LoadBowSprayEmitters(int32_t index, const Vector3 *origin, const char *directory, const char *filename) {
@@ -97,14 +98,19 @@ int32_t TRWV_LoadBowSprayEmitters(int32_t index, const Vector3 *origin, const ch
     g_trwvBowSprayColour = waveform->emitterColour;
     g_trwvBowSprayFile = ReadFile(directory, filename, SHEN_NAME_VALUE(kTrwvAllocationToken));
     for (emitterIndex = 0; emitterIndex < 6; ++emitterIndex) {
-        SHEN_BYTE *texture;
-        g_trwvBowSprayEmitters[emitterIndex].sway = 0.59999996f;
+        const EffePvrHeader *texture;
+        g_trwvBowSprayEmitters[emitterIndex].sway = 0.59999998f;
         if (!emitterIndex)
             g_trwvBowSprayEmitters[emitterIndex].runtimeSlot = EFFE_AllocateEffectRegistry(0, -1, UpdateBowSprayEmitters, nullptr, kTrwvAllocationToken);
         else
             g_trwvBowSprayEmitters[emitterIndex].runtimeSlot = EFFE_AllocateEffectRegistry(0, -1, nullptr, nullptr, kTrwvAllocationToken);
         g_trwvBowSprayEmitters[emitterIndex].particles = ((Particle *)(HLib_AllocHeapMemBlock(((uint32_t)(g_trwvBowSprayEmitters[emitterIndex].particleCount)) << 6, SHEN_NAME_VALUE(kTrwvAllocationToken))));
+#if defined(SHENMUE_S1_SHC)
+        InitializeParticleChannelWithSpawnMode(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, g_trwvBowSprayEmitters[emitterIndex].particleCount, 0,
+            g_trwvBowSprayEmitters[emitterIndex].particles, 0);
+#else
         InitializeParticleChannelParticles(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, g_trwvBowSprayEmitters[emitterIndex].particleCount, 0, g_trwvBowSprayEmitters[emitterIndex].particles);
+#endif
         SetParticleChannelPositionRange(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, (g_trwvBowSprayEmitters[emitterIndex].origin.x + g_trwvBowSprayOrigin.x) - 96.0f,
             (g_trwvBowSprayEmitters[emitterIndex].origin.y + g_trwvBowSprayOrigin.y) + -0.0f, (g_trwvBowSprayEmitters[emitterIndex].origin.z + g_trwvBowSprayOrigin.z) - 89.0f, g_trwvBowSprayEmitters[emitterIndex].range.x, g_trwvBowSprayEmitters[emitterIndex].range.y,
             g_trwvBowSprayEmitters[emitterIndex].range.z);
@@ -113,9 +119,9 @@ int32_t TRWV_LoadBowSprayEmitters(int32_t index, const Vector3 *origin, const ch
             g_trwvBowSprayEmitters[emitterIndex].velocityRange.y, g_trwvBowSprayEmitters[emitterIndex].velocityRange.z);
         SetParticleChannelSpawnProbability(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, g_trwvBowSprayEmitters[emitterIndex].probability);
         SetParticleChannelSize(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, g_trwvBowSprayEmitters[emitterIndex].width, g_trwvBowSprayEmitters[emitterIndex].height);
-        texture = ((SHEN_BYTE *)(g_trwvBowSprayFile)) + 0xc;
-        SetParticleChannelTexture(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, *((int16_t *)(texture + 0xc)), *((int16_t *)(texture + 0xe)),
-            *((uint32_t *)(texture + 8)), ((uint32_t *)(((SHEN_BYTE *)(g_trwvBowSprayFile)) + 0x1c)));
+        texture = (EffePvrHeader *)((SHEN_BYTE *)g_trwvBowSprayFile + 0xc);
+        SetParticleChannelTexture(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, texture->width, texture->height,
+            texture->format, ((uint32_t *)(((SHEN_BYTE *)(g_trwvBowSprayFile)) + 0x1c)));
         SetParticleChannelBlendMode(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, 1);
         SetParticleChannelDepthMode(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, 1);
         SetParticleChannelActive(g_trwvBowSprayEmitters[emitterIndex].runtimeSlot, 1);
@@ -126,7 +132,7 @@ int32_t TRWV_LoadBowSprayEmitters(int32_t index, const Vector3 *origin, const ch
     return 0;
 }
 
-void TRWV_FreeBowSprayEmitters() {
+void TRWV_FreeBowSprayEmitters(int32_t unused) {
     int32_t index;
     EFFE_StopEffectRegistry(0, g_trwvBowSprayEmitters[0].runtimeSlot);
     for (index = 0; index < 6; ++index) {

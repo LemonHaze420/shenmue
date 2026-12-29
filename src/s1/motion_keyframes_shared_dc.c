@@ -14,6 +14,7 @@ const uint8_t *g_motnDecodeBlock4 = nullptr;
 const uint16_t *g_motnDecodeBlock5 = nullptr;
 int32_t g_motnFrameCount = 0;
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void MOTN_ReadKeyframeData(MotnKeyframeChannel *channel) {
     uint32_t descriptors;
     uint32_t index;
@@ -96,5 +97,7 @@ float MOTN_InterpolateCurveKeys(const MotnCurveKey *first, const MotnCurveKey *s
     secondTerm = (tripledSquare - doubledCube) * secondValue;
     return secondTerm + (tangents + firstTerm);
 }
+
+#endif
 
 #endif

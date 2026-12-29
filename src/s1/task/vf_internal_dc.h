@@ -75,6 +75,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+enum {
+    kSfxEventPending = 0x00000001U,
+    kPlayerAssist = 0x00010000U,
+    kHpTeamBased = 0x00020000U,
+    kHpPeriodicDamage = 0x00040000U,
+    kWaveBased = 0x00080000U
+};
+
 extern VFFightStage *g_pFightStage;
 
 typedef uint32_t VFActionBitsType;
@@ -288,7 +296,12 @@ struct VFAIProfileBE {
     uint8_t reaction_prog_header_77_7b[5];
     uint8_t reaction_prog_preset_blob[338];
 };
+#if defined(SHENMUE_S1_SHC)
+void vfResetFightSound(VFMAData *game);
+#define vfResetSfxTimers vfResetFightSound
+#else
 void vfResetSfxTimers(VFMAData *game);
+#endif
 
 typedef int8_t (*VFAISelector)(VFActor *, VFSlotRuntimeState *);
 typedef uint8_t (*VFMainCallback)(VFActor *, VFSlotRuntimeState *);
@@ -401,9 +414,11 @@ struct VFKnockbackInfo {
     uint16_t counterFallAngle;
 };
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_VF_HIT_OWNER)
 SHEN_INLINE constexpr SHEN_ARRAY(VFKnockbackInfo, 5, kVFKnockbackInfo) = {SHEN_ARRAY_BEGIN{1.0f, 1.0f, 1.0f, 1.2f, 1.0f, 1.2f, 0x1000, 0x1700, 0x0c00, 0x1300},
     {1.0f, 1.0f, 1.5f, 1.8f, 1.2f, 1.44f, 0x1800, 0x1b00, 0x1200, 0x1900}, {1.0f, 1.0f, 2.0f, 2.1f, 1.2f, 1.44f, 0x1600, 0x1800, 0x1200, 0x1600},
     {1.0f, 1.0f, 2.5f, 2.5f, 2.5f, 2.5f, 0x1c00, 0x1c00, 0x1c00, 0x1c00}, {1.0f, 1.0f, 1.3f, 1.2f, 1.2f, 1.2f, 0x0900, 0x1700, 0x0800, 0x1300} SHEN_ARRAY_END};
+#endif
 
 extern int32_t g_vfBattleForceEndRequested;
 

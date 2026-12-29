@@ -401,7 +401,9 @@ void SetPlayerSimpleStat(uint32_t command, uint32_t value) {
 
 uint32_t SAVE_GetArcadeHighScore(size_t slot) {
     const int32_t index = ((int32_t)(slot));
-    return index >= 0 && index < ((int32_t)(sizeof(g_arcadeHighScores) / sizeof((g_arcadeHighScores)[0]))) ? g_arcadeHighScores[index] : 0;
+    if (index >= 0 && index < ((int32_t)(sizeof(g_arcadeHighScores) / sizeof((g_arcadeHighScores)[0]))))
+        return g_arcadeHighScores[index];
+    return 0;
 }
 
 void SAVE_SetArcadeHighScore(size_t slot, uint32_t value) {

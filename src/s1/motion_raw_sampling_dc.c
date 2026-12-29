@@ -13,6 +13,7 @@ int32_t MOTN_MirrorRawAxis(int32_t angle, uint8_t kind, int32_t axis) {
     return ((int32_t)(((float)(angle)) * kMotionMirrorDirections[kind][axis] - kMotionMirrorDirections[kind][axis + 3] * 65536.0f));
 }
 
+#if !defined(SHENMUE_S1_SHC)
 void MOTN_SampleRawEuler(MotionNodeRuntime *node, MotionRawFrameContext *context, const int16_t *current, const int16_t *next, int32_t channel, uint32_t mirror,
     int32_t *euler, int32_t secondary) {
     uint8_t kind;
@@ -89,5 +90,6 @@ void MOTN_EvaluateRawSecondaryNode(MotionNodeRuntime *node, MotionRawFrameContex
     if (node->MNR_U_U bindFlags & 1U)
         Matrix4x4_Pop(1);
 }
+#endif
 
 #endif

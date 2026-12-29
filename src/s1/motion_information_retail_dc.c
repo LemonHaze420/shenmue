@@ -3,6 +3,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/motion_dc.h"
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+#include "s1/motion_clock_dc.h"
+#endif
 #include "s1/motion_registry_dc.h"
 #include "s1/motion_update_dc.h"
 #include "s1/initialization_dc.h"
@@ -24,6 +27,29 @@ void MOTI_InitAndAllocPrimaryBuffers(MotionInformationWork *motion) {
     motion->transitionNodes = nullptr;
     motion->previousNodes = nullptr;
     motion->sourceNodes = nullptr;
+}
+
+void MOTI_ResetKeepingPrimaryBuffers(MotionInformationWork *motion) {
+    void *active;
+    void *blend;
+    void *matrices;
+    intptr_t activeCookie;
+    intptr_t blendCookie;
+    active = motion->activeNodes;
+    blend = motion->blendTargetNodes;
+    matrices = motion->nodeMatrixPool;
+    activeCookie = motion->activeNodesCookie;
+    blendCookie = motion->blendTargetNodesCookie;
+    MOTN_FreeNodesAndMatrixPool(&(motion->transitionNodes), &(motion->transitionNodesCookie), nullptr);
+    MOTN_FreeNodesAndMatrixPool(&(motion->secondaryNodes), &(motion->secondaryNodesCookie), nullptr);
+    UNFO_Init(motion);
+    motion->activeNodes = active;
+    motion->blendTargetNodes = blend;
+    motion->nodeMatrixPool = matrices;
+    motion->activeNodesCookie = activeCookie;
+    motion->blendTargetNodesCookie = blendCookie;
+    ((MotionNodeRuntime *)(motion->activeNodes))->nodeId = 0xff;
+    ((MotionNodeRuntime *)(motion->blendTargetNodes))->nodeId = 0xff;
 }
 
 void UNFO_Init(MotionInformationWork *motion) {
@@ -66,6 +92,18 @@ void UNFO_Init(MotionInformationWork *motion) {
     motion->contactIKEnabled = 1;
     motion->rootTransformBlend = 0.5f;
     motion->pendingAnimId = 89;
+}
+
+void MOTI_InitializeIdleLook(MotionInformationWork *motion) {
+    *(int16_t *)&motion->headLookAngleCommand = (int16_t)0x8068;
+    motion->activeBasePoseAnimIndex = 5;
+    motion->motionFlags &= ~0x100U;
+    motion->poseEvaluationStage = 2;
+}
+
+void MOTI_InitializeFlagged(MotionInformationWork *motion) {
+    MOTI_InitAndAllocPrimaryBuffers(motion);
+    motion->motionFlags |= 0x20000000U;
 }
 
 void MOTI_InitializeCommon(MotionInformationWork *motion) {
@@ -186,17 +224,18 @@ void MOTN_NoOp_1(void) {
 }
 #endif
 
-float MOTI_GetTransitionFrame(MotionInformationWork *motion) {
-    float ratio;
-    if (!motion->lookupAnimId)
-        return -1.0f;
-    ratio = ((float)(MOTN_GetFrameCountFromAnimId(motion->lookupAnimId) - motnGetRootMotionEndMarker(motion->lookupAnimId)));
-    ratio /= ((float)(MOTN_GetFrameCountFromAnimId(motion->currentAnimId) - motnGetRootMotionEndMarker(motion->currentAnimId)));
-    return motion->frameTimer * ratio;
-}
+#if !defined(SHENMUE_S1_SHC) || (!defined(SHENMUE_TARGET_S1_DC_EU) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#include "s1/motion_transition_frame_dc.inc"
+#endif
 
 void MOTI_GetCurrentRootPosition(MotionInformationWork *motion, Vector3 *position) {
+#if defined(SHENMUE_S1_SHC)
+    position->x = motion->rootWorldPosition.x;
+    position->y = motion->rootWorldPosition.y;
+    position->z = motion->rootWorldPosition.z;
+#else
     *position = motion->rootWorldPosition;
+#endif
 }
 
 void MOTI_SetRootReferencePosition(MotionInformationWork *motion, const Vector3 *position) {

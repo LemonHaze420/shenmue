@@ -5,6 +5,11 @@
 #include "s1/player_stats_dc.h"
 #include "s1/task/mmtk_dc.h"
 #include "s1/task/notebook_flags_dc.h"
+#include "s1/task/scen/retail_dc.h"
+#include "s1/task/came_dc.h"
+#include "s1/task/fork_dc.h"
+#include "s1/player_control_dc.h"
+#include "s1/ui_state_retail_dc.h"
 #include "s1/subtitles_dc.h"
 #include <string.h>
 
@@ -15,6 +20,23 @@ static const int8_t kScenarioFlagBitMasks[8] = {1, 2, 4, 8, 16, 32, 64, -128};
 
 void ResetNotebookJingle() {
     g_notebookJinglePending = 0;
+}
+
+void UpdateJinguruSoundAndUIState() {
+    int32_t *const pending = &g_notebookJinglePending;
+    if ((uint8_t)GetNotebookHelpOverrideActive())
+        *pending = 0;
+#if SHENMUE_DC_HOST
+    if (((int16_t)CAME_GetOverrideActive() || ShouldRun()) && !SCNF_GetConversationBusyFlags() && *pending) {
+#else
+    if (((int16_t)FLMW_IsWatchInteractionActive() || ShouldRun()) && !SCNF_GetConversationBusyFlags() && *pending) {
+#endif
+        if ((g_notebookJingleDelayFrames = (int32_t)((uint32_t)g_notebookJingleDelayFrames + 1U)) > 3) {
+            *pending = 0;
+            g_notebookJingleSubtitle = CVWK_OpenVoiceWithFlags("JINGURU03", 1);
+            UI_SICNShowNotebookNotification();
+        }
+    }
 }
 
 void MMTK_UpdateEntryForFlag(uint16_t flag) {

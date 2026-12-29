@@ -3,6 +3,324 @@
 
 #include <mathf.h>
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+
+#include "s1/task/vf_internal_dc.h"
+
+static uint8_t kVFMirroredMoveIds[] = {
+    0x00, 0x02, 0x01, 0x04, 0x03, 0x06, 0x05, 0x08, 0x07, 0x0a, 0x09, 0x0c, 0x0b, 0x0d, 0x0f, 0x0e,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x19, 0x18, 0x1b, 0x1a, 0x1c, 0x1d, 0x1f, 0x1e,
+    0x21, 0x20, 0x22, 0x23, 0x25, 0x24, 0x26, 0x27, 0x28, 0x29, 0x2a
+};
+
+extern const SHEN_BYTE *g_vfFrameEventCursor;
+float vfClampReactionValue(float low, float high, float value);
+bool VF_ReturnZero_1(VFActor *actor);
+
+typedef bool (*VFProgramHandler)(VFActor *);
+extern VFProgramHandler g_vfProgramHandlers[29];
+
+void vfRunReactionProgram(VFActor *actor) {
+    VFProgramHandler *handler;
+    uint8_t done;
+    do {
+        handler = &g_vfProgramHandlers[*g_vfFrameEventCursor];
+        done = (*handler)(actor);
+    } while (!done);
+}
+
+#define PROGRAM_U8(n) (*(const uint8_t *)(g_vfFrameEventCursor + (n)))
+#define PROGRAM_S8(n) (*(const int8_t *)(g_vfFrameEventCursor + (n)))
+#define PROGRAM_U16(n) (*(const uint16_t *)(g_vfFrameEventCursor + (n)))
+#define PROGRAM_U32(n) (*(const uint32_t *)(g_vfFrameEventCursor + (n)))
+#define PROGRAM_BE16(n) ((int16_t)(((uint32_t)PROGRAM_S8(n) << 8) | PROGRAM_U8((n) + 1)))
+#define PROGRAM_FIXED(n) ((float)(int32_t)(((uint32_t)PROGRAM_BE16(n) << 16) | (uint16_t)PROGRAM_BE16((n) + 2)) / 65536.0f)
+#define PROGRAM_DAMAGE(value) ((uint8_t)((float)(value) * ((uint8_t)actor->guardStat * 0.05f + 1.0f)))
+
+bool vfProgramBeginFrames(VFActor *actor) {
+    actor->reactionProgram = (void *)g_vfFrameEventCursor;
+    actor->reactionProgramStart = (void *)g_vfFrameEventCursor;
+    return true;
+}
+
+bool vfProgramSetFollowup(VFActor *actor) {
+    actor->postReactionAnimationId = PROGRAM_U16(2);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+bool vfProgramSetWindow(VFActor *actor) {
+    uint16_t attack = PROGRAM_U16(2);
+    uint16_t middle = PROGRAM_U16(4);
+    uint16_t end = PROGRAM_U16(6);
+    uint16_t limit = actor->reactionAnimationEndFrame;
+    if (end > limit)
+        end = limit;
+    if (middle > limit) {
+        middle = limit;
+        --limit;
+    }
+    if (attack > limit)
+        attack = limit;
+    actor->attackWindowEndFrame = attack;
+    actor->reactionMidFrame = middle;
+    actor->reactionEndFrame = end;
+    actor->reactionWindowPhase = 1;
+    actor->hitStateFlags2 |= 2;
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetKnockback(VFActor *actor) {
+    actor->fallLandingWindowStartFrame = PROGRAM_U16(2);
+    actor->knockbackAnimationStartParameter = PROGRAM_U16(4);
+    actor->knockbackAnimationEndFrame = PROGRAM_U16(6);
+    actor->knockbackReactionTime = PROGRAM_FIXED(8);
+    *(uint8_t *)&actor->skipAlignment = PROGRAM_U8(1);
+    actor->fallLandingWindowEndFrame = PROGRAM_U16(12);
+    g_vfFrameEventCursor += 16;
+    return false;
+}
+
+bool vfProgramSetAttack(VFActor *actor) {
+    uint8_t damage;
+    uint16_t animation;
+    actor->moveId = PROGRAM_U8(1);
+    actor->guardState = PROGRAM_U8(2);
+    actor->attackReach = PROGRAM_FIXED(4);
+    actor->hitDirectionAngle = PROGRAM_U16(8);
+    actor->hitParameter = PROGRAM_U16(10);
+    actor->hitAttributeFlags = PROGRAM_S8(12);
+    actor->hitGuardType = PROGRAM_U8(13);
+    actor->hitStunOverride = PROGRAM_S8(14);
+    actor->hitHeightClass = PROGRAM_S8(15);
+    actor->hitHeightClass2 = PROGRAM_S8(16);
+    damage = PROGRAM_U8(3);
+    *(uint8_t *)&actor->field322 = 0;
+    animation = actor->pendingAnimationId;
+    if (animation == 502 || animation == 506) {
+        actor->hitParameter &= ~0x4000;
+        *(uint8_t *)&actor->field322 = 1;
+        damage = 29;
+    } else if (animation == 588) {
+        damage = 29;
+        actor->hitParameter &= ~0x4000;
+    }
+    actor->hitDamage = PROGRAM_DAMAGE(damage);
+    g_vfFrameEventCursor += 20;
+    if (actor->moveFlags & 0x40)
+        actor->moveId = kVFMirroredMoveIds[actor->moveId];
+    return false;
+}
+
+bool vfProgramSetContact(VFActor *actor) {
+
+    uint8_t damage = 0;
+    if (!(actor->hitStateFlags & 0xc00)) {
+        actor->hitParameter = PROGRAM_U16(2);
+        damage = PROGRAM_U8(1);
+    }
+    if (actor->hitStateFlags & 0x400)
+        ((uint8_t *)&actor->skipAlignment)[1] = PROGRAM_DAMAGE(damage);
+    else
+        actor->hitDamage = PROGRAM_DAMAGE(damage);
+    actor->attackReach = PROGRAM_FIXED(4);
+    actor->facingAngleStep = PROGRAM_U16(8);
+    ++actor->activeContactCount;
+    g_vfFrameEventCursor += 12;
+    return false;
+}
+
+bool vfProgramResetFacing(VFActor *actor) {
+    actor->knockbackAnimationEndFrame = PROGRAM_U16(2);
+    actor->facingAngleStep = PROGRAM_U16(4);
+    actor->field332 = 0;
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetFacing(VFActor *actor) {
+    actor->facingAngleStep = PROGRAM_U16(2);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+bool vfProgramBeginMirroredFrames(VFActor *actor) {
+    actor->reactionProgram = (void *)(g_vfFrameEventCursor + 4);
+    actor->reactionProgramStart = (void *)(g_vfFrameEventCursor + 4);
+    if (actor->moveFlags & 0x40) {
+        actor->facingAngleStep = -actor->facingAngleStep;
+        actor->hitDirectionAngle = -actor->hitDirectionAngle;
+        actor->hitReactionScaleX = -actor->hitReactionScaleX;
+    }
+    return true;
+}
+
+bool vfProgramSetSlide(VFActor *actor) {
+    VFMAData *game = actor->game;
+    actor->hitReactionScaleX = PROGRAM_FIXED(4);
+    actor->hitReactionScaleZ = PROGRAM_FIXED(8);
+    actor->knockbackTotalFrames = (int32_t)(actor->animationScale * (uint32_t)PROGRAM_S8(1));
+    actor->knockbackAccelerationBias = fabsf((float)(int32_t)(actor->knockbackStrength * actor->knockbackStrength *
+                                                              game->knockbackGravityScale * PROGRAM_FIXED(12)));
+    actor->trackingSlideStartFrame = PROGRAM_S8(2);
+    g_vfFrameEventCursor += 16;
+    return false;
+}
+
+bool vfProgramAddEvent(VFActor *actor) {
+    if (!actor->reactionEventCount)
+        actor->reactionEventTable = (VFReactionEventEntry *)g_vfFrameEventCursor;
+    ++actor->reactionEventCount;
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetCounter(VFActor *actor) {
+    uint32_t flags = PROGRAM_U32(4);
+    if (actor->moveFlags & 0x40)
+        flags ^= 1;
+    actor->stateFlags2 = flags;
+    actor->reactionStateId = flags & 0x7fff;
+    actor->counterReactionAnimationId = PROGRAM_U32(8);
+    actor->field324 = PROGRAM_U16(2);
+    g_vfFrameEventCursor += 12;
+    return false;
+}
+
+bool vfProgramSetReactionEnd(VFActor *actor) {
+    actor->reactionState02EndFrame = PROGRAM_S8(1);
+    actor->field314 = PROGRAM_S8(2);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+bool vfProgramSetRecoveryEnd(VFActor *actor) {
+    actor->midairRecoveryEndFrame = PROGRAM_S8(1);
+    actor->field330 = PROGRAM_S8(2);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+bool vfProgramScaleDamage(VFActor *actor) {
+    float high = PROGRAM_FIXED(4);
+    float middle = PROGRAM_FIXED(12);
+    float low = PROGRAM_FIXED(8);
+    float distance = actor->FMW_U6 contactPoints[actor->targetSlotIndex];
+    uint8_t start = PROGRAM_U8(1);
+    uint8_t end = actor->hitDamage;
+    uint8_t between = PROGRAM_U8(2);
+    float span = high - low;
+    float offset = distance - low;
+    uint32_t strength;
+    float ratio;
+    float change;
+
+    if (between) {
+        if (distance <= middle) {
+            span = high - middle;
+            offset = distance - middle;
+            start = between;
+        } else {
+            span = middle - low;
+            end = between;
+        }
+    }
+    if (span < 0.0f)
+        offset = vfClampReactionValue(span, 0.0f, offset);
+    else
+        offset = vfClampReactionValue(0.0f, span, offset);
+    ratio = offset / span;
+    change = (float)end - (float)start;
+    strength = start + (uint8_t)(int32_t)(ratio * change);
+    actor->hitDamage = PROGRAM_DAMAGE(strength);
+    g_vfFrameEventCursor += 16;
+    return false;
+}
+
+bool vfProgramSetPair(VFActor *actor) {
+    actor->FMW_U3_U pairFollowupActionWord = PROGRAM_U16(2);
+    actor->pairContactPriority = (int16_t)PROGRAM_U16(4);
+    actor->FMW_U3_U pairActionTriggerFrame = PROGRAM_S8(1);
+    actor->pairPriorityAnimationFrame = PROGRAM_S8(6);
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSkip17(VFActor *actor) {
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetMove(VFActor *actor) {
+    actor->reactionRequestedMoveId = PROGRAM_U8(1);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+bool vfProgramToggleMirror(VFActor *actor) {
+    actor->moveFlags ^= 0x40;
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+#define PROGRAM_SKIP(number) \
+    bool vfProgramSkip##number(VFActor *actor) { \
+        g_vfFrameEventCursor += 4; \
+        return false; \
+    }
+
+PROGRAM_SKIP(20)
+PROGRAM_SKIP(21)
+PROGRAM_SKIP(22)
+PROGRAM_SKIP(23)
+PROGRAM_SKIP(24)
+PROGRAM_SKIP(25)
+
+bool vfProgramSetStyleDamage(VFActor *actor) {
+    if (actor->pairedActor->fightStyleIndex == PROGRAM_S8(1)) {
+        uint8_t damage;
+        actor->hitParameter = PROGRAM_U16(4);
+        damage = PROGRAM_U8(2);
+        actor->hitDamage = PROGRAM_DAMAGE(damage);
+    }
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetAcceleration(VFActor *actor) {
+    actor->knockbackAcceleration = PROGRAM_FIXED(4);
+    g_vfFrameEventCursor += 8;
+    return false;
+}
+
+bool vfProgramSetAnimation(VFActor *actor) {
+    actor->knockbackAnimationId = PROGRAM_U16(2);
+    g_vfFrameEventCursor += 4;
+    return false;
+}
+
+VFProgramHandler g_vfProgramHandlers[29] = {
+    vfProgramBeginFrames, vfProgramSetFollowup, vfProgramSetWindow, vfProgramSetKnockback,
+    vfProgramSetAttack, vfProgramSetContact, vfProgramResetFacing, vfProgramSetFacing,
+    vfProgramBeginMirroredFrames, vfProgramSetSlide, vfProgramAddEvent, vfProgramSetCounter,
+    vfProgramSetReactionEnd, vfProgramSetRecoveryEnd, vfProgramScaleDamage, vfProgramSetPair,
+    VF_ReturnZero_1, vfProgramSkip17, vfProgramSetMove, vfProgramToggleMirror,
+    vfProgramSkip20, vfProgramSkip21, vfProgramSkip22, vfProgramSkip23,
+    vfProgramSkip24, vfProgramSkip25, vfProgramSetStyleDamage, vfProgramSetAcceleration,
+    vfProgramSetAnimation
+};
+
+#undef PROGRAM_SKIP
+#undef PROGRAM_DAMAGE
+#undef PROGRAM_FIXED
+#undef PROGRAM_BE16
+#undef PROGRAM_U32
+#undef PROGRAM_U16
+#undef PROGRAM_S8
+#undef PROGRAM_U8
+
+#else
 #define VF_CORE_BYTE(value) ((uint8_t)(value))
 #define VF_CORE_MIN(left, right) ((right) < (left) ? (right) : (left))
 #define VF_CORE_MAX(left, right) ((left) < (right) ? (right) : (left))
@@ -471,8 +789,9 @@ VFCoreMotionGate VFCore_DecodeMotionCommands(const VFCoreMotionDecodeInput *inpu
 }
 #endif
 
+#endif
+
 uint16_t VFCore_ActionAnimation(uint8_t low, uint8_t high) {
 
     return ((uint16_t)(low | (((uint16_t)(high)) << 8U)));
 }
-

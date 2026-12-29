@@ -43,6 +43,10 @@ int32_t SCNF_HasFocusedInteraction() {
     return 1;
 }
 
+const uint32_t *SCEN_GetSearchCharacters(void) {
+    return g_scenSearchCharacters;
+}
+
 void RequestScenRuntimeObject(uint32_t name, int16_t selector) {
     ScenRuntimeObject *object;
     if (g_scenarioFunctionWork->u.bits.bit14 | CVWK_HasActiveClip())
@@ -96,20 +100,19 @@ void BindScenSequenceDefinition(const ScenSequenceDefinitionRecord *record, Scen
 }
 
 void CreateScenSequenceCharacters_s1() {
-    uint32_t count;
-    uint32_t rangeIndex;
+    enum { branchCapacity = sizeof(g_scenarioFunctionWork->randomBranchValues) / sizeof(g_scenarioFunctionWork->randomBranchValues[0]) };
+    int32_t count;
+    int32_t rangeIndex;
     if (!g_scenarioFunctionWork)
         return;
     memset(g_scenarioFunctionWork->sequenceObjects, 0, sizeof(g_scenarioFunctionWork->sequenceObjects));
     count = 0;
     if (g_pSCST) {
         const ScenSequenceDefinitionRecord *record = ((const ScenSequenceDefinitionRecord *)(((const SHEN_BYTE *)(g_pSCST)) + 0x10));
-        while (record->name) {
-            BindScenSequenceDefinition(record, &g_scenarioFunctionWork->sequenceObjects[((int16_t)(count))]);
+        while ((uint32_t)count < kScenSequenceObjectCapacity && record->name) {
+            BindScenSequenceDefinition(record, &g_scenarioFunctionWork->sequenceObjects[(int16_t)count]);
             ++count;
             record = ((const ScenSequenceDefinitionRecord *)(((const SHEN_BYTE *)(record)) + record->size));
-            if (count > 11)
-                break;
         }
     }
     if (g_scenarioFunctionWork->scenarioChunk) {
@@ -117,14 +120,22 @@ void CreateScenSequenceCharacters_s1() {
         const SHEN_BYTE *const base = ((const SHEN_BYTE *)(g_scenarioFunctionWork->scenarioChunk));
         const SHEN_BYTE *const end = base + ((const uint32_t *)(base))[1];
         record = ((const ScenSequenceDefinitionRecord *)(base + 0x10));
-        while (count < 12 && ((const SHEN_BYTE *)(record)) < end) {
-            BindScenSequenceDefinition(record, &g_scenarioFunctionWork->sequenceObjects[((int16_t)(count))]);
+        while ((uint32_t)count < kScenSequenceObjectCapacity && ((const SHEN_BYTE *)(record)) < end) {
+            BindScenSequenceDefinition(record, &g_scenarioFunctionWork->sequenceObjects[(int16_t)count]);
             ++count;
             record = ((const ScenSequenceDefinitionRecord *)(((const SHEN_BYTE *)(record)) + record->size));
         }
     }
-    g_scenarioFunctionWork->sequenceObjectCount = ((int32_t)(count));
+    g_scenarioFunctionWork->sequenceObjectCount = count;
     if (!g_scenarioFunctionWork->characterHandler) {
+#if defined(SHENMUE_S1_SHC)
+        g_scenarioFunctionWork->characterHandler = CHAR_AddMapCharacter(3);
+        if (g_scenarioFunctionWork->characterHandler) {
+            CHID_Init(g_scenarioFunctionWork->scenarioTask, SHEN_NAME_VALUE(SCEN_FREE_CHARACTER), (Character *)g_scenarioFunctionWork->characterHandler);
+            CHAR_SetVisibilityEnabled((Character *)g_scenarioFunctionWork->characterHandler, 0);
+            HLib_DelayTask(CHAR_GetOwnerTask((Character *)g_scenarioFunctionWork->characterHandler), 0);
+        }
+#else
         Character *const character = CHAR_AddMapCharacter(3);
         g_scenarioFunctionWork->characterHandler = character;
         if (character) {
@@ -132,11 +143,11 @@ void CreateScenSequenceCharacters_s1() {
             CHAR_SetVisibilityEnabled(character, 0);
             HLib_DelayTask(CHAR_GetOwnerTask(character), 0);
         }
+#endif
     }
     g_scenarioFunctionWork->randomBranchCount = 0;
-    for (rangeIndex = 0; rangeIndex < sizeof(g_scenarioFunctionWork->randomBranchValues) / sizeof((g_scenarioFunctionWork->randomBranchValues)[0]); ++rangeIndex) {
-        (g_scenarioFunctionWork->randomBranchValues)[rangeIndex] = 0;
-    }
+    for (rangeIndex = 0; rangeIndex < branchCapacity; ++rangeIndex)
+        g_scenarioFunctionWork->randomBranchValues[rangeIndex] = 0;
     g_scenarioFunctionWork->currentPadEntry = AllocateClearedPADCEntry();
     g_scenarioFunctionWork->active = 1;
     g_scenInteractionMode = 0;
@@ -190,11 +201,15 @@ void RunScenRuntimeFrame() {
             if (!active || (!active->u.bits.bit13 && !active->u.bits.bit14 && !active->u.bits.bit12)) {
                 float distances[24];
                 int32_t states[24];
+#if defined(SHENMUE_S1_SHC)
                 int32_t selected;
+#else
+                int16_t selected;
+#endif
                 int32_t index;
                 g_scenarioFunctionWork->u.flagBytes[3] &= 0xfbU;
 
-                selected = ((int16_t)(SCEN_InteractiveObjects_float_int32_t(distances, states)));
+                selected = SCEN_InteractiveObjects_float_int32_t(distances, states);
                 for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
                     if (index == selected)
                         continue;
@@ -211,6 +226,140 @@ void RunScenRuntimeFrame() {
         } else {
             g_scenarioFunctionWork->previousObjectName = g_scenarioFunctionWork->activeObjectName;
             g_scntScriptSlots[0].waitOffset = 0;
+        }
+    }
+}
+
+int32_t ScenCalcCharacterInRange(ScenRuntimeObject *object, float *distance, uint16_t *angle);
+
+int32_t SCEN_InteractiveObjects_float_int32_t(float *distances, int32_t *states) {
+    int32_t selected;
+    float bestDistance;
+    uint16_t bestAngle;
+    int32_t count;
+    int32_t index;
+#if defined(SHENMUE_S1_SHC)
+    float distance;
+    uint16_t angle;
+#endif
+    if (g_scenarioFunctionWork->activeObject) {
+        const uint32_t focused = SRCH_ExecuteCommand(6);
+        if (focused) {
+            int32_t index;
+            if (focused != g_scenarioFunctionWork->activeObject->name) {
+                int32_t index;
+                g_scenarioFunctionWork->activeObject->walkAwayReply = nullptr;
+                for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
+                    if (g_scenarioFunctionWork->objects[((int16_t)(index))].name == focused) {
+                        g_scenarioFunctionWork->activeObject = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
+                        g_scenarioFunctionWork->activeObjectName = focused;
+                        break;
+                    }
+                }
+            }
+            for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
+                ScenRuntimeObject *object = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
+                if (&(*object) == g_scenarioFunctionWork->activeObject) {
+#if !defined(SHENMUE_S1_SHC)
+                    float distance;
+                    uint16_t angle;
+#endif
+                    const int32_t state = ScenCalcCharacterInRange(object, &distance, &angle);
+                    distances[index] = distance;
+                    states[index] = state;
+                    if (state > 0)
+                        return index;
+                }
+            }
+        }
+    }
+    selected = -1;
+    bestDistance = 1000.0f;
+
+    count = 0;
+    for (index = 0; index < g_scenarioFunctionWork->objectCount; ++index) {
+        ScenRuntimeObject *object = &(g_scenarioFunctionWork->objects[((int16_t)(index))]);
+#if !defined(SHENMUE_S1_SHC)
+        float distance;
+        uint16_t angle;
+#endif
+        const int32_t state = ScenCalcCharacterInRange(object, &distance, &angle);
+        distances[index] = distance;
+        states[index] = state;
+        if (state > 0) {
+            if (count < 8)
+                g_scenSearchCharacters[count++] = object->name;
+            if (distance < bestDistance) {
+                selected = index;
+                bestDistance = distance;
+                bestAngle = angle;
+            }
+        }
+    }
+    g_scenSearchCharacters[count] = 0;
+    g_scenarioFunctionWork->nearestInteractionDistance = bestDistance;
+    g_scenarioFunctionWork->nearestInteractionAngle = bestAngle;
+    return selected;
+}
+
+void SCNF_UpdateObjectActivation(ScenRuntimeObject *object, int32_t requested, float unused0) {
+    int32_t state;
+    const ScenRuntimeObject *const active = g_scenarioFunctionWork->activeObject;
+    if (active && active != object) {
+        object->u.runtimeFlagHalves[1] &= (int16_t)~0x20;
+        return;
+    }
+    if (requested == 2)
+        state = 0;
+    else
+        state = requested;
+    if (state < 0)
+        return;
+    if (object->u.bits.bit18)
+        state = 1;
+#if defined(SHENMUE_S1_SHC)
+    if (object->u.bits.bit30)
+#else
+    if (object->u.runtimeFlagBytes[3] & 0x40U)
+#endif
+        state = 1;
+    if (!state) {
+        if (object->walkAwayReply) {
+            if (SCEN_PlayerAllowsInteraction() && (navGetMovementAnimationFrames() > 0 || navGetActiveAnimationFrames() > 0)) {
+                state = 1;
+                g_scenarioFunctionWork->u.flagBytes[1] |= 0x40U;
+                object->savedInstructionPtr = object->instructionPtr;
+                object->instructionPtr = object->walkAwayReply;
+                object->u.runtimeFlagHalves[1] |= 0x4000U;
+            }
+            object->walkAwayReply = nullptr;
+        } else {
+            if (object->u.bits.bit10) {
+                if (g_scenarioFunctionWork->activeObjectName == object->name) {
+                    g_scenarioFunctionWork->activeObjectName = 0;
+                    g_scenarioFunctionWork->activeObject = nullptr;
+                    g_scenarioFunctionWork->u.flagBytes[1] &= 0xbfU;
+                }
+                object->u.runtimeFlagHalves[0] &= 0xfbffU;
+                SCNF_LogStateChange(object, -7);
+                FinalizeScenRuntimeObject_s1(object);
+            }
+            object->u.runtimeFlagHalves[0] &= 0xf7ffU;
+        }
+    }
+    if (state) {
+        if (g_scenarioFunctionWork->activeObject && g_scenarioFunctionWork->activeObjectName != object->name &&
+            g_scenarioFunctionWork->activeObject->u.bits.bit11)
+            state = 0;
+        if (state) {
+            if (!(object->u.bits.bit10)) {
+                SCNF_LogStateChange(object, -6);
+                object->u.runtimeFlagHalves[0] |= 0x400U;
+            }
+            object->u.runtimeFlagHalves[0] |= 0x800U;
+            g_scenarioFunctionWork->u.flagBytes[3] |= 4U;
+            g_scenarioFunctionWork->activeObjectName = object->name;
+            g_scenarioFunctionWork->activeObject = object;
         }
     }
 }
@@ -260,6 +409,37 @@ int32_t SCEN_IsActiveRuntimeObjectReady() {
     }
     return 1;
 }
+
+#include "s1/task/came_dc.h"
+#include "s1/task/tmex_dc.h"
+
+void SCNF_LogStateChange(const ScenRuntimeObject *object, int32_t eventCode) {
+    uint32_t event[2];
+    event[0] = object->name;
+    event[1] = ((uint32_t)(eventCode));
+    EnqueueScenarioRelationData(g_scenarioFunctionWork->scnaRelationHandle, event, sizeof(event));
+}
+
+void SCNF_LogStateChangeWithPoint(const ScenRuntimeObject *object, int32_t eventCode, const Vector3 *point) {
+    uint32_t event[3];
+    event[0] = object->name;
+    event[1] = (uint32_t)eventCode;
+    event[2] = (uintptr_t)point;
+    EnqueueScenarioRelationData(g_scenarioFunctionWork->scnaRelationHandle, event, sizeof(event));
+}
+
+#if defined(SHENMUE_S1_SHC)
+#define ScenPresentationState() ((int8_t)TMEX_GetPresentationState())
+#else
+#define ScenPresentationState() ((int8_t)g_tmexValHigh)
+#endif
+
+int32_t SCEN_PlayerAllowsInteraction() {
+    return ShouldRun() && ((uint8_t)(UI_GetInputMode())) == 7 && !((uint8_t)(GetNotebookHelpOverrideActive())) && !ScenPresentationState() &&
+        (!CAME_IsAnalogPressureActive() || CAME_GetAuthorGameState() || SRCH_ExecuteCommand(6)) && SRCH_ExecuteCommand(3) < 0;
+}
+
+#undef ScenPresentationState
 
 void ResetScenRuntimeState_s1() {
     uint32_t event[2];
@@ -429,11 +609,12 @@ uint32_t SCNF_GetConversationBusyFlags() {
 const uint32_t *SCEN_GetCharacterReferenceList(uint32_t character) {
     if (g_scenarioFunctionWork->activeObject && (g_scenarioFunctionWork->u.flagBytes[1] & 0x40U)) {
         uint32_t index;
+        const uint32_t *list = g_scenDialogueTables.referencedCharacterIds;
         for (index = 0; index < 24; ++index) {
-            if (!g_scenDialogueTables.referencedCharacterIds[index])
+            if (!list[index])
                 return nullptr;
-            if (g_scenDialogueTables.referencedCharacterIds[index] == character)
-                return g_scenDialogueTables.referencedCharacterIds;
+            if (list[index] == character)
+                return list;
         }
     }
     return nullptr;

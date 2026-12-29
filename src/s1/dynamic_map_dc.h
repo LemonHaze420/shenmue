@@ -8,6 +8,7 @@
 #include "s1/model_loader_dc.h"
 
 int32_t MT5_TestPrimaryClipSphere(const Vector3 *position, float radius);
+#define MT5_TestMotionClipSphere MT5_TestPrimaryClipSphere
 int32_t MT5_IsSphereWithinDistance(const Vector3 *position, float radius, float distance);
 
 #define MAP_CLIP ((shen_name)(SHEN_NAME4('C', 'L', 'I', 'P')))
@@ -16,7 +17,6 @@ int32_t MT5_IsSphereWithinDistance(const Vector3 *position, float radius, float 
 #define MAP_DYNAMIC_CELLS ((shen_name)(SHEN_NAME4('D', 'A', 'N', 'G')))
 enum { kMapClipCellEnd = 0x5fff };
 enum { kMapClipAlwaysVisible = 0x4fff };
-SHEN_INLINE constexpr int32_t kMapClipCategories[12] = {0, 0, 255, 0, 4, 0, 8, 0, 12, 16, 0, 0};
 
 struct MapMeshPrefix {
     uint32_t flags;
@@ -138,6 +138,11 @@ void hmdlNormalizeNodeCommandHeaders(Mt5Object *node);
 #include "s1/model_loader_dc.h"
 #include "s1/map_prelight_dc.h"
 
+#if defined(SHENMUE_S1_SHC)
+int32_t MT5_TestMotionClipSphere(const Vector3 *position, float radius);
+#else
+#define MT5_TestMotionClipSphere MT5_TestPrimaryClipSphere
+#endif
 int32_t MT5_TestPrimaryClipSphere(const Vector3 *position, float radius);
 int32_t MT5_TestSecondaryClipSphere(const Vector3 *position, float radius);
 int32_t MT5_IsSphereWithinDistance(const Vector3 *position, float radius, float distance);
@@ -152,7 +157,6 @@ int32_t MT5_IsSphereWithinDistance(const Vector3 *position, float radius, float 
 #define MAP_DYNAMIC_CELL_TEMP ((shen_name)(SHEN_NAME4('D', 'T', 'M', 'P')))
 enum { kMapClipCellEnd = 0x5fff };
 enum { kMapClipAlwaysVisible = 0x4fff };
-SHEN_INLINE constexpr int32_t kMapClipCategories[12] = {0, 0, 255, 0, 4, 0, 8, 0, 12, 16, 0, 0};
 
 struct MapMeshPrefix {
     uint32_t flags;

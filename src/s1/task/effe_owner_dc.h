@@ -5,10 +5,11 @@
 #include "s1/task/wind_dc.h"
 #include "s1/task/wexe_dc.h"
 
-
 #define WEATHER_ICAR ((shen_name)(SHEN_NAME4('I', 'C', 'A', 'R')))
 WeatherDateSchedule *Weather_CreateDateSchedule(int32_t baseYear);
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern WeatherDateSchedule *g_weatherDateSchedule;
+#endif
 #if SHENMUE_IS_S1
 void Weather_ResetScheduleOverrides();
 uint32_t Weather_GetForecastForDate(int32_t year, int32_t month, int32_t day);
@@ -46,12 +47,12 @@ struct WeatherWindLink {
     WeatherWindData *wind;
 };
 
-
-
 #define WEATHER_WIND ((shen_name)(SHEN_NAME4('W', 'I', 'N', 'D')))
 #define WEATHER_WIND_LINK ((shen_name)(SHEN_NAME4('D', 'L', 'S', 'T')))
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern WeatherWindLink *g_weatherWindLinks;
 extern ActiveWeatherNode *g_activeWeatherNodes;
+#endif
 void EFFE_ClearWords(int32_t *word, int32_t *last);
 void WIND_SetStrengthDivisor(WeatherWindData *wind, float divisor);
 WeatherWindData *EFFE_AllocateWind();
@@ -72,7 +73,6 @@ struct WeatherCaraData {
     int32_t fieldOfView;
 };
 
-
 #define WEATHER_FIXC ((shen_name)(SHEN_NAME4('F', 'I', 'X', 'C')))
 #define WEATHER_CARA ((shen_name)(SHEN_NAME4('C', 'A', 'R', 'A')))
 
@@ -83,6 +83,12 @@ extern int32_t g_effectsTaskState;
 extern float g_weatherFarRange, g_weatherNearRange, g_weatherCameraHeight, g_weatherFrameStep;
 void EFFE_UpdateWeatherGeometry(TaskData *);
 void EFFE_InitializeWeatherCamera(float nearRange, float farRange, float height, float step);
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_DC_MODS)
+#if SHENMUE_DC_MODS
+
+#define EFFE_DrawWeatherNodes EFFE_DrawModdedWeatherNodes
+#endif
+#endif
 void EFFE_DrawWeatherNodes(void *nodes);
 WeatherFixc *EFFE_AllocateWeatherCara(int32_t fieldOfView);
 WeatherCaraData *EFFE_AllocateCara(int32_t fieldOfView);
@@ -93,13 +99,22 @@ void EFFE_Init();
 void EFFE_RestoreTemporaryWeather();
 void EFFE_EnsureTemporaryWeather();
 void EFFE_DetachTemporaryWeather();
+#if defined(SHENMUE_S1_SHC)
+float Weather_GetPublishedAmbient(void);
+void Weather_SetPublishedAmbient(float ambient);
+float Weather_GetPublishedIntensity(void);
+void Weather_SetPublishedIntensity(float intensity);
+#else
 extern float g_weatherPublishedAmbient, g_weatherPublishedIntensity;
+#endif
 extern uint32_t g_weatherInstructionFlags;
 #endif
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern int32_t g_isWeatherSystemAvailable;
 extern int32_t g_weatherLastYear, g_weatherLastMonth, g_weatherLastDay, g_weatherLastHour, g_weatherLastMinute;
 extern WeatherAirData *g_weatherAir;
 extern int32_t g_weatherFogEnabled, g_weatherCloudEnabled, g_weatherLightingEnabled;
+#endif
 void EFFE_InitializeWeatherTables();
 void EFFE_RestoreWeather(WeatherFixc *weather);
 void EFFE_DetachWeather(WeatherFixc *weather);
@@ -108,10 +123,12 @@ void EFFE_UpdateWeatherWindLinks();
 void EFFE_UpdateWeatherNodes();
 void EFFE_UpdateWeatherAir();
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 extern uint32_t g_rainEffectOffset, g_rainUpdateOffset;
 extern float g_rainParticleWidth, g_rainParticleHeight, g_snowParticleSize, g_rippleParticleSize;
 extern Vector3 g_rainEffectVector0, g_rainEffectVector1, g_snowEffectVector0, g_snowEffectVector1;
 extern uint32_t g_weatherColourRampValue;
+#endif
 void EFFE_InitializeRainSystems(WeatherFixc *weather, float intensity);
 void EFFE_InitializeSnowSystems(WeatherFixc *weather, float intensity);
 void EFFE_InitializeRippleSystems(WeatherFixc *weather, float intensity);

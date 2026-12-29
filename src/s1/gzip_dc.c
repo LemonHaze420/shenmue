@@ -1,4 +1,6 @@
 #include "shenmue_dc.h"
+
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 #include "s1/file_loader_dc.h"
 #include "s1/hlib_dc.h"
 
@@ -63,4 +65,4 @@ void *LoadGzippedSpriteIntoHeapMem_int32_t_uint32_t(const char *filename, int32_
     HLib_FreeTaskDataDefault(((TaskData *)(compressed)));
     return nullptr;
 }
-
+#endif

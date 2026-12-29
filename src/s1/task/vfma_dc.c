@@ -292,10 +292,10 @@ void SCN_Enqueue_VFGI(ScenarioContext *context, void *params) {
 #include <string.h>
 #define vfInitAnimTypeLUT vfInitAnimTypeLUTForGame
 
-uint8_t g_prevHelpIconFlag = 0;
-uint32_t g_mfbtCurrentDefeatedEnemies = 0;
-uint32_t g_70mbBestTimesTicks[5] = SHEN_ZERO;
-uint8_t g_vfMoveAnimTypeLut[3][20] = SHEN_ZERO;
+uint8_t g_prevHelpIconFlag;
+uint32_t g_mfbtCurrentDefeatedEnemies;
+uint32_t g_70mbBestTimesTicks[5];
+uint8_t g_vfMoveAnimTypeLut[3][20];
 
 void vfm_Callback_FightTaskEntry_Callback(TaskData *data);
 void vfg_Callback_GameInfoEntry(TaskData *data);
@@ -339,6 +339,72 @@ void vfResetFightSound(VFMAData *game) {
         if (game->characters[index])
             *((int8_t *)(&game->actors[index]->slot->slotIndex)) = -1;
     }
+}
+
+void vfUpdateSoundTimers(VFMAData *game) {
+    if (game->soundTimer > 0)
+        --game->soundTimer;
+    if (game->soundResetTimer > 0)
+        --game->soundResetTimer;
+}
+
+void vfmaUpdateEnemyPriority(VFMAData *game) {
+    const FightingMotionWork *actor;
+    uint8_t slots[6];
+    float distances[6];
+    uint8_t index;
+    uint8_t selected;
+    uint8_t slot;
+    float distance;
+    uint8_t count;
+    uint8_t rank;
+    const uint8_t *cursor;
+    int8_t value;
+    static constexpr uint8_t kEngagementGroups[16] = {3, 3, 2, 2, 3, 1, 2, 3, 2, 1, 2, 1, 1, 1, 1, 0};
+    game->remainingEnemies = ((uint8_t)(g_pFightStage->activeFightersByTeam[1] + g_pFightStage->readyEnemySlots[1] + g_pFightStage->teamRespawnTimer[1]));
+    if (game->playerSlot == -1) {
+        for (index = 0; index < 6; ++index)
+            game->enemyRanks[index] = 1;
+        return;
+    }
+    actor = game->actors[game->playerSlot];
+    for (index = 0; index < 6; ++index) {
+        game->enemyRanks[index] = 0;
+        slots[index] = index;
+        if (!game->characters[index])
+            distances[index] = 9999.9f;
+        else if (index == game->playerSlot)
+            distances[index] = 9998.9f;
+        else if (index == game->primaryTargetSlot)
+            distances[index] = 0.1f;
+        else if (index == actor->targetSlotIndex)
+            distances[index] = 0.19999999f;
+        else
+            distances[index] = actor->u6.contactPoints[index];
+    }
+    for (selected = 0; selected < 6; ++selected) {
+        for (index = selected + 1; index < 6; ++index) {
+            if (distances[selected] > distances[index]) {
+                distance = distances[selected];
+                distances[selected] = distances[index];
+                distances[index] = distance;
+                slot = slots[selected];
+                slots[selected] = slots[index];
+                slots[index] = slot;
+            }
+        }
+    }
+    if (game->comboTimer > 0)
+        count = 0;
+    else if (!game->remainingEnemies)
+        count = kEngagementGroups[0];
+    else
+        count = kEngagementGroups[game->remainingEnemies / 5];
+    game->engagedEnemies = ((int8_t)(count));
+    cursor = slots;
+    value = 1;
+    for (rank = 0; rank < count; ++rank)
+        game->enemyRanks[*cursor++] = value++;
 }
 
 #endif

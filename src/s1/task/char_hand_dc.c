@@ -32,6 +32,7 @@ HandMotionEntry g_handMotionTable[42] = {{"YKA", nullptr}, {"YKB", nullptr}, {"Y
 
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 void HMOT_UpdateFingerTransformsRecursive(int32_t frame, HandAnimationState *animation, int32_t useDeltas, const HandFingerNode **hierarchy,
     const HandBindTransform **bind, const HandFingerCurveSet **curves, Matrix4x4 **output) {
     int32_t child;
@@ -203,12 +204,14 @@ void HND_DeformVertices(HandAnimationState *animation, Matrix4x4 *matrices) {
     }
     }
 }
+#endif
 
 void HND_UpdateFingers(int32_t frame, HandAnimationState *animation, Matrix4x4 *matrices) {
     HND_BuildFingerTransforms(frame, animation, matrices);
     HND_DeformVertices(animation, matrices);
 }
 
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
 void HND_TransformGripVertices(SHEN_CONST Matrix4x4 *matrix, SHEN_CONST BuiltInModelVertex *vertices, Vector3 *output, int32_t count) {
     do {
         int32_t row;
@@ -524,6 +527,7 @@ int32_t HND_ClassifyGripPolygons(int8_t *limits, const int16_t *polygons, const 
         polygons = ((const int16_t *)(((const SHEN_BYTE *)(polygons)) + stride * 2));
     }
 }
+#endif
 
 #if SHENMUE_IS_DEMO
 

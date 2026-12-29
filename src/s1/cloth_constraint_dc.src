@@ -1,0 +1,72 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _CLMD_ConstrainDistance
+
+; R4 anchor, R5 point, R6 destination (may alias point), FR4 rest length.
+_CLMD_ConstrainDistance:
+    FMOV FR12,@-R15
+    FMOV FR13,@-R15
+    FMOV FR14,@-R15
+    FMOV FR4,FR2
+    FMOV @R4+,FR4
+    FMOV @R5+,FR8
+    FMOV @R4+,FR5
+    FMOV @R5+,FR9
+    FMOV @R4+,FR6
+    FMOV @R5+,FR10
+    FMOV FR4,FR12
+    FMOV FR5,FR13
+    FMOV FR6,FR14
+
+; Measure the separation in FV4 and form point - anchor in FV8.
+    FLDI0 FR7
+    FSUB FR8,FR4
+    FLDI0 FR11
+    FSUB FR9,FR5
+    FSUB FR10,FR6
+    FIPR FV4,FV4
+    FMOV FR7,FR0
+    FSUB FR14,FR10
+    FSUB FR13,FR9
+    FSQRT FR0
+    FSUB FR12,FR8
+    ADD #12,R6
+    .AIF GUARD_LENGTH EQ 1
+    MOV.L LthresholdAddress,R1
+    FMOV @R1,FR1
+    FCMP/GT FR0,FR1
+    BT Lcoincident
+    .AENDI
+
+; anchor + (point - anchor) * (rest length / separation)
+    FDIV FR0,FR2
+    FMUL FR2,FR10
+    FMUL FR2,FR9
+    FMUL FR2,FR8
+    FADD FR14,FR10
+    FADD FR13,FR9
+    .AIF GUARD_LENGTH EQ 1
+    BRA Lstore
+    .AENDI
+    FADD FR12,FR8
+    .AIF GUARD_LENGTH EQ 1
+    .ALIGN 4
+LthresholdAddress:
+    .DATA.L Lthreshold
+Lcoincident:
+    FMOV FR14,FR10
+    FMOV FR13,FR9
+    FMOV FR12,FR8
+    .AENDI
+Lstore:
+    FMOV FR10,@-R6
+    FMOV FR9,@-R6
+    FMOV FR8,@-R6
+    FMOV @R15+,FR14
+    FMOV @R15+,FR13
+    RTS
+    FMOV @R15+,FR12
+    .AIF GUARD_LENGTH EQ 1
+Lthreshold:
+    .DATA.L H'33D6BF95 ; 1.0e-7f
+    .AENDI
+    .END

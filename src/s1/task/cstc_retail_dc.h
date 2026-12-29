@@ -3,7 +3,7 @@
 
 #include "shenmue_dc.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && (SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE))
 #include "s1/hlib_dc.h"
 
 #include <stdbool.h>

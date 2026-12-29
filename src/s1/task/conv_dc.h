@@ -25,42 +25,14 @@ struct ConversationCameraSlotFilterEntry {
     uint8_t count;
 };
 
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 16, kConvCamSlotFilterShortTransition) = {SHEN_ARRAY_BEGIN{0, 0, 4, 16}, {0, 0, 9, 16},
-    {0, 0, 11, 16}, {0, 1, 5, 16}, {0, 1, 8, 16}, {0, 1, 11, 16}, {0, 1, 15, 16}, {0, 1, 16, 16}, {0, 1, 18, 16}, {0, 1, 19, 16}, {0, 1, 20, 16},
-    {0, 1, 21, 16}, {0, 1, 22, 16}, {0, 1, 23, 16}, {0, 1, 24, 16}, {0, 1, 25, 16} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 13, kConvCamSlotFilterNoMapRuntimeFlag);
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 6, kConvCamSlotFilterUnused2) = {
-    SHEN_ARRAY_BEGIN{0, 1, 15, 6}, {0, 1, 16, 6}, {0, 1, 25, 6}, {0, 1, 29, 6}, {0, 1, 30, 6}, {0, 1, 31, 6} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 17, kConvCamSlotFilterTwoEntityConversation);
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 5, kConvCamSlotFilterShortOrMultiParticipantConversation);
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 14, kConvCamSlotFilterAnchorAMac2Class0);
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 8, kConvCamSlotFilterMac2Class1) = {
-    SHEN_ARRAY_BEGIN{0, 1, 0, 8}, {0, 1, 2, 8}, {0, 1, 12, 8}, {0, 1, 17, 8}, {0, 1, 18, 8}, {0, 1, 19, 8}, {0, 1, 20, 8}, {0, 1, 23, 8} SHEN_ARRAY_END};
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 4, kConvCamSlotFilterMac2Class2) = {
-    SHEN_ARRAY_BEGIN{0, 1, 0, 4}, {0, 1, 17, 4}, {0, 1, 20, 4}, {0, 1, 23, 4} SHEN_ARRAY_END};
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 4, kConvCamSlotFilterMac2Class3) = {
-    SHEN_ARRAY_BEGIN{0, 1, 2, 4}, {0, 1, 12, 4}, {0, 1, 18, 4}, {0, 1, 19, 4} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 32, kConvCamSlotFilterAnchorAMac2Class4);
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 29, kConvCamSlotFilterMac2Class5) = {SHEN_ARRAY_BEGIN{0, 1, 0, 29}, {0, 1, 1, 29},
-    {0, 1, 2, 29}, {0, 1, 3, 29}, {0, 1, 4, 29}, {0, 1, 5, 29}, {0, 1, 6, 29}, {0, 1, 7, 29}, {0, 1, 8, 29}, {0, 1, 12, 29}, {0, 1, 13, 29}, {0, 1, 14, 29},
-    {0, 1, 15, 29}, {0, 1, 16, 29}, {0, 1, 17, 29}, {0, 1, 18, 29}, {0, 1, 19, 29}, {0, 1, 20, 29}, {0, 1, 21, 29}, {0, 1, 22, 29}, {0, 1, 23, 29},
-    {0, 1, 24, 29}, {0, 1, 25, 29}, {0, 1, 26, 29}, {0, 1, 27, 29}, {0, 1, 28, 29}, {0, 1, 29, 29}, {0, 1, 30, 29}, {0, 1, 31, 29} SHEN_ARRAY_END};
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 8, kConvCamSlotFilterCurrentCycleOwner) = {
-    SHEN_ARRAY_BEGIN{0, 1, 3, 8}, {0, 1, 4, 8}, {0, 1, 6, 8}, {0, 1, 7, 8}, {0, 1, 9, 8}, {0, 1, 10, 8}, {0, 1, 11, 8}, {0, 1, 15, 8} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 40, kConvCamSlotFilterDoorInteractionCue);
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 6, kConvCamSlotFilterCycleOwnerUnflagged) = {
-    SHEN_ARRAY_BEGIN{0, 0, 9, 6}, {0, 0, 10, 6}, {0, 0, 11, 6}, {0, 0, 12, 6}, {0, 0, 13, 6}, {0, 0, 14, 6} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 5, kConvCamSlotFilterDefaultCyclePolicy);
-SHEN_INLINE constexpr SHEN_ARRAY(ConversationCameraSlotFilterEntry, 10, kConvCamSlotFilterUnused15) = {SHEN_ARRAY_BEGIN{0, 0, 0, 10}, {0, 0, 1, 10},
-    {0, 0, 2, 10}, {0, 0, 3, 10}, {0, 0, 9, 10}, {0, 0, 10, 10}, {0, 0, 11, 10}, {0, 0, 12, 10}, {0, 0, 13, 10}, {0, 0, 14, 10} SHEN_ARRAY_END};
 extern const SHEN_ARRAY(ConversationCameraSlotFilterEntry, 12, kConvCamSlotFilterCurrentStaticDoorActor);
-
-SHEN_INLINE SHEN_CONSTEXPR SHEN_ARRAY(const ConversationCameraSlotFilterEntry *, 17, kConvCamSlotFilterTableById) = {(&kConvCamSlotFilterShortTransition[0]),
-    (&kConvCamSlotFilterNoMapRuntimeFlag[0]), (&kConvCamSlotFilterUnused2[0]), (&kConvCamSlotFilterTwoEntityConversation[0]),
-    (&kConvCamSlotFilterShortOrMultiParticipantConversation[0]), (&kConvCamSlotFilterAnchorAMac2Class0[0]), (&kConvCamSlotFilterMac2Class1[0]),
-    (&kConvCamSlotFilterMac2Class2[0]), (&kConvCamSlotFilterMac2Class3[0]), (&kConvCamSlotFilterAnchorAMac2Class4[0]), (&kConvCamSlotFilterMac2Class5[0]),
-    (&kConvCamSlotFilterCurrentCycleOwner[0]), (&kConvCamSlotFilterDoorInteractionCue[0]), (&kConvCamSlotFilterCycleOwnerUnflagged[0]),
-    (&kConvCamSlotFilterDefaultCyclePolicy[0]), (&kConvCamSlotFilterUnused15[0]), (&kConvCamSlotFilterCurrentStaticDoorActor[0])};
 
 enum ConversationCameraDomain SHEN_ENUM_BASE(uint8_t) {
     kConvDomainSameAxis = 0,
@@ -366,7 +338,12 @@ struct ConversationCameraState {
     float cameraClearanceScale;
     float anchorDistanceXZ;
     float anchorHeightDelta;
+#if defined(SHENMUE_S1_SHC)
+    uint8_t targetCollisionLockActive;
+    SHEN_BYTE retainedcd[3];
+#else
     uint32_t targetCollisionLockActive;
+#endif
     Vector3 targetCollisionLockPos;
     ConversationCameraSlotTable cueCameraSlotTable;
     uint8_t primarySlotCursor;
@@ -496,8 +473,10 @@ float ComputeConversationCameraSlotSpanAlpha(int16_t duration);
 float FlushConversationEpsilon(float value);
 float BlendConversationValue(float from, float to, float alpha);
 Vector3 ConversationBonePosition(Character *character, int32_t nodeId);
+#if !defined(SHENMUE_S1_SHC)
 void TransformPointByInverseYawFrame(SHEN_CREF(Vector3) origin, int32_t yaw, SHEN_CREF(Vector3) input, Vector3 *output);
 uint16_t ConversationPairYaw(SHEN_CREF(Vector3) pointA, SHEN_CREF(Vector3) pointB);
+#endif
 void ApplyEntityTransformWithInverse(Character *character, const Vector3 *input, Vector3 *output);
 void Vector3_ApplyTransRotY(const Vector3 *pointA, const Vector3 *pointB, const Vector3 *localPoint, Vector3 *output);
 void MatrixStack_WorldToYawFrame(const Vector3 *pointA, const Vector3 *pointB, const Vector3 *input, Vector3 *output);
@@ -522,7 +501,11 @@ void ComputeConversationAuthorPair(SHEN_CREF(ConversationAuthorPoint) closeEye, 
     ConversationAuthorPoint *eye, ConversationAuthorPoint *target);
 void ComputeConversationAuthorPoints(ConversationAuthorPoint *eye, ConversationAuthorPoint *target, float distance, float heightDelta, uint8_t setup);
 void ComputeConversationAuthorCoords(ConversationAuthorPoint *eye, ConversationAuthorPoint *target, float distance, float heightDelta, uint8_t setup);
+#if defined(SHENMUE_S1_SHC)
+void ConversationAuthorLocalPoint(const ConversationAuthorPoint *point, Vector3 *result);
+#else
 Vector3 ConversationAuthorLocalPoint(int32_t angle, float distance, float height);
+#endif
 void shenBuildConversationCameraLocalTargetEyeAndFov(Vector3 *eye, Vector3 *target, uint8_t domain, uint8_t slot, float pathAlpha);
 uint32_t ScenarioCharacterId(Character *character);
 void convUpdateForParticipants(int32_t activeCue, Character **participantA, Character **participantB);

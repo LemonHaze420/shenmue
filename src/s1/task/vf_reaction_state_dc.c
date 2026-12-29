@@ -80,6 +80,39 @@ int32_t vfGetMaskCameraYaw(uint16_t mask);
 
 int32_t vfGetMaskCameraYawOffset(VFActor *actor, uint16_t mask);
 
+void vfResetActorReactionQueue(FightingMotionWork *actor) {
+    actor->u4.midFrameQueuedReactionAction = 0;
+    actor->u5.endFrameQueuedReactionAction = 0;
+    actor->activeContactCount = 0;
+    actor->moveFlags |= 0x4000000U;
+    actor->reactionStateFlags = 0;
+    actor->reactionResumeProgramCounter = nullptr;
+    actor->rootReactionVmProgramCounter = nullptr;
+#if defined(SHENMUE_S1_SHC)
+    actor->deferredPriorityPending = 0;
+    actor->rewindReactionQueueTail = 0;
+#else
+    actor->otherPriorityFlags = 0;
+#endif
+    actor->delayedReactionTimer = 0;
+    actor->delayedReactionFramesRemaining = 0;
+    actor->delayedReactionStateActive = 0;
+    actor->inputAliasMaskA = 0;
+    actor->inputAliasMaskB = 0;
+    actor->reactionRingHead = 1;
+    actor->reactionRingTail = 1;
+    actor->inputHistory[0].mask = actor->inputFlags;
+    actor->inputHistory[0].sectorMask = actor->inputFlags;
+    actor->inputHistory[0].directionMask = actor->inputFlags;
+    vfSyncReactionSlotsToTail(actor);
+}
+
+#if defined(SHENMUE_S1_SHC)
+void vfmaUpdateNextReactionCallback(VFActor *actor) {
+    vfmaUpdateNextReaction(actor);
+}
+#endif
+
 void vfmaUpdateNextReaction(VFActor *actor) {
     uint16_t sector;
     uint8_t selection;
@@ -87,8 +120,7 @@ void vfmaUpdateNextReaction(VFActor *actor) {
     uint8_t inputMode;
     VFMAData *game;
     uint8_t inputConsumed = false;
-    actor->previousAnimationEndFrame = 0xffff;
-    actor->previousReactionAnimationId = 0xffff;
+    actor->previousReactionAnimationId = actor->previousAnimationEndFrame = 0xffff;
     actor->pairProcessedMask = 0;
     actor->reactionQueuePhase = 0;
     game = actor->game;
@@ -162,7 +194,7 @@ void vfmaUpdateNextReaction(VFActor *actor) {
                     actor->cameraActiveCounterFrames = 0;
             }
             if (((actor->triggerMask & 0x100U) != 0 || actor->game->battleType == 4) && (actor->inputFlags & 0x4000000fU) == 0) {
-                if (((uint16_t)(actor->cameraIdleCounterFrames)) < 0xffffU)
+                if ((uint16_t)actor->cameraIdleCounterFrames < 0xffff)
                     actor->cameraIdleCounterFrames = ((int16_t)(actor->cameraIdleCounterFrames + 1));
             } else {
                 actor->cameraIdleCounterFrames = 0;
@@ -192,7 +224,11 @@ void vfmaUpdateNextReaction(VFActor *actor) {
     }
     if ((game->flags & (PlayerAggro | FreeBattleExitPrompt | FreeBattleIntroActive | FreeBattleExitActive | BattleCamUiLock)) != 0)
         actor->inputFlags = 0;
-    actor->moveAngleTableIndex = ((int8_t)((vfFindCameraSectorIndex(actor->inputFlags) - vfGetFacingCameraSector(actor->facingYaw) + 8) & 7));
+    {
+        const int8_t inputSector = vfFindCameraSectorIndex(actor->inputFlags);
+        const int32_t facingSector = vfGetFacingCameraSector(actor->facingYaw);
+        actor->moveAngleTableIndex = (int8_t)((inputSector - facingSector + 8) & 7);
+    }
     sector = actor->inputFlags;
     if ((sector & 0xf0U) != (actor->previousCameraControlFlags & 0xf0U) || (actor->hitStateFlags & 0x100U) == 0 || ((actor->hitStateFlags & 0x400U) | 0x800U) != 0 ||
         ((actor->hitStateFlags2 & 0x1d010U) | 0xe0000U) != 0)
@@ -244,7 +280,7 @@ void vfmaUpdateNextReaction(VFActor *actor) {
         actor->FMW_U5 endFrameQueuedReactionActionWord = 0;
         return;
     }
-    if (!vfIsQueuedReactionReady(actor))
+    if (!(uint8_t)vfIsQueuedReactionReady(actor))
         return;
     if (vfUpdateReactionQueueState(&((*actor))) == VFSTATE_MACHINE_RESULT_PREFIXED(YieldToCaller))
         return;
@@ -296,10 +332,10 @@ void vfmaUpdateNextReaction(VFActor *actor) {
             actor->reactionConditionFlags |= 2U;
         if ((actor->inputPressed & 8U) != 0)
             actor->reactionConditionFlags |= 8U;
-        if ((actor->inputPressed & 4U) != 0)
+        if ((actor->inputPressed & 4U) == 4U)
             actor->reactionConditionFlags |= 0x10U;
         if (actor->reactionConditionFlags) {
-            if ((actor->inputPressed & 0x0100U) != 0)
+            if ((actor->inputPressed & 0x100U) == 0x100U)
                 actor->reactionConditionFlags |= 4U;
             else
                 actor->reactionConditionFlags &= ~4U;
@@ -351,19 +387,18 @@ void vfmaUpdateNextReaction(VFActor *actor) {
     if ((actor->motionFlags & 0x08000000U) == 0 || (actor->hitFlags & 4U) == 0) {
         uint8_t index;
         float range;
-        bool nearbyEnemy;
-        if ((actor->inputFlags & 0x4000U) != 0 && (game->flags & 0x3bU) == 0 &&
-            (actor->slotIndex != ((uint8_t)(game->playerSlot)) || game->runningCooldownFrames == 0)) {
-            if (actor->slotIndex == ((uint8_t)(game->playerSlot))) {
-                bool exhausted;
-                if (game->runningFrames < 0xfde8U)
+        uint8_t nearbyEnemy;
+        if ((actor->inputFlags & 0x4000U) != 0 && (game->flags & 0x3bU) == 0) {
+            if (actor->slotIndex == (uint8_t)game->playerSlot) {
+                if (game->runningCooldownFrames != 0)
+                    goto checkMotion;
+                if (game->runningFrames < 0xfde8)
                     ++game->runningFrames;
-                exhausted = game->runningFrames > 300U;
+                if (game->runningFrames > 300
 #if SHENMUE_DC_MODS
-                if (MOD_ENABLED(InfiniteStamina))
-                    exhausted = false;
+                    && !MOD_ENABLED(InfiniteStamina)
 #endif
-                if (exhausted) {
+                ) {
                     actor->followupState = 2;
                     game->runningFrames = 0;
                     game->runningCooldownFrames = 60;
@@ -376,6 +411,7 @@ void vfmaUpdateNextReaction(VFActor *actor) {
             *((uint32_t *)(&actor->nextAction)) = 0x26000000U;
             return;
         }
+checkMotion:
         if ((actor->motionFlags & 0x08000000U) != 0 && (actor->hitFlags & 4U) == 0 && (actor->hitFlags & 0x400U) == 0) {
             actor->followupState = 2;
             *((uint32_t *)(&actor->nextAction)) = 0x26000000U;
@@ -421,10 +457,16 @@ idle:
 }
 
 uint32_t vfAssignPadInfoFor(const VFActor *actor, uint8_t useSlotFlags) {
+    const VFMAData *game = actor->game;
     uint8_t index = 0;
     uint32_t flags = 0;
-    uint16_t held = PADC_GetInput(actor->game->VFMAD_U padCaptureEntry)->held;
-    const int32_t *table = useSlotFlags ? g_vfSlotCommandFlags : g_vfPadCommandFlags;
+    const InputSlot *input = PADC_GetInput(game->VFMAD_U padCaptureEntry);
+    uint16_t held = input->held;
+    const int32_t *table;
+    if (useSlotFlags)
+        table = g_vfSlotCommandFlags;
+    else
+        table = g_vfPadCommandFlags;
     for (; table[index] != -1; ++index) {
         if ((held & 1U) != 0)
             flags |= table[index];
@@ -472,16 +514,18 @@ void vfQueueReactionFlagsForFrame(VFActor *actor, uint8_t clearDiff) {
     const uint8_t next = (head + 1U) & 31U;
     const uint8_t next2 = (head + 2U) & 31U;
     const uint16_t previousMask = previous->mask;
-    uint16_t previousSector = previous->sectorMask;
+    const uint16_t previousSector = previous->sectorMask;
     uint16_t flags = actor->inputFlags;
+    uint16_t sector;
     uint16_t pressed;
     uint16_t released;
     actor->inputMask = ((int16_t)(flags));
-    pressed = ~previousMask & flags;
-    actor->inputPressed = pressed;
-    actor->frameInputPressed = pressed;
+    pressed = actor->frameInputPressed = actor->inputPressed = ~previousMask & flags;
     actor->inputHistory[head].mask = flags;
-    actor->inputHistory[head].pressed = clearDiff == 1 ? 0 : pressed;
+    if (clearDiff == 1)
+        actor->inputHistory[head].pressed = 0;
+    else
+        actor->inputHistory[head].pressed = pressed;
     released = ~flags & previousMask;
     actor->inputHistory[head].released = released;
     actor->releasedInputMask = released;
@@ -489,11 +533,12 @@ void vfQueueReactionFlagsForFrame(VFActor *actor, uint8_t clearDiff) {
         actor->inputHistory[head].directionMask = flags;
     else
         actor->inputHistory[head].directionMask = previousSector;
-    if ((flags & 0xc0U) == 0)
-        flags |= previousSector & 0xc0U;
-    if ((flags & 0x30U) == 0)
-        flags |= previousSector & 0x30U;
-    actor->inputHistory[head].sectorMask = flags;
+    sector = flags;
+    if ((sector & 0xc0U) == 0)
+        sector |= previousSector & 0xc0U;
+    if ((sector & 0x30U) == 0)
+        sector |= previousSector & 0x30U;
+    actor->inputHistory[head].sectorMask = sector;
     actor->reactionRingHead = next;
     if (next == actor->u9.slots.primary)
         actor->u9.slots.primary = next2;
@@ -571,8 +616,10 @@ VFStateMachineResult vfUpdateReactionQueueState(VFActor *actor) {
 
 VFStateMachineResult vfHandlePriorityReactionFlags(VFActor *actor) {
     if ((actor->reactionOverrideActive & 1) == 0 && (((uint16_t)(actor->inputMask)) & 0x0300) != 0) {
+        uint16_t previous;
         actor->reactionStateFlags &= ~1;
-        if ((actor->inputHistory[(actor->reactionRingHead + 0xffffU) & 31U].pressed & 0x0300U) != 0)
+        previous = (uint16_t)(actor->reactionRingHead - 1) & 31;
+        if ((actor->inputHistory[previous].pressed & 0x0300U) != 0)
             actor->reactionRingTail = ((int8_t)(actor->reactionRingHead));
         if ((actor->hitStateFlags2 & 0x1000U) == 0) {
             if ((((uint16_t)(actor->inputMask)) & 0x0200) == 0)
@@ -637,18 +684,6 @@ void vfSyncReactionSlotsToTail(VFActor *actor) {
     actor->reactionSlotCurrent = ((uint8_t)(actor->reactionRingTail));
 }
 
-#if SHENMUE_IS_S1
-int32_t VF_ReturnConst_0(void) {
-    return 3;
-}
-#endif
-
-#if SHENMUE_IS_S1
-int32_t VF_ReturnConst_1(void) {
-    return 3;
-}
-#endif
-
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 int32_t VF_ReturnConst_2(void) {
     return 6;
@@ -659,19 +694,6 @@ int32_t vfGetMaskCameraYawOffset(VFActor *actor, uint16_t mask) {
     if (actor->FMW_U6 contactPoints[actor->targetSlotIndex] < 3.0f && (actor->groundContactFlags & 1) == 0 && (actor->FMW_U1 targetActor->moveFlags & 0x20U) == 0)
         return vfGetMaskCameraYaw(mask) - ReturnCurrentFixed16Angle() - ((int16_t)(actor->contactAngles[actor->targetSlotIndex]));
     return vfGetMaskCameraYaw(mask) - ReturnCurrentFixed16Angle() - ((int16_t)(actor->facingYaw));
-}
-
-bool vfIsYawWithin(int32_t yaw, int32_t center, int16_t range) {
-    if (!(SHEN_FABS((float)((int16_t)(yaw - center))) > (float)range))
-        return true;
-    return false;
-}
-
-void vfResetReactionProgram(VFActor *actor) {
-    actor->reactionResumeProgramCounter = nullptr;
-    actor->reactionVmProgramCounter = ((VFActionDescriptor *)(((SHEN_BYTE *)(((const SHEN_BYTE *)(actor->reactionScriptBase))))));
-    actor->delayedReactionTimer = 0;
-    actor->delayedReactionStateActive = 0;
 }
 
 void vfResetActorAICommandSlot(VFActor *actor);

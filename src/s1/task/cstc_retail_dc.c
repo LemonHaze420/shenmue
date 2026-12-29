@@ -1,6 +1,6 @@
 #include "s1/task/cstc_retail_dc.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && (SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE))
 #include "s1/input_dc.h"
 #include "s1/subtitles_dc.h"
 #include "s1/task/mmtk_dc.h"

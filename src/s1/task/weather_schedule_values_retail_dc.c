@@ -4,17 +4,41 @@
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include <mathf.h>
 
+#if defined(SHENMUE_S1_SHC)
+static struct WeatherScheduleOverrides {
+    int32_t active, allowed;
+    float cloud, rain, snow;
+} g_scheduleOverrides = SHEN_ZERO;
+#define g_activeWeatherOverrides g_scheduleOverrides.active
+#define g_allowWeatherOverrideValues g_scheduleOverrides.allowed
+#define g_overrideCloudIntensity g_scheduleOverrides.cloud
+#define g_overrideRainIntensity g_scheduleOverrides.rain
+#define g_overrideSnowIntensity g_scheduleOverrides.snow
+#else
 int32_t g_activeWeatherOverrides = 0;
 int32_t g_allowWeatherOverrideValues = 0;
 float g_overrideCloudIntensity = 0.0f, g_overrideRainIntensity = 0.0f, g_overrideSnowIntensity = 0.0f;
+#endif
 
 void Weather_ResetScheduleOverrides() {
     g_activeWeatherOverrides = 0;
     g_allowWeatherOverrideValues = 1;
+#if defined(SHENMUE_S1_SHC)
+    g_overrideCloudIntensity = 0.0f;
+    g_overrideRainIntensity = 0.0f;
+    g_overrideSnowIntensity = 0.0f;
+#else
     g_overrideSnowIntensity = 0.0f;
     g_overrideCloudIntensity = 0.0f;
     g_overrideRainIntensity = 0.0f;
+#endif
 }
+
+#if defined(SHENMUE_S1_SHC)
+void Weather_AllowScheduleOverrides(int32_t allow) {
+    g_allowWeatherOverrideValues = allow;
+}
+#endif
 
 float Weather_ReadScheduleCloudIntensity(SHEN_CONST WeatherDateSchedule *schedule) {
     float value;

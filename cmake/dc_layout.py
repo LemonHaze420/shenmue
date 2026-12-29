@@ -82,6 +82,7 @@ def link(shc, args, forward):
     alignments = [int(row.pop()) for row in rows]
     objects = [line for line in args.objects_file.read_text().splitlines() if line.strip()]
     pads = [0] * len(rows)
+    assembled = {}
     directory = args.dynamic.parent
     listing = directory / "objects_dynamic.txt"
     output = Path(forward[forward.index("--output") + 1]).resolve()
@@ -90,7 +91,9 @@ def link(shc, args, forward):
         for k, (path, section, module, target) in enumerate(rows):
             if pads[k]:
                 pad = directory / f"dynamic{k}.obj"
-                pad_object(shc, argparse.Namespace(compiler_root=args.compiler_root, section=section, size=pads[k], output=pad))
+                if assembled.get(pad) != pads[k]:
+                    pad_object(shc, argparse.Namespace(compiler_root=args.compiler_root, section=section, size=pads[k], output=pad))
+                    assembled[pad] = pads[k]
                 inputs.insert(inputs.index(path), str(pad))
         listing.write_text("\n".join(inputs) + "\n")
         status = subprocess.run([sys.executable, str(args.tools / "shc.py"), "link", "--compiler-root", str(args.compiler_root),
@@ -102,7 +105,7 @@ def link(shc, args, forward):
         for k, (path, section, module, target) in enumerate(rows):
             if (module, section) not in starts:
                 continue
-            want = int(target, 16) - (starts[module, section] + shift)
+            want = (int(target, 16) & 0x1fffffff) - (starts[module, section] & 0x1fffffff) - shift
             want -= want % 4
             if want >= 4:
                 pads[k] += want

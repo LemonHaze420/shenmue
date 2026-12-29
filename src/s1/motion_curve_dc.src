@@ -1,0 +1,1066 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _MOTN_ConstructCurveKey
+    .EXPORT _MOTN_InterpolateCurveKeys
+    .EXPORT _MOTN_CalculateKeyframeForTime
+    .EXPORT _MOTN_ReadReverseKeyframe
+    .EXPORT _MOTN_EvaluateCubicSegment
+    .EXPORT _MOTN_InterpolateCurveSlope
+    .EXPORT _MOTN_ReadNodePosition
+    .EXPORT _MOTN_ReadNodeRotation
+    .EXPORT _MOTN_ReadKeyframeData
+    .AIF HOLD_SHORT_INTERVALS EQ 1
+    .IMPORT _g_motnHoldShortIntervals
+    .AENDI
+    .IMPORT _kMotionInterpolationEpsilon
+    .IMPORT _F16ToF32
+    .IMPORT _g_motnFrameCount
+    .IMPORT _g_RootMotionVector
+    .IMPORT _g_motnMirror
+    .IMPORT _g_motnReverse
+    .IMPORT _kMotionMirrorDirections
+    .IMPORT _g_motnDecodeBlock2Bytes
+    .IMPORT _g_motnDecodeBlock2Words
+    .IMPORT _g_motnDecodeBlock3Bytes
+    .IMPORT _g_motnDecodeBlock3Words
+    .IMPORT _g_motnDecodeBlock4
+    .IMPORT _g_motnDecodeBlock5
+
+; Expand the two-bit channel descriptor to a key containing time, both slopes and value.
+_MOTN_ConstructCurveKey:
+    MOV.L @(4,R4),R0
+    MOV.L R0,@R5
+    MOV.B @(8,R4),R0
+    MOV #0,R1
+    CMP/EQ R0,R1
+    BT LemptyKey
+    MOV #1,R1
+    CMP/EQ R0,R1
+    BT LvalueKey
+    MOV #2,R1
+    CMP/EQ R0,R1
+    BT LsharedSlopeKey
+    MOV #3,R1
+    CMP/EQ R0,R1
+    BT LseparateSlopeKey
+    RTS
+    NOP
+LemptyKey:
+    XOR R0,R0
+    MOV.W R0,@(4,R5)
+    MOV.W R0,@(6,R5)
+    MOV.W R0,@(8,R5)
+    RTS
+    NOP
+LvalueKey:
+    XOR R0,R0
+    MOV.W R0,@(4,R5)
+    MOV.W R0,@(6,R5)
+    MOV.L @R4,R1
+    MOV.W @R1,R0
+    MOV.W R0,@(8,R5)
+    RTS
+    NOP
+LsharedSlopeKey:
+    MOV.L @R4,R1
+    MOV.W @R1,R0
+    MOV.W R0,@(4,R5)
+    MOV.W R0,@(6,R5)
+    MOV.W @(2,R1),R0
+    MOV.W R0,@(8,R5)
+    RTS
+    NOP
+LseparateSlopeKey:
+    MOV.L @R4,R1
+    MOV.W @R1,R0
+    MOV.W R0,@(4,R5)
+    MOV.W @(2,R1),R0
+    MOV.W R0,@(6,R5)
+    MOV.W @(4,R1),R0
+    MOV.W R0,@(8,R5)
+    RTS
+    NOP
+
+; Inline F16ToF32 for the two values and the outgoing and incoming tangents.
+    .MACRO CurveComponent key,offset,dst,bias,done
+    MOV.W @(\offset,\key),R0
+    MOV R0,R2
+    SHLL16 R2
+    SHLL R2
+    ROTCL R0
+    FLDI0 \dst
+    TST R2,R2
+    MOV.L \bias,R1
+    BT \done
+    SHLR2 R2
+    SHLR R2
+    SHLR R0
+    ROTCR R2
+    ADD R1,R2
+    LDS R2,FPUL
+    FSTS FPUL,\dst
+\done:
+    .ENDM
+
+_MOTN_InterpolateCurveKeys:
+    CurveComponent R4,8,FR3,LvalueBias,LvalueFirst
+    CurveComponent R4,6,FR2,LvalueBias,LvalueOut
+    CurveComponent R5,4,FR1,LvalueBias,LvalueIn
+    CurveComponent R5,8,FR0,LvalueBias,LvalueSecond
+    FMOV @R5,FR5
+    FMOV @R4,FR6
+    FSUB FR6,FR5
+    FSUB FR6,FR4
+    FDIV FR5,FR4
+    .AIF HOLD_SHORT_INTERVALS EQ 1
+    MOV.L LholdFlag,R0
+    MOV.L @R0,R0
+    TST R0,R0
+    BT Linterpolate
+    MOV.L LholdLimitPtr,R0
+    FMOV @R0+,FR7
+    FCMP/GT FR5,FR7
+    BF Linterpolate
+    RTS
+    FMOV FR3,FR0
+    .ALIGN 4
+LholdFlag:
+    .DATA.L _g_motnHoldShortIntervals
+LholdLimitPtr:
+    .DATA.L LholdLimit
+    .AENDI
+; FR4 is normalized time, FR5 is the original duration.
+Linterpolate:
+    FMOV FR4,FR7
+    FMUL FR4,FR7
+    FMOV FR7,FR8
+    FMUL FR4,FR8
+    FMOV FR8,FR9
+    FADD FR8,FR9
+    FMOV FR7,FR10
+    FADD FR7,FR10
+    FMOV FR10,FR11
+    FADD FR7,FR10
+    FADD FR8,FR4
+    FSUB FR11,FR4
+    FMUL FR4,FR2
+    FSUB FR7,FR8
+    FMUL FR8,FR1
+    FADD FR2,FR1
+    FMUL FR5,FR1
+    FMOV FR9,FR6
+    FSUB FR10,FR9
+    FLDI1 FR7
+    FADD FR7,FR9
+    FMUL FR9,FR3
+    FSUB FR6,FR10
+    FMUL FR10,FR0
+    FADD FR3,FR1
+    RTS
+    FADD FR1,FR0
+    .ALIGN 4
+LvalueBias:
+    .DATA.L H'38000000
+    .AIF HOLD_SHORT_INTERVALS EQ 1
+LholdLimit:
+    .DATA.L H'3D23D70A ; 0.04 seconds
+    .AENDI
+
+; Shared cursor state for both sampling directions. R4 is the channel and FR4 the requested time.
+; R1 walks the packed values, R2 is the current key. The first reference lives in R9/FR1/R10
+; and the second in R6/FR6/R3. Both exits share the interval sampling code below.
+    .MACRO OpenChannel cached
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    STS.L PR,@-R15
+    ADD #-24,R15
+    MOV.L @(16,R4),R1
+    MOV.W @(2,R4),R0
+    MOV R0,R2
+    TST R2,R2
+    BT \cached
+    DT R2
+\cached:
+    MOV R2,R7
+    .ENDM
+
+; Read the frame number at R7 from the channel's byte or word stream.
+    .MACRO ReadFrame byteFrame,ready
+    MOV.L @(4,R4),R0
+    TST R0,R0
+    BF \byteFrame
+    SHLL R7
+    MOV.L @(8,R4),R0
+    MOV.W @(R0,R7),R5
+    BRA \ready
+    EXTU.W R5,R7
+    .ENDM
+    .MACRO FrameTime byteFrame,ready,scale,time
+\byteFrame:
+    MOV.B @(R0,R7),R5
+    EXTU.B R5,R7
+\ready:
+    LDS R7,FPUL
+    MOV.L \scale,R0
+    FLOAT FPUL,\time
+    FMOV @R0,FR0
+    .ENDM
+
+; Descriptors are packed from the top two bits down.
+    .MACRO KeyType second,third,fourth
+    MOV R2,R5
+    SHLR2 R5
+    MOV.L @(12,R4),R0
+    MOV.B @(R0,R5),R7
+    MOV R2,R0
+    AND #3,R0
+    CMP/EQ #3,R0
+    BT \fourth
+    CMP/EQ #2,R0
+    BT \third
+    CMP/EQ #1,R0
+    BT \second
+    SHLR2 R7
+\second:
+    SHLR2 R7
+\third:
+    SHLR2 R7
+\fourth:
+    MOV R7,R0
+    AND #3,R0
+    .ENDM
+
+    .MACRO FinalFrame count,scale,time
+    MOV.L \count,R0
+    MOV.W @R0,R0
+    DT R0
+    LDS R0,FPUL
+    MOV.L \scale,R0
+    FLOAT FPUL,\time
+    FMOV @R0,FR0
+    .ENDM
+
+_MOTN_CalculateKeyframeForTime:
+    OpenChannel LforwardCached
+    ReadFrame LforwardByte,LforwardTime
+    FrameTime LforwardByte,LforwardTime,LforwardScale,FR1
+    FMUL FR0,FR1
+    FCMP/GT FR4,FR1
+    BF LforwardCursor
+    XOR R0,R0
+    MOV.L R0,@(20,R4)
+    MOV.W R0,@(2,R4)
+LforwardCursor:
+    XOR R2,R2
+    MOV.L @(20,R4),R0
+    TST R0,R0
+    BT LforwardStart
+    MOV.L @(20,R4),R1
+    MOV.W @(2,R4),R0
+    MOV R0,R2
+LforwardStart:
+    MOV.W @(0,R4),R0
+    DT R0
+    CMP/EQ R0,R2
+    BF LforwardInterior
+    FinalFrame LforwardCount,LforwardScale,FR6
+    BRA LforwardType
+    FMUL FR0,FR6
+    .ALIGN 4
+LforwardScale:
+    .DATA.L LframeDuration
+LforwardCount:
+    .DATA.L _g_motnFrameCount
+LforwardInterior:
+    TST R2,R2
+    BF LforwardResume
+    BRA LforwardType
+    FLDI0 FR6
+LforwardResume:
+    MOV R2,R7
+    DT R7
+    ReadFrame LresumeByte,LresumeTime
+    FrameTime LresumeByte,LresumeTime,LresumeScale,FR6
+    FMUL FR0,FR6
+LforwardType:
+    MOV R1,R6
+    KeyType LforwardSecond,LforwardThird,LforwardFourth
+    MOV R0,R3
+    ADD #1,R2
+    SHLL R0
+    ADD R0,R1
+; Advance until the next key lies beyond the requested time.
+LforwardNext:
+    MOV.W @(0,R4),R0
+    DT R0
+    CMP/GT R2,R0
+    BF LforwardCheckEnd
+    MOV R6,R9
+    MOV R3,R10
+    FMOV FR6,FR1
+    KeyType LnextSecond,LnextThird,LnextFourth
+    MOV R0,R3
+    MOV R1,R6
+    MOV R2,R7
+    DT R7
+    ReadFrame LnextByte,LnextTime
+    .ALIGN 4
+LresumeScale:
+    .DATA.L LframeDuration
+    FrameTime LnextByte,LnextTime,LnextScale,FR6
+    FMUL FR0,FR6
+    FCMP/GT FR4,FR6
+    BT LforwardCheckEnd
+    MOV.L R1,@(20,R4)
+    MOV R2,R0
+    MOV.W R0,@(2,R4)
+    ADD #1,R2
+    MOV R3,R0
+    SHLL R0
+    BRA LforwardNext
+    ADD R0,R1
+    .ALIGN 4
+LnextScale:
+    .DATA.L LframeDuration
+LforwardCheckEnd:
+    MOV.W @(0,R4),R0
+    DT R0
+    CMP/EQ R2,R0
+    BF LforwardSample
+    MOV R6,R9
+    MOV R3,R10
+    FMOV FR6,FR1
+    FinalFrame LforwardLastCount,LforwardLastScale,FR6
+    FMUL FR0,FR6
+    MOV R1,R6
+    KeyType LlastSecond,LlastThird,LlastFourth
+    MOV R0,R3
+LforwardSample:
+    FMOV FR6,FR3
+    FSUB FR4,FR3
+    FABS FR3
+    MOV.L LforwardTolerance,R0
+    FMOV @R0,FR2
+    FCMP/GT FR3,FR2
+    BF LforwardInterpolate
+    BRA LsampleEnd
+    NOP
+    .ALIGN 4
+LforwardLastCount:
+    .DATA.L _g_motnFrameCount
+LforwardLastScale:
+    .DATA.L LframeDuration
+LforwardTolerance:
+    .DATA.L _kMotionInterpolationEpsilon
+LforwardInterpolate:
+    FCMP/GT FR4,FR6
+    BF LforwardPastEnd
+    BRA LsampleInterval
+    NOP
+LforwardPastEnd:
+    MOV R6,R9
+    MOV R3,R10
+    FMOV FR6,FR1
+    BRA LsampleStart
+    NOP
+    .ALIGN 4
+
+_MOTN_ReadReverseKeyframe:
+    OpenChannel LreverseCached
+    ReadFrame LreverseByte,LreverseTime
+    FrameTime LreverseByte,LreverseTime,LreverseScale,FR6
+    FMUL FR0,FR6
+    MOV.W @(2,R4),R0
+    TST R0,R0
+    BF LreverseCheckTime
+    FLDI0 FR6
+LreverseCheckTime:
+    FCMP/GT FR4,FR6
+    BT LreverseCursor
+    XOR R0,R0
+    MOV.L R0,@(20,R4)
+LreverseCursor:
+    MOV.L @(20,R4),R0
+    TST R0,R0
+    BF LreverseResume
+    MOV.W @(0,R4),R0
+    CMP/EQ #2,R0
+    BF LreverseEnd
+; Two keys have no interior frames. Step over the first value directly.
+    MOV #1,R0
+    MOV R0,R2
+    MOV.W R0,@(2,R4)
+    MOV.L @(12,R4),R0
+    MOV.B @R0,R0
+    SHLR2 R0
+    SHLR2 R0
+    SHLR2 R0
+    AND #3,R0
+    SHLL R0
+    MOV.L @(16,R4),R1
+    ADD R0,R1
+    BRA LreverseType
+    MOV.L R1,@(20,R4)
+LreverseScale:
+    .DATA.L LframeDuration
+LreverseEnd:
+    DT R0
+    MOV R0,R2
+    MOV.W R0,@(2,R4)
+    KeyType LendSecond,LendThird,LendFourth
+    MOV R0,R5
+    MOV.L @(24,R4),R0
+    SHLL R5
+    NEG R5,R5
+    ADD R5,R0
+    MOV R0,R1
+    BRA LreverseType
+    MOV.L R1,@(20,R4)
+LreverseResume:
+    MOV.L @(20,R4),R0
+    MOV R0,R1
+    MOV.W @(2,R4),R0
+    MOV R0,R2
+LreverseType:
+    KeyType LreverseSecond,LreverseThird,LreverseFourth
+    MOV R0,R3
+    MOV R1,R6
+    MOV.W @(0,R4),R0
+    DT R0
+    CMP/EQ R0,R2
+    BF LreverseInterior
+    FinalFrame LreverseCount,LreverseEndScale,FR6
+    BRA LreverseCheckFirst
+    FMUL FR0,FR6
+LreverseCount:
+    .DATA.L _g_motnFrameCount
+LreverseEndScale:
+    .DATA.L LframeDuration
+LreverseInterior:
+    TST R2,R2
+    BF LreverseFrame
+    BRA LreverseCheckFirst
+    FLDI0 FR6
+LreverseFrame:
+    MOV R2,R7
+    DT R7
+    ReadFrame LreverseFrameByte,LreverseFrameTime
+    FrameTime LreverseFrameByte,LreverseFrameTime,LreverseFrameScale,FR6
+    FMUL FR0,FR6
+LreverseCheckFirst:
+    TST R2,R2
+    BF LreversePrevious
+    BRA LsampleStart
+    NOP
+    .ALIGN 4
+LreverseFrameScale:
+    .DATA.L LframeDuration
+LreversePrevious:
+    DT R2
+    KeyType LprevSecond,LprevThird,LprevFourth
+    MOV R0,R10
+    SHLL R0
+    SUB R0,R1
+    MOV R1,R9
+    TST R2,R2
+    BF LpreviousFrame
+    BRA LreverseCheckEnd
+    FLDI0 FR1
+LpreviousFrame:
+    MOV R2,R7
+    DT R7
+    ReadFrame LprevByte,LprevTime
+    FrameTime LprevByte,LprevTime,LprevScale,FR1
+    FMUL FR0,FR1
+LreverseCheckEnd:
+    FinalFrame LreverseLastCount,LprevScale,FR3
+    FMUL FR3,FR0
+    FCMP/GT FR4,FR0
+    BT LreverseNext
+    BRA LsampleEnd
+    NOP
+    .ALIGN 4
+LprevScale:
+    .DATA.L LframeDuration
+LreverseLastCount:
+    .DATA.L _g_motnFrameCount
+; Walk back one packed value at a time and remember the last complete interval.
+LreverseNext:
+    TST R2,R2
+    BT LreverseSample
+    FCMP/GT FR4,FR1
+    BF LreverseSample
+    MOV.L R1,@(20,R4)
+    MOV R2,R0
+    MOV.B R0,@(2,R4)
+    MOV R9,R6
+    MOV R10,R3
+    FMOV FR1,FR6
+    DT R2
+    KeyType LbackSecond,LbackThird,LbackFourth
+    MOV R0,R10
+    SHLL R0
+    SUB R0,R1
+    MOV R1,R9
+    TST R2,R2
+    BT LreverseAtStart
+    MOV R2,R7
+    DT R7
+    ReadFrame LbackByte,LbackTime
+    FrameTime LbackByte,LbackTime,LbackScale,FR1
+    BRA LreverseNext
+    FMUL FR0,FR1
+LbackScale:
+    .DATA.L LframeDuration
+LreverseAtStart:
+    BRA LreverseNext
+    FLDI0 FR1
+LreverseSample:
+    MOV #3,R5
+    FMOV FR1,FR3
+    FSUB FR4,FR3
+    FABS FR3
+    MOV.L LreverseTolerance,R0
+    FMOV @R0,FR2
+    FCMP/GT FR3,FR2
+    BF LreverseInterpolate
+    BRA LsampleStart
+    NOP
+LreverseTolerance:
+    .DATA.L _kMotionInterpolationEpsilon
+LreverseInterpolate:
+    FCMP/GT FR1,FR4
+    BF LreversePastStart
+    FCMP/GT FR4,FR6
+    BF LreversePastStart
+    BRA LsampleInterval
+    NOP
+LreversePastStart:
+    BRA LsampleStart
+    NOP
+
+; Both traversals share these three tails. Build the two MotnKeyReferences in the
+; caller's interval, then allocate space for the two expanded MotnCurveKeys.
+    .MACRO StoreInterval constructor
+    MOV R15,R4
+    MOV.L R9,@R4
+    MOV #4,R0
+    FMOV FR1,@(R0,R4)
+    MOV #8,R0
+    MOV.L R10,@(R0,R4)
+    ADD #12,R4
+    MOV.L R6,@R4
+    MOV #4,R0
+    FMOV FR6,@(R0,R4)
+    MOV #8,R0
+    MOV.L R3,@(R0,R4)
+    MOV R15,R4
+    ADD #-24,R15
+    MOV.L \constructor,R6
+    MOV R15,R5
+    .ENDM
+    .MACRO CloseInterval
+    ADD #24,R15
+    ADD #24,R15
+    LDS.L @R15+,PR
+    MOV.L @R15+,R10
+    RTS
+    MOV.L @R15+,R9
+    .ENDM
+LsampleInterval:
+    StoreInterval LbuildInterval
+    JSR @R6
+    ADD #12,R5
+    MOV R15,R5
+    JSR @R6
+    ADD #12,R4
+    MOV R15,R5
+    MOV.L LinterpolateKeys,R3
+    MOV R15,R4
+    JSR @R3
+    ADD #12,R4
+    CloseInterval
+LbuildInterval:
+    .DATA.L _MOTN_ConstructCurveKey
+LinterpolateKeys:
+    .DATA.L _MOTN_InterpolateCurveKeys
+
+LsampleEnd:
+    StoreInterval LbuildEnd
+    ADD #12,R4
+    JSR @R6
+    ADD #12,R5
+    MOV.L LconvertEnd,R7
+    MOV.W @(20,R15),R0
+    JSR @R7
+    MOV R0,R4
+    CloseInterval
+    .ALIGN 4
+LbuildEnd:
+    .DATA.L _MOTN_ConstructCurveKey
+LconvertEnd:
+    .DATA.L _F16ToF32
+
+LsampleStart:
+    StoreInterval LbuildStart
+    JSR @R6
+    ADD #12,R5
+    MOV.L LconvertStart,R7
+    MOV.W @(20,R15),R0
+    JSR @R7
+    MOV R0,R4
+    CloseInterval
+LbuildStart:
+    .DATA.L _MOTN_ConstructCurveKey
+LconvertStart:
+    .DATA.L _F16ToF32
+LframeDuration:
+    .DATA.L H'3D088888 ; kMotionFrameDuration
+
+; Evaluate a full-precision cubic segment from two MotionSequenceCurveKeys.
+; FR4 is elapsed time, FR2 is reciprocal duration. Keep their powers separate.
+_MOTN_EvaluateCubicSegment:
+    FMOV @R4,FR7
+    FSUB FR7,FR4
+    FMOV @R5,FR3
+    FSUB FR7,FR3
+    FLDI1 FR2
+    FDIV FR3,FR2
+    FMOV FR4,FR3
+    FMUL FR3,FR3
+    FMOV FR3,FR5
+    FMUL FR4,FR3
+    FMOV FR2,FR6
+    FMUL FR6,FR6
+    FMOV FR6,FR7
+    FMUL FR2,FR7
+    FMUL FR3,FR7
+    FADD FR7,FR7
+    FMOV FR6,FR8
+    FMUL FR5,FR8
+    FMOV FR8,FR9
+    FADD FR8,FR8
+    MOV #12,R0
+    FADD FR9,FR8
+    FMOV @(R0,R4),FR9
+    FSUB FR8,FR7
+    FMOV @(R0,R5),FR10
+    FMOV FR9,FR8
+    FSUB FR10,FR9
+    FMUL FR9,FR7
+    FADD FR8,FR7
+    FMOV FR7,FR0
+; Add the second key's incoming slope and the first key's outgoing slope.
+    FMOV FR3,FR7
+    FMUL FR6,FR7
+    MOV #4,R0
+    FMOV FR5,FR8
+    FMUL FR2,FR8
+    FMOV @(R0,R5),FR9
+    FSUB FR8,FR7
+    MOV #8,R0
+    FMUL FR7,FR9
+    FMOV @(R0,R4),FR10
+    FADD FR9,FR0
+    FSUB FR8,FR7
+    FADD FR4,FR7
+    FMUL FR7,FR10
+    RTS
+    FADD FR10,FR0
+
+; Derivative of the packed curve. MOTN_ReadCurveIntervalSlope saves FR12 for the squared elapsed time.
+_MOTN_InterpolateCurveSlope:
+    CurveComponent R4,8,FR3,LslopeBias,LslopeFirst
+    CurveComponent R4,6,FR2,LslopeBias,LslopeOut
+    CurveComponent R5,4,FR1,LslopeBias,LslopeIn
+    CurveComponent R5,8,FR0,LslopeBias,LslopeSecond
+    FMOV @R4,FR7
+    FSUB FR0,FR3
+    FMOV @R5,FR6
+    FSUB FR7,FR4
+    FLDI1 FR5
+    FSUB FR7,FR6
+    FMOV FR4,FR8
+    FDIV FR6,FR5
+    FMOV FR5,FR7
+    FMUL FR8,FR8
+    FMOV FR4,FR10
+    FMUL FR7,FR7
+    FMOV FR8,FR12
+    FMUL FR7,FR8
+    FMOV FR8,FR9
+    FADD FR9,FR8
+    FLDI1 FR11
+    FADD FR9,FR8
+    FMUL FR5,FR10
+    FADD FR10,FR10
+    FSUB FR10,FR8
+    FMUL FR8,FR1
+    FMOV FR1,FR0
+    FSUB FR10,FR8
+    FADD FR11,FR8
+    FMUL FR8,FR2
+    FADD FR2,FR0
+    FMOV FR12,FR8
+    FMUL FR7,FR8
+    FMUL FR5,FR8
+    FMOV FR8,FR9
+    FADD FR8,FR8
+    FADD FR9,FR8
+    FADD FR8,FR8
+    FMOV FR7,FR9
+    FMUL FR4,FR9
+    FMOV FR9,FR10
+    FADD FR10,FR9
+    FADD FR10,FR9
+    FADD FR9,FR9
+    FSUB FR9,FR8
+    FMUL FR8,FR3
+    RTS
+    FADD FR3,FR0
+LslopeBias:
+    .DATA.L H'38000000
+
+; Read one translation or rotation triplet. R14 is the node, R12 the 28-byte
+; channel cursor, R13 the byte offset within a three-float vector and R10 the sampler.
+    .MACRO OpenNode frameTime,channels,missing,empty
+    MOV.L R14,@-R15
+    MOV R4,R14
+    MOV.L R13,@-R15
+    MOVA \frameTime,R0
+    MOV.L R12,@-R15
+    MOV.L R11,@-R15
+    MOV.L R10,@-R15
+    MOV.L R9,@-R15
+    MOV.L R8,@-R15
+    FMOV FR15,@-R15
+    FMOV FR14,@-R15
+    MOV.L @(\channels,R14),R12
+    STS.L PR,@-R15
+    TST R12,R12
+    BT \missing
+    MOV.W @R12,R3
+    TST R3,R3
+    BT \empty
+    FMOV @R0,FR3
+    XOR R13,R13
+    FMOV FR4,FR14
+    MOV R14,R8
+    FMUL FR3,FR14
+    .ENDM
+    .MACRO SampleAxis
+    FMOV FR14,FR4
+    JSR @R10
+    MOV R12,R4
+    FMUL FR15,FR0
+    .ENDM
+    .MACRO CloseNode
+    LDS.L @R15+,PR
+    FMOV @R15+,FR14
+    FMOV @R15+,FR15
+    MOV.L @R15+,R8
+    MOV.L @R15+,R9
+    MOV.L @R15+,R10
+    MOV.L @R15+,R11
+    MOV.L @R15+,R12
+    MOV.L @R15+,R13
+    RTS
+    MOV.L @R15+,R14
+    .ENDM
+
+_MOTN_ReadNodePosition:
+    OpenNode LpositionTime,28,LbindPosition,LbindPosition
+    MOV #64,R0
+    ADD #16,R8
+    FMOV @(R0,R14),FR15
+    MOV.L LpositionDirection,R2
+    MOV.L LrootVector,R11
+    MOV.L @R2,R3
+    TST R3,R3
+    BF/S LpositionReverse
+    MOV #12,R9
+    MOV.L LpositionForwardFn,R10
+    BRA LcheckPositionMirror
+    NOP
+    .ALIGN 4
+LpositionTime:
+    .DATA.L H'3D088888 ; kMotionFrameDuration
+LpositionDirection:
+    .DATA.L _g_motnReverse
+LrootVector:
+    .DATA.L _g_RootMotionVector
+LpositionForwardFn:
+    .DATA.L _MOTN_CalculateKeyframeForTime
+LpositionReverse:
+    MOV.L LpositionReverseFn,R10
+LcheckPositionMirror:
+    MOV.L LpositionMirror,R3
+    MOV.L @R3,R2
+    TST R2,R2
+    BT LpositionAxis
+    BRA LmirroredX
+    NOP
+    .ALIGN 4
+LpositionReverseFn:
+    .DATA.L _MOTN_ReadReverseKeyframe
+LpositionMirror:
+    .DATA.L _g_motnMirror
+; The bind path writes X, skips Y and overwrites Z with the last component.
+LbindPosition:
+    MOV.L @(36,R14),R2
+    MOV R14,R8
+    FMOV @R2+,FR2
+    ADD #16,R8
+    FMOV FR2,@R8
+    ADD #4,R8
+    FMOV @R2+,FR2
+    ADD #4,R8
+    FMOV FR2,@R8
+    FMOV @R2,FR2
+    BRA LpositionDone
+    FMOV FR2,@R8
+LmirroredX:
+    SampleAxis
+    FMOV @R11,FR3
+    FSUB FR0,FR3
+    FMOV FR3,@R8
+    ADD #4,R13
+    ADD #4,R8
+    BRA LpositionAxis
+    ADD #28,R12
+LpositionAxis:
+    SampleAxis
+    MOV R13,R0
+    FMOV @(R0,R11),FR3
+    FADD FR0,FR3
+    FMOV FR3,@R8
+    ADD #4,R13
+    ADD #4,R8
+    CMP/GE R9,R13
+    BF/S LpositionAxis
+    ADD #28,R12
+    BRA LpositionDone
+    NOP
+LpositionDone:
+    CloseNode
+    .ALIGN 4
+
+_MOTN_ReadNodeRotation:
+    OpenNode LrotationTime,32,LbindRotation,LrotationDone
+    ADD #10,R8
+    MOV.L LrotationDirection,R2
+    MOV.L @R2,R3
+    TST R3,R3
+    BF/S LrotationReverse
+    MOV #12,R9
+    MOV.L LrotationForwardFn,R10
+    BRA LcheckRotationMirror
+    NOP
+LrotationTime:
+    .DATA.L H'3D088888 ; kMotionFrameDuration
+LrotationDirection:
+    .DATA.L _g_motnReverse
+LrotationForwardFn:
+    .DATA.L _MOTN_CalculateKeyframeForTime
+LrotationReverse:
+    MOV.L LrotationReverseFn,R10
+LcheckRotationMirror:
+    MOVA LturnScale,R0
+    FMOV @R0,FR15
+    MOV.L LrotationMirror,R3
+    MOV.L @R3,R2
+    TST R2,R2
+    BT LrotationAxis
+    MOV.B @(6,R14),R0
+    CMP/EQ #4,R0
+    BT LrotationAxis
+; Each node kind selects three direction multipliers followed by three offsets.
+    MOV.L LmirrorDirections,R11
+    MOV R0,R2
+    SHLL R0
+    ADD R2,R0
+    SHLL2 R0
+    SHLL R0
+    ADD R0,R11
+    BRA LmirroredRotation
+    NOP
+    .ALIGN 4
+LrotationReverseFn:
+    .DATA.L _MOTN_ReadReverseKeyframe
+LturnScale:
+    .DATA.L H'47800000 ; 65536 angle units per turn
+LrotationMirror:
+    .DATA.L _g_motnMirror
+LmirrorDirections:
+    .DATA.L _kMotionMirrorDirections
+LbindRotation:
+    MOV.L @(40,R14),R2
+    MOV R14,R8
+    MOV.L @R2+,R1
+    ADD #10,R8
+    MOV.W R1,@R8
+    ADD #2,R8
+    MOV.L @R2+,R1
+    MOV.W R1,@R8
+    ADD #2,R8
+    MOV.L @R2,R1
+    BRA LrotationDone
+    MOV.W R1,@R8
+LrotationAxis:
+    SampleAxis
+    FTRC FR0,FPUL
+    STS FPUL,R2
+    MOV.W R2,@R8
+    ADD #4,R13
+    ADD #2,R8
+    CMP/GE R9,R13
+    BF/S LrotationAxis
+    ADD #28,R12
+    BRA LrotationDone
+    NOP
+LmirroredRotation:
+    SampleAxis
+    FMOV @R11,FR2
+    FMUL FR2,FR0
+    MOV.L LmirrorOffset,R0
+    FMOV @(R0,R11),FR2
+    FMUL FR15,FR2
+    FSUB FR2,FR0
+    FTRC FR0,FPUL
+    STS FPUL,R2
+    MOV.W R2,@R8
+    ADD #4,R13
+    ADD #2,R8
+    ADD #4,R11
+    CMP/GE R9,R13
+    BF/S LmirroredRotation
+    ADD #28,R12
+    BRA LrotationDone
+    NOP
+    .ALIGN 4
+LmirrorOffset:
+    .DATA.L 12
+LrotationDone:
+    CloseNode
+    .ALIGN 4
+
+; Read the interior key count and advance the byte or word stream for its frame numbers.
+_MOTN_ReadKeyframeData:
+    MOV.L LcountBytes,R0
+    MOV.L @R0,R1
+    TST R1,R1
+    BT LwordCount
+    MOV.B @R1,R5
+    EXTU.B R5,R5
+    ADD #1,R1
+    BRA LclearCursor
+    MOV.L R1,@R0
+    .ALIGN 4
+LcountBytes:
+    .DATA.L _g_motnDecodeBlock2Bytes
+LwordCount:
+    MOV.L LcountWords,R0
+    MOV.L @R0,R1
+    MOV.W @R1,R5
+    ADD #2,R1
+    MOV.L R1,@R0
+LclearCursor:
+    XOR R0,R0
+    MOV.W R0,@(2,R4)
+    MOV.L R0,@(20,R4)
+    MOV R0,R6
+    MOV.L LframeBytes,R2
+    MOV.L @R2,R0
+    MOV.L R0,@(4,R4)
+    TST R0,R0
+    BT LwordFrames
+    ADD R5,R0
+    MOV.L R0,@R2
+LwordFrames:
+    MOV.L LframeWords,R2
+    MOV.L @R2,R0
+    MOV.L R0,@(8,R4)
+    TST R0,R0
+    BT LdescriptorCount
+    MOV R5,R3
+    SHLL R3
+    ADD R3,R0
+    MOV.L R0,@R2
+; Include both endpoints and round up to a whole number of four-key descriptors.
+LdescriptorCount:
+    MOV.L Ldescriptors,R0
+    MOV.L @R0,R0
+    MOV.L R0,@(12,R4)
+    MOV R5,R0
+    ADD #2,R0
+    MOV.W R0,@(0,R4)
+    MOV R0,R7
+    AND #3,R0
+    TST R0,R0
+    SHLR2 R7
+    BT Lvalues
+    ADD #1,R7
+Lvalues:
+    MOV.L LvalueData,R5
+    MOV.L @R5,R1
+    MOV.L R1,@(16,R4)
+    MOV.L Ldescriptors,R0
+    MOV.L @R0,R2
+    MOV.L LcountTable,R0
+LnextDescriptor:
+    CMP/GT R6,R7
+    BF LendChannel
+    MOV.B @R2,R3
+    EXTU.B R3,R3
+    ADD #1,R2
+    MOV.B @(R0,R3),R3
+    ADD R3,R1
+    BRA LnextDescriptor
+    ADD #1,R6
+LcountWords:
+    .DATA.L _g_motnDecodeBlock2Words
+LframeBytes:
+    .DATA.L _g_motnDecodeBlock3Bytes
+LframeWords:
+    .DATA.L _g_motnDecodeBlock3Words
+Ldescriptors:
+    .DATA.L _g_motnDecodeBlock4
+LvalueData:
+    .DATA.L _g_motnDecodeBlock5
+LcountTable:
+    .DATA.L LdescriptorBytes
+LendChannel:
+    MOV.L LdescriptorCursor,R0
+    MOV.L R2,@R0
+    MOV.L R1,@(24,R4)
+    RTS
+    MOV.L R1,@R5
+    .ALIGN 4
+LdescriptorCursor:
+    .DATA.L _g_motnDecodeBlock4
+
+; A descriptor holds four two-bit word counts. Each row adds the low nibble's byte count.
+    .MACRO DescriptorRow high
+    .DATA.B \high,\high+2,\high+4,\high+6
+    .DATA.B \high+2,\high+4,\high+6,\high+8
+    .DATA.B \high+4,\high+6,\high+8,\high+10
+    .DATA.B \high+6,\high+8,\high+10,\high+12
+    .ENDM
+    .ALIGN 4
+LdescriptorBytes:
+    DescriptorRow 0
+    DescriptorRow 2
+    DescriptorRow 4
+    DescriptorRow 6
+    DescriptorRow 2
+    DescriptorRow 4
+    DescriptorRow 6
+    DescriptorRow 8
+    DescriptorRow 4
+    DescriptorRow 6
+    DescriptorRow 8
+    DescriptorRow 10
+    DescriptorRow 6
+    DescriptorRow 8
+    DescriptorRow 10
+    DescriptorRow 12
+    .END

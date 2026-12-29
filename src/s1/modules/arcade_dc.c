@@ -16,8 +16,9 @@ void Arcade_InitDefaultRankings() {
 
 uint32_t DecodeArcadeScoreBcd(const uint8_t *digits) {
     int32_t index;
-    uint32_t score = 0;
+    uint32_t score;
     const int32_t placeValues[8] = {10000000, 1000000, 100000, 10000, 1000, 100, 10, 1};
+    score = 0;
     for (index = 0; index < 4; ++index) {
         score += (digits[index] >> 4) * placeValues[index * 2];
         score += (digits[index] & 15) * placeValues[index * 2 + 1];

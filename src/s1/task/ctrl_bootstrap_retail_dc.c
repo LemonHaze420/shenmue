@@ -3,6 +3,9 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S1
 #include "s1/file_loader_dc.h"
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+#include "s1/initialization_dc.h"
+#endif
 #include "s1/chrd_dc.h"
 #include "s1/font_dc.h"
 #include "s1/motion_registry_dc.h"
@@ -33,17 +36,21 @@ void HLTaskFunc_EnqueueMapControlTask(int16_t queue) {
     MapControlData *control;
     char path[64];
     uint32_t areaName[2];
+    const char *const areaText = (const char *)areaName;
     int32_t index;
     const uint32_t *mapState;
     int32_t rangeIndex;
     void **bucket;
     MapControlCharacterId *entry;
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    ClearPalPresentationOverride();
+#endif
     RestoreRyoModelCacheName();
     SCRL_ResetPendingRead();
     areaName[0] = g_areaId;
     areaName[1] = 0;
 
-    sprintf(path, "/scene/%02d/%s", ((int)(g_sceneId)), ((const char *)(areaName)));
+    sprintf(path, "/scene/%02d/%s", ((int)(g_sceneId)), areaText);
     LookupDirectoryEntry(path, 0, 0);
     sprintf(path, "/scene/%02d/STREAM", ((int)(g_actNumber)));
     ReselectDiscDirectory(path);
@@ -70,20 +77,17 @@ void HLTaskFunc_EnqueueMapControlTask(int16_t queue) {
     entry = control->characterIdTable;
     for (rangeIndex = 0; rangeIndex < 32; ++rangeIndex, ++entry) {
         entry->id = 0;
-        entry->position.z = 0.0f;
-        entry->position.y = 0.0f;
-        entry->position.x = 0.0f;
-        entry->rotation[2] = 0;
-        entry->rotation[1] = 0;
-        entry->rotation[0] = 0;
+        entry->position.x = entry->position.y = entry->position.z = 0.0f;
+        entry->rotation[0] = entry->rotation[1] = entry->rotation[2] = 0;
         entry->layer = 0;
         entry->collisionData = nullptr;
         continue;
     }
     InitializeCharacterGroundDropLimit();
+    bucket = control->mapQuerySetsBySection;
     for (index = 0; index < 32; index += 2) {
-        control->mapQuerySetsBySection[index] = nullptr;
-        control->mapQuerySetsBySection[index + 1] = nullptr;
+        *bucket++ = nullptr;
+        *bucket++ = nullptr;
         continue;
     }
     memset(control->cycleMask, 0xff, sizeof(control->cycleMask));
@@ -156,7 +160,9 @@ void HLTaskFunc_EnqueueMapControlTask(int16_t queue) {
     TRWV_Init();
     if (!g_isOnMainMenu)
         EndLoadingScreen();
+#if SHENMUE_DC_HOST || defined(SHENMUE_TARGET_S1_DC_US_SHENMUE)
     HLib_EnqueueTaskWithParameter(CSTC_Callback, 1, 2, 0);
+#endif
     MOTF_Init(12);
 }
 

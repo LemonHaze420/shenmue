@@ -1,4 +1,5 @@
 #include "shenmue_dc.h"
+#define SHENMUE_VF_CONTACT_OWNER
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1 || SHENMUE_IS_DEMO
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
@@ -275,6 +276,7 @@ void vfUpdateGroundHeightAndEnemyContacts(VFContactActor *actor) {
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void vfUpdateContactEffectorHeightConstraints_Callback(VFContactMotion *motion, void *user) {
     VFEnemySlot *const group = ((VFEnemySlot *)(user));
     Vector3 position;
@@ -312,7 +314,13 @@ void vfUpdateContactEffectorHeightConstraints_Callback(VFContactMotion *motion, 
         MOTN_SetNodeCachedPosition(kVFContactEffectorNodes[effector], ((MotionNodeRuntime *)(motion->activeNodes)), &position);
     }
 }
+#endif
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+const float kVFContactDiameter = 0.8f;
+const uint16_t kVFContactMaskAnimations[] = {1007, 1500};
+const int16_t kVFParityAnimations[] = {483, 479, 581, 16, 254, -1};
+#else
 Vector3 vfComputeNearbyFighterPush(float currentX, float currentZ, float previousX, float previousZ) {
     const float kContactDiameter = 0.79999995f;
     const float currentLengthSquared = currentX * currentX + currentZ * currentZ;
@@ -453,6 +461,7 @@ void vfclResolveHitVsHitOutcome(VFCLTaskData *context, uint8_t entityA, uint8_t 
         return;
     vfclResolveHitVsHitOutcome_VFActor_VFActor(first, second);
 }
+#endif
 
 bool vfclCheckEnvironmentObstruction(VFCLTaskData *context, const VFContactActor *first, const VFContactActor *second);
 
@@ -511,15 +520,15 @@ void vfRotateRootTranslation(angle, input, output)
 }
 
 float shenCheckIntersectionWithOffset(Character *character, Vector3 *position) {
-    float y[1];
+    float y;
     float height;
     const CharacterNode *node;
     if (SHEN_FABS(position->y) < 1.1920929e-07f)
         position->y = 0.0f;
-    y[0] = position->y;
-    position->y = position->y + 1.0f;
+    y = position->y;
+    position->y += 1.0f;
     height = MapProbe_UpdateIntersectionStateAtPoint(position);
-    position->y = y[0];
+    position->y = y;
     if (character)
         for (node = CHAR_GetTransformNode(character)->child; node; node = node->child)
             height += node->position.y;
@@ -527,263 +536,38 @@ float shenCheckIntersectionWithOffset(Character *character, Vector3 *position) {
 }
 
 #endif
-
-#if SHENMUE_IS_DEMO
-void vfUpdateMotionEffectors(MotionInformationPrefix *motion, void *user) {
-    FightingMotionWorkPrefix *const other = ((FightingMotionWorkPrefix *)(user));
-    const FightingMotionWorkPrefix *target;
-#else
-void vfclResolveContactPoseConstraints(VFContactMotion *motion, void *user) {
-    FightingMotionWork *const other = ((FightingMotionWork *)(user));
-    const FightingMotionWork *target;
-#endif
-    Vector3 positions[7];
-    size_t effector;
-    float yOffset;
-    float offsets[7];
-    bool airborne;
-    uint8_t groundSide;
-    float attackBlend;
-    bool changed[7];
-#if SHENMUE_IS_DEMO
-    const float limit = 0.29999998f;
-#else
-    float limit;
-    if ((other->game->gameFlags & 0x2000000U) != 0)
-        return;
-#endif
-    COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(other->character));
-#if SHENMUE_IS_DEMO
-    target = other->target;
-#else
-    target = other->u1.target;
-#endif
-    for (effector = 0; effector < 7; ++effector)
-#if SHENMUE_IS_DEMO
-        MOTN_GetNodeCachedPosition(kVFContactEffectorNodes[effector], motion->cachedNodes, &positions[effector]);
-#else
-        MOTN_GetNodeCachedPosition(kVFContactEffectorNodes[effector], ((MotionNodeRuntime *)(motion->activeNodes)), &positions[effector]);
-#endif
-    yOffset = 0.0f;
-    memset(offsets, 0, sizeof(offsets));
-#if SHENMUE_IS_DEMO
-    for (effector = 0; effector < 2; ++effector) {
-        const float height = vfGetCharacterGroundHeight(other->character, &positions[effector]);
-        const float penalty = vfSumDefeatedEnemyGroundOffsets(&positions[effector], &other->effectorEnemyMasks[effector]);
-        offsets[effector] = height + penalty;
-    }
-#else
-    offsets[0] =
-        vfAccumEnemyGroundOffsetAndMask(&positions[0], &(other->effectorEnemyMasks[0])) + shenCheckIntersectionWithOffset(other->character, &(positions[0]));
-    offsets[1] =
-        vfAccumEnemyGroundOffsetAndMask(&positions[1], &(other->effectorEnemyMasks[1])) + shenCheckIntersectionWithOffset(other->character, &(positions[1]));
-#endif
-    airborne = (other->moveFlags & 4U) != 0;
-    if (!airborne && (other->FMWP_U10 hitStateFlags2 & 0x4000U) == 0) {
-#if SHENMUE_IS_DEMO
-        groundSide = offsets[1] > offsets[0] ? 0 : 1;
-        if ((other->hitStateFlags & 0x100U) != 0) {
-            const uint32_t category = kVfActorMoveCategories[other->moveCategoryIndex];
-#else
-        groundSide = offsets[1] <= offsets[0] ? 1 : 0;
-        if ((other->hitFlags & 0x100U) != 0) {
-            const uint32_t category = kVFMoveCategoryMasks[other->moveId];
-#endif
-            if (!groundSide && (category & 0x1c00U) != 0)
-                groundSide = 1;
-            else if ((category & 0xe000U) != 0)
-                groundSide = 0;
-        }
-        if (other->groundY > offsets[groundSide])
-            yOffset = offsets[groundSide] - other->groundY;
-    }
-    attackBlend = 0.0f;
-#if SHENMUE_IS_DEMO
-    if ((other->hitStateFlags & 0x100U) != 0 && !airborne) {
-        const float dx = other->u2.contactCurrentPosition.x - target->u2.contactCurrentPosition.x;
-        const float dz = other->u2.contactCurrentPosition.z - target->u2.contactCurrentPosition.z;
-#else
-    if ((other->hitFlags & 0x100U) != 0 && !airborne) {
-        const float dx = other->u2.collisionCandidatePosition.x - target->u2.collisionCandidatePosition.x;
-        const float dz = other->u2.collisionCandidatePosition.z - target->u2.collisionCandidatePosition.z;
-#endif
-        const float distance = SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
-        float amount = 0.0f;
-        uint16_t frame;
-        uint16_t attackWindowEnd;
-#if SHENMUE_IS_DEMO
-        if (!(distance > 1.0f))
-#else
-        if (distance <= 1.0f)
-#endif
-            amount = 1.0f;
-        else if (distance < 2.0f)
-            amount = 2.0f - distance;
-        frame = other->currentAnimationEndFrame;
-        attackWindowEnd = other->attackWindowEndFrame;
-        if (frame < attackWindowEnd) {
-            attackBlend = ((float)(frame)) / ((float)(attackWindowEnd)) * amount;
-        } else {
-            float scale = 1.0f;
-            const uint16_t middle = other->reactionMidFrame;
-            if (frame > middle) {
-                const float progress = (((float)(frame)) - ((float)(middle))) / (((float)(((uint16_t)(other->reactionAnimationEndFrame)))) - ((float)(middle)));
-                scale = 1.0f - progress;
-            }
-            attackBlend = scale * amount;
-        }
-    }
-    memset(changed, 0, sizeof(changed));
-#if !SHENMUE_IS_DEMO
-    limit = 0.0f;
-#endif
-    for (effector = 0; effector < 7; ++effector) {
-        float offset;
-        float heightBits;
-        float top;
-        float floor;
-#if !SHENMUE_IS_DEMO
-        float sideDelta;
-#endif
-#if SHENMUE_IS_DEMO
-        if (effector > 1) {
-            const float height = vfGetCharacterGroundHeight(other->character, &positions[effector]);
-            const float penalty = vfSumDefeatedEnemyGroundOffsets(&positions[effector], &other->effectorEnemyMasks[effector]);
-            offsets[effector] = height + penalty;
-        }
-#else
-        if (effector > 1)
-            offsets[effector] = vfAccumEnemyGroundOffsetAndMask(&positions[effector], &(other->effectorEnemyMasks[effector])) +
-                shenCheckIntersectionWithOffset(other->character, &(positions[effector]));
-#endif
-        offset = offsets[effector];
-        other->effectorGroundOffsets[effector] = offset;
-        memcpy(&heightBits, &kVFContactEffectorHeightBits[effector], sizeof(heightBits));
-        top = heightBits + other->FMWP_U1 position.y;
-        floor = offset + heightBits;
-        if (yOffset != 0.0f) {
-            changed[effector] = true;
-            top += yOffset;
-            positions[effector].y += yOffset;
-        }
-#if SHENMUE_IS_DEMO
-        if ((other->hitStateFlags & 0x100U) != 0 && target->fightStyleIndex != 0x15U && (target->hitFlags & 0x2000000U) == 0 && (other->moveFlags & 4U) == 0) {
-            const uint32_t category = kVfActorMoveCategories[other->moveCategoryIndex];
-#else
-        if ((other->hitFlags & 0x100U) != 0 && target->fightStyleIndex != 0x15U && (target->hitStateFlags & 0x2000000U) == 0 && (other->moveFlags & 4U) == 0) {
-            const uint32_t category = kVFMoveCategoryMasks[other->moveId];
-#endif
-            bool apply = false;
-            if (effector == 0) {
-                apply = (category & 0x1000U) != 0;
-#if !SHENMUE_IS_DEMO
-                if (apply)
-                    limit = 0.29999998f;
-#endif
-            } else if (effector == 1) {
-                apply = (category & 0x8000U) != 0;
-#if !SHENMUE_IS_DEMO
-                if (apply)
-                    limit = 0.29999998f;
-#endif
-            } else if (effector == 5) {
-                apply = (category & 0x20U) != 0;
-#if !SHENMUE_IS_DEMO
-                if (apply)
-                    limit = 0.19999999f;
-#endif
-            } else if (effector == 6) {
-                apply = (category & 0x100U) != 0;
-#if !SHENMUE_IS_DEMO
-                if (apply)
-                    limit = 0.19999999f;
-#endif
-            }
-            if (apply) {
-#if SHENMUE_IS_DEMO
-                const float delta = ((target->u25.headGroundDelta + target->groundY) - other->groundY - yOffset) * attackBlend;
-#else
-                const float delta = ((other->copiedGroundDelta + target->groundY) - other->groundY - yOffset) * attackBlend;
-#endif
-                const float step = delta > limit ? limit : delta < -limit ? -limit : delta;
-                positions[effector].y += step;
-#if !SHENMUE_IS_DEMO
-                if (floor >= positions[effector].y)
-                    positions[effector].y = floor;
-#endif
-                changed[effector] = true;
-            }
-        }
-#if SHENMUE_IS_DEMO
-        if ((other->moveFlags & 4U) != 0 || !(top > positions[effector].y) || !(positions[effector].y > floor)) {
-#else
-        sideDelta = SHEN_FABS(offset - offsets[groundSide]);
-        if ((other->moveFlags & 4U) != 0 || sideDelta <= 0.01f || top <= positions[effector].y || positions[effector].y <= floor) {
-#endif
-            other->effectorHeightBlend[effector] = -10000.0f;
-#if SHENMUE_IS_DEMO
-            if (floor > positions[effector].y) {
-#else
-            if (sideDelta > 0.01f && floor > positions[effector].y) {
-#endif
-                changed[effector] = true;
-                positions[effector].y = floor;
-            }
-        } else {
-            float blend = other->effectorHeightBlend[effector];
-            changed[effector] = true;
-            if (blend == -10000.0f) {
-                blend = positions[effector].y - floor;
-                other->effectorHeightBlend[effector] = blend;
-            }
-            blend /= 2.0f;
-            other->effectorHeightBlend[effector] = blend;
-            positions[effector].y = offset + blend;
-        }
-    }
-    for (effector = 0; effector < 7; ++effector) {
-        if (!changed[effector])
-            continue;
-#if SHENMUE_IS_DEMO
-        MOTN_SetNodeCachedPosition(kVFContactEffectorNodes[effector], motion->cachedNodes, &positions[effector]);
-#else
-        MOTN_SetNodeCachedPosition(kVFContactEffectorNodes[effector], ((MotionNodeRuntime *)(motion->activeNodes)), &positions[effector]);
-#endif
-    }
-}
-
 #endif
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 #include "s1/task/vfcl_dc.h"
+#undef SHENMUE_VF_CONTACT_OWNER
 
 #endif
 
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1
 
 bool vfclParticipantPairWithinContactRange(const VFCLParticipantTmp *participants, uint8_t first, uint8_t second) {
-    const VFCLParticipantTmp *participant;
     const Vector3 *positionA;
     const Vector3 *positionB;
     Vector3 delta;
-    participant = &(participants[first]);
-    if (participant->type == VFPARTICIPANT_VALUE(Main)) {
-        const VFContactActor *actor = participant->u.actor;
+    float distanceSq;
+    if ((uint8_t)participants[first].type == VFPARTICIPANT_VALUE(Main)) {
+        const VFContactActor *actor = participants[first].u.actor;
         positionA = &(((VFCLTaskData *)(actor->game->collisionData))->previousContact[actor->slotIndex]);
     } else {
-        positionA = &(((const VFEnemySlot *)(participant->u.fcmg))->position);
+        positionA = &(((const VFEnemySlot *)(participants[first].u.fcmg))->position);
     }
-    participant = &(participants[second]);
-    if (participant->type == VFPARTICIPANT_VALUE(Main)) {
-        const VFContactActor *actor = participant->u.actor;
+    if ((uint8_t)participants[second].type == VFPARTICIPANT_VALUE(Main)) {
+        const VFContactActor *actor = participants[second].u.actor;
         positionB = &(((VFCLTaskData *)(actor->game->collisionData))->previousContact[actor->slotIndex]);
     } else {
-        positionB = &(((const VFEnemySlot *)(participant->u.fcmg))->position);
+        positionB = &(((const VFEnemySlot *)(participants[second].u.fcmg))->position);
     }
     delta.x = positionB->x - positionA->x;
     delta.y = positionB->y - positionA->y;
     delta.z = positionB->z - positionA->z;
-    if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < 4.4099994f)
+    distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (distanceSq < 4.4099994f)
         return true;
     return false;
 }
@@ -792,29 +576,25 @@ void vfBuildContactsAndResolvePushOrHit(VFCLTaskData *context, VFCLParticipantTm
     VFMAData *owner = context->owner;
     int first;
     int second;
-    const VFCLParticipantTmp *a;
-    const VFCLParticipantTmp *b;
     uint8_t slotA;
     uint8_t slotB;
     VFContactActor *actorA;
     VFContactActor *actorB;
     bool paired;
     for (first = participantLen - 2; first >= 0; --first) {
-        a = &(participants[first]);
         for (second = first + 1; second < participantLen; ++second) {
             if (phase) {
-                if (a->link || participants[second].link)
+                if (participants[first].link || participants[second].link)
                     continue;
-            } else if (!a->link && !participants[second].link) {
+            } else if (!participants[first].link && !participants[second].link) {
                 continue;
             }
             if (vfclParticipantPairWithinContactRange(participants, first, second) != true)
                 continue;
-            b = &(participants[second]);
-            if (a->type == VFPARTICIPANT_VALUE(Main)) {
-                if (b->type == VFPARTICIPANT_VALUE(Main)) {
-                    slotA = a->index;
-                    slotB = b->index;
+            if (participants[first].type == VFPARTICIPANT_VALUE(Main)) {
+                if (participants[second].type == VFPARTICIPANT_VALUE(Main)) {
+                    slotA = participants[first].index;
+                    slotB = participants[second].index;
                     vfclPrepareContact(context, slotA, slotB);
                     actorA = owner->actors[slotA];
                     actorB = owner->actors[slotB];
@@ -839,7 +619,7 @@ void vfBuildContactsAndResolvePushOrHit(VFCLTaskData *context, VFCLParticipantTm
                 } else {
                     (void)vfResolveAttackOrPush(participants, second, first);
                 }
-            } else if (b->type == VFPARTICIPANT_VALUE(Main)) {
+            } else if (participants[second].type == VFPARTICIPANT_VALUE(Main)) {
                 (void)vfResolveAttackOrPush(participants, first, second);
             } else {
                 vfResolveMutualPush(participants, first, second);
@@ -942,13 +722,18 @@ void vfclMoveEntityWithContactHistory(VFContactActor *actor, float x, float z) {
 }
 
 void vfSetNearbyFighterXZ(VFEnemySlot *fighter, float x, float z) {
+#if !defined(SHENMUE_S1_SHC)
     VFContactMotion *motion;
-    if (((double)(SHEN_FABS(x))) < 0.00001)
-        x = 0.0f;
-    if (((double)(SHEN_FABS(z))) < 0.00001)
-        z = 0.0f;
+#endif
+    x = ((double)(SHEN_FABS(x))) < 0.00001 ? 0.0f : x;
+    z = ((double)(SHEN_FABS(z))) < 0.00001 ? 0.0f : z;
     fighter->position.x += x;
     fighter->position.z += z;
+#if defined(SHENMUE_S1_SHC)
+    ((VFContactMotion *)fighter->motion)->rootWorldPosition.x += x;
+    ((VFContactMotion *)fighter->motion)->rootWorldPosition.z += z;
+    CHAR_SetWorldPosition(fighter->character, &fighter->position);
+#else
     motion = ((VFContactMotion *)(fighter->motion));
     if (motion) {
         motion->rootWorldPosition.x += x;
@@ -957,12 +742,14 @@ void vfSetNearbyFighterXZ(VFEnemySlot *fighter, float x, float z) {
     if (fighter->character) {
         CHAR_SetWorldPosition(fighter->character, &fighter->position);
     }
+#endif
 }
 
 VFContactGame *vfclResolvePairedContactDrift(VFContactGame *game) {
     VFCLTaskData *const context = ((VFCLTaskData *)(game->collisionData));
     int32_t index;
     for (index = 0; index < kBattleSlots; ++index) {
+        int8_t sourceIndex;
         VFContactActor *actor;
         VFContactActor *source;
         const Vector2 *actorDelta;
@@ -974,19 +761,24 @@ VFContactGame *vfclResolvePairedContactDrift(VFContactGame *game) {
             !(actor->FMWP_U hitSourceActor->hitStateFlags2 & 0x00040000U))
             continue;
         source = actor->FMWP_U hitSourceActor;
-        sourceDelta = &context->contactDisplacement[(int8_t)(source->slotIndex)];
+        sourceIndex = (int8_t)source->slotIndex;
+        sourceDelta = &context->contactDisplacement[sourceIndex];
         actorDelta = &context->contactDisplacement[index];
-        if (context->ringContactFlags[index] && context->ringContactFlags[(int8_t)(source->slotIndex)] && !actor->collisionHitFlags && !(actor->stateFlags & 0x20U) &&
+        if (context->ringContactFlags[index] && context->ringContactFlags[sourceIndex] && !actor->collisionHitFlags && !(actor->stateFlags & 0x20U) &&
             !source->collisionHitFlags && !(source->stateFlags & 0x20U)) {
             if ((actorDelta->x < 0.0f ? -actorDelta->x : actorDelta->x) < 1.1920929e-07f && (actorDelta->y < 0.0f ? -actorDelta->y : actorDelta->y) < 1.1920929e-07f && (sourceDelta->x < 0.0f ? -sourceDelta->x : sourceDelta->x) < 1.1920929e-07f &&
                 (sourceDelta->y < 0.0f ? -sourceDelta->y : sourceDelta->y) < 1.1920929e-07f)
                 continue;
-            if (actorDelta->x * actorDelta->x + actorDelta->y * actorDelta->y <= sourceDelta->x * sourceDelta->x + sourceDelta->y * sourceDelta->y) {
-                vfclMoveEntityWithContactHistory(actor, sourceDelta->x - actorDelta->x, sourceDelta->y - actorDelta->y);
-                actor->stateFlags |= 0x40U;
-            } else {
+#if defined(SHENMUE_S1_SHC)
+            if (actorDelta->x * actorDelta->x + actorDelta->y * actorDelta->y > sourceDelta->x * sourceDelta->x + sourceDelta->y * sourceDelta->y) {
+#else
+            if (!(actorDelta->x * actorDelta->x + actorDelta->y * actorDelta->y <= sourceDelta->x * sourceDelta->x + sourceDelta->y * sourceDelta->y)) {
+#endif
                 vfclMoveEntityWithContactHistory(source, actorDelta->x - sourceDelta->x, actorDelta->y - sourceDelta->y);
                 source->stateFlags |= 0x40U;
+            } else {
+                vfclMoveEntityWithContactHistory(actor, sourceDelta->x - actorDelta->x, sourceDelta->y - actorDelta->y);
+                actor->stateFlags |= 0x40U;
             }
         } else if (!actor->collisionHitFlags && !context->ringContactFlags[index] && !(actor->stateFlags & 0x20U)) {
             vfclMoveEntityWithContactHistory(actor, sourceDelta->x - actorDelta->x, sourceDelta->y - actorDelta->y);
@@ -1007,15 +799,13 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
     uint32_t best;
     float bestLength;
     uint32_t found;
-    float bestX;
-    float bestZ;
     CollisionQuery swept;
     Vector3 move;
     Vector3 rotated;
+    Vector2 bestMove;
     VFContactActor *actor;
     float wallCosine;
-    uint8_t volume;
-    const float epsilon = 1.1920929e-07f;
+    int32_t volume;
     move.y = 0.0f;
     for (index = 0; index < 6; ++index) {
         if (!game->characters[index])
@@ -1033,15 +823,18 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
         COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(actor->character));
         bestLength = 0.0f;
         swept.mode = 10;
+        volume = 0;
         contactOffset = (int8_t)(index * sizeof(Vector3));
-        for (volume = 0; volume < 1; ++volume) {
+        for (; volume < 1; ++volume) {
             const Vector3 *const position = (const Vector3 *)((const SHEN_BYTE *)context->previousContact + contactOffset + (int8_t)(volume * sizeof(Vector3)));
             const Vector3 *const previous = (const Vector3 *)((const SHEN_BYTE *)context->currentContact + contactOffset + (int8_t)(volume * sizeof(Vector3)));
             float length;
-            if ((position->x - previous->x < 0.0f ? previous->x - position->x : position->x - previous->x) < epsilon &&
-                (position->z - previous->z < 0.0f ? -position->z + previous->z : position->z - previous->z) < epsilon)
+            const VFContactVolumeRecord *record;
+            if ((position->x - previous->x < 0.0f ? previous->x - position->x : position->x - previous->x) < 1.1920929e-07f &&
+                (position->z - previous->z < 0.0f ? -position->z + previous->z : position->z - previous->z) < 1.1920929e-07f)
                 continue;
-            mask = ((const VFContactVolumeRecord *)((const SHEN_BYTE *)&kVFRootContactVolume + (int8_t)(volume * sizeof(VFContactVolumeRecord))))->mask;
+            record = (const VFContactVolumeRecord *)((const SHEN_BYTE *)&kVFRootContactVolume + (int8_t)(volume * sizeof(VFContactVolumeRecord)));
+            mask = record->mask;
             swept.shape.extended10.u.type = 10;
             swept.shape.extended10.u1.result.fraction = 1e+37f;
             swept.shape.extended10.u1.result.flags.result = 0;
@@ -1050,7 +843,7 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
             swept.shape.extended10.direction.y = position->z - previous->z;
             swept.shape.extended10.position.x = previous->x;
             swept.shape.extended10.position.y = previous->z;
-            swept.shape.extended10.width = ((const VFContactVolumeRecord *)((const SHEN_BYTE *)&kVFRootContactVolume + (int8_t)(volume * sizeof(VFContactVolumeRecord))))->radius;
+            swept.shape.extended10.width = record->radius;
             swept.shape.extended10.u1.result.flags.alternate = 0;
             COLS_QuerySweptMap(&swept, MAPCTRL_GetCollisionMask());
             if (swept.shape.extended10.u1.result.flags.result == 1) {
@@ -1084,8 +877,8 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
             length = move.x * move.x + move.z * move.z;
             if (length > bestLength) {
                 bestLength = length;
-                bestX = move.x;
-                bestZ = move.z;
+                bestMove.x = move.x;
+                bestMove.y = move.z;
                 found = 1;
                 best = volume;
             }
@@ -1094,9 +887,9 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
             continue;
         actor->moveFlags |= 0x8000U;
         wallCosine = CalculateFixedCosine((int16_t)(actor->field9ae));
-        move.x = bestX * wallCosine;
-        move.z = bestZ * wallCosine;
-        if ((move.x < 0.0f ? -move.x : move.x) < epsilon && (move.z < 0.0f ? -move.z : move.z) < epsilon)
+        move.x = bestMove.x * wallCosine;
+        move.z = bestMove.y * wallCosine;
+        if ((move.x < 0.0f ? -move.x : move.x) < 1.1920929e-07f && (move.z < 0.0f ? -move.z : move.z) < 1.1920929e-07f)
             continue;
         vfRotateRootTranslation(-((int16_t)(actor->field9ae)), &move, &rotated);
         move.x = rotated.x;
@@ -1109,7 +902,7 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
             swept.mode = CQ_Circle;
             swept.shape.circle.center.x = position->x + rotated.x;
             swept.shape.circle.center.y = position->z + rotated.z;
-            swept.shape.circle.radius = ((const VFContactVolumeRecord *)((const SHEN_BYTE *)&kVFRootContactVolume + (int8_t)(best * sizeof(VFContactVolumeRecord))))->radius;
+            swept.shape.circle.radius = *(const float *)((const SHEN_BYTE *)&kVFRootContactVolume.radius + (int8_t)(best * sizeof(VFContactVolumeRecord)));
         }
         if (ExecuteMathFnWrapper(((const CollisionLineQuery *)(&swept)), MAPCTRL_GetCollisionMask())) {
             const VFEnemySlot *const slot = game->battleMeta.groups[index];
@@ -1125,19 +918,18 @@ void vfResolveTerrainColi(VFCLTaskData *context) {
         } else if (context->ringContactFlags[index]) {
             actor->terrainCollisionLatched = 1;
         }
-        if ((rotated.x < 0.0f ? -rotated.x : rotated.x) < epsilon && (rotated.z < 0.0f ? -rotated.z : rotated.z) < epsilon)
+        if ((rotated.x < 0.0f ? -rotated.x : rotated.x) < 1.1920929e-07f && (rotated.z < 0.0f ? -rotated.z : rotated.z) < 1.1920929e-07f)
             continue;
         vfclMoveEntityWithContactHistory(actor, rotated.x, rotated.z);
     }
 }
 
 void vfclEnforceRingBoundary(VFCLTaskData *context) {
-    const float epsilon = 1.1920929e-07f;
     VFContactGame *const game = context->owner;
     float centerX;
     float centerZ;
     uint8_t index;
-    if (epsilon > game->ringBoundary[0])
+    if (1.1920929e-07f > game->ringBoundary[0])
         return;
     centerX = game->ringBoundary[1];
     centerZ = game->ringBoundary[2];
@@ -1174,10 +966,10 @@ void vfclEnforceRingBoundary(VFCLTaskData *context) {
                 bestDistance = distance;
             }
         }
-        if (epsilon > bestReach)
+        if (1.1920929e-07f > bestReach)
             continue;
-        bestDistance = bestDistance - game->ringBoundary[0] + ((const VFContactVolumeRecord *)((const SHEN_BYTE *)&kVFRootContactVolume + (int8_t)(best * sizeof(VFContactVolumeRecord))))->radius + 0.01f;
-        if (epsilon > bestDistance)
+        bestDistance = bestDistance - game->ringBoundary[0] + *(const float *)((const SHEN_BYTE *)&kVFRootContactVolume.radius + (int8_t)(best * sizeof(VFContactVolumeRecord))) + 0.01f;
+        if (1.1920929e-07f > bestDistance)
             continue;
         direction.x = centerX - ((const Vector3 *)((const SHEN_BYTE *)context->previousContact + contactOffset + (int8_t)(best * sizeof(Vector3))))->x;
         direction.z = centerZ - ((const Vector3 *)((const SHEN_BYTE *)context->previousContact + contactOffset + (int8_t)(best * sizeof(Vector3))))->z;
@@ -1189,15 +981,15 @@ void vfclEnforceRingBoundary(VFCLTaskData *context) {
 }
 
 void vfclAdjustToGroundOrSlope(VFCLTaskData *context) {
-    Vector3 probe;
-    Vector3 direction;
-    int32_t index;
-    VFContactActor *actor;
-    Vector3 *position;
-    Vector3 *previous;
-    float first;
-    float second;
     float third;
+    float second;
+    float first;
+    Vector3 *previous;
+    Vector3 *position;
+    VFContactActor *actor;
+    int32_t index;
+    Vector3 direction;
+    Vector3 probe;
     direction.y = 0.0f;
     index = 0;
     goto test;
@@ -1245,6 +1037,12 @@ test:
 #endif
 #if !SHENMUE_IS_DC || SHENMUE_IS_S1 || SHENMUE_IS_DEMO
 #if SHENMUE_IS_S1
+
+void vfg_Callback_GameInfoEntry(TaskData *data);
+
+Task *EnqueueFightGameInfo(VFMAData *game) {
+    return HLib_EnqueueTaskWithoutParameter(vfg_Callback_GameInfoEntry, 8, 10);
+}
 
 void vfg_Callback_GameInfoEntry(TaskData *data) {
     uint8_t index;
@@ -1298,7 +1096,7 @@ void vfUpdateHitFacingAndKnockback(VFContactActor *actor) {
     VFContactGame *game = actor->game;
     uint32_t counterReactionFlags;
     uint8_t battleType;
-    uint32_t hitStateFlags2;
+    register uint32_t hitStateFlags2;
     uint16_t facingAngle;
     actor->previousContactPosition.x = actor->FMWP_U2 contactCurrentPosition.x;
     actor->previousContactPosition.y = actor->FMWP_U2 contactCurrentPosition.y;
@@ -1694,9 +1492,7 @@ void vfUpdateHitFacingAndKnockback(VFContactActor *actor) {
 #endif
 
 #if SHENMUE_IS_S1
-static int vfContactAngleInFront(int16_t angle) {
-    return angle >= -0x1ffe && angle <= 0x1ffe;
-}
+#define VF_CONTACT_IN_FRONT(angle) ((int16_t)(angle) >= -0x1ffe && (int16_t)(angle) <= 0x1ffe)
 
 uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     const int8_t targetSlot = self->targetSlotIndex;
@@ -1704,6 +1500,8 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     const uint8_t team = game->VFMAD_U1 slotTeamId[self->slotIndex];
     const int8_t pairingSlot = self->FMWP_U30 pairedFighterId;
     Vector3 position;
+    const float *positionX;
+    const float *positionZ;
     Vector3 delta;
     VFContactActor *target;
     VFContactActor *pair;
@@ -1714,7 +1512,7 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     uint32_t decisionMask;
     uint32_t groundFlags;
     uint8_t closeEnemy;
-    uint8_t nearEnemy;
+    int32_t nearEnemy;
     uint8_t index;
     float distance;
     float targetDistance;
@@ -1730,9 +1528,9 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     uint32_t runFlags;
     uint32_t mirrorDifference;
     if (targetSlot == -1)
-        return 0xffffffffU;
+        return targetSlot;
     if (pairingSlot == -1)
-        return 0xffffffffU;
+        return pairingSlot;
     target = game->actors[targetSlot];
     pair = game->actors[pairingSlot];
     selfHitState2 = self->FMWP_U10 hitStateFlags2;
@@ -1740,27 +1538,30 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     pairHitState2 = pair->FMWP_U10 hitStateFlags2;
     position.x = self->FMWP_U2 contactCurrentPosition.x;
     position.z = self->FMWP_U2 contactCurrentPosition.z;
+    positionX = &position.x;
+    positionZ = &position.z;
     decisionMask = 0;
     groundFlags = 0;
-    nearEnemy = closeEnemy = game->state != VFS_InBattle;
+    if (game->state != VFS_InBattle)
+        nearEnemy = closeEnemy = 1;
+    else
+        nearEnemy = closeEnemy = 0;
     for (index = 0; index < kBattleSlots; ++index) {
         if (!game->characters[index]) {
             self->FMW_U6 contactPoints[index] = 0.0f;
         } else {
             actor = game->actors[index];
-            distance = SHEN_SQRT((position.z - actor->FMWP_U2 contactCurrentPosition.z) * (position.z - actor->FMWP_U2 contactCurrentPosition.z) +
-                (position.x - actor->FMWP_U2 contactCurrentPosition.x) * (position.x - actor->FMWP_U2 contactCurrentPosition.x));
+            distance = SHEN_SQRT((*positionZ - actor->FMWP_U2 contactCurrentPosition.z) * (*positionZ - actor->FMWP_U2 contactCurrentPosition.z) +
+                (*positionX - actor->FMWP_U2 contactCurrentPosition.x) * (*positionX - actor->FMWP_U2 contactCurrentPosition.x));
             self->FMW_U6 contactPoints[index] = distance;
-            if (game->VFMAD_U1 slotTeamId[index] == team) {
-                if (index == 0 && self->fightStyleIndex == 0x1dU && distance > 10.0f) {
-                    (void)vfmaAssignVoiceReactForFrame(self->game, 19);
-                    (void)vfmaAssignVoiceReactForFrame(self->game, 20);
-                }
-            } else {
+            if (game->VFMAD_U1 slotTeamId[index] != team) {
                 if (distance < 10.0f)
                     nearEnemy = 1;
                 if (distance < 7.0f)
                     closeEnemy = 1;
+            } else if (index == 0 && self->fightStyleIndex == 0x1dU && distance > 10.0f) {
+                (void)vfmaAssignVoiceReactForFrame(self->game, 19);
+                (void)vfmaAssignVoiceReactForFrame(self->game, 20);
             }
         }
     }
@@ -1768,14 +1569,15 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
         groundFlags = 4;
     targetDistance = self->FMW_U6 contactPoints[targetSlot];
     pairDistance = self->FMW_U6 contactPoints[pairingSlot];
-    if (game->reactionTypeIndex == 1 && self->fightStyleIndex == 0 && !nearEnemy) {
+    if ((int8_t)game->reactionTypeIndex == 1 && self->fightStyleIndex == 0) {
+        (void)nearEnemy;
     }
     for (index = 0; index < kBattleSlots; ++index) {
         if (!game->characters[index]) {
             self->contactAngles[index] = 0;
         } else {
             actor = game->actors[index];
-            self->contactAngles[index] = ArcTan2Fixed(position.x - actor->FMWP_U2 contactCurrentPosition.x, position.z - actor->FMWP_U2 contactCurrentPosition.z);
+            self->contactAngles[index] = ArcTan2Fixed(*positionX - actor->FMWP_U2 contactCurrentPosition.x, *positionZ - actor->FMWP_U2 contactCurrentPosition.z);
         }
     }
     selfAngle = ((int16_t)(self->temporaryFacingAngle)) - ((int16_t)(self->contactAngles[pairingSlot]));
@@ -1792,8 +1594,8 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     frontAngle = selfAngle;
     reversedPair = pairAngle ^ 0x8000;
     if ((self->moveFlags & 0x40000000U) && !(selfHitState2 & 0x10U) && !(targetHitState2 & 0xc8110U) && (targetHitState2 & 0x10000U) &&
-        !(target->moveFlags & 0x20U) && frontAngle >= -0x1ffe && frontAngle <= 0x1ffe && reversedPair >= -0x1ffe && reversedPair <= 0x1ffe &&
-        pairDistance <= 3.0f && (pair->hitReactionAnimSelectFlags & 1))
+        !(target->moveFlags & 0x20U) && VF_CONTACT_IN_FRONT(frontAngle) && VF_CONTACT_IN_FRONT(reversedPair) && pairDistance <= 3.0f &&
+        (pair->hitReactionAnimSelectFlags & 1))
         decisionMask = 0x40;
     if (!(pair->FMWP_U10 hitStateFlags2 & 0x4000U) || (pair->motionFlags & 0x100000U))
         pairGuarded = 1;
@@ -1802,30 +1604,32 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     if ((self->moveFlags & 0x40000000U) && !(selfHitState2 & 0xdc100U) && !(self->motionFlags & 0x800000U) && !(pairHitState2 & 0xd8110U) &&
         !(pair->motionFlags & 0x800000U) && pair->currentHp > 0 && pairGuarded && pair->fightStyleIndex != 0x15U &&
         (pair->currentReactionAnimation & 0x0fffU) != 0x049fU && (pair->currentReactionAnimation & 0x0fffU) != 0x049eU) {
-        if (vfContactAngleInFront(selfAngle ^ 0x8000) && vfContactAngleInFront(pairAngle ^ 0x8000) && !(selfHitState2 & 0x10U) &&
+        if (VF_CONTACT_IN_FRONT(selfAngle ^ 0x8000) && VF_CONTACT_IN_FRONT(pairAngle ^ 0x8000) && !(selfHitState2 & 0x10U) &&
             self->contactRangeSideMin >= pairDistance) {
             decisionMask |= 2;
-        } else if (frontAngle >= -0x1ffe && frontAngle <= 0x1ffe) {
-            if (vfContactAngleInFront(pairAngle) && !(selfHitState2 & 0x10U) && self->contactRangeSideMin >= pairDistance) {
+        } else if (VF_CONTACT_IN_FRONT(frontAngle)) {
+            if (VF_CONTACT_IN_FRONT(pairAngle) && !(selfHitState2 & 0x10U) && self->contactRangeSideMin >= pairDistance) {
                 if (pair->moveFlags & 0x100U)
                     decisionMask |= 0x10;
                 else
                     decisionMask |= 8;
             } else {
                 const uint32_t fallLanding = selfHitState2 & 0x10U;
-                if (reversedPair >= -0x1ffe && reversedPair <= 0x1ffe && self->contactRangeFrontMin >= pairDistance) {
+                const int16_t leftPair = pairAngle + 0xc000;
+                const int16_t rightPair = pairAngle + 0x4000;
+                if (VF_CONTACT_IN_FRONT(reversedPair) && self->contactRangeFrontMin >= pairDistance) {
                     if ((pair->moveFlags & 0x100U) && !(selfHitState2 & 0x10U))
                         decisionMask |= 4;
                     else if (fallLanding)
                         decisionMask |= 0x400000;
                     else
                         decisionMask |= 1;
-                } else if (vfContactAngleInFront(pairAngle + 0xc000) && !fallLanding && self->contactRangeSideMax >= pairDistance) {
+                } else if (VF_CONTACT_IN_FRONT(leftPair) && !fallLanding && self->contactRangeSideMax >= pairDistance) {
                     if (pair->moveFlags & 0x100U)
                         decisionMask |= 0x20000000;
                     else
                         decisionMask |= 0x4000000;
-                } else if (vfContactAngleInFront(pairAngle + 0x4000) && !fallLanding && self->contactRangeSideMax >= pairDistance) {
+                } else if (VF_CONTACT_IN_FRONT(rightPair) && !fallLanding && self->contactRangeSideMax >= pairDistance) {
                     if (pair->moveFlags & 0x100U)
                         decisionMask |= 0x10000000;
                     else
@@ -1863,8 +1667,7 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     self->FMWP_U13 contactActionMask = contactActionMask;
     active = 0;
     if (!(self->latchedPairContactPriority & 1)) {
-        self->latchedPairContactPriority = pair->pairContactPriority;
-        if (self->latchedPairContactPriority)
+        if ((self->latchedPairContactPriority = pair->pairContactPriority))
             active = 1;
     } else {
         active = 1;
@@ -1897,6 +1700,7 @@ uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     }
     return groundFlags;
 }
+#undef VF_CONTACT_IN_FRONT
 #else
 uint32_t vfUpdateContactSlotsAndGroundFlags(VFContactActor *self) {
     VFContactGame *game = self->game;
@@ -2139,6 +1943,7 @@ void vfclAdjustForSlideAndStick(VFCLTaskData *context) {
         defender->contactShakeHistory[0] = 0.0f;
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void vfclPrepareContact(VFCLTaskData *context, uint8_t aIndex, uint8_t bIndex) {
     VFContactActor *defender = &(*context->owner->actors[aIndex]);
     VFContactActor *attacker = &(*context->owner->actors[bIndex]);
@@ -2248,6 +2053,15 @@ void vfclFindContactType(VFCLTaskData *context) {
 }
 }
 }
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+void Vector3_Difference(Vector3 *out, const Vector3 *first, const Vector3 *second);
+float Vector3_MagnitudeSquared(const Vector3 *value);
+#define VFCL_MAGNITUDE_SQUARED(v) Vector3_MagnitudeSquared(&(v))
+#else
+#define VFCL_MAGNITUDE_SQUARED(v) ((v).x * (v).x + (v).y * (v).y + (v).z * (v).z)
+#endif
 
 void vfclComputePenetrationAndOverlap(VFCLTaskData *context, VFContactActor *defender, VFContactActor *attacker) {
     const VFContactVolumeRecord *const attackVolumes = ((const VFContactVolumeRecord *)(attacker->contactVolumeRecords));
@@ -2255,7 +2069,36 @@ void vfclComputePenetrationAndOverlap(VFCLTaskData *context, VFContactActor *def
     const bool special = context->contactType == 5U || context->contactType == 6U;
     float penetration = 0.0f;
     size_t a;
-    if (!special) {
+#if defined(SHENMUE_S1_SHC)
+
+    if (special) {
+        for (a = 0; a < 10; ++a) {
+            const float radiusA = attackVolumes[a].radius;
+            int b;
+            for (b = 0; b < 10; ++b) {
+                const Vector3 *first = &attacker->contactProbePositions[a];
+                const Vector3 *second = &defender->contactProbePositions[b];
+                const float dx = first->x - second->x;
+                const float dy = first->y - second->y;
+                const float dz = first->z - second->z;
+                const float distance = SHEN_SQRT(dx * dx + dy * dy + dz * dz);
+                const float radius = radiusA + defenseVolumes[b].radius;
+                if (!(radius > distance))
+                    continue;
+                defender->contactProfileMasks[b] |= attackVolumes[a].mask;
+                attacker->contactProfileMasks[a] |= defenseVolumes[b].mask;
+                if (radius - distance > penetration)
+                    penetration = radius - distance;
+            }
+        }
+        context->penetration = 0.0f;
+        context->specialPenetration = penetration;
+        return;
+    }
+#else
+    if (!special)
+#endif
+    {
         const Vector3 *currentA = &(context->currentContact[attacker->slotIndex]);
         const Vector3 *previousA = &(context->previousContact[attacker->slotIndex]);
         const Vector3 *currentB = &(context->currentContact[defender->slotIndex]);
@@ -2299,22 +2142,32 @@ void vfclComputePenetrationAndOverlap(VFCLTaskData *context, VFContactActor *def
             float radiusSquared;
             float distanceSquared;
             float overlap;
+#if defined(SHENMUE_S1_SHC)
+            Vector3_Difference(&delta, &attacker->contactProbePositions[a], &defender->contactProbePositions[b]);
+#else
             delta.x = attacker->contactProbePositions[a].x - defender->contactProbePositions[b].x;
             delta.y = attacker->contactProbePositions[a].y - defender->contactProbePositions[b].y;
             delta.z = attacker->contactProbePositions[a].z - defender->contactProbePositions[b].z;
-            if (!special) {
+            if (!special)
+#endif
+            {
                 Vector3 previousDelta;
                 Vector3 motionDelta;
                 float approach;
+#if defined(SHENMUE_S1_SHC)
+                Vector3_Difference(&previousDelta, &attacker->previousContactProbePositions[a], &defender->previousContactProbePositions[b]);
+                Vector3_Difference(&motionDelta, &delta, &previousDelta);
+#else
                 previousDelta.x = attacker->previousContactProbePositions[a].x - defender->previousContactProbePositions[b].x;
                 previousDelta.y = attacker->previousContactProbePositions[a].y - defender->previousContactProbePositions[b].y;
                 previousDelta.z = attacker->previousContactProbePositions[a].z - defender->previousContactProbePositions[b].z;
                 motionDelta.x = delta.x - previousDelta.x;
                 motionDelta.y = delta.y - previousDelta.y;
                 motionDelta.z = delta.z - previousDelta.z;
+#endif
                 approach = -(motionDelta.x * previousDelta.x + motionDelta.y * previousDelta.y + motionDelta.z * previousDelta.z);
                 if (approach > 1.1920929e-07f) {
-                    sweepLengthSquared = motionDelta.x * motionDelta.x + motionDelta.y * motionDelta.y + motionDelta.z * motionDelta.z;
+                    sweepLengthSquared = VFCL_MAGNITUDE_SQUARED(motionDelta);
                     if (sweepLengthSquared > approach) {
                         swept = true;
                         sweepTime = approach / sweepLengthSquared;
@@ -2326,16 +2179,18 @@ void vfclComputePenetrationAndOverlap(VFCLTaskData *context, VFContactActor *def
             }
             radius = volumeA->radius + volumeB->radius;
             radiusSquared = radius * radius;
-            distanceSquared = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+            distanceSquared = VFCL_MAGNITUDE_SQUARED(delta);
             if (distanceSquared >= radiusSquared)
                 continue;
             defender->contactProfileMasks[b] |= volumeA->mask;
             attacker->contactProfileMasks[a] |= volumeB->mask;
+#if !defined(SHENMUE_S1_SHC)
             if (special) {
                 const float depth = radius - SHEN_SQRT(distanceSquared);
                 penetration = depth < penetration ? penetration : depth;
                 continue;
             }
+#endif
             if (suppressPush ||
                 (context->attackerMask != context->maskA && ((volumeB->mask & context->attackerMask) != 0 || (volumeB->mask & context->maskA) == 0)))
                 continue;
@@ -2348,9 +2203,15 @@ void vfclComputePenetrationAndOverlap(VFCLTaskData *context, VFContactActor *def
             penetration = overlap < penetration ? penetration : overlap;
         }
     }
+#if defined(SHENMUE_S1_SHC)
+    context->penetration = penetration;
+    context->specialPenetration = 0.0f;
+#else
     context->penetration = special ? 0.0f : penetration;
     context->specialPenetration = special ? penetration : 0.0f;
+#endif
 }
+#undef VFCL_MAGNITUDE_SQUARED
 
 #endif
 
@@ -2361,5 +2222,338 @@ const VFContactVolumeRecord kVFRootContactVolume = {{0.0f, -0.265f, 0.0f}, 0.899
 const uint8_t kVFContactEffectorNodes[7] = {0x21, 0x1a, 0x00, 0x03, 0x06, 0x11, 0x0b};
 
 #if (SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO))
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+static const float kVFContactEffectorHeights[7] = {0.13f, 0.13f, 0.17f, 0.2f, 0.2f, 0.15f, 0.15f};
+#else
 const uint32_t kVFContactEffectorHeightBits[7] = {0x3e051eb8U, 0x3e051eb8U, 0x3e2e147aU, 0x3e4cccccU, 0x3e4cccccU, 0x3e199999U, 0x3e199999U};
+#endif
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+#if SHENMUE_IS_DEMO
+void vfUpdateMotionEffectors(MotionInformationPrefix *motion, void *user) {
+    FightingMotionWorkPrefix *const other = ((FightingMotionWorkPrefix *)(user));
+    const FightingMotionWorkPrefix *target;
+#else
+void vfclResolveContactPoseConstraints(VFContactMotion *motion, void *user) {
+    FightingMotionWork *const other = ((FightingMotionWork *)(user));
+    const FightingMotionWork *target;
+#endif
+    Vector3 positions[7];
+    uint8_t effector;
+    float yOffset;
+    float offsets[7];
+    bool airborne;
+    uint8_t groundSide;
+    float attackBlend;
+    uint8_t changed[7];
+#if SHENMUE_IS_DEMO
+    const float limit = 0.29999998f;
+#else
+    float limit;
+    if ((other->game->gameFlags & 0x2000000U) != 0)
+        return;
+#endif
+    COLS_SelectCharacterMapQuery(CHAR_GetTransformNode(other->character));
+#if SHENMUE_IS_DEMO
+    target = other->target;
+#else
+    target = other->u1.target;
+#endif
+#if SHENMUE_IS_DEMO
+#define VF_MOTION_NODES (motion->cachedNodes)
+#else
+#define VF_MOTION_NODES ((MotionNodeRuntime *)motion->activeNodes)
+#endif
+    MOTN_GetNodeCachedPosition(33, VF_MOTION_NODES, &positions[0]);
+    MOTN_GetNodeCachedPosition(26, VF_MOTION_NODES, &positions[1]);
+    MOTN_GetNodeCachedPosition(0, VF_MOTION_NODES, &positions[2]);
+    MOTN_GetNodeCachedPosition(3, VF_MOTION_NODES, &positions[3]);
+    MOTN_GetNodeCachedPosition(6, VF_MOTION_NODES, &positions[4]);
+    MOTN_GetNodeCachedPosition(17, VF_MOTION_NODES, &positions[5]);
+    MOTN_GetNodeCachedPosition(11, VF_MOTION_NODES, &positions[6]);
+    yOffset = 0.0f;
+#if SHENMUE_IS_DEMO
+    for (effector = 0; effector < 2; ++effector) {
+        const float height = vfGetCharacterGroundHeight(other->character, &positions[effector]);
+        const float penalty = vfSumDefeatedEnemyGroundOffsets(&positions[effector], &other->effectorEnemyMasks[effector]);
+        offsets[effector] = height + penalty;
+    }
+#else
+#if defined(SHENMUE_S1_SHC)
+#define VF_CONTACT_GROUND_OFFSET(i) (shenCheckIntersectionWithOffset(other->character, &positions[i]) + \
+    vfAccumEnemyGroundOffsetAndMask(&positions[i], &other->effectorEnemyMasks[i]))
+#else
+#define VF_CONTACT_GROUND_OFFSET(i) (vfAccumEnemyGroundOffsetAndMask(&positions[i], &other->effectorEnemyMasks[i]) + \
+    shenCheckIntersectionWithOffset(other->character, &positions[i]))
+#endif
+    offsets[0] = VF_CONTACT_GROUND_OFFSET(0);
+    offsets[1] = VF_CONTACT_GROUND_OFFSET(1);
+#endif
+    airborne = (other->moveFlags & 4U) != 0;
+    if (!airborne && (other->FMWP_U10 hitStateFlags2 & 0x4000U) == 0) {
+#if SHENMUE_IS_DEMO
+        groundSide = offsets[1] > offsets[0] ? 0 : 1;
+        if ((other->hitStateFlags & 0x100U) != 0) {
+            const uint32_t category = kVfActorMoveCategories[other->moveCategoryIndex];
+#else
+        groundSide = offsets[1] <= offsets[0] ? 1 : 0;
+        if ((other->hitFlags & 0x100U) != 0) {
+            const uint32_t category = kVFMoveCategoryMasks[other->moveId];
+#endif
+            if (!groundSide && (category & 0x1c00U) != 0)
+                groundSide = 1;
+            else if ((category & 0xe000U) != 0)
+                groundSide = 0;
+        }
+        if (other->groundY > offsets[groundSide])
+            yOffset = offsets[groundSide] - other->groundY;
+    }
+    attackBlend = 0.0f;
+#if SHENMUE_IS_DEMO
+    if ((other->hitStateFlags & 0x100U) != 0 && !airborne) {
+        const float dx = other->u2.contactCurrentPosition.x - target->u2.contactCurrentPosition.x;
+        const float dz = other->u2.contactCurrentPosition.z - target->u2.contactCurrentPosition.z;
+#else
+    if ((other->hitFlags & 0x100U) != 0 && !airborne) {
+        const float dx = other->u2.collisionCandidatePosition.x - target->u2.collisionCandidatePosition.x;
+        const float dz = other->u2.collisionCandidatePosition.z - target->u2.collisionCandidatePosition.z;
+#endif
+        const float distance = SHEN_SQRT(SHEN_FMA(dx, dx, dz * dz));
+        float amount = 0.0f;
+        uint16_t frame;
+        uint16_t attackWindowEnd;
+#if SHENMUE_IS_DEMO
+        if (!(distance > 1.0f))
+#else
+        if (distance <= 1.0f)
+#endif
+            amount = 1.0f;
+        else if (distance < 2.0f)
+            amount = 2.0f - distance;
+        frame = other->currentAnimationEndFrame;
+        attackWindowEnd = other->attackWindowEndFrame;
+        if (frame < attackWindowEnd) {
+            attackBlend = ((float)(frame)) / ((float)(attackWindowEnd)) * amount;
+        } else {
+            float scale = 1.0f;
+            const uint16_t middle = other->reactionMidFrame;
+            if (frame > middle) {
+                const float progress = (((float)(frame)) - ((float)(middle))) / (((float)(((uint16_t)(other->reactionAnimationEndFrame)))) - ((float)(middle)));
+                scale = 1.0f - progress;
+            }
+            attackBlend = scale * amount;
+        }
+    }
+#if !SHENMUE_IS_DEMO
+    limit = 0.0f;
+#endif
+    for (effector = 0; effector != 7; ++effector) {
+        float offset;
+        float height;
+        float top;
+        float floor;
+#if !SHENMUE_IS_DEMO
+        float sideDelta;
+#endif
+        changed[effector] = 0;
+#if SHENMUE_IS_DEMO
+        if (effector > 1) {
+            const float height = vfGetCharacterGroundHeight(other->character, &positions[effector]);
+            const float penalty = vfSumDefeatedEnemyGroundOffsets(&positions[effector], &other->effectorEnemyMasks[effector]);
+            offsets[effector] = height + penalty;
+        }
+#else
+        if (effector > 1)
+            offsets[effector] = VF_CONTACT_GROUND_OFFSET(effector);
+#endif
+        offset = offsets[effector];
+        other->effectorGroundOffsets[effector] = offset;
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        memcpy(&height, &kVFContactEffectorHeights[effector], sizeof(height));
+#else
+        memcpy(&height, &kVFContactEffectorHeightBits[effector], sizeof(height));
+#endif
+        top = height + other->FMWP_U1 position.y;
+        floor = offset + height;
+        if (yOffset != 0.0f) {
+            changed[effector] = true;
+            top += yOffset;
+            positions[effector].y += yOffset;
+        }
+#if SHENMUE_IS_DEMO
+        if ((other->hitStateFlags & 0x100U) != 0 && target->fightStyleIndex != 0x15U && (target->hitFlags & 0x2000000U) == 0 && (other->moveFlags & 4U) == 0) {
+            const uint32_t category = kVfActorMoveCategories[other->moveCategoryIndex];
+#else
+        if ((other->hitFlags & 0x100U) != 0 && target->fightStyleIndex != 0x15U && (target->hitStateFlags & 0x2000000U) == 0 && (other->moveFlags & 4U) == 0) {
+            const uint32_t category = kVFMoveCategoryMasks[other->moveId];
+#endif
+            bool apply = false;
+            if (effector == 0) {
+                apply = (category & 0x1000U) != 0;
+#if !SHENMUE_IS_DEMO
+                if (apply)
+                    limit = 0.29999998f;
+#endif
+            } else if (effector == 1) {
+                apply = (category & 0x8000U) != 0;
+#if !SHENMUE_IS_DEMO
+                if (apply)
+                    limit = 0.29999998f;
+#endif
+            } else if (effector == 5) {
+                apply = (category & 0x20U) != 0;
+#if !SHENMUE_IS_DEMO
+                if (apply)
+                    limit = 0.19999999f;
+#endif
+            } else if (effector == 6) {
+                apply = (category & 0x100U) != 0;
+#if !SHENMUE_IS_DEMO
+                if (apply)
+                    limit = 0.19999999f;
+#endif
+            }
+            if (apply) {
+#if SHENMUE_IS_DEMO
+                const float delta = ((target->u25.headGroundDelta + target->groundY) - other->groundY - yOffset) * attackBlend;
+#else
+                const float delta = ((other->copiedGroundDelta + target->groundY) - other->groundY - yOffset) * attackBlend;
+#endif
+                const float step = delta > limit ? limit : delta < -limit ? -limit : delta;
+                positions[effector].y += step;
+#if !SHENMUE_IS_DEMO
+                if (floor >= positions[effector].y)
+                    positions[effector].y = floor;
+#endif
+                changed[effector] = true;
+            }
+        }
+#if SHENMUE_IS_DEMO
+        if ((other->moveFlags & 4U) != 0 || !(top > positions[effector].y) || !(positions[effector].y > floor)) {
+#else
+        sideDelta = SHEN_FABS(offset - offsets[groundSide]);
+        if ((other->moveFlags & 4U) != 0 || sideDelta <= 0.01f || top <= positions[effector].y || positions[effector].y <= floor) {
+#endif
+            other->effectorHeightBlend[effector] = -10000.0f;
+#if SHENMUE_IS_DEMO
+            if (floor > positions[effector].y) {
+#else
+            if (sideDelta > 0.01f && floor > positions[effector].y) {
+#endif
+                changed[effector] = true;
+                positions[effector].y = floor;
+            }
+        } else {
+            float blend = other->effectorHeightBlend[effector];
+            changed[effector] = true;
+            if (blend == -10000.0f) {
+                blend = positions[effector].y - floor;
+                other->effectorHeightBlend[effector] = blend;
+            }
+            blend /= 2.0f;
+            other->effectorHeightBlend[effector] = blend;
+            positions[effector].y = offset + blend;
+        }
+    }
+    if (changed[0] == 1)
+        MOTN_SetNodeCachedPosition(33, VF_MOTION_NODES, &positions[0]);
+    if (changed[1] == 1)
+        MOTN_SetNodeCachedPosition(26, VF_MOTION_NODES, &positions[1]);
+    if (changed[2] == 1)
+        MOTN_SetNodeCachedPosition(0, VF_MOTION_NODES, &positions[2]);
+    if (changed[3] == 1)
+        MOTN_SetNodeCachedPosition(3, VF_MOTION_NODES, &positions[3]);
+    if (changed[4] == 1)
+        MOTN_SetNodeCachedPosition(6, VF_MOTION_NODES, &positions[4]);
+    if (changed[5] == 1)
+        MOTN_SetNodeCachedPosition(17, VF_MOTION_NODES, &positions[5]);
+    if (changed[6] == 1)
+        MOTN_SetNodeCachedPosition(11, VF_MOTION_NODES, &positions[6]);
+#undef VF_CONTACT_GROUND_OFFSET
+#undef VF_MOTION_NODES
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void vfUpdateContactEffectorHeightConstraints_Callback(VFContactMotion *motion, void *user) {
+    VFEnemySlot *const group = (VFEnemySlot *)user;
+    Vector3 position;
+    uint8_t changed[7];
+    uint8_t effector;
+    for (effector = 0; effector < 7; ++effector) {
+        float height;
+        float offset;
+        float y;
+        float top;
+        float floor;
+        switch (effector) {
+        case 0:
+            MOTN_GetNodeCachedPosition(33, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 1:
+            MOTN_GetNodeCachedPosition(26, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 2:
+            MOTN_GetNodeCachedPosition(0, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 3:
+            MOTN_GetNodeCachedPosition(3, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 4:
+            MOTN_GetNodeCachedPosition(6, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 5:
+            MOTN_GetNodeCachedPosition(17, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        case 6:
+            MOTN_GetNodeCachedPosition(11, (MotionNodeRuntime *)motion->activeNodes, &position);
+            break;
+        }
+        changed[effector] = 0;
+        height = kVFContactEffectorHeights[effector];
+        offset = group->effectorGroundOffsets[effector];
+        y = group->position.y;
+        top = y + height;
+        floor = height + offset;
+        if (top > position.y && position.y > floor) {
+            changed[effector] = 1;
+            if (group->VFES_U effectorHeightBlend[effector] == -10000.0f)
+                group->VFES_U effectorHeightBlend[effector] = position.y - floor;
+            group->VFES_U effectorHeightBlend[effector] /= 2.0f;
+            position.y = offset + group->VFES_U effectorHeightBlend[effector];
+        } else {
+            group->VFES_U effectorHeightBlend[effector] = -10000.0f;
+            if (floor > position.y) {
+                changed[effector] = 1;
+                position.y = floor;
+            }
+        }
+        if (changed[effector] == 1) {
+            switch (effector) {
+            case 0:
+                MOTN_SetNodeCachedPosition(33, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 1:
+                MOTN_SetNodeCachedPosition(26, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 2:
+                MOTN_SetNodeCachedPosition(0, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 3:
+                MOTN_SetNodeCachedPosition(3, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 4:
+                MOTN_SetNodeCachedPosition(6, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 5:
+                MOTN_SetNodeCachedPosition(17, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            case 6:
+                MOTN_SetNodeCachedPosition(11, (MotionNodeRuntime *)motion->activeNodes, &position);
+                break;
+            }
+        }
+    }
+}
 #endif

@@ -2,7 +2,12 @@
 #include "s1/motion_registry_dc.h"
 #include "s1/motion_dc.h"
 #include "s1/hlib_dc.h"
+#if SHENMUE_IS_S1
+#include <umachine.h>
+#include "s1/motion_update_dc.h"
+#endif
 
+#if !defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT) || !SHENMUE_IS_S1
 float F16ToF32(int16_t value) {
     const uint32_t packed = ((uint16_t)(value));
     if (!(packed & 0x7fffU))
@@ -16,7 +21,35 @@ int16_t F32ToF16(float value) {
         return 0;
     return ((int16_t)(((((bits - 0x38000000U) << 4) >> 1) | (bits & 0x80000000U)) >> 16));
 }
+#endif
 
+#if SHENMUE_IS_S1
+uint32_t g_motionDenormalModeChanged = 0;
+
+void MOTN_EnableDenormalFlush() {
+    uint32_t changed;
+    uint32_t fpscr;
+    fpscr = get_fpscr();
+    changed = 0;
+    if (!(fpscr & 0x40000U)) {
+        changed = 1;
+        fpscr |= 0x40000U;
+        set_fpscr(fpscr);
+    }
+    g_motionDenormalModeChanged = changed;
+}
+
+void MOTN_RestoreDenormalMode() {
+    uint32_t fpscr;
+    fpscr = get_fpscr();
+    if (g_motionDenormalModeChanged) {
+        fpscr &= ~0x40000U;
+        set_fpscr(fpscr);
+    }
+}
+#endif
+
+#if !defined(SHENMUE_S1_SHC)
 MotionNodeRuntime *MOTN_FindNode(int32_t nodeId, MotionNodeRuntime *nodes) {
     if (nodes) {
         for (; nodes->nodeId != -1; ++nodes) {
@@ -26,6 +59,7 @@ MotionNodeRuntime *MOTN_FindNode(int32_t nodeId, MotionNodeRuntime *nodes) {
     }
     return nullptr;
 }
+#endif
 
 MotnFileNode *MOTN_FindFileForAnimId(uint16_t animationId) {
     MotnFileNode *node = g_baseMotionFile;
@@ -67,6 +101,8 @@ found:
     return ((SHEN_CONST MotnAnimationHeader *)(data + offset + dataOffset));
 }
 
+static const SHEN_BYTE kEmptyMotionMarkerData[14] = {0};
+
 const SHEN_BYTE *MOTN_GetMarkerData(uint16_t animationId) {
     const SHEN_BYTE *data;
     uint32_t index;
@@ -92,16 +128,6 @@ found:
 }
 #endif
 
-void *UNFO_AllocateZeroedMemory(uint32_t size) {
-    uint32_t *words;
-    uint32_t index;
-    void *const memory = HLib_AllocMemBlock(size, SHEN_NAME_VALUE(TASK_UNFO));
-    words = (uint32_t *)memory;
-    for (index = 0; index < (size >> 2); ++index)
-        *words++ = 0;
-    return memory;
-}
-
-void UNFO_FreeMemory(void *memory) {
-    HLib_FreeTaskDataDefault((TaskData *)memory);
-}
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
+#include "s1/motion_unfo_memory_dc.inc"
+#endif

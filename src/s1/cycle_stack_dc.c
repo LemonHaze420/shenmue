@@ -16,6 +16,23 @@ float QTE_NextRandomUnit(void) {
 }
 
 void Script_IncrementQTEMinigameRand16(ScenarioContext *context, void *rawParams) {
+#if defined(SHENMUE_S1_SHC)
+
+    const QteArgument *value = (const QteArgument *)rawParams + 1;
+    float unit;
+
+    switch (((const QteArgument *)rawParams)->operation) {
+    case 0: {
+        register uint32_t seed = value->seed;
+        g_qtePrngSeed = seed;
+        SCEN_WriteAccumulatorFloat(context, 0.0f);
+        return;
+    }
+    default:
+        unit = QTE_NextRandomUnit();
+        SCEN_WriteAccumulatorFloat(context, unit * value->limit);
+    }
+#else
     const uint32_t *params = (const uint32_t *)rawParams;
     if (*params++ == 0) {
         g_qtePrngSeed = *params;
@@ -24,5 +41,5 @@ void Script_IncrementQTEMinigameRand16(ScenarioContext *context, void *rawParams
         float unit = QTE_NextRandomUnit();
         SCEN_WriteAccumulatorFloat(context, unit * *(const float *)params);
     }
+#endif
 }
-

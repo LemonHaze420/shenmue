@@ -173,7 +173,7 @@ uint32_t vfStageSetupUtil(uintptr_t command, Character *blockedBy, int8_t hpPool
                 found = true;
                 break;
             }
-        
+
     }
 }
         if (!found) {
@@ -219,7 +219,7 @@ void vfInitializeStage() {
         (*formation).fighterRankMax = -1;
         (*formation).pairedSlotIndex = 0xff;
         (*formation).startType = -1;
-    
+
     }
 }
     g_vfRingBoundary.x = 0.0f;
@@ -298,10 +298,17 @@ extern int32_t g_vfPlayerModelRestoreState;
 extern uint16_t g_vfRunButtonId;
 extern uint16_t g_vfConfirmButtonMask;
 
+#if defined(SHENMUE_S1_SHC)
+uint32_t shenStartFGST(uint32_t unused, uint8_t enemies, uint8_t groups, int8_t masks, uint8_t anchors) {
+#else
 uint32_t shenStartFGST(uint8_t enemies, uint8_t groups, int8_t masks, uint8_t anchors) {
+#endif
     void *energy;
     uint16_t i;
     int32_t bytes;
+#if defined(SHENMUE_S1_SHC)
+    (void)unused;
+#endif
     vfInitializeStage();
     vfAllocateEnemySlots(enemies);
     vfAllocateFormationGroups(groups);
@@ -324,10 +331,8 @@ uint32_t shenStartFGST(uint8_t enemies, uint8_t groups, int8_t masks, uint8_t an
         PakChunkHeader *const file = ((PakChunkHeader *)(ReadFile("scene/03/model/chara", "BYR_L.MT5", SHEN_NAME4('F', 'L', 'M', '0'))));
         g_vfBattlePlayerModel = PAKF_ReadStandalone(file);
         if (g_vfBattlePlayerModel) {
-            MapControlData *map;
             g_vfBattlePlayerHierarchy = PAKF_CloneModel(g_vfBattlePlayerModel);
-            map = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-            g_vfSavedPlayerHierarchy = ((Mt5Object *)(map->ryo->model));
+            g_vfSavedPlayerHierarchy = (Mt5Object *)((MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->ryo->model;
         }
     }
     vfLoadBattle70Pack();
@@ -438,13 +443,14 @@ uint32_t vfConfigureFormationGroup(Character *character, int8_t mode, uint32_t f
         index = g_vfPlayerFormationIndex;
     } else {
         int8_t current;
-        index = ((uint8_t)(((uintptr_t)(character))));
         for (current = stage->enemyCount - 1; current >= 0; --current) {
             if (stage->formations[current].character == character) {
                 index = current;
                 break;
             }
         }
+        if (current < 0)
+            index = (uint8_t)(uintptr_t)character;
         if (index == 99)
             return 0;
     }
@@ -513,71 +519,6 @@ uint32_t vfConfigureFormationGroup(Character *character, int8_t mode, uint32_t f
         break;
     }
     return 1;
-}
-
-void vfInitializeStage() {
-    uint8_t i;
-    g_pFightStage = ((VFFightStage *)(HLib_AllocHeapMemBlock(sizeof(VFFightStage), SHEN_NAME4('F', 'G', 'S', 'T'))));
-    HLib_EnableTokenCheck(g_pFightStage);
-    g_pFightStage->ringBoundary.y = 0.0f;
-    g_pFightStage->ringBoundary.z = 0.0f;
-    g_pFightStage->ringBoundary.x = 0.0f;
-    g_pFightStage->enemySlotCount = 0;
-    g_pFightStage->formationCount[0] = g_pFightStage->formationCount[1] = 0;
-    g_pFightStage->readyEnemySlots[0] = g_pFightStage->readyEnemySlots[1] = 0;
-    g_pFightStage->activeFightersByTeam[0] = g_pFightStage->activeFightersByTeam[1] = 0;
-    g_pFightStage->cooldownByTeam[0] = g_pFightStage->cooldownByTeam[1] = 0;
-    g_pFightStage->inactiveByTeam[0] = g_pFightStage->inactiveByTeam[1] = 0;
-    g_pFightStage->teamRespawnTimer[0] = g_pFightStage->teamRespawnTimer[1] = 0;
-    g_pFightStage->tail[0] = g_pFightStage->tail[1] = (SHEN_BYTE)0;
-    g_pFightStage->useCenterBias = 0;
-    g_pFightStage->accumulatedHp = 0;
-    for (i = 0; i < 64; ++i)
-        g_pFightStage->styles[i] = nullptr;
-}
-
-void vfAllocateEnemySlots(uint8_t count) {
-    uint8_t i;
-    const uint8_t clamped = count > 16 ? 16 : count;
-    const uint8_t n = clamped >= 1 ? clamped : 1;
-    g_pFightStage->enemySlots = ((VFEnemySlot *)(HLib_AllocHeapMemBlock(sizeof(VFEnemySlot) * n, SHEN_NAME4('F', 'C', 'M', 'G'))));
-    HLib_EnableTokenCheck(g_pFightStage->enemySlots);
-    g_pFightStage->maxEnemies = n;
-    for (i = 0; i < n; ++i)
-        g_pFightStage->enemySlots[i].character = nullptr;
-}
-
-void vfAllocateFormationGroups(uint8_t count) {
-    uint8_t i;
-    const uint8_t clamped = count > 127 ? 127 : count;
-    const uint8_t n = clamped >= 1 ? clamped : 1;
-    g_pFightStage->formations = ((VFFormationGroup *)(HLib_AllocHeapMemBlock(sizeof(VFFormationGroup) * n, SHEN_NAME4('F', 'R', 'M', 'G'))));
-    HLib_EnableTokenCheck(g_pFightStage->formations);
-    g_pFightStage->enemyCount = n;
-    for (i = 0; i < n; ++i) {
-        VFFormationGroup *formation = &(g_pFightStage->formations[i]);
-        formation->character = nullptr;
-        formation->contactType = 0;
-        formation->stageObjectIndex = -1;
-        formation->scriptParameter = 0;
-        formation->fighterRankMax = -1;
-        formation->fighterRankMin = -1;
-        formation->pairedSlotIndex = 0xff;
-        formation->startType = -1;
-    }
-    g_vfPlayerFormationIndex = 99;
-}
-
-void vfAllocateAnchors(uint8_t count) {
-    uint8_t i;
-    const uint8_t clamped = count > 127 ? 127 : count;
-    const uint8_t n = clamped >= 1 ? clamped : 1;
-    g_pFightStage->anchors = ((VFAnchor *)(HLib_AllocHeapMemBlock(sizeof(VFAnchor) * n, SHEN_NAME4('F', 'G', 'E', 'N'))));
-    HLib_EnableTokenCheck(g_pFightStage->anchors);
-    g_pFightStage->unknown013 = n;
-    for (i = 0; i < n; ++i)
-        g_pFightStage->anchors[i].enabled = 0;
-    g_vfAnchorCount = 0;
 }
 
 #endif

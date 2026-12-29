@@ -67,14 +67,6 @@ struct LightDateTime {
 
 Vector3 UpdateSunForDateTime(SHEN_CREF(LightDateTime) dateTime, float tiltAngle, int32_t clampAngle);
 
-
-
-
-
-
-
-
-
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 extern const ShenmueLightSlot kDefaultLightSlot;
 void LGHT_ApplyLightRecord(uint32_t index, ShenmueLightSlot *record);
@@ -91,7 +83,11 @@ SHEN_INLINE constexpr shen_name MAPINFO_LGHT = SHEN_NAME4('L', 'G', 'H', 'T');
 struct PackedLightTableHeader {
     shen_name tag;
     uint32_t bytes;
+#if defined(SHENMUE_S1_SHC)
+    float version;
+#else
     uint32_t retained08;
+#endif
     int16_t count;
     int16_t mode;
     int16_t ambient[4];
@@ -117,12 +113,6 @@ struct LightCandidate {
     int32_t index;
     float distance;
 };
-
-
-
-
-
-
 
 #if SHENMUE_IS_DEMO
 extern void *g_lightTables[10];
@@ -271,6 +261,19 @@ int32_t LGHT_GetMode();
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 void GetLightPosition(uint32_t lightIndex, Vector3 *output);
+#endif
+
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || SHENMUE_IS_DEMO)
+typedef struct {
+    float current;
+    float target;
+    float step;
+} WeatherColourChannel;
+
+typedef struct {
+    WeatherColourChannel alpha, red, green, blue;
+    int32_t currentStep, maxStepCount;
+} WeatherPackedColourInterpolation;
 #endif
 
 #endif

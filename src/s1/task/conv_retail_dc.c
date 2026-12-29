@@ -17,7 +17,7 @@ void convSetComputeBetweenTwoEntities(int32_t enabled) {
     conversationPairDistanceEnabled = ((uint8_t)(enabled));
 }
 
-ConversationCameraState g_Conv = SHEN_ZERO;
+ConversationCameraState g_Conv;
 ConversationCameraCandidate g_recentConvCamSelections[4] = SHEN_ZERO;
 ConversationCameraCandidate g_convCamCandidates[kConvCandidateCount] = SHEN_ZERO;
 ConversationCameraPathSpan g_secondarySlotPathSpanEntries[32] = SHEN_ZERO;
@@ -30,17 +30,14 @@ int8_t g_conversationCameraEnabled = 0;
 uint8_t g_conversationCameraForced = 0;
 
 void CONV_ResetCameraWork() {
-    int32_t index;
+    int8_t index;
     memset(&g_Conv, 0, sizeof(g_Conv));
     g_conversationCameraControlState = 0;
-    {
-        ConversationCameraCandidate *selection;
-        for (selection = &g_recentConvCamSelections[0]; selection != &g_recentConvCamSelections[0] + sizeof(g_recentConvCamSelections) / sizeof(g_recentConvCamSelections[0]); ++selection) {
-            selection->enabled = 1;
-            selection->domain = 0;
-            selection->index = 0;
-            selection->reserved = 0;
-        }
+    for (index = 0; index < (int32_t)(sizeof(g_recentConvCamSelections) / sizeof(g_recentConvCamSelections[0])); ++index) {
+        g_recentConvCamSelections[index].enabled = 1;
+        g_recentConvCamSelections[index].domain = 0;
+        g_recentConvCamSelections[index].index = 0;
+        g_recentConvCamSelections[index].reserved = 0;
     }
     g_recentConvCamSelectionWriteCursor = 0;
     g_recentConvCamSelectionReadCursor = 0;
@@ -61,13 +58,9 @@ void CONV_ResetCameraWork() {
         g_secondarySlotPathSpanEntries[index].slot = ((uint8_t)(index));
         g_secondarySlotPathSpanEntries[index].type = 0;
     }
-    {
-        ConversationCameraAnchorPair *pair;
-        for (pair = &g_convActiveConversation[0]; pair != &g_convActiveConversation[0] + sizeof(g_convActiveConversation) / sizeof(g_convActiveConversation[0]); ++pair)
-        {
-            (*pair).anchorB = 0;
-            (*pair).anchorA = 0;
-        }
+    for (index = 0; index < (int32_t)(sizeof(g_convActiveConversation) / sizeof(g_convActiveConversation[0])); ++index) {
+        g_convActiveConversation[index].anchorB = 0;
+        g_convActiveConversation[index].anchorA = 0;
     }
     g_recentConvCamAnchorPairWriteCursor = 0;
     g_recentConvCamAnchorPairReadCursor = 0;

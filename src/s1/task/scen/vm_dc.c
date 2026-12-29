@@ -68,7 +68,8 @@ ScenarioStack *scenAllocateScntForScript(ScenarioWindow *window, ScenarioStack *
     memset(stack, 0, sizeof(*stack));
     if (((const SHEN_BYTE *)(window->info))[10]) {
         stack->instruction = ((SHEN_BYTE *)(entry));
-        stack->framePointer = stack->stackPointer = ((uint32_t *)(((int32_t)(&window->workspace[8512])) - count * 4 + 1024));
+        stack->stackPointer = ((uint32_t *)(((int32_t)(&window->workspace[8512])) - count * 4 + 1024));
+        stack->framePointer = stack->stackPointer;
     } else {
         stack->instruction = ((SHEN_BYTE *)(entry));
         stack->framePointer = stack->stackPointer = ((uint32_t *)(((int32_t)(&window->workspace[8512])) - count * 4 + 1016));
@@ -286,6 +287,12 @@ uint32_t ExecuteDoorSupportFunc_int32_t(ScenarioContext *context, int32_t index,
     return context->stack->accumulator;
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void SCEN_TerminateContext(ScenarioContext *context) {
+    SCEN_TerminateStack(context->stack);
+}
+#endif
+
 void SetStrForScnArg_char(ScenarioContext *context, const char *string) {
     uint32_t params[2];
     params[0] = ((uintptr_t)(string));
@@ -338,8 +345,12 @@ int32_t DequeueScenarioRelationData_int32_t(int32_t handle, void *destination, i
 #endif
 
 int32_t SCNT_ShowSCNFSubtitleText(ScenarioContext *context, void *rawParams) {
+#if SHENMUE_IS_S1
+    SCNT_ShowSystemSubtitle(SCEN_GetContextTask(context), 0, *((const char *const *)rawParams));
+#else
     const char *const text = *((const char *const *)(rawParams));
     SCNT_ShowSubtitleText(context->task->task, 0, text, 2);
+#endif
     g_scnfSubtitleFrames = 60;
     return 0;
 }
@@ -382,6 +393,7 @@ int32_t SCNF_NoOp(ScenarioContext *context, void *param) {
     return kScnfNoOpResult;
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void SCN_Parse(ScenarioContext *context, ScenarioStack *stack, ScenarioHeader **activeInfo) {
     uint32_t *stackPointer;
     uint32_t *framePointer;
@@ -686,5 +698,6 @@ void SCN_Parse(ScenarioContext *context, ScenarioStack *stack, ScenarioHeader **
 }
 
 #undef SCN_PARSE_SAVE
+#endif
 
 #endif

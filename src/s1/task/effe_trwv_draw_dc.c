@@ -48,12 +48,14 @@ static uint32_t WaveColour(const TransformedWaveform *waveform) {
 #endif
 
 static void TranslateWave(const TransformedWaveform *waveform, float height) {
-    njTranslate(nullptr, waveform->position.x, waveform->position.y + height, waveform->position.z);
-    njRotateY(nullptr, waveform->yaw);
+    TranslateCurrent(waveform->position.x, waveform->position.y + height, waveform->position.z);
+    RotateCurrentY(waveform->yaw);
     TranslateVector(&waveform->localOffset);
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static void DrawTerrainTree(int32_t texture, int16_t u, int16_t v, Mt5Object *node);
+#endif
 
 static void DrawShoreLayers(TransformedWaveform *waveform);
 
@@ -111,51 +113,52 @@ void TRWV_DrawSurface(void *data) {
     int32_t u;
     int32_t v;
 #endif
-#if SHENMUE_IS_S1
-    bool replaceLight;
-#endif
-#if SHENMUE_IS_S1
-#else
+#if !defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO
     bool replaceLight;
 #endif
     BuiltInModel *mesh;
     Vector3 saved;
 #if SHENMUE_IS_S1
+#if !defined(SHENMUE_S1_SHC)
     bool updateSurface;
 #endif
-#if SHENMUE_IS_S1
     Matrix4x4 camera;
-#endif
-#if SHENMUE_IS_S1
     Vector3 eye;
-#endif
-#if SHENMUE_IS_S1
     float nearestDistance;
-#endif
-#if SHENMUE_IS_S1
     float radius;
-#endif
-#if SHENMUE_IS_S1
     bool allCulled;
 #endif
     int32_t z;
     TransformedWaveform *waveform = ((TransformedWaveform *)(data));
 #if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+    if (!g_framePresentationPermission)
+        return;
+    if (!g_bShouldDraw)
+        return;
+
+    if ((!(waveform->flags & 4U) && !(waveform->flags & 0x10000000U)) || (waveform->flags & 8U)) {
+#else
     if (!g_framePresentationPermission || !g_bShouldDraw)
         return;
-#endif
 
-#if SHENMUE_IS_S1
-    updateSurface = !(waveform->flags & 0x10000004U) || (waveform->flags & 8U);
+    updateSurface = (!(waveform->flags & 4U) && !(waveform->flags & 0x10000000U)) || (waveform->flags & 8U);
     replaceLight = updateSurface && (waveform->flags & 0x4000000U) && (!(waveform->flags & 1U) || !(g_inputState.slots[3].held & 0x8000U));
     if (updateSurface) {
+#endif
         uint32_t colour;
         GameDateTime date;
         int32_t hours;
         int32_t minutes;
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
         int32_t u;
         int32_t v;
+#endif
+#if defined(SHENMUE_S1_SHC)
+        if ((waveform->flags & 0x4000000U) && (!(waveform->flags & 1U) || !(g_inputState.slots[3].held & 0x8000U))) {
+#else
         if (replaceLight) {
+#endif
             GetLightDirection(0, &saved);
             SetEffectTransformByIndex(0, &waveform->lightDirection);
         }
@@ -192,7 +195,7 @@ void TRWV_DrawSurface(void *data) {
             if (g_duskColourOffset.z != 0.0f)
                 g_duskColourOffset.z = 0.0f;
         }
-        g_duskPreviousMinute = minutes;
+        g_duskPreviousMinute = (int8_t)date.minutes;
         g_terrainEffects[waveform->terrainSlot].colour = colour;
         if (waveform->flags & 0x8000000U)
             EFFE_ComputeTerrainLighting(waveform->terrainSlot, waveform->scale, 1);
@@ -203,6 +206,16 @@ void TRWV_DrawSurface(void *data) {
     g_terrainEffects[waveform->terrainSlot].colour = WaveColour(waveform);
     EFFE_ComputeTerrainLighting(waveform->terrainSlot, waveform->scale, (waveform->flags & 0x8000000U) != 0);
 #endif
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        if ((waveform->flags & 1U) && (g_inputState.slots[3].held & 0x2000U)) {
+            const InputSlot *pad = &g_inputState.slots[3];
+            EFFE_ApplyTerrainColours(waveform->terrainSlot, waveform->textureSlot, pad->rightStickX - 128, pad->rightStickY - 128,
+                (BuiltInModel *)waveform->model->mesh);
+        } else {
+            EFFE_ApplyTerrainColours(waveform->terrainSlot, waveform->textureSlot, waveform->activeStripOffsetU, waveform->activeStripOffsetV,
+                (BuiltInModel *)waveform->model->mesh);
+        }
+#else
         u = waveform->activeStripOffsetU;
         v = waveform->activeStripOffsetV;
         if ((waveform->flags & 1U) && (g_inputState.slots[3].held & 0x2000U)) {
@@ -211,6 +224,7 @@ void TRWV_DrawSurface(void *data) {
             v = bytes[0x11] - 128;
         }
         EFFE_ApplyTerrainColours(waveform->textureSlot, ((int16_t)(u)), ((int16_t)(v)), ((BuiltInModel *)(waveform->model->mesh)));
+#endif
 #if SHENMUE_IS_S1
     }
 
@@ -224,27 +238,21 @@ void TRWV_DrawSurface(void *data) {
     mesh = ((BuiltInModel *)(waveform->model->mesh));
     Matrix4x4_Push(nullptr);
     TranslateWave(waveform, 0.0f);
-    njTranslate(nullptr, -((float)(waveform->negativeExtentX)) * waveform->patchSizeX, 0.0f, -((float)(waveform->negativeExtentZ)) * waveform->patchSizeZ);
+    TranslateCurrent(-((float)(waveform->negativeExtentX)) * waveform->patchSizeX, 0.0f, -((float)(waveform->negativeExtentZ)) * waveform->patchSizeZ);
     for (z = -waveform->negativeExtentZ; z < waveform->positiveExtentZ + 1; ++z) {
         int32_t x;
         Matrix4x4_Push(nullptr);
         for (x = -waveform->negativeExtentX; x < waveform->positiveExtentX + 1; ++x) {
 #if SHENMUE_IS_S1
             Vector3 centre;
-#endif
-#if SHENMUE_IS_S1
             bool inView;
-#endif
-#if SHENMUE_IS_S1
             bool visible;
-#endif
-#if SHENMUE_IS_S1
             Matrix4x4_Push(nullptr);
             LoadMatrix(&camera);
             Matrix4x4_InvertRigidTransform();
             MultiplyPreviousMatrix();
 
-            njCalcPoint(nullptr, &mesh->centre, &centre);
+            TransformCurrentPoint(&mesh->centre, &centre);
             LoadMatrix(&camera);
             inView = MT5_TestSecondaryClipSphere(&centre, radius);
             visible = inView && (eye.y >= 2.5f || COLS_TestWorldOcclusionSphere(&centre, radius));
@@ -265,20 +273,29 @@ void TRWV_DrawSurface(void *data) {
 #else
             EFFE_DrawTerrainModel(mesh);
 #endif
-            njTranslate(nullptr, waveform->patchSizeX, 0.0f, 0.0f);
+            TranslateCurrent(waveform->patchSizeX, 0.0f, 0.0f);
         }
         Matrix4x4_Pop(1);
-        njTranslate(nullptr, 0.0f, 0.0f, waveform->patchSizeZ);
+        TranslateCurrent(0.0f, 0.0f, waveform->patchSizeZ);
     }
     Matrix4x4_Pop(1);
     if (waveform->shoreAlphaTables)
-        DrawShoreLayers(&((*waveform)));
+        DrawShoreLayers(waveform);
     if (waveform->rippleActive)
-        DrawRippleSurface(&((*waveform)));
+        DrawRippleSurface(waveform);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    if ((!(waveform->flags & 4U) && !(waveform->flags & 0x10000000U)) || (waveform->flags & 8U)) {
+        if ((waveform->flags & 0x4000000U) && (!(waveform->flags & 1U) || !(g_inputState.slots[3].held & 0x8000U))) {
+            SetEffectTransformByIndex(0, &saved);
+            CommitLightState();
+        }
+    }
+#else
     if (replaceLight) {
         SetEffectTransformByIndex(0, &saved);
         CommitLightState();
     }
+#endif
 #if SHENMUE_IS_S1
     if (!(waveform->flags & 4U))
         waveform->flags = allCulled || nearestDistance > 64.0f ? waveform->flags | 0x10000000U : waveform->flags & ~0x10000000U;
@@ -309,14 +326,21 @@ void TRWV_ReleaseRippleModel(int32_t index) {
     waveform->rippleModel = nullptr;
 }
 
+static void EFFE_UpdateTerrainHeights(float real[17][17], float imaginary[17][17], TerrainPhase phases[8][8]);
+
+static void EFFE_BuildTerrainSpectrum(float real[17][17], float imaginary[17][17], TerrainPhase phases[8][8]);
+
 void EFFE_UpdateTerrain(int16_t index) {
-    int32_t row;
+    TerrainEffect *terrain = &g_terrainEffects[index];
+    EFFE_UpdateTerrainHeights(terrain->real, terrain->imaginary, terrain->phases);
+}
+
+static void EFFE_UpdateTerrainHeights(float real[17][17], float imaginary[17][17], TerrainPhase phases[8][8]) {
+    int32_t row, column;
     Vector2 values[16];
-    TerrainEffect *terrain = &(g_terrainEffects[index]);
-    for (row = 0; row < 8; ++row) {
-        int32_t column;
-        for (column = 0; column < 8; ++column) {
-            TerrainPhase *phase = &(terrain->phases[row][column]);
+    for (row = 0; row != 8; ++row) {
+        TerrainPhase *phase = phases[row];
+        for (column = 0; column < 8; ++column, ++phase) {
             phase->first += phase->firstStep;
             if (phase->first > kFftPhasePi)
                 phase->first -= kFftPhaseTurn;
@@ -329,12 +353,41 @@ void EFFE_UpdateTerrain(int16_t index) {
                 phase->second += kFftPhaseTurn;
         }
     }
-    {
-    int32_t row = 0;
-    for (; row < 8; ++row) {
+    EFFE_BuildTerrainSpectrum(real, imaginary, phases);
+    for (row = 0; row < 16; ++row) {
+        for (column = 0; column < 16; ++column) {
+            values[column].x = real[row][column];
+            values[column].y = imaginary[row][column];
+        }
+        FftInverse16(values);
+        for (column = 0; column < 16; ++column) {
+            real[row][column] = values[column].x;
+            imaginary[row][column] = values[column].y;
+        }
+    }
+    for (column = 0; column < 16; ++column) {
+        for (row = 0; row < 16; ++row) {
+            values[row].x = real[row][column];
+            values[row].y = imaginary[row][column];
+        }
+        FftInverse16(values);
+        for (row = 0; row < 16; ++row) {
+            real[row][column] = values[row].x;
+            imaginary[row][column] = values[row].y;
+        }
+    }
+    for (row = 0; row < 17; ++row) {
+        real[row][16] = real[row][0];
+        real[16][row] = real[0][row];
+    }
+}
+
+static void EFFE_BuildTerrainSpectrum(float real[17][17], float imaginary[17][17], TerrainPhase phases[8][8]) {
+    int32_t row;
+    for (row = 0; row < 8; ++row) {
         int32_t column;
         for (column = 0; column < 8; ++column) {
-            const TerrainPhase *phase = &(terrain->phases[row][column]);
+            const TerrainPhase *phase = &phases[row][column];
             const float firstCosine = SHEN_COS(phase->first);
             const float secondCosine = SHEN_COS(phase->second);
             const float firstSine = SHEN_SIN(phase->first);
@@ -343,71 +396,21 @@ void EFFE_UpdateTerrain(int16_t index) {
             const float firstImaginary = phase->amplitude * firstSine;
             const float secondReal = phase->amplitude * secondCosine;
             const float secondImaginary = phase->amplitude * secondSine;
-            terrain->real[row][column] = firstReal;
-            terrain->imaginary[row][column] = firstImaginary;
-            terrain->real[row][16 - column] = secondReal;
-            terrain->imaginary[row][16 - column] = secondImaginary;
-            terrain->real[16 - row][column] = secondReal;
-            terrain->imaginary[16 - row][column] = -secondImaginary;
-            terrain->real[16 - row][16 - column] = firstReal;
-            terrain->imaginary[16 - row][16 - column] = -firstImaginary;
+            real[row][column] = firstReal;
+            imaginary[row][column] = firstImaginary;
+            real[row][16 - column] = secondReal;
+            imaginary[row][16 - column] = secondImaginary;
+            real[16 - row][column] = secondReal;
+            imaginary[16 - row][column] = -secondImaginary;
+            real[16 - row][16 - column] = firstReal;
+            imaginary[16 - row][16 - column] = -firstImaginary;
         }
     }
-    }
-    {
-    int32_t row;
     for (row = 0; row <= 16; row += 16) {
-        terrain->real[row][0] = 0.0f;
-        terrain->imaginary[row][0] = 0.0f;
-        terrain->real[row][16] = 0.0f;
-        terrain->imaginary[row][16] = 0.0f;
-    }
-    }
-
-    {
-    int32_t row = 0;
-    for (; row < 16; ++row) {
-        int32_t column;
-        for (column = 0; column < 16; ++column) {
-            values[column].x = terrain->real[row][column];
-            values[column].y = terrain->imaginary[row][column];
-        }
-        FftInverse16(values);
-        {
-        int32_t column = 0;
-        for (; column < 16; ++column) {
-            terrain->real[row][column] = values[column].x;
-            terrain->imaginary[row][column] = values[column].y;
-        }
-        }
-    }
-    }
-    {
-    int32_t column = 0;
-    for (; column < 16; ++column) {
-        {
-        int32_t row = 0;
-        for (; row < 16; ++row) {
-            values[row].x = terrain->real[row][column];
-            values[row].y = terrain->imaginary[row][column];
-        }
-        }
-        FftInverse16(values);
-        {
-        int32_t row = 0;
-        for (; row < 16; ++row) {
-            terrain->real[row][column] = values[row].x;
-            terrain->imaginary[row][column] = values[row].y;
-        }
-        }
-    }
-    }
-    {
-    int32_t index = 0;
-    for (; index < 17; ++index) {
-        terrain->real[index][16] = terrain->real[index][0];
-        terrain->real[16][index] = terrain->real[0][index];
-    }
+        real[row][0] = 0.0f;
+        imaginary[row][0] = 0.0f;
+        real[row][16] = 0.0f;
+        imaginary[row][16] = 0.0f;
     }
 }
 
@@ -422,7 +425,11 @@ static void DrawRippleSurface(TransformedWaveform *waveform) {
     TRWV_ApplyRippleAlpha();
     EFFE_BuildTerrainUVs(waveform->gridDivisionsX, waveform->gridDivisionsZ, ((BuiltInModel *)(waveform->rippleModel->mesh)));
     EFFE_OffsetTerrainUVs(waveform->phaseX, 0, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    EFFE_CopyTerrainColours(waveform->terrainSlot, waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#else
     EFFE_CopyTerrainColours(waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#endif
     Matrix4x4_Push(nullptr);
     Matrix4x4_preTranslate(waveform->position.x, waveform->position.y + 0.001f, waveform->position.z);
     Matrix4x4_RotateAroundY_Wrapper(waveform->yaw);
@@ -431,7 +438,11 @@ static void DrawRippleSurface(TransformedWaveform *waveform) {
     Matrix4x4_Pop(1);
     EFFE_BuildTerrainUVs(waveform->gridDivisionsX, waveform->gridDivisionsZ, ((BuiltInModel *)(waveform->rippleModel->mesh)));
     EFFE_OffsetTerrainUVs(0, waveform->phaseY, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    EFFE_CopyTerrainColours(waveform->terrainSlot, waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#else
     EFFE_CopyTerrainColours(waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#endif
     Matrix4x4_Push(nullptr);
     Matrix4x4_preTranslate(waveform->position.x, waveform->position.y + 0.0019999999f, waveform->position.z);
     Matrix4x4_RotateAroundY_Wrapper(waveform->yaw);
@@ -460,17 +471,31 @@ static void DrawShoreLayers(TransformedWaveform *waveform) {
             g_terrainEffects[waveform->terrainSlot].colour = colour;
             EFFE_ApplyShoreAlpha(waveform->shoreAlphaTables);
             if ((waveform->flags & 1U) && (pad->held & 0x2000U))
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+                EFFE_ApplyTerrainColours(
+                    waveform->terrainSlot, waveform->auxiliaryTextureSlot, pad->rightStickX - 128, pad->rightStickY - 128, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#else
                 EFFE_ApplyTerrainColours(
                     waveform->auxiliaryTextureSlot, pad->rightStickX - 128, pad->rightStickY - 128, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#endif
             else
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+                EFFE_ApplyTerrainColours(waveform->terrainSlot, waveform->auxiliaryTextureSlot, waveform->activeShoreOffsetU, waveform->activeShoreOffsetV,
+                                         ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#else
                 EFFE_ApplyTerrainColours(waveform->auxiliaryTextureSlot, waveform->activeShoreOffsetU, waveform->activeShoreOffsetV,
                                          ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#endif
             break;
         case 1:
         case 2:
         case 3:
             EFFE_ApplyShoreAlpha(waveform->shoreAlphaTables + layer * 289);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+            EFFE_CopyTerrainColours(waveform->terrainSlot, waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#else
             EFFE_CopyTerrainColours(waveform->auxiliaryTextureSlot, ((BuiltInModel *)(waveform->rippleModel->mesh)));
+#endif
             if ((waveform->flags & 1U) && (pad->held & 0x800U))
                 colour = (((uint32_t)(pad->triggers[0])) << 24U) | (((uint32_t)(pad->triggers[1])) << 16U) |
                          (((uint32_t)(pad->leftStickX)) << 8U) | pad->leftStickY;
@@ -520,13 +545,21 @@ void TRWV_DrawModel(void *data) {
             EFFE_ComputeTerrainLighting(waveform->terrainSlot, spacing, 1);
         else
             EFFE_ComputeTerrainLighting(waveform->terrainSlot, spacing, waveform->flags & 0x2000000U ? 2 : 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        DrawTerrainTree(waveform->terrainSlot, waveform->textureSlot, bytes[0x10] - 128, bytes[0x11] - 128, waveform->model);
+#else
         DrawTerrainTree(waveform->textureSlot, bytes[0x10] - 128, bytes[0x11] - 128, waveform->model);
+#endif
     } else {
         if (waveform->flags & 0x8000000U)
             EFFE_ComputeTerrainLighting(waveform->terrainSlot, waveform->scale, 1);
         else
             EFFE_ComputeTerrainLighting(waveform->terrainSlot, waveform->scale, waveform->flags & 0x2000000U ? 2 : 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+        DrawTerrainTree(waveform->terrainSlot, waveform->textureSlot, waveform->activeStripOffsetU, waveform->activeStripOffsetV, waveform->model);
+#else
         DrawTerrainTree(waveform->textureSlot, waveform->activeStripOffsetU, waveform->activeStripOffsetV, waveform->model);
+#endif
     }
     Matrix4x4_Pop(1);
     if ((waveform->flags & 0x4000000U) && (!(waveform->flags & 1U) || !(g_inputState.slots[3].held & 0x8000U))) {
@@ -559,7 +592,11 @@ void TRWV_DrawModel(void *data) {
         v = bytes[0x11] - 128;
     }
     EFFE_ComputeTerrainLighting(waveform->terrainSlot, spacing, (waveform->flags & 0x8000000U) != 0);
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+    DrawTerrainTree(waveform->terrainSlot, waveform->textureSlot, ((int16_t)(u)), ((int16_t)(v)), waveform->model);
+#else
     DrawTerrainTree(waveform->textureSlot, ((int16_t)(u)), ((int16_t)(v)), waveform->model);
+#endif
     Matrix4x4_Pop(1);
     if (replaceLight) {
         SetEffectTransformByIndex(0, &saved);
@@ -568,6 +605,7 @@ void TRWV_DrawModel(void *data) {
 }
 #endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static void DrawTerrainTree(int32_t texture, int16_t u, int16_t v, Mt5Object *node) {
     Matrix4x4_Push(nullptr);
 #if SHENMUE_IS_S1
@@ -587,7 +625,7 @@ static void DrawTerrainTree(int32_t texture, int16_t u, int16_t v, Mt5Object *no
     if (node->rotation.z)
         njRotateZ(nullptr, node->rotation.z);
     if (node->rotation.y)
-        njRotateY(nullptr, node->rotation.y);
+        RotateCurrentY(node->rotation.y);
     if (node->rotation.x)
         njRotateX(nullptr, node->rotation.x);
     if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f) {
@@ -631,5 +669,6 @@ static void DrawTerrainTree(int32_t texture, int16_t u, int16_t v, Mt5Object *no
     if (node->sibling)
         DrawTerrainTree(texture, u, v, node->sibling);
 }
+#endif
 
 #endif

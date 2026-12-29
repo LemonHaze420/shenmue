@@ -37,8 +37,11 @@ float SteeringDotXZ(const Vector3 *a, const Vector3 *b);
 bool TalkForwardBlocked(MobjCycle *cycle, bool skipPlayer);
 void ResumeTalkPartner(MobjCycle *walker);
 
+#pragma inline(TalkLeader)
 static MobjCycle *TalkLeader(MobjCycle *tracked) {
-    return tracked->u.trackedMobj ? tracked->u.trackedMobj : tracked;
+    if (tracked->u.trackedMobj)
+        return tracked->u.trackedMobj;
+    return tracked;
 }
 
 #pragma inline(TalkVectorHasXZ)
@@ -53,10 +56,11 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
     int32_t scaleByDistance;
     float distance;
     float progress;
-    Vector3 waypoint;
-    Vector3 follower;
+    Vector3 directionVector;
     Vector3 path;
-    Vector3 direction;
+    Vector3 follower;
+    Vector3 waypoint;
+    Vector3 *const direction = &directionVector;
     const MobjData *config;
     Vector3 *target;
     Vector3 *position;
@@ -92,7 +96,7 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
         if (motnSteeringActive) {
             if (charaHasBlockingTPMRequest(cycle->obj))
                 return true;
-            CHAR_GetPosition(cycle->obj, position);
+            CHAR_GetPosition(cycle->obj, &cycle->pos);
         }
         if (SHEN_NAME_VALUE(cycle->areaID) != SHEN_NAME_VALUE(tracked->areaID)) {
             if (motnSteeringActive) {
@@ -147,10 +151,10 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
         float offset;
         float remaining;
         if ((int32_t)++cycle->u1.u.talkMoveAvoidanceFrames > 120)
-            offset = 1.4142135f;
+            offset = 1.41421354f;
         else
-            offset = ((float)((int32_t)cycle->u1.u.talkMoveAvoidanceFrames)) * 0.011785111f;
-        remaining = 1.4142135f - offset;
+            offset = ((float)((int32_t)cycle->u1.u.talkMoveAvoidanceFrames)) * 0.0117851114f;
+        remaining = 1.41421354f - offset;
         switch (cycle->u1.u.talkMoveAvoidanceState) {
         case 2:
             OffsetTalkMoveTarget(target, tracked->desiredPathYaw + 0x2000, offset);
@@ -182,14 +186,14 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
         default:
             if ((int32_t)cycle->u1.u.talkMoveAvoidanceFrames > 360 && !cycle->u1.u.talkMoveFlags) {
                 int16_t yaw = tracked->desiredPathYaw + 0x2000;
-                if (!SteeringLineHitsMap(position->x, position->z, target->x - CalculateFixedSine(yaw) * 1.4142135f,
-                        target->z - CalculateFixedCosine(yaw) * 1.4142135f)) {
+                if (!SteeringLineHitsMap(position->x, position->z, target->x - CalculateFixedSine(yaw) * 1.41421354f,
+                        target->z - CalculateFixedCosine(yaw) * 1.41421354f)) {
                     cycle->u1.u.talkMoveAvoidanceState = 2;
                     cycle->u1.u.talkMoveAvoidanceFrames = 0;
                 } else {
                     yaw = tracked->desiredPathYaw - 0x2000;
-                    if (!SteeringLineHitsMap(position->x, position->z, target->x - CalculateFixedSine(yaw) * 1.4142135f,
-                            target->z - CalculateFixedCosine(yaw) * 1.4142135f)) {
+                    if (!SteeringLineHitsMap(position->x, position->z, target->x - CalculateFixedSine(yaw) * 1.41421354f,
+                            target->z - CalculateFixedCosine(yaw) * 1.41421354f)) {
                         cycle->u1.u.talkMoveAvoidanceState = 3;
                         cycle->u1.u.talkMoveAvoidanceFrames = 0;
                     }
@@ -204,8 +208,7 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
     scaleByDistance = 1;
     if (!ryoTalk) {
         int32_t leaderOpcode;
-        float waypointX;
-        float waypointZ;
+        Vector3 delta;
         if (tracked->u.trackedMobj) {
             leaderOpcode = (int16_t)tracked->u.trackedMobj->currentOpcode;
             if (leaderOpcode != 1 && leaderOpcode != 33)
@@ -233,9 +236,9 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
             follower.y = 0.0f;
             follower.z = cycle->pos.z - tracked->pos.z;
         }
-        waypointX = waypoint.x - cycle->pos.x;
-        waypointZ = waypoint.z - cycle->pos.z;
-        if (waypointX * waypointX + waypointZ * waypointZ >= 1.0f &&
+        delta.x = waypoint.x - cycle->pos.x;
+        delta.z = waypoint.z - cycle->pos.z;
+        if (delta.x * delta.x + delta.z * delta.z >= 1.0f &&
             TalkVectorHasXZ(&path)) {
             const float pathDistance = Vector3_NormalizeInPlace(&path);
             if (TalkVectorHasXZ(&follower)) {
@@ -251,14 +254,14 @@ uint32_t UpdateTalkMoveObjectState(MobjCycle *cycle, int32_t motnSteeringActive,
     }
 
 steer:
-    direction.x = target->x - position->x;
-    direction.y = target->y - position->y;
-    direction.z = target->z - position->z;
-    if (TalkVectorHasXZ(&direction))
-        distance = Vector3_NormalizeInPlace(&direction);
+    direction->x = target->x - position->x;
+    direction->y = target->y - position->y;
+    direction->z = target->z - position->z;
+    if (TalkVectorHasXZ(direction))
+        distance = Vector3_NormalizeInPlace(direction);
     else
         distance = 0.0f;
-    cycle->desiredPathYaw = ((int16_t)(ArcTan2Fixed(-direction.x, -direction.z)));
+    cycle->desiredPathYaw = ((int16_t)(ArcTan2Fixed(-direction->x, -direction->z)));
 
     if (tracked->currentOpcode == 1 || tracked->currentOpcode == 33 || tracked->currentOpcode == 11 || distance > 2.0f) {
         if (SHEN_FABS(tracked->animMoveSpeedScale) < 1.1920929e-07f)
@@ -266,23 +269,23 @@ steer:
         if (SHEN_FABS(tracked->baseMoveSpeed) < 1.1920929e-07f)
             tracked->baseMoveSpeed = 0.0f;
         if (cycle->activeAnimId == followAnim) {
-            if (distance < 0.79999995f) {
+            if (distance < 0.79999996f) {
                 cycle->activeAnimId = walkAnim;
                 return true;
             }
-            if (tracked->animMoveSpeedScale * tracked->baseMoveSpeed > 0.062499996f)
+            if (tracked->animMoveSpeedScale * tracked->baseMoveSpeed > 0.062499997f)
                 cycle->activeAnimId = fastFollowAnim;
         } else if (cycle->activeAnimId == fastFollowAnim) {
-            if (distance < 1.1999999f) {
+            if (distance < 1.19999993f) {
                 cycle->activeAnimId = walkAnim;
                 return true;
             }
-            if (tracked->animMoveSpeedScale * tracked->baseMoveSpeed < 0.049999993f)
+            if (tracked->animMoveSpeedScale * tracked->baseMoveSpeed < 0.049999994f)
                 cycle->activeAnimId = followAnim;
         } else if (cycle->activeAnimId == walkAnim) {
             if (distance <= 2.0f)
                 return true;
-            cycle->activeAnimId = tracked->animMoveSpeedScale * tracked->baseMoveSpeed < 0.062499996f ? followAnim : fastFollowAnim;
+            cycle->activeAnimId = tracked->animMoveSpeedScale * tracked->baseMoveSpeed < 0.062499997f ? followAnim : fastFollowAnim;
         } else {
             cycle->activeAnimId = followAnim;
         }
@@ -298,10 +301,10 @@ steer:
         if (distance < 1.5f) {
             progress *= distance / 1.5f;
         } else if (distance > 2.0f) {
-            distance = distance - 0.5f;
-            if (distance > 2.0f)
-                distance = 2.0f;
-            progress *= distance / 1.5f;
+            float remaining = distance - 0.5f;
+            if (remaining > 2.0f)
+                remaining = 2.0f;
+            progress *= remaining / 1.5f;
         }
     }
     cycle->baseMoveSpeed = progress / cycle->animMoveSpeedScale;
@@ -323,12 +326,12 @@ steer:
         }
     }
 
-    direction.x = -CalculateFixedSine(cycle->desiredPathYaw);
-    direction.y = 0.0f;
-    direction.z = -CalculateFixedCosine(cycle->desiredPathYaw);
+    direction->x = -CalculateFixedSine(cycle->desiredPathYaw);
+    direction->y = 0.0f;
+    direction->z = -CalculateFixedCosine(cycle->desiredPathYaw);
     if (cycle->steeringState == CycleSteerState_Normal || cycle->steeringState == CycleSteerState_RequestTurn) {
-        position->x += progress * direction.x;
-        position->z += progress * direction.z;
+        position->x += progress * direction->x;
+        position->z += progress * direction->z;
     }
     return true;
 }
@@ -477,9 +480,39 @@ int32_t TALK(Character *ryo) {
     return false;
 }
 
+bool SteeringLineHitsMap(float x, float z, float tx, float tz) {
+    Vector2 start;
+    Vector2 end;
+    Vector3 probe;
+    float height;
+    Vector2 *const a = &start;
+    Vector2 *const b = &end;
+    bool result = false;
+    a->x = x;
+    a->y = z;
+    b->x = tx;
+    b->y = tz;
+    if (COLS_TestMapSegment(a, b, MAPCTRL_GetCollisionMask()))
+        result = true;
+    else {
+        probe.x = x;
+        probe.z = z;
+        probe.y = 1000.0f;
+        height = MapProbe_UpdateIntersectionStateAtPoint(&probe);
+        probe.x = SHEN_FMA(tx - x, 0.29999999f, x);
+        probe.z = SHEN_FMA(tz - z, 0.29999999f, z);
+        probe.y = 1000.0f;
+        height -= MapProbe_UpdateIntersectionStateAtPoint(&probe);
+        height *= height;
+        if (height > 0.08999999f)
+            result = true;
+    }
+    return result;
+}
 void UpdateTalkMoveAnimation(MobjCycle *cycle, int32_t rootMotion) {
     Vector3 position;
-    uint16_t animation;
+    int32_t animation;
+    const uint16_t *motionIds;
     Character *const character = cycle->obj;
     MotionInformationWork *const motion = cycle->mot;
     if (!character || !motion || charaHasBlockingTPMRequest(character))
@@ -491,7 +524,8 @@ void UpdateTalkMoveAnimation(MobjCycle *cycle, int32_t rootMotion) {
     if (MOTI_GetCurrentAnimationId(motion) == animation)
         return;
     motion->activeBasePoseAnimIndex = 7;
-    if (animation == cycle->moveConfig->motionParamIds[8] || animation == cycle->moveConfig->motionParamIds[11]) {
+    motionIds = cycle->moveConfig->motionParamIds;
+    if (animation == motionIds[8] || animation == motionIds[11]) {
         Vector3 delta;
         delta.x = cycle->moveTargetPos.x - position.x;
         delta.z = cycle->moveTargetPos.z - position.z;
@@ -502,9 +536,9 @@ void UpdateTalkMoveAnimation(MobjCycle *cycle, int32_t rootMotion) {
             position.x -= CalculateFixedSine(cycle->desiredPathYaw) * 0.19999999f;
             position.z -= CalculateFixedCosine(cycle->desiredPathYaw) * 0.19999999f;
         }
-        charaSubmitAnimationMoveRequest(character, &position, cycle->desiredPathYaw, animation, 1.1999999f);
-    } else if (animation == cycle->moveConfig->motionParamIds[0]) {
-        charaSubmitMoveRequest(character, &position, cycle->desiredPathYaw, animation, nullptr, 1.1999999f, 6);
+        charaSubmitAnimationMoveRequest(character, &position, cycle->desiredPathYaw, animation, 1.19999993f);
+    } else if (animation == motionIds[0]) {
+        charaSubmitMoveRequest(character, &position, cycle->desiredPathYaw, animation, nullptr, 1.19999993f, 6);
     } else {
         freeTalkConv_SetMoveAndFacingConstraint(
             character, &position, cycle->desiredPathYaw, animation, 0, cycle->moveConfig->motionRadiusTimingScalar, 0, cycle->facingConstraintFlag);
@@ -552,8 +586,9 @@ bool TalkForwardBlocked(MobjCycle *cycle, bool skipPlayer) {
     objId = cycle->moveConfig->obj_id;
     for (entry = g_SimSetHead; entry; entry = entry->nextDormantProgram) {
         MobjCycle *other = entry->ctx;
-        if (other->moveConfig->obj_id != objId && other != cycle->u.trackedMobj &&
-            CAME_IsPointInTerrainQuad(&corners[0], &corners[1], &corners[2], &corners[3], &other->pos))
+        if (other->moveConfig->obj_id == objId || other == cycle->u.trackedMobj)
+            continue;
+        if (CAME_IsPointInTerrainQuad(&corners[0], &corners[1], &corners[2], &corners[3], &other->pos))
             return true;
     }
     return false;

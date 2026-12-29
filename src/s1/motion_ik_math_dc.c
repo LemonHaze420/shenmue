@@ -5,6 +5,7 @@
 
 #include <mathf.h>
 
+#if SHENMUE_IS_DEMO || !defined(SHENMUE_S1_SHC)
 void MOTN_CalculateJointSinCos(float firstLength, float distance, float secondLength, int32_t flipped, float *sine, float *cosine) {
     const float product = firstLength * distance;
     float value = ((firstLength * firstLength + distance * distance) - secondLength * secondLength) / (product + product);
@@ -18,7 +19,9 @@ void MOTN_CalculateJointSinCos(float firstLength, float distance, float secondLe
         value = -value;
     *sine = value;
 }
+#endif
 
+#if !defined(SHENMUE_S1_SHC)
 int32_t MOTN_InterpolateMatrices(float amount, Matrix4x4 *output, const Matrix4x4 *first, const Matrix4x4 *second) {
     float y;
     float z;
@@ -77,5 +80,6 @@ int32_t MOTN_InterpolateMatrices(float amount, Matrix4x4 *output, const Matrix4x
     output->rows[3].w = 1.0f;
     return 1;
 }
+#endif
 
 #endif

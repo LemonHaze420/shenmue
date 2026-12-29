@@ -235,8 +235,8 @@ float Vector3_InnerProduct(const Vector3 *first, const Vector3 *second);
 void REFB_Initialize() {
     float brightness;
     g_refBoardActive = 1;
-    brightness = 0.29999999f;
     g_refBoardDefaultColour.x = 1.0f;
+    brightness = 0.29999999f;
     g_refBoardDefaultColour.y = brightness;
     g_refBoardDefaultColour.z = brightness;
     g_refBoardDefaultColour.w = brightness;
@@ -295,7 +295,10 @@ int32_t REFB_GetColour(Character *character, Vector4 *colour) {
     const Vector4 *source;
     ReferenceBoardWork *const work = ((ReferenceBoardWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_REFB))));
     if (work) {
-        source = work->status ? ((const Vector4 *)(&work->retained04)) : &g_refBoardDefaultColour;
+        if (work->status)
+            source = ((const Vector4 *)(&work->retained04));
+        else
+            source = &g_refBoardDefaultColour;
         colour->x = source->x;
         colour->y = source->y;
         colour->z = source->z;
@@ -306,22 +309,20 @@ int32_t REFB_GetColour(Character *character, Vector4 *colour) {
 }
 
 void SetRefBoardValues(Character *character, int32_t type, int32_t angle) {
-    if (!character) {
+    if (character) {
+        ReferenceBoardWork *const work = ((ReferenceBoardWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_REFB))));
+        if (work) {
+            work->type = type;
+            work->angle = angle;
+            if (!work->status) {
+                REFB_SetColour(character, &g_refBoardDefaultColour);
+                work->status = 1;
+            }
+        }
+    } else {
         g_refBoardDefaultType = type;
         g_refBoardDefaultAngle = angle;
-        return;
     }
-    {
-    ReferenceBoardWork *const work = ((ReferenceBoardWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_REFB))));
-    if (work) {
-        work->type = type;
-        work->angle = angle;
-        if (!work->status) {
-            REFB_SetColour(character, &g_refBoardDefaultColour);
-            work->status = 1;
-        }
-    }
-}
 }
 
 void REFB_AimOrbitLight(Vector3 *position, const Vector3 *eye, int32_t angle, uint32_t light) {
@@ -334,7 +335,7 @@ void REFB_AimOrbitLight(Vector3 *position, const Vector3 *eye, int32_t angle, ui
     radius = CalculatePlanarDistanceBetweenPoints(&target, eye);
     yaw = ReturnCurrentFixed16Angle() + angle;
     source.x = target.x - CalculateFixedSine(((uint32_t)(yaw))) * radius;
-    source.z = SHEN_FMA(radius, CalculateFixedCosine(((uint32_t)(yaw))), target.z);
+    source.z = SHEN_FMA(CalculateFixedCosine(((uint32_t)(yaw))), radius, target.z);
     source.y = target.y;
     if ((position->x < 0.0f ? -position->x : position->x) < 1e-05f)
         position->x = 0.0f;
@@ -381,7 +382,7 @@ static void REFB_PlaceOrbitPointLight(Vector3 *position, const Vector3 *eye, int
     radius = CalculatePlanarDistanceBetweenPoints(&target, eye);
     yaw = ReturnCurrentFixed16Angle() + angle;
     source.x = target.x - CalculateFixedSine(((uint32_t)(yaw))) * radius;
-    source.z = SHEN_FMA(radius, CalculateFixedCosine(((uint32_t)(yaw))), target.z);
+    source.z = SHEN_FMA(CalculateFixedCosine(((uint32_t)(yaw))), radius, target.z);
     source.y = target.y;
     direction.x = position->x - source.x;
     direction.y = position->y - source.y;
@@ -570,7 +571,8 @@ void REFB_FigurePose(Character *character) {
         direction.z = eye.z - head.z;
         njUnitVector(&direction);
         njUnitVector(&sun);
-        facing = (Vector3_InnerProduct(&direction, &sun) + 1.0f) / 2.0f;
+        facing = Vector3_InnerProduct(&direction, &sun);
+        facing = (facing + 1.0f) / 2.0f;
         if (facing < 0.0f)
             facing = 0.0f;
         if (facing > 1.0f)
@@ -594,8 +596,8 @@ void REFB_FigurePose(Character *character) {
 
 void REFB_Callback(Character *character, void *payload) {
     ReferenceBoardWork *const work = ((ReferenceBoardWork *)(payload));
-    const float step = 0.02142857f;
-    const float maximum = 0.29999998f;
+    const float step = 0.021428571f;
+    const float maximum = 0.299999983f;
     if (work->sector == 2) {
         if (CONV_HasParticipant(character)) {
             work->colour.x += step;

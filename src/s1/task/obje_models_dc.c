@@ -66,18 +66,18 @@ static int32_t TestClipRecord(const DynamicMapClipRecord *record, bool alwaysVis
 #endif
 
 static void ApplyMapNodeTransform(const Mt5Object *node) {
-    njTranslate(nullptr, node->position.x, node->position.y, node->position.z);
+    TranslateCurrent(node->position.x, node->position.y, node->position.z);
     if (node->rotation.z)
-        njRotateZ(nullptr, node->rotation.z);
+        RotateCurrentZ(node->rotation.z);
     if (node->rotation.y)
-        njRotateY(nullptr, node->rotation.y);
+        RotateCurrentY(node->rotation.y);
     if (node->rotation.x)
-        njRotateX(nullptr, node->rotation.x);
+        RotateCurrentX(node->rotation.x);
     if (node->scale.x != 1.0f || node->scale.y != 1.0f || node->scale.z != 1.0f)
-        njScale(nullptr, node->scale.x, node->scale.y, node->scale.z);
+        ScaleCurrent(node->scale.x, node->scale.y, node->scale.z);
 }
 
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && !defined(SHENMUE_S1_SHC)
 static int32_t TestViewOcclusion(const DynamicMapClipRecord *record) {
     Vector3 view;
     Matrix4x4_TransformPoint(&record->position, &view);
@@ -113,6 +113,7 @@ static void DrawMapNodeTree(Mt5Object *node, int32_t occlusion) {
     }
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 static void DrawClipRecordBatch(DynamicMapClipRecord *const *records, int32_t count, bool occlusion, bool alwaysVisible) {
     do {
         Mt5Object *node;
@@ -156,6 +157,7 @@ static void DrawAlphaClipRecordBatch(DynamicMapClipRecord *const *records, int32
     LoadMatrix(&g_mapAlphaClipBaseMatrix);
 }
 #endif
+#endif
 
 void OBJE_DrawMapModel(Mt5Object *model, int32_t slot) {
     DynamicMapEntry *entry;
@@ -166,13 +168,14 @@ void OBJE_DrawMapModel(Mt5Object *model, int32_t slot) {
     entry = &(g_dynamicMapSlots[slot]);
     Matrix4x4_Push(nullptr);
     if (entry->position.x != 0.0f || entry->position.y != 0.0f || entry->position.z != 0.0f || entry->yaw) {
-        njTranslate(nullptr, entry->position.x, entry->position.y, entry->position.z);
-        njRotateY(nullptr, entry->yaw);
+        TranslateCurrent(entry->position.x, entry->position.y, entry->position.z);
+        RotateCurrentY(entry->yaw);
     }
     DrawMapNodeTree(model, COLS_GetMapOccluderCount() && entry->occlusionEnabled);
     Matrix4x4_Pop(1);
 }
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 void MT5_DrawClipRecords(DynamicMapClipRecord *const *records, int32_t count) {
     DrawClipRecordBatch(records, count, false, false);
 }
@@ -194,6 +197,7 @@ void MT5_DrawAlphaClipRecords(DynamicMapClipRecord *const *records, int32_t coun
 void MT5_DrawAlwaysVisibleAlphaClipRecords(DynamicMapClipRecord *const *records, int32_t count, float opacity) {
     DrawAlphaClipRecordBatch(records, count, true, opacity);
 }
+#endif
 #endif
 
 #endif

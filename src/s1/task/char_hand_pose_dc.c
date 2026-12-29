@@ -232,17 +232,25 @@ void mhndBeginHandTargetBlend(HandPoseWork *work, Mt5Object *model, int32_t hand
 }
 
 void mhndAdvanceHandPoseBlend(HandPoseBlendState *state, int32_t hand) {
-    int32_t index;
-    for (index = 0; index < 10; ++index) {
-        if (state->framesRemaining > 0)
-            state->current.values[index] = ((int32_t)(((uint32_t)(state->current.values[index])) + state->step[index]));
-        else
-            state->current.values[index] = state->target.values[index];
+    uint32_t index;
+    int32_t *const current = state->current.values;
+    if (state->framesRemaining > 0) {
+        const int32_t *step = state->step;
+        for (index = 0; index < 10; ++index)
+            current[index] += (uint32_t)step[index];
+    } else {
+        const int32_t *target = state->target.values;
+        for (index = 0; index < 10; ++index)
+            current[index] = target[index];
     }
-    if (hand == 0)
-        mhndApplyRightHandPose(state->node, &state->current);
-    else if (hand == 1)
-        mhndApplyLeftHandPose(state->node, &state->current);
+    switch (hand) {
+    case 0:
+        mhndApplyRightHandPose(state->node, (const HandPoseRecord *)current);
+        break;
+    case 1:
+        mhndApplyLeftHandPose(state->node, (const HandPoseRecord *)current);
+        break;
+    }
 }
 
 void ProcessHandCommands(Character *character, HandCommandState *command, HandPoseBlendState *blend) {
@@ -283,9 +291,10 @@ void ProcessHandCommands(Character *character, HandCommandState *command, HandPo
                 command->mode = 14;
                 break;
             case 11: {
-                const int32_t *const parameters = command->cursor;
+                const int32_t pose = command->cursor[0];
+                const int32_t frames = command->cursor[1];
                 command->cursor += 2;
-                mhndApplyCharaHandPose(character, blend->hand, parameters[0], parameters[1]);
+                mhndApplyCharaHandPose(character, blend->hand, pose, frames);
                 command->mode = 7;
                 break;
             }
@@ -313,8 +322,7 @@ void ProcessHandCommands(Character *character, HandCommandState *command, HandPo
                 command->mode = 14;
             break;
         case 6:
-            --command->framesRemaining;
-            if (command->framesRemaining < 0)
+            if (--command->framesRemaining < 0)
                 command->mode = 14;
             break;
         case 13:
@@ -375,21 +383,17 @@ void mhndApplyCharaHandPose(Character *character, int32_t hand, int32_t poseInde
 #endif
     work = ((HandPoseWork *)(GetHeapMemoryForMODL(character, SHEN_NAME_VALUE(COMPONENT_MHND))));
     if (work) {
-        switch (hand) {
-        case 0:
+        if (hand == 0) {
             work->rightCommand.mode = 0;
             work->right.poseIndex = poseIndex;
-            break;
-        case 1:
+        } else if (hand == 1) {
             work->leftCommand.mode = 0;
             work->left.poseIndex = poseIndex;
-            break;
-        case 2:
+        } else if (hand == 2) {
             work->rightCommand.mode = 0;
             work->leftCommand.mode = 0;
             work->right.poseIndex = poseIndex;
             work->left.poseIndex = poseIndex;
-            break;
         }
     }
     if (!model)
@@ -436,17 +440,14 @@ void mhndApplyCharaHandPose(Character *character, int32_t hand, int32_t poseInde
 
 void mhndApplyCharaHandTarget(Character *character, int32_t hand, const HandPoseRecord *target, int32_t frames) {
     HandPoseWork *work;
-#if SHENMUE_IS_S1
     Mt5Object *model;
-#endif
-#if SHENMUE_IS_S1
-#else
-    Mt5Object *model;
-#endif
     if (!character || hand >= 3)
         return;
 #if SHENMUE_IS_S1
-    model = ((Mt5Object *)(character->model));
+    {
+        void *const *modelSlot = &character->model;
+        model = (Mt5Object *)*modelSlot;
+    }
 #else
     model = ((Mt5Object *)(character->attachmentControl));
 #endif
@@ -513,8 +514,13 @@ void mhndApplyCharaHandTarget(Character *character, int32_t hand, const HandPose
 void MHND_SetHandProgram(Character *character, int32_t hand, const int32_t *program) {
     HandPoseWork *work;
 #if SHENMUE_IS_S1
-    if (!character || hand >= 3 || !character->model)
+    if (!character || hand >= 3)
         return;
+    {
+        void *const *modelSlot = &character->model;
+        if (!*modelSlot)
+            return;
+    }
 #else
     if (!character || hand >= 3 || !character->attachmentControl)
         return;

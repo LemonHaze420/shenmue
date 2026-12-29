@@ -6,6 +6,20 @@
 #include "s1/task/char_dc.h"
 #include <mathf.h>
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+float g_clothWindGust = 0.0f;
+uint32_t g_clothNoisePhase = 0;
+uint32_t g_clothWavePhase = 0;
+uint32_t g_clothNoiseStep = 23;
+uint32_t g_clothWindYaw = 0;
+uint32_t g_clothWindYawBias = 0;
+float g_clothWindBase = 0.04f;
+float g_clothWindNoiseScale = 0.053f;
+uint32_t g_clothWaveSpatialStep = 0x40a0;
+uint32_t g_clothWaveStep = 0xc0a;
+float g_clothWaveAmplitude = 0.063999996f;
+float g_clothWindSine;
+#else
 uint32_t g_clothNoisePhase;
 uint32_t g_clothWavePhase;
 uint32_t g_clothNoiseStep = 23;
@@ -26,7 +40,9 @@ uint32_t g_clothWaveStep = 0xbaa;
 #endif
 float g_clothWindSine;
 float g_clothWindGust;
+#endif
 
+#if !SHENMUE_IS_S1 || !defined(SHENMUE_S1_SHC)
 float CLMD_CalculateWindGust(uint32_t phase) {
     const float first = njSin(((int32_t)(phase * 22U)));
     float result = njSin(((int32_t)(phase * 31U))) * 0.36999997f;
@@ -35,44 +51,7 @@ float CLMD_CalculateWindGust(uint32_t phase) {
     return SHEN_FMA(0.17999999f, njSin(((int32_t)(phase * 147U))), result);
 }
 
-void CLMD_UpdateWind(ClothModelWork *work) {
-#if SHENMUE_IS_S1
-    volatile Vector3 wind;
-#else
-    Vector3 wind;
+#include "s1/cloth_update_wind_dc.inc"
 #endif
-    if (work->flags & 6U)
-        return;
-#if SHENMUE_IS_S1
-    if (work->mode != 4 && work->mode != 7 && work->mode != 9)
-        return;
-#endif
-    g_clothWindSine = njSin(((int32_t)(g_clothNoisePhase)));
-#if SHENMUE_IS_S1
-    if (work->mode == 9) {
-        g_clothWaveStep = 0x146a;
-        g_clothWaveAmplitude = 0.044f;
-    }
-#endif
-    g_clothNoisePhase += g_clothNoiseStep;
-    g_clothWavePhase += g_clothWaveStep;
-#if SHENMUE_IS_S1
-    g_clothWindGust = g_clothWindNoiseScale * CLMD_CalculateWindGust(g_clothNoisePhase);
-    g_clothWindYaw = work->character ? ((uint32_t)(CHAR_GetLocalYaw(work->character))) + g_clothWindYawBias : 0;
-
-#else
-    g_clothWindGust = CLMD_CalculateWindGust(g_clothNoisePhase) * g_clothWindNoiseScale;
-    g_clothWindYaw = work->character ? CHAR_GetLocalYaw(work->character) : 0;
-#endif
-    wind.x = njSin(((int32_t)(g_clothWindYaw))) * (g_clothWindGust + g_clothWindBase);
-    wind.z = njCos(((int32_t)(g_clothWindYaw))) * (g_clothWindGust + g_clothWindBase);
-#if SHENMUE_IS_S1
-    work->wind.x = wind.x;
-    work->wind.y = wind.y;
-    work->wind.z = wind.z;
-#else
-    work->wind = wind;
-#endif
-}
 
 #endif

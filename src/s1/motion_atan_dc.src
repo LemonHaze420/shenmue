@@ -1,0 +1,397 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _FightingStyle_NegativeSine
+    .EXPORT _FightingStyle_NegativeCosine
+    .EXPORT _Shenmue_ArcTanFixed
+    .EXPORT _Shenmue_Atan2NegatedFixed
+    .EXPORT _Shenmue_Atan2DirectFixed
+    .EXPORT _kFixedAtanFractionCoefficients
+
+; ASMSH 4 lacks FSCA FPUL,DRn. Use the SH-4 paired register encoding for the even FR index.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+_FightingStyle_NegativeSine:
+    LDS R4,FPUL
+    FSCA 0
+    RTS
+    FNEG FR0
+
+_FightingStyle_NegativeCosine:
+    LDS R4,FPUL
+    FSCA 0
+    FMOV FR1,FR0
+    RTS
+    FNEG FR0
+    .ALIGN 4
+
+; Reduce to the unit interval before evaluating the arctangent continued fraction.
+
+_Shenmue_ArcTanFixed:
+    FMOV FR12,@-R15
+    MOV.L Lcoefficients,R0
+    FMOV FR13,@-R15
+    FMOV FR4,FR0
+    FABS FR0
+    FMOV FR4,FR2
+    FLDI1 FR1
+    FCMP/GT FR1,FR0
+    BF/S Lreduced
+    PREF @R0
+    FDIV FR2,FR1
+    FMOV FR1,FR2
+Lreduced:
+    FMOV FR2,FR0
+    FMOV @R0+,FR6
+    FMUL FR0,FR0
+    FMOV @R0+,FR7
+    FMUL FR0,FR6
+    FMOV @R0+,FR8
+    FDIV FR7,FR6
+    FMOV @R0+,FR9
+
+; Interleave coefficient loads with the divisions for n = 12 down to n = 1.
+    FMUL FR0,FR8
+    PREF @R0
+    FADD FR6,FR9
+    FMOV @R0+,FR10
+    FDIV FR9,FR8
+    FMOV @R0+,FR11
+    FMUL FR0,FR10
+    FMOV @R0+,FR6
+    FADD FR8,FR11
+    FMOV @R0+,FR7
+    FDIV FR11,FR10
+    PREF @R0
+    FMUL FR0,FR6
+    FMOV @R0+,FR8
+    FADD FR10,FR7
+    FMOV @R0+,FR9
+    FDIV FR7,FR6
+    FMOV @R0+,FR10
+    FMUL FR0,FR8
+    FMOV @R0+,FR11
+    FADD FR6,FR9
+    PREF @R0
+    FDIV FR9,FR8
+    FMOV @R0+,FR12
+    FMUL FR0,FR10
+    FMOV @R0+,FR13
+    FADD FR8,FR11
+    FMOV @R0+,FR6
+    FDIV FR11,FR10
+    FMOV @R0+,FR7
+    FMUL FR0,FR12
+    PREF @R0
+    FADD FR10,FR13
+    FMOV @R0+,FR8
+    FDIV FR13,FR12
+    FMOV @R0+,FR9
+    FMUL FR0,FR6
+    FMOV @R0+,FR10
+    FADD FR12,FR7
+    FMOV @R0+,FR11
+    FDIV FR7,FR6
+    PREF @R0
+    FMUL FR0,FR8
+    FMOV @R0+,FR12
+    FADD FR6,FR9
+    FMOV @R0+,FR13
+    FDIV FR9,FR8
+    FMOV @R0+,FR6
+    FMUL FR0,FR10
+    FMOV @R0+,FR7
+    FADD FR8,FR11
+    PREF @R0
+    FDIV FR11,FR10
+    FMOV @R0+,FR8
+    FMUL FR0,FR12
+    FMOV @R0+,FR9
+    FADD FR10,FR13
+    FMOV @R0+,FR1
+    FDIV FR13,FR12
+    FMOV @R0+,FR3
+    FMUL FR0,FR6
+    FMOV @R0+,FR5
+    FADD FR12,FR7
+    FDIV FR7,FR6
+    FMUL FR0,FR8
+    FADD FR6,FR9
+    FLDI1 FR0
+    FDIV FR9,FR8
+
+; Convert radians to a rounded unsigned angle and undo the reciprocal reduction.
+    FADD FR0,FR8
+    FDIV FR8,FR2
+    FADD FR1,FR2
+    FMUL FR3,FR2
+    FDIV FR1,FR2
+    FADD FR5,FR2
+    FTRC FR2,FPUL
+    FMOV @R15+,FR13
+    STS FPUL,R0
+    FMOV @R15+,FR12
+    FCMP/GT FR0,FR4
+    BF/S Lnegative
+    EXTU.W R0,R0
+    MOV.W Lquarter,R1
+    SUB R0,R1
+    RTS
+    EXTU.W R1,R0
+Lquarter:
+    .DATA.W 16384
+Lcoefficients:
+    .DATA.L _kFixedAtanFractionCoefficients
+Lnegative:
+    FNEG FR0
+    FCMP/GT FR4,FR0
+    BF Lreturn
+    MOV.L LminusQuarter,R1
+    SUB R0,R1
+    RTS
+    EXTU.W R1,R0
+    .RES.B ((4-($-_Shenmue_ArcTanFixed))&3)
+LminusQuarter:
+    .DATA.L 49152
+Lreturn:
+    RTS
+    NOP
+
+; The negated entry falls through to the direct entry. Select by the comparisons x > z and -x > z.
+
+_Shenmue_Atan2NegatedFixed:
+    FNEG FR4
+    FNEG FR5
+
+_Shenmue_Atan2DirectFixed:
+    FCMP/GT FR5,FR4
+    MOVT R0
+    SHLL R0
+    FMOV FR4,FR1
+    FNEG FR1
+    FCMP/GT FR5,FR1
+    MOVT R1
+    OR R1,R0
+    SHLL2 R0
+    MOV.L LquadrantsPtr,R1
+    MOV.L @(R0,R1),R0
+    JMP @R0
+    FLDI0 FR0
+    .RES.B ((4-($-_Shenmue_Atan2NegatedFixed))&3)
+LquadrantsPtr:
+    .DATA.L Lquadrants
+Lforward:
+    FCMP/EQ FR5,FR0
+    BF LforwardAngle
+    RTS
+    XOR R0,R0
+LforwardAngle:
+    BRA _Shenmue_ArcTanFixed
+    FDIV FR5,FR4
+Lleft:
+    FCMP/EQ FR4,FR0
+    BF LleftAngle
+    MOV.L LleftBase,R0
+    RTS
+    NOP
+LleftAngle:
+    STS.L PR,@-R15
+    FDIV FR4,FR5
+    BSR _Shenmue_ArcTanFixed
+    FMOV FR5,FR4
+    LDS.L @R15+,PR
+    MOV.L LleftBase,R1
+    SUB R0,R1
+    RTS
+    EXTU.W R1,R0
+Lright:
+    FCMP/EQ FR4,FR0
+    BF LrightAngle
+    MOV.L LrightBase,R0
+    RTS
+    NOP
+LrightAngle:
+    STS.L PR,@-R15
+    FDIV FR4,FR5
+    BSR _Shenmue_ArcTanFixed
+    FMOV FR5,FR4
+    LDS.L @R15+,PR
+    MOV.L LrightBase,R1
+    SUB R0,R1
+    RTS
+    EXTU.W R1,R0
+Lback:
+    FCMP/EQ FR5,FR0
+    BF LbackAngle
+    MOV.L LbackBase,R0
+    RTS
+    NOP
+LbackAngle:
+    STS.L PR,@-R15
+    BSR _Shenmue_ArcTanFixed
+    FDIV FR5,FR4
+    LDS.L @R15+,PR
+    MOV.L LbackBase,R1
+    ADD R1,R0
+    RTS
+    EXTU.W R0,R0
+    .ALIGN 4
+Lquadrants:
+    .DATA.L Lforward,Lleft,Lright,Lback
+LleftBase:
+    .DATA.L 49152
+LbackBase:
+    .DATA.L 32768
+LrightBase:
+    .DATA.L 16384
+
+; Single precision pairs n squared and 2n + 1 for n = 13 down to 1. The final three values are 2 pi, 65536 and 0.5.
+
+_kFixedAtanFractionCoefficients:
+    .DATA.L H'43290000,H'41D80000    ; 169, 27
+    .DATA.L H'43100000,H'41C80000    ; 144, 25
+    .DATA.L H'42F20000,H'41B80000    ; 121, 23
+    .DATA.L H'42C80000,H'41A80000    ; 100, 21
+    .DATA.L H'42A20000,H'41980000    ; 81, 19
+    .DATA.L H'42800000,H'41880000    ; 64, 17
+    .DATA.L H'42440000,H'41700000    ; 49, 15
+    .DATA.L H'42100000,H'41500000    ; 36, 13
+    .DATA.L H'41C80000,H'41300000    ; 25, 11
+    .DATA.L H'41800000,H'41100000    ; 16, 9
+    .DATA.L H'41100000,H'40E00000    ; 9, 7
+    .DATA.L H'40800000,H'40A00000    ; 4, 5
+    .DATA.L H'3F800000,H'40400000    ; 1, 3
+    .DATA.L H'40C90FDB,H'47800000,H'3F000000
+
+; ASMSH 4 lacks FSRRA FRn.
+    .MACRO FSRRA reg
+    .DATA.W H'F07D + (\reg * 256)
+    .ENDM
+
+    .EXPORT _MOTN_CalculateJointSinCos
+    .EXPORT _Matrix4x4_RotateZY
+    .EXPORT _CalculateHeadingDeltaXZ
+    .EXPORT _SubtractMotionVectors
+
+; FR4 and FR6 are the segment lengths. FR5 is the target distance.
+_MOTN_CalculateJointSinCos:
+    FMOV FR4,FR0
+    FMUL FR4,FR4
+    FMUL FR5,FR0
+    FMUL FR5,FR5
+    FMUL FR6,FR6
+    FADD FR5,FR4
+    FSUB FR6,FR4
+    FADD FR0,FR0
+    FDIV FR0,FR4
+    FLDI1 FR1
+    FCMP/GT FR1,FR4
+    BF/S JointCheckLower
+    FLDI1 FR2
+    BRA JointCosine
+    FMOV FR1,FR4
+JointCheckLower:
+    FNEG FR2
+    FCMP/GT FR4,FR2
+    BF JointCosine
+    FMOV FR2,FR4
+JointCosine:
+    FMOV.S FR4,@R6
+    FMUL FR4,FR4
+    FSUB FR4,FR1
+    FSQRT FR1
+    TST R4,R4
+    BT/S JointSine
+    FNEG FR1
+    FNEG FR1
+JointSine:
+    RTS
+    FMOV.S FR1,@R5
+    .ALIGN 4
+
+; Form both projected and full lengths from the direction in R4.
+; Keep the translation in FV12 when exchanging the active matrix.
+_Matrix4x4_RotateZY:
+    FMOV.S FR12,@-R15
+    FMOV.S @R4+,FR0
+    FMOV.S FR13,@-R15
+    FMOV.S @R4+,FR1
+    FMOV.S FR14,@-R15
+    FMOV.S @R4+,FR2
+    FMOV.S FR15,@-R15
+    FLDI0 FR3
+    FSCHG
+    FMOV DR0,DR4
+    FMOV DR2,DR6
+    FMOV DR0,DR8
+    FMOV DR2,DR10
+    FMOV XD12,DR12
+    FMOV XD14,DR14
+    FLDI0 FR6
+    FSCHG
+    FIPR FV8,FV8
+    FSRRA 11
+    FIPR FV4,FV4
+    FMOV FR7,FR10
+    FSRRA 7
+    FSQRT FR10
+    FMUL FR7,FR1
+    FMUL FR7,FR0
+    FNEG FR2
+    FMUL FR11,FR2
+    FMUL FR11,FR10
+    FMOV FR0,FR5
+    FSUB FR11,FR11
+    FMOV FR1,FR4
+    FSUB FR7,FR7
+    FMOV FR10,FR0
+    FMUL FR5,FR0
+    FMOV FR10,FR1
+    FMUL FR4,FR1
+    FMOV FR2,FR8
+    FMUL FR5,FR8
+    FMOV FR2,FR9
+    FMUL FR4,FR9
+    FNEG FR2
+    FTRV XMTRX,FV0
+    FNEG FR4
+    FTRV XMTRX,FV4
+    FTRV XMTRX,FV8
+    FRCHG
+    FMOV.S @R15+,FR15
+    FMOV.S @R15+,FR14
+    FMOV.S @R15+,FR13
+    RTS
+    FMOV.S @R15+,FR12
+    .ALIGN 4
+
+; Advance along the negative forward axis. R4 points to adjacent X and Z.
+_CalculateHeadingDeltaXZ:
+    LDS R5,FPUL
+    FSCA 0
+    FNEG FR0
+    FMUL FR4,FR0
+    FNEG FR1
+    FMUL FR4,FR1
+    ADD #8,R4
+    FMOV.S FR1,@-R4
+    RTS
+    FMOV.S FR0,@-R4
+
+_SubtractMotionVectors:
+    FMOV.S @R4+,FR4
+    FMOV.S @R5+,FR5
+    FSUB FR5,FR4
+    FMOV.S FR4,@R6
+    ADD #4,R6
+    FMOV.S @R4+,FR4
+    FMOV.S @R5+,FR5
+    FSUB FR5,FR4
+    FMOV.S FR4,@R6
+    ADD #4,R6
+    FMOV.S @R4+,FR4
+    FMOV.S @R5+,FR5
+    FSUB FR5,FR4
+    RTS
+    FMOV.S FR4,@R6
+    .END

@@ -38,8 +38,13 @@ void MarkInitialized() {
 }
 
 void MapControlTask_Init(TaskData *data) {
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+    ClearPalPresentationOverride();
+    if ((int8_t)GetVideoMode() == 'P' && g_framePresentationPermission != 1)
+#else
     g_palPresentationOverride = 0;
     if (g_videoMode == 'P' && g_framePresentationPermission != 1)
+#endif
         return;
     g_areaIdleFrameCounterIndex = FindAreaIdleFrameCounterIndex(g_areaId);
     ResetModuleInputBookkeeping();

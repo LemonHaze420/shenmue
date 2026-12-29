@@ -10,11 +10,15 @@
 #include "s1/inventory_retail_dc.h"
 
 bool CollectionGrid_Open(int8_t cassette);
+#if defined(SHENMUE_S1_SHC)
+int32_t UI_SelectWatchItem(int16_t item);
+#endif
 
-bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
+bool UI_MoveSystemInventorySelection(register InventoryGridState *grid, register uint16_t input) {
     int32_t oldSlot;
     int32_t oldPage;
     int32_t oldSelection;
+    int16_t choice;
     constexpr int8_t systemStates[6] = {2, 6, 5, 4, 1, 3};
     oldSlot = grid->selectionSlot;
     oldPage = grid->selectionPage;
@@ -24,10 +28,18 @@ bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
     if (input & 0x402U) {
         SetOwnedItemMenuAttribute(52, GetInventoryItemCount(51) && ((int16_t)(GetBatteryLifePercentage(0))) <= 25);
         SetOwnedItemMenuAttribute(53, GetInventoryItemCount(1) && ((int16_t)(GetBatteryLifePercentage(1))) <= 25);
-        SetOwnedItemMenuAttribute(1, ((int16_t)(CountOwnedCassetteTapes())) != 0);
-        switch (grid->menuSelection) {
+        if ((int16_t)CountOwnedCassetteTapes())
+            SetOwnedItemMenuAttribute(1, 1);
+        else
+            SetOwnedItemMenuAttribute(1, 0);
+        choice = grid->menuSelection;
+        switch (choice) {
         case 0:
+#if defined(SHENMUE_S1_SHC)
+            if (!SAVE_GetScreenFlag() && SAVE_GetHomeSnapshotRestoreEnabled()) {
+#else
             if (!SAVE_GetDisplayModuleState() && g_saveDataAvailable) {
+#endif
                 TIME_SetUpdateEnabled(0);
                 SAVE_OpenDisplayModule(3);
                 g_iconSystemMenuState = 2;
@@ -40,7 +52,7 @@ bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
             break;
         case 2:
         case 3:
-            g_iconSystemMenuState = systemStates[grid->menuSelection];
+            g_iconSystemMenuState = systemStates[choice];
             g_iconDeferredAction = 8;
             shenExecuteAICACommand(0x500ab, 0, 0);
             break;
@@ -78,8 +90,12 @@ bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
             const int16_t item = ((int16_t)(UI_GetSelectedInventoryIndex()));
             if (item < 0)
                 return false;
+#if defined(SHENMUE_S1_SHC)
+            if (UI_SelectWatchItem(item)) {
+#else
             if (item == 3) {
                 g_iconSystemMenuState = 0;
+#endif
                 g_iconDeferredAction = 8;
             } else {
                 g_iconDeferredAction = 4;
@@ -105,7 +121,7 @@ bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
         }
         if (input & 0x8000U) {
             grid->menuSelection = ((int16_t)(grid->menuSelection + 1));
-            if (grid->menuSelection > 7)
+            if (grid->menuSelection >= 8)
                 grid->menuSelection = 0;
         } else if (input & 0x4000U) {
             grid->menuSelection = ((int16_t)(grid->menuSelection - 1));
@@ -129,21 +145,21 @@ bool UI_MoveSystemInventorySelection(InventoryGridState *grid, uint16_t input) {
             grid->selectionPage = ((int8_t)(grid->selectionPage - 1));
             if (grid->selectionPage < 0) {
                 grid->menuSelection = grid->selectionSlot;
-                if (grid->menuSelection > 7)
+                if (grid->menuSelection >= 8)
                     grid->menuSelection = 7;
             }
         } else if (input & 0x2000U) {
             grid->selectionPage = ((int8_t)(grid->selectionPage + 1));
             if (grid->pages <= grid->selectionPage) {
                 grid->menuSelection = grid->selectionSlot;
-                if (grid->menuSelection > 7)
+                if (grid->menuSelection >= 8)
                     grid->menuSelection = 7;
                 if (grid->menuSelection < 0)
                     grid->menuSelection = 0;
             }
             if (grid->ownedEntries <= grid->selectionPage * grid->slotsPerPage + grid->selectionSlot) {
                 grid->menuSelection = grid->selectionSlot;
-                if (grid->menuSelection > 7)
+                if (grid->menuSelection >= 8)
                     grid->menuSelection = 6;
                 if (grid->menuSelection < 0)
                     grid->menuSelection = 0;

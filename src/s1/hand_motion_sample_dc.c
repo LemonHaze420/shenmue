@@ -1,7 +1,7 @@
 #include "shenmue_dc.h"
 #include "s1/task/char_hand_dc.h"
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
+#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1) && (!defined(SHENMUE_S1_SHC) || SHENMUE_IS_DEMO)
 
 int32_t HMOT_SampleAngle(int32_t count, const HandAngleKey *keys, int32_t frame) {
     float value;

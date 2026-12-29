@@ -9,9 +9,6 @@
 static int32_t ClampStat(int32_t value, int32_t minimum, int32_t maximum) {
     return value < minimum ? minimum : value > maximum ? maximum : value;
 }
-static int32_t ClampStatHigh(int32_t value, int32_t minimum, int32_t maximum) {
-    return value < minimum ? minimum : value < maximum + 1 ? value : maximum;
-}
 static int32_t MaxStat(int32_t value, int32_t other) {
     return value > other ? value : other;
 }
@@ -20,55 +17,26 @@ static uint32_t MaxStatU(uint32_t value, uint32_t other) {
 }
 #define MergeStatDelta(total, current, previous) ClampStat((int32_t)((((uint32_t)(total)) + (current)) - ((uint32_t)(previous))), 0, sizeof(total) == 1 ? 0xff : 0xffff)
 
-void SAVE_MergeWeightedStat(PlayerStatsPages *total, const PlayerStatsPages *previous, const PlayerStatsPages *current, int32_t slot) {
-    int32_t count;
-    uint32_t previousCount;
-    uint32_t currentCount;
-    uint32_t totalProduct;
-    uint32_t previousProduct;
-    int32_t numerator;
-    int32_t average;
-    count = total->u3.weighted70MB.count[slot];
-    totalProduct = count * total->u3.weighted70MB.average[slot];
-    previousCount = previous->u3.weighted70MB.count[slot];
-    previousProduct = previousCount * previous->u3.weighted70MB.average[slot];
-    currentCount = current->u3.weighted70MB.count[slot];
-    count = (count - previousCount) + currentCount;
-    numerator = (totalProduct - previousProduct) + currentCount * current->u3.weighted70MB.average[slot];
-    average = count ? numerator / count : 0;
-    total->u3.weighted70MB.count[slot] = ClampStat(count, 0, 0xffff);
-    total->u3.weighted70MB.average[slot] = ClampStat(average, 0, 0xffff);
-}
-
-uint8_t *SAVE_FindSparsePairStatValue(uint8_t *table, uint32_t first, uint32_t second) {
-    int32_t remaining = 127;
-    uint8_t *cursor = table;
-    for (;;) {
-        if (!remaining) {
-            table[1] = 0xff;
-            table[0] = 0xff;
-            return SAVE_FindSparsePairStatValue(table, first, second);
-        }
-        if (cursor[0] == first) {
-            if (cursor[1] == second)
-                return cursor + 2;
-        } else if (cursor[0] == 0xff) {
-            cursor[0] = ((uint8_t)(first));
-            cursor[1] = ((uint8_t)(second));
-            cursor[4] = 0xff;
-            cursor[3] = 0xff;
-            return cursor + 2;
-        }
-        cursor += sizeof(PlayerStatSparsePairSlot);
-        --remaining;
-    }
-}
-
 void SAVE_MergeSparsePairStats(PlayerStatsPages *total, const PlayerStatsPages *previous, const PlayerStatsPages *current) {
     uint8_t previousPairs[0x180];
+#if defined(SHENMUE_S1_SHC)
+    const uint8_t *source;
+#else
     const PlayerStatSparsePairSlot *source;
+#endif
     int32_t remaining = 127;
     PlayerStatSparsePairSlot *slot = total->sparsePairU8Slots;
+#if defined(SHENMUE_S1_SHC)
+    while (remaining && slot->key0 != 0xff) {
+        if (!slot->value) {
+            slot->key1 = 0xff;
+            slot->key0 = 0xff;
+            break;
+        }
+        ++slot;
+        --remaining;
+    }
+#else
     if (slot->key0 != 0xff) {
         while (slot->value) {
             --remaining;
@@ -81,47 +49,80 @@ void SAVE_MergeSparsePairStats(PlayerStatsPages *total, const PlayerStatsPages *
             slot->key0 = 0xff;
         }
     }
+#endif
 
     memcpy(previousPairs, previous->sparsePairU8Slots, sizeof(previousPairs));
+    slot = total->sparsePairU8Slots;
+#if defined(SHENMUE_S1_SHC)
+    source = (const uint8_t *)current->sparsePairU8Slots;
+    remaining = 127;
+    while (remaining && *source != 0xff) {
+        const uint32_t first = *source++;
+        const uint32_t second = *source++;
+        const int32_t value = *source++;
+#else
     source = current->sparsePairU8Slots;
     remaining = 127;
     while (remaining && source->key0 != 0xff) {
         const uint8_t first = source->key0;
         const uint8_t second = source->key1;
         const uint8_t value = source->value;
+#endif
         uint8_t *old;
         uint8_t *destination;
+#if !defined(SHENMUE_S1_SHC)
         ++source;
+#endif
         old = SAVE_FindSparsePairStatValue(previousPairs, first, second);
-        destination = SAVE_FindSparsePairStatValue(((uint8_t *)(total->sparsePairU8Slots)), first, second);
+        destination = SAVE_FindSparsePairStatValue((uint8_t *)slot, first, second);
         *destination = MergeStatDelta(*destination, value, *old);
         --remaining;
     }
+}
+
+void SAVE_MergeWeightedStat(PlayerStatsPages *total, const PlayerStatsPages *previous, const PlayerStatsPages *current, int32_t slot) {
+    const uint32_t totalCount = total->u3.weighted70MB.count[slot];
+    const uint32_t totalAverage = total->u3.weighted70MB.average[slot];
+    const uint32_t totalProduct = totalCount * totalAverage;
+    const uint32_t previousCount = previous->u3.weighted70MB.count[slot];
+    const uint32_t previousAverage = previous->u3.weighted70MB.average[slot];
+    const uint32_t previousProduct = previousCount * previousAverage;
+    const uint32_t currentCount = current->u3.weighted70MB.count[slot];
+    const uint32_t currentAverage = current->u3.weighted70MB.average[slot];
+    const uint32_t currentProduct = currentCount * currentAverage;
+    const int32_t count = (int32_t)((totalCount - previousCount) + currentCount);
+    const int32_t numerator = (int32_t)((totalProduct - previousProduct) + currentProduct);
+    int32_t average = count ? numerator / count : 0;
+    total->u3.weighted70MB.count[slot] = ClampStat(count, 0, 0xffff);
+    average = ClampStat(average, 0, 0xffff);
+    total->u3.weighted70MB.average[slot] = average;
 }
 
 void SAVE_UpdateBookkeeping(SaveFileData *data) {
     const PlayerStatsPages *previous;
     PlayerStatsPages *total;
     PlayerStatsPages *current;
+    const SaveSlotPayload *slotData;
+    MoveSetRuntimeState *moves;
     int32_t learned;
     int32_t remaining;
     int32_t row;
     int32_t index;
     int32_t progress;
-    SHEN_BYTE *stored;
+    const PlayerStatShadowRecord *record;
     MoveSetRuntimeState **set;
     PlayerStatsPages previousStorage[1];
     MoveSetRuntimeState *sets[3];
 
-    current = &((&g_playerStats)->pages);
     if (g_currentSlotIndex < 0) {
         InitializePlayerStatPages(previousStorage);
         previous = previousStorage;
     } else {
-        previous = ((const PlayerStatsPages *)(((const SHEN_BYTE *)(data->slotData)) + ((int16_t)(g_currentSlotIndex * 0x1800)) + 0x800));
+        slotData = (const SaveSlotPayload *)((const SHEN_BYTE *)data->slotData + (int16_t)(g_currentSlotIndex * sizeof(SaveSlotPayload)));
+        previous = &slotData->stats;
     }
-    stored = (SHEN_BYTE *)&(data->accumulatedStats);
-    total = (PlayerStatsPages *)stored;
+    current = &g_playerStats.pages;
+    total = &data->accumulatedStats;
     if (current->u.saveCount < 0xffff)
         ++current->u.saveCount;
     SAVE_MergeSparsePairStats(total, previous, current);
@@ -131,9 +132,10 @@ void SAVE_UpdateBookkeeping(SaveFileData *data) {
     total->strayCatAffinityPoints = MergeStatDelta(total->strayCatAffinityPoints, current->strayCatAffinityPoints, previous->strayCatAffinityPoints);
     total->strayCatInteractionCount = MergeStatDelta(total->strayCatInteractionCount, current->strayCatInteractionCount, previous->strayCatInteractionCount);
     learned = 0;
-    sets[0] = &((&g_playerStats)->moveSets[0]);
-    sets[1] = &((&g_playerStats)->moveSets[1]);
-    sets[2] = &((&g_playerStats)->moveSets[2]);
+    moves = g_playerStats.moveSets;
+    sets[0] = &moves[0];
+    sets[1] = &moves[1];
+    sets[2] = &moves[2];
     for (remaining = 3, set = sets; remaining; --remaining, ++set) {
         for (index = 0; index < ((int8_t)((*set)->count)); ++index) {
             if (((int16_t)((*set)->learnValue[index])) >= 12)
@@ -141,14 +143,14 @@ void SAVE_UpdateBookkeeping(SaveFileData *data) {
         }
     }
     total->u1.learning.learnedMoveCount = MaxStat(total->u1.learning.learnedMoveCount, learned);
-    for (index = 0; index < 4; ++index) {
+    for (index = 0, record = g_playerStatShadowRecords; index < 4; ++index, ++record) {
         total->dartsModePlayCountSlots[index] =
-            MergeStatDelta(total->dartsModePlayCountSlots[index], (&g_playerStats)->shadowRecords[index].count, previous->dartsModePlayCountSlots[index]);
+            MergeStatDelta(total->dartsModePlayCountSlots[index], record->count, previous->dartsModePlayCountSlots[index]);
         total->u2.dartsModeActiveFrameSlots[index] =
-            (total->u2.dartsModeActiveFrameSlots[index] + (&g_playerStats)->shadowRecords[index].accumulatedValue) - previous->u2.dartsModeActiveFrameSlots[index];
-        total->u2.dartsModeActiveFrameSlots[16 + index] = MaxStatU(total->u2.dartsModeActiveFrameSlots[16 + index], (&g_playerStats)->shadowRecords[index].bestValue);
+            (total->u2.dartsModeActiveFrameSlots[index] + record->accumulatedValue) - previous->u2.dartsModeActiveFrameSlots[index];
+        total->u2.dartsModeActiveFrameSlots[16 + index] = MaxStatU(total->u2.dartsModeActiveFrameSlots[16 + index], record->bestValue);
     }
-    for (index = 4; index < 11; ++index) {
+    for (; index < 11; ++index) {
         total->dartsModePlayCountSlots[index] =
             MergeStatDelta(total->dartsModePlayCountSlots[index], current->dartsModePlayCountSlots[index], previous->dartsModePlayCountSlots[index]);
         total->u2.dartsModeActiveFrameSlots[index] =
@@ -226,8 +228,8 @@ void SAVE_UpdateBookkeeping(SaveFileData *data) {
     for (row = 0; row < 4; ++row) {
         int32_t column;
         for (column = 0; column < 8; ++column)
-            total->matrix4x8U16[row * 8 + column] =
-                MergeStatDelta(total->matrix4x8U16[row * 8 + column], current->matrix4x8U16[row * 8 + column], previous->matrix4x8U16[row * 8 + column]);
+            (total->matrix4x8U16 + row * 8)[column] =
+                MergeStatDelta((total->matrix4x8U16 + row * 8)[column], (current->matrix4x8U16 + row * 8)[column], (previous->matrix4x8U16 + row * 8)[column]);
     }
     for (index = 0; index < 256; ++index)
         total->scenarioStepElapsedSeconds[index] =
@@ -236,11 +238,14 @@ void SAVE_UpdateBookkeeping(SaveFileData *data) {
         total->charaItemCounts[index] = MergeStatDelta(total->charaItemCounts[index], current->charaItemCounts[index], previous->charaItemCounts[index]);
     for (index = 0; index < 8; ++index)
         total->indexedU16Table3[index] = MergeStatDelta(total->indexedU16Table3[index], current->indexedU16Table3[index], previous->indexedU16Table3[index]);
-    total->totalDefeatsDeltaAccum =
-        ClampStatHigh((int32_t)((((uint32_t)(total->totalDefeatsDeltaAccum)) + current->totalDefeatsDeltaAccum) - previous->totalDefeatsDeltaAccum), 0, 0xffff);
+    total->totalDefeatsDeltaAccum = MergeStatDelta(total->totalDefeatsDeltaAccum, current->totalDefeatsDeltaAccum, previous->totalDefeatsDeltaAccum);
+
     for (index = 0; index < 2; ++index) {
-        (&(total->counter1_70MB))[index] = MergeStatDelta((&(total->counter1_70MB))[index], (&(current->counter1_70MB))[index], (&(previous->counter1_70MB))[index]);
-        (&(total->statU8_0))[index] = MergeStatDelta((&(total->statU8_0))[index], (&(current->statU8_0))[index], (&(previous->statU8_0))[index]);
+        typedef uint8_t StatPair[2];
+        (*(StatPair *)&total->counter1_70MB)[index] = MergeStatDelta(
+            (*(StatPair *)&total->counter1_70MB)[index], (*(StatPair *)&current->counter1_70MB)[index], (*(const StatPair *)&previous->counter1_70MB)[index]);
+        (*(StatPair *)&total->statU8_0)[index] = MergeStatDelta(
+            (*(StatPair *)&total->statU8_0)[index], (*(StatPair *)&current->statU8_0)[index], (*(const StatPair *)&previous->statU8_0)[index]);
     }
     for (index = 0; index < 5; ++index) {
         total->indexedU16Table0[index] = MergeStatDelta(total->indexedU16Table0[index], current->indexedU16Table0[index], previous->indexedU16Table0[index]);
@@ -249,13 +254,13 @@ void SAVE_UpdateBookkeeping(SaveFileData *data) {
         total->shugyoCourseClearCountSlots[index] = MergeStatDelta(
             total->shugyoCourseClearCountSlots[index], current->shugyoCourseClearCountSlots[index], previous->shugyoCourseClearCountSlots[index]);
     }
-    memcpy(stored + 0x1000, (&g_playerStats)->inventoryItemIds, 0x400);
-    *(int16_t *)(stored + 0x1400) = (&g_playerStats)->inventoryItemCount;
+    memcpy(data->inventoryItemIds, g_playerStats.inventoryItemIds, sizeof(data->inventoryItemIds));
+    data->inventoryItemCount = g_playerStats.inventoryItemCount;
     progress = g_currentSaveProgress;
     if (data->storedStats.progress < ((uint8_t)(ClampStat(progress, 0, 0xff)))) {
         data->storedStats.progress = ClampStat(progress, 0, 0xff);
-        *(uint32_t *)(stored + 0x1404) = !*(uint32_t *)(stored + 0x1404) || *(uint32_t *)(stored + 0x1404) >= current->ctrlInitializedFrameCount ?
-            current->ctrlInitializedFrameCount : *(uint32_t *)(stored + 0x1404);
+        data->fastestProgressTicks = !data->fastestProgressTicks ? current->ctrlInitializedFrameCount :
+            data->fastestProgressTicks < current->ctrlInitializedFrameCount ? data->fastestProgressTicks : current->ctrlInitializedFrameCount;
     }
 }
 

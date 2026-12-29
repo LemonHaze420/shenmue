@@ -87,9 +87,13 @@ void CombatCameraSelectArenaAnchor(const Vector3 *eye, Vector3 *anchor) {
 }
 
 static int16_t CombatCameraYawDeadband(int16_t delta) {
-    if (delta > 2048)
-        return ((int16_t)(delta - 2048));
-    return delta < -2048 ? ((int16_t)(delta + 2048)) : 0;
+    if (delta > 0x800)
+        delta -= 0x800;
+    else if (delta < -0x800)
+        delta += 0x800;
+    else
+        return 0;
+    return delta;
 }
 
 void UpdateCombatCamera() {
@@ -108,6 +112,7 @@ void UpdateCombatCamera() {
     Vector3 facing;
     enum { kCameraFocusTarget = 0x20000000U };
     const VFMAData *game;
+    Character *player;
     const FightingMotionWork *fighter;
     const FightingMotionWork *other;
     const FightingMotionWork *actor;
@@ -117,6 +122,7 @@ void UpdateCombatCamera() {
     float height;
     float separation;
     float scale;
+    float squaredScale;
     float blend;
     float groupBlend;
     float distance;
@@ -125,27 +131,27 @@ void UpdateCombatCamera() {
     float stepX;
     float stepY;
     float stepZ;
+    int32_t hit;
     int16_t preferred;
     int16_t current;
     int16_t toOther;
     int16_t toEye;
-    int16_t yaw;
-    int32_t yawStep;
+    int32_t yaw;
+    int16_t yawStep;
     Vector3 *smooth;
     Vector3 *sums;
     Vector3 *offset;
     Vector3 *dir;
-    game = ((const VFMAData *)(VFMA_GetActiveTaskData()));
-    if (!game)
+    if (!(game = ((const VFMAData *)(VFMA_GetActiveTaskData()))))
         return;
     if (game->playerSlot == -1)
         return;
-    if (!game->characters[game->playerSlot])
+    if (!(player = game->characters[game->playerSlot]))
         return;
     if (game->VFMAD_U1 slotTeamId[game->playerSlot] == 1 || game->VFMAD_U1 slotTeamId[game->playerSlot] == 3)
         return;
 
-    fighter = FGTM_GetWork(game->characters[game->playerSlot]);
+    fighter = FGTM_GetWork(player);
     other = fighter->u1.target;
     lookAt.x = g_combatCameraTarget.x;
     lookAt.y = g_combatCameraTarget.y;
@@ -190,7 +196,8 @@ void UpdateCombatCamera() {
             offset->y -= centre.y;
             offset->z -= centre.z;
             squared = offset->x * offset->x + offset->z * offset->z;
-            height = offset->y < 0.0f ? -offset->y : offset->y;
+            height = offset->y;
+            height = height < 0.0f ? -height : height;
             if (squared < 25.0f && height < 4.0f) {
                 separation = SHEN_SQRT(squared);
                 scale = 1.0f;
@@ -204,7 +211,8 @@ void UpdateCombatCamera() {
                 sums->x += offset->x * scale * scale;
                 sums->y += offset->y * scale * scale;
                 sums->z += offset->z * scale * scale;
-                sumDistance += scale * scale * separation;
+                squaredScale = scale * scale;
+                sumDistance += squaredScale * separation;
                 weight += scale;
                 if (separation < 3.4999998f && opponent)
                     closeOpponents++;
@@ -218,21 +226,20 @@ void UpdateCombatCamera() {
         centre.z += sums->z / weight;
     }
     if (specialBattle) {
-        delta.x = (centre.x - position.x) * 0.59999996f;
-        delta.y = (centre.y - position.y) * 0.59999996f;
-        delta.z = (centre.z - position.z) * 0.59999996f;
+        offset->x = (centre.x - position.x) * 0.59999997f;
+        offset->y = (centre.y - position.y) * 0.59999997f;
+        offset->z = (centre.z - position.z) * 0.59999997f;
     } else {
-        delta.x = centre.x - position.x;
-        delta.y = centre.y - position.y;
-        delta.z = centre.z - position.z;
+        offset->x = centre.x - position.x;
+        offset->y = centre.y - position.y;
+        offset->z = centre.z - position.z;
     }
     if (closeOpponents == 0.0f || focus) {
         g_combat_cam_range_bias_frms++;
         if (g_combat_cam_range_bias_frms > 64.0f)
             g_combat_cam_range_bias_frms = 64;
     } else {
-        g_combat_cam_range_bias_frms--;
-        if (g_combat_cam_range_bias_frms < 0)
+        if (--g_combat_cam_range_bias_frms < 0)
             g_combat_cam_range_bias_frms = 0;
     }
 
@@ -241,9 +248,9 @@ void UpdateCombatCamera() {
     sums->x = -SinFixed((int16_t)fighter->temporaryFacingAngle);
     sums->z = -CosFixed((int16_t)fighter->temporaryFacingAngle);
     groupBlend = 1.0f - blend;
-    delta.x = delta.x * groupBlend + sums->x * blend;
-    delta.y = delta.y * groupBlend;
-    delta.z = delta.z * groupBlend + sums->z * blend;
+    offset->x = offset->x * groupBlend + sums->x * blend;
+    offset->y = offset->y * groupBlend;
+    offset->z = offset->z * groupBlend + sums->z * blend;
     if (SHEN_FABS(weight) >= 1.1920929e-07f)
         distance = sumDistance / weight * groupBlend * 0.75f + (float)g_combat_cam_range_bias_frms / 64.0f;
     else
@@ -251,9 +258,9 @@ void UpdateCombatCamera() {
     distance += 2.1767995f;
 
     smooth = &g_combat_cam_offset_smooth;
-    stepX = delta.x - smooth->x;
-    stepY = delta.y - smooth->y;
-    stepZ = delta.z - smooth->z;
+    stepX = offset->x - smooth->x;
+    stepY = offset->y - smooth->y;
+    stepZ = offset->z - smooth->z;
     if (SHEN_FABS(stepX) >= 1.1920929e-07f)
         smooth->x += stepX * 0.3333333f;
     if (SHEN_FABS(stepY) >= 1.1920929e-07f)
@@ -265,13 +272,13 @@ void UpdateCombatCamera() {
     centre.z = smooth->z + position.z;
     centre.y += 0.84f;
     CombatCameraClampToCentre(&lookAt, &centre);
-    if (coliTestPlane(&position, &lookAt, 0.39999998f, &centre) == 1) {
+    hit = coliTestPlane(&position, &lookAt, 0.39999998f, &centre);
+    if (hit == 1) {
         lookAt.x = centre.x;
         lookAt.z = centre.z;
     }
     if (closeOpponents == 1.0f && !focus) {
-        g_combat_cam_duel_low_angle_frms++;
-        if (g_combat_cam_duel_low_angle_frms > 64.0f)
+        if (++g_combat_cam_duel_low_angle_frms > 64.0f)
             g_combat_cam_duel_low_angle_frms = 64;
     } else {
         g_combat_cam_duel_low_angle_frms--;
@@ -307,8 +314,8 @@ void UpdateCombatCamera() {
     }
     delta.x = dir->x * distance + lookAt.x;
     delta.z = dir->z * distance + lookAt.z;
-    delta.y = lookAt.y - (float)g_combat_cam_duel_low_angle_frms / 64.0f * 0.79999995f + 0.43999997f;
-    delta.y = delta.y > fighter->position.y + 0.14999999f ? delta.y : fighter->position.y + 0.14999999f;
+    delta.y = lookAt.y - (float)g_combat_cam_duel_low_angle_frms / 64.0f * 0.79999998f + 0.43999997f;
+    delta.y = delta.y > fighter->position.y + 0.149999998f ? delta.y : fighter->position.y + 0.149999998f;
     CombatCameraClampToCentre(&eye, &delta);
 
     if (seventyMan && !focus) {
@@ -351,7 +358,8 @@ void UpdateCombatCamera() {
         sum.x = other->FMWP_U2 contactCurrentPosition.x - fighter->FMWP_U2 contactCurrentPosition.x;
         sum.y = other->FMWP_U2 contactCurrentPosition.y - fighter->FMWP_U2 contactCurrentPosition.y;
         sum.z = other->FMWP_U2 contactCurrentPosition.z - fighter->FMWP_U2 contactCurrentPosition.z;
-        if (sum.x * sum.x + sum.y * sum.y + sum.z * sum.z < 6.25f) {
+        squared = sum.x * sum.x + sum.y * sum.y + sum.z * sum.z;
+        if (squared < 6.25f) {
             preferred = CombatCameraDirectionYaw(
                             fighter->FMWP_U2 contactCurrentPosition.x, fighter->FMWP_U2 contactCurrentPosition.z, other->FMWP_U2 contactCurrentPosition.x, other->FMWP_U2 contactCurrentPosition.z) +
                 0x4000;
@@ -361,12 +369,14 @@ void UpdateCombatCamera() {
             sum.x = lookAt.x - SinFixed(preferred) * distance;
             sum.y = centre.y;
             sum.z = lookAt.z - CosFixed(preferred) * distance;
-            if (coliTestPlane(&lookAt, &sum, 0.39999998f, &delta) == 1) {
+            hit = coliTestPlane(&lookAt, &sum, 0.39999998f, &delta);
+            if (hit == 1) {
                 preferred -= 0x8000;
                 sum.x = lookAt.x - SinFixed(preferred) * distance;
                 sum.y = centre.y;
                 sum.z = lookAt.z - CosFixed(preferred) * distance;
-                if (coliTestPlane(&lookAt, &sum, 0.39999998f, &delta) == 1)
+                hit = coliTestPlane(&lookAt, &sum, 0.39999998f, &delta);
+                if (hit == 1)
                     preferred = current;
             }
             yawStep = CombatCameraYawDeadband(preferred - current) / 4;
@@ -380,7 +390,8 @@ void UpdateCombatCamera() {
             Matrix4x4_RotateAroundY_Wrapper(yaw);
             Matrix4x4_TransformPoint(&sum, &centre);
             Matrix4x4_Pop(1);
-            if (coliTestPlane(&position, &centre, 0.39999998f, &delta) == 0) {
+            hit = coliTestPlane(&position, &centre, 0.39999998f, &delta);
+            if (hit == 0) {
                 eye.x = centre.x;
                 eye.y = centre.y;
                 eye.z = centre.z;
@@ -388,7 +399,7 @@ void UpdateCombatCamera() {
         }
     }
 
-    g_combat_cam_coli_hit_flag = coliTestPlane(&position, &eye, g_combat_cam_coli_hit_flag == 1 ? 0.2f : 0.099999994f, &centre);
+    g_combat_cam_coli_hit_flag = coliTestPlane(&position, &eye, g_combat_cam_coli_hit_flag == 1 ? 0.2f : 0.099999995f, &centre);
     if (g_combat_cam_coli_hit_flag == 1) {
         g_combat_cam_collision_lift_frms++;
         if (g_combat_cam_collision_lift_frms > 64)

@@ -15,6 +15,9 @@
 #include "s1/player_control_dc.h"
 #include "s1/date_time_dc.h"
 #include "s1/item_catalog_dc.h"
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+#include "s1/player_stats_dc.h"
+#endif
 #include "s1/inventory_retail_dc.h"
 #include "s1/subtitles_dc.h"
 #include "s1/render_callbacks_dc.h"
@@ -36,6 +39,17 @@ uint16_t g_iconSavedSicnPolicy = 0;
 uint16_t g_iconSavedSicnActive = 0;
 void CollectionGrid_ReleaseLabelSurface(int16_t *surface);
 void CollectionGrid_SetItemLabel(int16_t *surface, int16_t item);
+
+#if defined(SHENMUE_S1_SHC)
+int32_t UI_IsWatchItem(int16_t item);
+int32_t UI_SelectWatchItem(int16_t item) {
+    if (UI_IsWatchItem(item)) {
+        g_iconSystemMenuState = 0;
+        return 1;
+    }
+    return 0;
+}
+#endif
 
 int32_t UI_IsWatchItem(int16_t item) {
     if (item == 3)
@@ -106,7 +120,54 @@ void UI_ICISApplyDeferredAction() {
 }
 
 void UI_RefreshSystemMenuCaption() {
-    int16_t item;
+#if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
+    extern const char *const kInventoryMenuLabels[8];
+    extern const char *const kInventoryMenuReadings[7];
+    extern const char *const kInventoryMenuWeekdays[7];
+    extern const char *const kInventoryMenuDayReadings[7];
+    extern const char *const kInventoryMenuDigits[10];
+    int32_t item;
+    int32_t kanji;
+    char caption[32];
+    char day[8];
+    char month[8];
+    char weekday[16];
+    const InventoryGridState *grid = &g_inventoryGridState;
+    const GameDateTime *date = &g_currentDateTime;
+
+    item = (int16_t)UI_GetSelectedInventoryIndex();
+    CollectionGrid_ReleaseLabelSurface(&g_itemInfoPopupSurface);
+    kanji = GetLanguage() ? 0 : 1;
+    if (grid->menuSelection == 8) {
+        CollectionGrid_SetItemLabel(&g_itemInfoPopupSurface, item);
+        return;
+    }
+    if (grid->menuSelection == 7) {
+        if (!kanji)
+            sprintf(weekday, "%s", kInventoryMenuDayReadings[date->dayOfWeek]);
+        else
+            sprintf(weekday, "%s", kInventoryMenuWeekdays[date->dayOfWeek]);
+        if (date->day < 10)
+            sprintf(day, "%s", kInventoryMenuDigits[date->day]);
+        else
+            sprintf(day, "%s%s", kInventoryMenuDigits[date->day / 10], kInventoryMenuDigits[date->day % 10]);
+        if (date->month < 10)
+            sprintf(month, "%s", kInventoryMenuDigits[date->month]);
+        else
+            sprintf(month, "%s%s", kInventoryMenuDigits[date->month / 10], kInventoryMenuDigits[date->month % 10]);
+        if (!kanji)
+            sprintf(caption, "%s\xa1\xbf%s\xa1\xa1%s\xa5\xe8\xa5\xa6", month, day, weekday);
+        else
+            sprintf(caption, "%s\xb7\xee%s\xc6\xfc%s\xcd\xcb", month, day, weekday);
+    } else if (grid->menuSelection != 8) {
+        if (!kanji && kInventoryMenuReadings[grid->menuSelection])
+            sprintf(caption, "%s", kInventoryMenuReadings[grid->menuSelection]);
+        else
+            sprintf(caption, "%s", kInventoryMenuLabels[grid->menuSelection]);
+    }
+    CollectionGrid_RefreshLabelSurface(&g_itemInfoPopupSurface, caption, kanji);
+#else
+    int32_t item;
     char caption[32];
     const InventoryGridState *grid = &(g_inventoryGridState);
     const GameDateTime *date = &(g_currentDateTime);
@@ -134,6 +195,7 @@ void UI_RefreshSystemMenuCaption() {
         sprintf(caption, "%s", labels[grid->menuSelection]);
     }
     CollectionGrid_RefreshLabelSurface(&(g_itemInfoPopupSurface), caption);
+#endif
 }
 
 void UI_ICSSCallback(TaskData *unused) {
@@ -142,13 +204,13 @@ void UI_ICSSCallback(TaskData *unused) {
 }
 
 void UI_ICISMainCallback(TaskData *task) {
-    const MapControlData *const map = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
+    register const MapControlData *const map = ((MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     Character *const ryo = map->ryo;
     if (ryo && g_iconItemMenuPhase && ((uint8_t)(ryoGetControlMode())) == 2)
         CHAR_SetDisplacementHandled(ryo, 1);
     if (!(g_pauseActiveState & 2)) {
         if (g_iconItemMenuPhase == 3) {
-            const uint16_t pressed = ((uint16_t)(UI_GetCachedInput(1))) & 0x202U;
+            const int32_t pressed = ((uint16_t)(UI_GetCachedInput(1))) & 0x202U;
             if (pressed & 0x200U) {
                 if (g_iconMenuFollowupInput)
                     g_iconMenuFollowupInput = 0;

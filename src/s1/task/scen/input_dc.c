@@ -4,7 +4,6 @@
 #include "s1/input_dc.h"
 #include "s1/task/ctrl_dc.h"
 #include "s1/task/padc_dc.h"
-#include "s1/task/time_dc.h"
 #include "s1/event_camera_dc.h"
 
 void Script_GetCurrentFrameCount(ScenarioContext *context, void *unused) {
@@ -108,10 +107,6 @@ void Script_GetInputData(ScenarioContext *context, void *params) {
     }
     context->stack->accumulator = result;
 #endif
-}
-
-void Script_timeSetUpdateEnabled(ScenarioContext *unused, void *params) {
-    TIME_SetUpdateEnabled(((uint8_t)(*((const uint32_t *)(params)))));
 }
 
 #endif

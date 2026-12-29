@@ -59,6 +59,28 @@ bool IsEucJpTrailByte(uint8_t value) {
 
 #endif
 
+#if SHENMUE_IS_DEMO
+uint16_t ConvertJisGlyphToKana(uint16_t token) {
+    size_t index;
+    if (token < 0x100)
+        return token;
+    token &= 0x7f7f;
+    if (token >= 0x2330 && token <= 0x2339)
+        return token - 0x2300;
+    if (token >= 0x2341 && token <= 0x235a)
+        return token - 0x2300;
+    if (token >= 0x2361 && token <= 0x237a)
+        return token - 0x2300;
+    if (token >= 0x2521 && token <= 0x2576)
+        return kWindJisKatakana[token - 0x2521] | 0x8080;
+    for (index = 0; index < sizeof(kWindJisPunctuation) / sizeof(kWindJisPunctuation[0]); ++index) {
+        const WindKanaMapping *entry = &kWindJisPunctuation[index];
+        if (token == entry->glyph)
+            return entry->kana;
+    }
+    return token | 0x8080;
+}
+#else
 SHEN_INLINE constexpr SHEN_ARRAY(uint8_t, 86, kJisPunctuationToKana) = {SHEN_ARRAY_BEGIN 0x21, 0x20, 0x2a, 0x21, 0x48, 0x22, 0x49, 0x22, 0x74, 0x23, 0x70, 0x24,
     0x73, 0x25, 0x75, 0x26, 0x47, 0x27, 0x4a, 0x28, 0x4b, 0x29, 0x76, 0x2a, 0x5c, 0x2b, 0x24, 0x2c, 0x5d, 0x2d, 0x3d, 0x2d, 0x25, 0x2e, 0x3f, 0x2f, 0x27, 0x3a,
     0x28, 0x3b, 0x63, 0x3c, 0x61, 0x3d, 0x64, 0x3e, 0x29, 0x3f, 0x77, 0x40, 0x4e, 0x5b, 0x6f, 0x5c, 0x4f, 0x5d, 0x30, 0x5e, 0x32, 0x5f, 0x46, 0x60, 0x50, 0x7b,
@@ -68,26 +90,6 @@ SHEN_INLINE constexpr SHEN_ARRAY(uint8_t, 86, kJisKatakanaToKana) = {SHEN_ARRAY_
     0x8e, 0xc4, 0x8f, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0x90, 0x91, 0xcb, 0x92, 0x93, 0xcc, 0x94, 0x95, 0xcd, 0x96, 0x97, 0xce, 0x98, 0x99, 0xcf, 0xd0, 0xd1,
     0xd2, 0xd3, 0xac, 0xd4, 0xad, 0xd5, 0xae, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xdb, 0x6e, 0xdc, 0x70, 0x71, 0xa6, 0xdd, 0x9a, 0x9b, 0x9c SHEN_ARRAY_END};
 
-#if SHENMUE_IS_DEMO
-uint16_t ConvertJisGlyphToKana(uint16_t token) {
-    uint16_t glyph;
-    size_t index;
-    if (token < 0x100U)
-        return token;
-    glyph = token & 0x7f7fU;
-    if (((uint16_t)(glyph - 0x2330U)) <= 9U || ((uint16_t)(glyph - 0x2341U)) <= 25U || ((uint16_t)(glyph - 0x2361U)) <= 25U)
-        return ((uint16_t)(glyph - 0x2300U));
-    if (((uint16_t)(glyph - 0x2521U)) <= 85U) {
-        const uint8_t kana = kJisKatakanaToKana[glyph - 0x2521U];
-        return ((uint16_t)(kana | ((((kana - 0x6eU) & 0xfcU) != 0 || kana == 0x6fU) ? 0x8080U : 0xa580U)));
-    }
-    for (index = 0; index < (sizeof(kJisPunctuationToKana) / sizeof((kJisPunctuationToKana)[0])); index += 2) {
-        if (glyph == (kJisPunctuationToKana[index] | 0x2100U))
-            return kJisPunctuationToKana[index + 1];
-    }
-    return glyph | 0x8080U;
-}
-#else
 uint16_t ConvertJisGlyphToKana(uint16_t token) {
     uint16_t glyph;
     size_t index;
@@ -126,41 +128,45 @@ void InitializeDialogueTokenReader(int32_t encoding, const char *text, ScntDialo
 #endif
 
 bool AdvanceDialogueToken(ScntDialogueTokenReader *reader) {
-    for (;;) {
-        const uint8_t first = *reader->cursor;
-        reader->token = first;
-        if (first == 0) {
-            reader->tokenKind = 0;
-            return false;
-        }
-        if (reader->pendingLead != 0) {
-            if (first == 0x7fU) {
-                reader->pendingLead = 0;
-                ++reader->cursor;
-                continue;
-            }
-            if (first < 0xfdU) {
-                reader->token |= reader->pendingLead;
-                ++reader->cursor;
-                reader->tokenKind = 2;
-                return true;
-            }
-        }
-        if (reader->encodingMode == 0 && first >= 0xfdU) {
-            reader->pendingLead = ((uint16_t)((first - 124U) << 8U));
+    int32_t leadThreshold;
+retry:
+    reader->token = *reader->cursor;
+    if (reader->token == 0) {
+        reader->tokenKind = 0;
+        return false;
+    }
+    leadThreshold = 0xfd;
+    if (reader->pendingLead) {
+        if (reader->token == 0x7f) {
             ++reader->cursor;
-            continue;
+            reader->pendingLead = 0;
+            goto retry;
         }
-        if (reader->isLeadByte(first) && reader->isTrailByte(reader->cursor[1])) {
-            reader->token = ((uint16_t)((((uint16_t)(first)) << 8U) | reader->cursor[1]));
-            reader->cursor += 2;
+        if (reader->token < leadThreshold) {
+            reader->token |= reader->pendingLead;
             reader->tokenKind = 2;
+            ++reader->cursor;
             return true;
         }
-        ++reader->cursor;
-        reader->tokenKind = first == '\n' ? 0U : 1U;
-        return true;
     }
+    if (!reader->encodingMode && reader->token >= leadThreshold) {
+        reader->pendingLead = (reader->token - 0x7c) << 8;
+        ++reader->cursor;
+        goto retry;
+    }
+    if (reader->isLeadByte((uint8_t)reader->token) && reader->isTrailByte(reader->cursor[1])) {
+        reader->token <<= 8;
+        reader->token |= reader->cursor[1];
+        reader->tokenKind = 2;
+        reader->cursor += 2;
+    } else {
+        if (reader->token == '\n')
+            reader->tokenKind = 0;
+        else
+            reader->tokenKind = 1;
+        ++reader->cursor;
+    }
+    return true;
 }
 
 WindEntry *WIND_CreateWindow(Task *task, const WindWindowParameters *parameters) {
@@ -399,83 +405,9 @@ uint16_t DecodeDialogueGlyph(const ScntDialogueTokenReader *reader) {
     return reader->encodingMode != 0 ? ((uint16_t)(reader->token & 0x7f7fU)) : DecodeShiftJisGlyph(reader->token);
 }
 
-#if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
-int32_t FindOpeningDialogueQuote(int32_t encoding, ScntDialogueTokenReader *reader) {
-    while (AdvanceDialogueToken(reader)) {
-        if (reader->tokenKind == 2) {
-            const uint16_t glyph = encoding ? ((uint16_t)(reader->token & 0x7f7fU)) : DecodeShiftJisGlyph(reader->token);
-            if (glyph == 0x2156U)
-                return 1;
-        } else if (!reader->tokenKind) {
-            return 0;
-        }
-    }
-    return 0;
-}
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+#include "s1/task/scnt_tokens_dc.inc"
 #endif
-
-static SHEN_CONSTEXPR SHEN_CONST uint16_t kValidDialogueTokenBuckets[7][6] = {{0x2139, 0x2465, 0x2529, 0x2576, 0, 0}, {0x2427, 0x2443, 0x2523, 0, 0, 0},
-    {0x2421, 0x2467, 0x2563, 0x2126, 0, 0}, {0x2429, 0x2525, 0x213c, 0, 0, 0}, {0x2423, 0x2565, 0x2144, 0x213d, 0, 0}, {0x2122, 0x2463, 0x2527, 0x2543, 0x2129, 0},
-    {0x2123, 0x2425, 0x2521, 0x2567, 0x212a, 0}};
-
-bool IsValidDialogueToken(uint16_t glyph) {
-    const uint16_t *bucket = kValidDialogueTokenBuckets[glyph % 7];
-    int32_t index;
-    for (index = 0; index < 6; ++index) {
-        const uint16_t candidate = bucket[index];
-        if (candidate == 0)
-            return false;
-        if (candidate == glyph)
-            return true;
-    }
-    return false;
-}
-
-void ConsumeDialogueTokens(ScntDialogueWork *dialogue, WindEntry *window) {
-    ScntDialogueTokenReader *reader = &(dialogue->reader.tokenReader);
-    uint16_t escape = 0;
-    do {
-        bool writeGlyph = true;
-        if (reader->token != 0) {
-            const int32_t column = window->cursorColumn;
-            const int32_t wrapColumn = dialogue->reader.columns - 2;
-            const uint16_t glyph = DecodeDialogueGlyph(reader);
-            if (column > wrapColumn || (column == wrapColumn && !(reader->tokenKind == 2 && IsValidDialogueToken(glyph))))
-                AdvanceWindowRow(window);
-            if (reader->tokenKind == 2) {
-                if (glyph == 0x2175U) {
-#if !SHENMUE_IS_DC || SHENMUE_IS_S1
-                    if (window->cursorRow == 0 || window->cursorColumn != 0)
-#endif
-                        AdvanceWindowRow(window);
-                    writeGlyph = false;
-                } else if (glyph == 0x2156U || glyph == 0x2157U) {
-                    writeGlyph = false;
-                } else if (glyph == 0x217cU) {
-                    writeGlyph = escape == 0x217cU;
-                    escape = writeGlyph ? 0 : glyph;
-                } else if (glyph == 0x4044U || glyph == 0x4056U) {
-                    const bool escaped = escape == 0x217cU;
-                    escape = 0;
-                    if (escaped) {
-                        window->waitFlag = glyph == 0x4044U ? 1 : 0;
-                        if ((S1SettingsFlags_Get() & 1U) == 0) {
-                            dialogue->reader.flags |= 1U;
-                            return;
-                        }
-                        writeGlyph = false;
-                    }
-                } else {
-                    writeGlyph = escape != 0x217cU;
-                    escape = 0;
-                }
-            }
-        }
-        if (writeGlyph && (WriteDialogueGlyph(window, reader->token, reader->encodingMode) & 0x8000U) != 0)
-            return;
-    } while (AdvanceDialogueToken(&((*reader))));
-    dialogue->reader.flags |= 1U;
-}
 
 void WIND_ClearWorkBuffer(WindEntry *window) {
     memset(window->workBuffer, 0, 0x5a40);

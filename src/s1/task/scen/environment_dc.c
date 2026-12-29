@@ -40,8 +40,8 @@ void Script_SetFogEnabled(ScenarioContext *context, void *params) {
 
 #if SHENMUE_IS_S1
 void Script_SetFogFlags(ScenarioContext *context, void *params) {
-    const uint32_t *words = ((const uint32_t *)(params));
-    switch (*words++) {
+    const uint32_t *words = (const uint32_t *)params + 1;
+    switch (*(const uint32_t *)params) {
     case 0:
         SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[0], 0);
         SCRL_SetCloudCornerColour(((const uint32_t *)(*words))[1], 1);
@@ -73,23 +73,23 @@ void Script_SetFogFlags(ScenarioContext *context, void *params) {
     const uint32_t *const words = ((const uint32_t *)(params));
     switch (words[0]) {
     case 0:
-        memcpy(g_cloudXY, ((const void *)(words[1])), sizeof(g_cloudXY));
+        memcpy(g_skyScroll.cloudColours, ((const void *)(words[1])), sizeof(g_skyScroll.cloudColours));
         break;
     case 1:
-        memcpy(((void *)(words[1])), g_cloudXY, sizeof(g_cloudXY));
+        memcpy(((void *)(words[1])), g_skyScroll.cloudColours, sizeof(g_skyScroll.cloudColours));
         break;
     case 2:
-        g_shouldOverrideClearColour = 1;
-        g_overrideClearColour = words[1];
+        g_skyScroll.shouldOverrideClearColour = 1;
+        g_skyScroll.overrideClearColour = words[1];
         break;
     case 3:
-        context->stack->accumulator = g_overrideClearColour;
+        context->stack->accumulator = g_skyScroll.overrideClearColour;
         break;
     case 4:
-        g_shouldOverrideClearColour = words[1];
+        g_skyScroll.shouldOverrideClearColour = words[1];
         break;
     case 5:
-        context->stack->accumulator = g_shouldOverrideClearColour;
+        context->stack->accumulator = g_skyScroll.shouldOverrideClearColour;
         break;
     }
 }

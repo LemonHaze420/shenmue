@@ -36,9 +36,6 @@ struct Mt5Object {
     void *attachment;
 };
 
-
-
-
 #if SHENMUE_IS_DEMO
 struct ModelCharacterType {
     const char *prefix;
@@ -72,7 +69,6 @@ struct ModelSecondaryClipParameters {
     float horizontalTangent;
     float verticalTangent;
 };
-
 
 extern ModelClipParameters g_modelClipParameters;
 extern ModelSecondaryClipParameters g_modelSecondaryClipParameters;
@@ -140,6 +136,10 @@ void MT5_DrawAnimatedSingleOpaque(Mt5Object *node);
 #endif
 void MT5_DrawAnimatedTransparent(void *model, float opacity);
 
+#endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+enum { MT5_SLOT_COUNT = 256 };
 #endif
 
 #endif

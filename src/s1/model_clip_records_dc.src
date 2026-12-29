@@ -1,0 +1,629 @@
+    .SECTION P,CODE,ALIGN=32
+    .EXPORT _MT5_SetClipParameters
+    .EXPORT _COLS_ProjectMapOccluder
+    .EXPORT _MT5_TestMotionClipSphere
+    .EXPORT _MT5_IsSphereWithinDistance
+    .EXPORT _MT5_TestPrimaryClipSphere
+    .EXPORT _MT5_TestNearRangeSphere
+    .EXPORT _MT5_TestFarRangeSphere
+    .EXPORT _MT5_TestSecondaryClipSphere
+    .EXPORT _MT5_DrawClipRecords
+    .EXPORT _MT5_DrawOccludedClipRecords
+    .EXPORT _MT5_DrawAlwaysVisibleClipRecords
+    .EXPORT _MT5_DrawAlphaClipRecords
+    .EXPORT _MT5_DrawAlwaysVisibleAlphaClipRecords
+    .EXPORT _MT5_SaveClipMatrix
+    .EXPORT _MT5_SaveAlphaClipMatrix
+    .EXPORT _g_modelClipParameters
+    .EXPORT _g_modelSecondaryClipParameters
+    .EXPORT _g_mapClipBaseMatrix
+    .EXPORT _g_mapAlphaClipBaseMatrix
+    .IMPORT _COLS_WriteMapOccluder
+    .IMPORT _COLS_TestViewOcclusionSphere
+    .IMPORT _Matrix4x4_RotateAroundX_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundY_Wrapper
+    .IMPORT _Matrix4x4_RotateAroundZ_Wrapper
+    .IMPORT _Matrix4x4_Scale
+    .IMPORT _SetModelScale
+    .IMPORT _DrawBuiltInModel
+    .IMPORT _DrawBuiltInModelWithContext
+    .IMPORT _DrawBuiltInModelAlpha
+    .IMPORT _DrawBuiltInModelAlphaWithContext
+
+; ASMSH 4 lacks FSCA FPUL,DRn. Use the SH-4 paired register encoding for the even FR index.
+    .MACRO FSCA reg
+    .DATA.W H'F0FD + (\reg * 256)
+    .ENDM
+
+; Stage the range limits and the common horizontal and vertical tangents.
+_MT5_SetClipParameters:
+    MOVA _g_modelClipParameters,R0
+    ADD #16,R0
+    FMOV FR8,@-R0
+    FMOV FR7,@-R0
+    FMOV FR5,@-R0
+    FMOV FR4,@-R0
+    MOVA _g_modelSecondaryClipParameters,R0
+    ADD #12,R0
+    FMOV FR8,@-R0
+    FMOV FR7,@-R0
+    FMOV FR6,@-R0
+    RTS
+    NOP
+
+; A sphere overlaps a frustum axis if its centre is in (-limit, limit].
+; limit = farthest depth * tangent + radius
+    .MACRO TestAxis axis,limit,depth,radius,miss
+    FMOV @R0+,\limit
+    FMUL \depth,\limit
+    FADD \radius,\limit
+    FCMP/GT \limit,\axis
+    BT \miss
+    FNEG \limit
+    FCMP/GT \limit,\axis
+    BF \miss
+    .ENDM
+
+; The eye-height projection and the actual cell centre must both face forward.
+    .ALIGN 4
+_COLS_ProjectMapOccluder:
+    STS.L PR,@-R15
+    FMOV FR4,FR5
+    MOV R4,R6
+    FMOV @R4+,FR4
+    ADD #4,R4
+    FLDI1 FR7
+    FMOV @R4+,FR6
+    FTRV XMTRX,FV4
+    FLDI0 FR8
+    FCMP/GT FR6,FR8
+    BF LOccluderDone
+    FMOV @R6+,FR4
+    FMOV @R6+,FR5
+    FLDI1 FR7
+    FMOV @R6+,FR6
+    FTRV XMTRX,FV4
+    FCMP/GT FR6,FR8
+    BF LOccluderDone
+    FMOV @R6+,FR7
+    FNEG FR6
+    FMOV FR7,FR9
+    FADD FR6,FR9
+    FCMP/GT FR9,FR8
+    BT LOccluderDone
+    MOVA _g_modelClipParameters,R0
+    FMOV FR6,FR8
+    FSUB FR7,FR8
+    FMOV @R0+,FR10
+    FCMP/GT FR10,FR8
+    BT LOccluderDone
+    ADD #4,R0
+    TestAxis FR4,FR10,FR9,FR7,LOccluderDone
+    TestAxis FR5,FR10,FR9,FR7,LOccluderDone
+    FMOV FR6,FR5
+    MOV R5,R4
+    MOV.L LWriteOccluder,R0
+    JSR @R0
+    FMOV FR7,FR6
+LOccluderDone:
+    LDS.L @R15+,PR
+    RTS
+    NOP
+    .ALIGN 4
+LWriteOccluder:
+    .DATA.L _COLS_WriteMapOccluder
+
+; The batch occlusion test reuses the projected coordinates in FV8.
+    .MACRO TransformSphere farDepth
+    FMOV @R4+,FR8
+    FMOV @R4+,FR9
+    FMOV @R4+,FR10
+    FLDI1 FR11
+    FTRV XMTRX,FV8
+    FNEG FR10
+    FMOV FR4,\farDepth
+    MOV #0,R5
+    .ENDM
+
+    .MACRO RejectBehind farDepth,miss
+    FADD FR10,\farDepth
+    FLDI0 FR6
+    FCMP/GT \farDepth,FR6
+    BT \miss
+    .ENDM
+
+    .MACRO TestBounds farDepth,miss
+    TestAxis FR8,FR6,\farDepth,FR4,\miss
+    TestAxis FR9,FR6,\farDepth,FR4,\miss
+    MOV #1,R5
+\miss:
+    RTS
+    MOV R5,R0
+    .ENDM
+
+_MT5_TestMotionClipSphere:
+    TransformSphere FR5
+    RejectBehind FR5,LPrimaryMiss
+    MOVA LSecondaryTangents,R0
+    TestBounds FR5,LPrimaryMiss
+
+_MT5_IsSphereWithinDistance:
+    TransformSphere FR3
+    RejectBehind FR3,LDistanceMiss
+    FMOV FR10,FR7
+    FSUB FR4,FR7
+    FCMP/GT FR5,FR7
+    BT LDistanceMiss
+    MOVA _g_modelClipParameters,R0
+    ADD #8,R0
+    TestBounds FR3,LDistanceMiss
+
+    .ALIGN 4
+_MT5_TestPrimaryClipSphere:
+    TransformSphere FR5
+    RejectBehind FR5,LFullMiss
+    MOVA _g_modelClipParameters,R0
+    FMOV FR10,FR7
+    FSUB FR4,FR7
+    FMOV @R0+,FR6
+    FCMP/GT FR6,FR7
+    BT LFullMiss
+    ADD #4,R0
+    TestBounds FR5,LFullMiss
+
+_MT5_TestNearRangeSphere:
+    TransformSphere FR5
+    RejectBehind FR5,LNearMiss
+    MOVA _g_modelClipParameters,R0
+    FMOV FR10,FR7
+    ADD #4,R0
+    FMOV @R0+,FR6
+    FSUB FR4,FR7
+    FCMP/GT FR6,FR7
+    BT LNearMiss
+    TestBounds FR5,LNearMiss
+
+_MT5_TestSecondaryClipSphere:
+    TransformSphere FR5
+    RejectBehind FR5,LSecondaryMiss
+    MOVA _g_modelClipParameters,R0
+    ADD #8,R0
+    TestBounds FR5,LSecondaryMiss
+
+    .ALIGN 4
+_MT5_TestFarRangeSphere:
+    TransformSphere FR5
+    MOVA _g_modelClipParameters,R0
+    FMOV FR10,FR7
+    FSUB FR4,FR7
+    FMOV @R0+,FR6
+    FCMP/GT FR6,FR7
+    BT LFarMiss
+    FADD FR10,FR5
+    FMOV @R0+,FR6
+    FCMP/GT FR5,FR6
+    BT LFarMiss
+    TestBounds FR5,LFarMiss
+
+; MOVA loads each independently updated parameter block from a cache line.
+    .ALIGN 32
+_g_modelClipParameters:
+    .RES.B 16
+    .ALIGN 32
+_g_modelSecondaryClipParameters:
+    .RES.B 4
+LSecondaryTangents:
+    .RES.B 8
+
+; R9 walks the record pointers and R12 holds the remaining count.
+; R10 is the record, R14 the node and R8 the mesh. Translucent batches
+; keep their common opacity in FR12 across the mesh submissions.
+; The alpha batches use FR12 as scratch. OBJE_DrawStaticMaps saves
+; the incoming FR12 and keeps the light intensity in FR15.
+    .MACRO BeginBatch matrix,loop,next,alpha
+    MOV.L R8,@-R15
+    MOV.L R9,@-R15
+    MOV.L R10,@-R15
+    .AIF \alpha EQ 1
+    FMOV FR4,FR12
+    .AENDI
+    MOV.L R11,@-R15
+    MOV.L R12,@-R15
+    MOV R4,R9
+    MOV.L R13,@-R15
+    MOV.L R14,@-R15
+    MOV R5,R12
+    STS.L PR,@-R15
+    FSCHG
+\loop:
+    MOV.L @R9+,R10
+    MOVA \matrix,R0
+    MOV.L @(20,R10),R11
+    FMOV @R0+,XD0
+    MOV R11,R14
+    MOV.L @(4,R11),R8
+    FMOV @R0+,XD2
+    TST R8,R8
+    FMOV @R0+,XD4
+    FMOV @R0+,XD6
+    FMOV @R0+,XD8
+    FMOV @R0+,XD10
+    FMOV @R0+,XD12
+    FMOV @R0+,XD14
+    BT/S \next
+    FSCHG
+    MOV R11,R13
+    ADD #32,R13
+    FMOV @R13+,FR4
+    FMOV @R13+,FR5
+    FMOV @R13,FR6
+    FLDI1 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR4,XD12
+    FMOV DR6,XD14
+    FSCHG
+    .ENDM
+
+    .MACRO RotateNode offset,rotate,skip
+    MOV.L @(\offset,R11),R4
+    TST R4,R4
+    BT \skip
+    MOV.L \rotate,R0
+    JSR @R0
+    NOP
+\skip:
+    .ENDM
+
+; The opaque paths update the affected matrix columns directly.
+    .MACRO RotateNodeZ skip
+    MOV.L @(16,R11),R4
+    TST R4,R4
+    BT \skip
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR2
+    FLDI0 FR3
+    FLDI0 FR6
+    FMOV FR5,FR0
+    FMOV FR4,FR1
+    FNEG FR4
+    FTRV XMTRX,FV0
+    FLDI0 FR7
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD4
+    FMOV DR6,XD6
+    FSCHG
+\skip:
+    .ENDM
+
+    .MACRO RotateNodeY skip
+    MOV.L @(12,R11),R4
+    TST R4,R4
+    BT \skip
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR1
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR0
+    FMOV FR4,FR2
+    FNEG FR2
+    FMOV FR0,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR5
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD0
+    FMOV DR2,XD2
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+\skip:
+    .ENDM
+
+    .MACRO RotateNodeX skip
+    MOV.L @(8,R11),R4
+    TST R4,R4
+    BT \skip
+    LDS R4,FPUL
+    FSCA 4
+    FLDI0 FR0
+    FLDI0 FR3
+    FLDI0 FR7
+    FMOV FR5,FR1
+    FMOV FR4,FR2
+    FMOV FR2,FR5
+    FNEG FR5
+    FMOV FR1,FR6
+    FTRV XMTRX,FV0
+    FLDI0 FR4
+    FTRV XMTRX,FV4
+    FSCHG
+    FMOV DR0,XD4
+    FMOV DR2,XD6
+    FMOV DR4,XD8
+    FMOV DR6,XD10
+    FSCHG
+\skip:
+    .ENDM
+
+    .MACRO ScaleNode apply,scale,test
+    ADD #20,R11
+    FLDI1 FR7
+    FMOV @R11+,FR4
+    FMOV @R11+,FR5
+    FCMP/EQ FR7,FR4
+    BF/S \apply
+    FMOV @R11,FR6
+    FCMP/EQ FR7,FR5
+    BF \apply
+    FCMP/EQ FR7,FR6
+    BT \test
+\apply:
+    MOV.L \scale,R0
+    JSR @R0
+    NOP
+\test:
+    .ENDM
+
+; Category is a byte offset into the sphere test table. The unconditional
+; batch keeps only the screen-edge test and omits the depth limits.
+    .MACRO TestCategory table,next
+    MOV R10,R13
+    ADD #24,R13
+    MOV.L \table,R11
+    MOV.L @R13,R0
+    MOV R10,R4
+    ADD #12,R10
+    MOV.L @(R0,R11),R0
+    JSR @R0
+    FMOV @R10,FR4
+    TST R0,R0
+    BT \next
+    .ENDM
+
+    .MACRO TestAlwaysVisible next
+    MOV R10,R4
+    ADD #12,R10
+    BSR _MT5_TestSecondaryClipSphere
+    FMOV @R10,FR4
+    TST R0,R0
+    BT \next
+    .ENDM
+
+    .MACRO TestOcclusion occlusion,visible,next
+    MOV.L @R13,R13
+    MOV #4,R5
+    CMP/EQ R5,R13
+    BT \visible
+    MOVA LViewPoint,R0
+    ADD #12,R0
+    FMOV FR10,@-R0
+    FMOV FR9,@-R0
+    FMOV FR8,@-R0
+    MOV R0,R4
+    MOV.L \occlusion,R0
+    JSR @R0
+    FMOV @R10,FR4
+    TST R0,R0
+    BT \next
+\visible:
+    .ENDM
+
+    .MACRO DrawRecord ptr,scale,context,plain,call,alpha
+    MOV.L \scale,R0
+    JSR @R0
+    FMOV @\ptr,FR4
+    .AIF \alpha EQ 1
+    FMOV FR12,FR4
+    .AENDI
+    MOV.L @(60,R14),R5
+    MOV.L \context,R1
+    TST R5,R5
+    BF \call
+    MOV.L \plain,R1
+\call:
+    JSR @R1
+    MOV R8,R4
+    .ENDM
+
+    .MACRO EndBatch matrix,loop,next
+\next:
+    DT R12
+    BF/S \loop
+    FSCHG
+    MOVA \matrix,R0
+    FMOV @R0+,XD0
+    FMOV @R0+,XD2
+    FMOV @R0+,XD4
+    FMOV @R0+,XD6
+    FMOV @R0+,XD8
+    FMOV @R0+,XD10
+    FMOV @R0+,XD12
+    FMOV @R0+,XD14
+    FSCHG
+    LDS.L @R15+,PR
+    MOV.L @R15+,R14
+    MOV.L @R15+,R13
+    MOV.L @R15+,R12
+    MOV.L @R15+,R11
+    MOV.L @R15+,R10
+    MOV.L @R15+,R9
+    RTS
+    MOV.L @R15+,R8
+    .ALIGN 4
+    .ENDM
+
+    .MACRO SaveBatchMatrix endMatrix
+    MOVA \endMatrix,R0
+    FSCHG
+    FMOV XD14,@-R0
+    FMOV XD12,@-R0
+    FMOV XD10,@-R0
+    FMOV XD8,@-R0
+    FMOV XD6,@-R0
+    FMOV XD4,@-R0
+    FMOV XD2,@-R0
+    FMOV XD0,@-R0
+    RTS
+    FSCHG
+    .ENDM
+
+_MT5_DrawClipRecords:
+    BeginBatch _g_mapClipBaseMatrix,LClipLoop,LClipNext,0
+    RotateNode 16,LClipRotateZ,LClipY
+    RotateNodeY LClipX
+    RotateNode 8,LClipRotateX,LClipScale
+    ScaleNode LClipApply,LClipScaleMatrix,LClipTest
+    TestCategory LClipTable,LClipNext
+    ADD #4,R13
+    DrawRecord R13,LClipSetScale,LClipContext,LClipPlain,LClipCall,0
+    EndBatch _g_mapClipBaseMatrix,LClipLoop,LClipNext
+LClipRotateZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LClipRotateX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LClipScaleMatrix:
+    .DATA.L _Matrix4x4_Scale
+LClipTable:
+    .DATA.L LCategoryTests
+LClipSetScale:
+    .DATA.L _SetModelScale
+LClipContext:
+    .DATA.L _DrawBuiltInModelWithContext
+LClipPlain:
+    .DATA.L _DrawBuiltInModel
+
+_MT5_DrawOccludedClipRecords:
+    BeginBatch _g_mapClipBaseMatrix,LOccLoop,LOccNext,0
+    RotateNode 16,LOccRotateZ,LOccY
+    RotateNodeY LOccX
+    RotateNode 8,LOccRotateX,LOccScale
+    ScaleNode LOccApply,LOccScaleMatrix,LOccTest
+    TestCategory LOccTable,LOccNext
+    TestOcclusion LOccCheck,LOccVisible,LOccNext
+    ADD #16,R10
+    DrawRecord R10,LOccSetScale,LOccContext,LOccPlain,LOccCall,0
+    EndBatch _g_mapClipBaseMatrix,LOccLoop,LOccNext
+LOccRotateZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LOccRotateX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LOccScaleMatrix:
+    .DATA.L _Matrix4x4_Scale
+LOccTable:
+    .DATA.L LCategoryTests
+LOccCheck:
+    .DATA.L _COLS_TestViewOcclusionSphere
+LOccSetScale:
+    .DATA.L _SetModelScale
+LOccContext:
+    .DATA.L _DrawBuiltInModelWithContext
+LOccPlain:
+    .DATA.L _DrawBuiltInModel
+
+_MT5_DrawAlwaysVisibleClipRecords:
+    BeginBatch _g_mapClipBaseMatrix,LVisibleLoop,LVisibleNext,0
+    RotateNodeZ LVisibleY
+    RotateNodeY LVisibleX
+    RotateNodeX LVisibleScale
+    ScaleNode LVisibleApply,LVisibleScaleMatrix,LVisibleTest
+    TestAlwaysVisible LVisibleNext
+    ADD #16,R10
+    DrawRecord R10,LVisibleSetScale,LVisibleContext,LVisiblePlain,LVisibleCall,0
+    EndBatch _g_mapClipBaseMatrix,LVisibleLoop,LVisibleNext
+LVisibleScaleMatrix:
+    .DATA.L _Matrix4x4_Scale
+LVisibleSetScale:
+    .DATA.L _SetModelScale
+LVisibleContext:
+    .DATA.L _DrawBuiltInModelWithContext
+LVisiblePlain:
+    .DATA.L _DrawBuiltInModel
+
+_MT5_SaveClipMatrix:
+    SaveBatchMatrix LClipMatrixEnd
+
+    .ALIGN 32
+_g_mapClipBaseMatrix:
+    .RES.B 64
+LClipMatrixEnd:
+
+_MT5_DrawAlphaClipRecords:
+    BeginBatch _g_mapAlphaClipBaseMatrix,LAlphaLoop,LAlphaNext,1
+    RotateNode 16,LAlphaRotateZ,LAlphaY
+    RotateNode 12,LAlphaRotateY,LAlphaX
+    RotateNode 8,LAlphaRotateX,LAlphaScale
+    ScaleNode LAlphaApply,LAlphaScaleMatrix,LAlphaTest
+    TestCategory LAlphaTable,LAlphaNext
+    TestOcclusion LAlphaCheck,LAlphaVisible,LAlphaNext
+    ADD #16,R10
+    DrawRecord R10,LAlphaSetScale,LAlphaContext,LAlphaPlain,LAlphaCall,1
+    EndBatch _g_mapAlphaClipBaseMatrix,LAlphaLoop,LAlphaNext
+LAlphaRotateZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LAlphaRotateY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LAlphaRotateX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LAlphaScaleMatrix:
+    .DATA.L _Matrix4x4_Scale
+LAlphaTable:
+    .DATA.L LCategoryTests
+LAlphaCheck:
+    .DATA.L _COLS_TestViewOcclusionSphere
+LAlphaSetScale:
+    .DATA.L _SetModelScale
+LAlphaContext:
+    .DATA.L _DrawBuiltInModelAlphaWithContext
+LAlphaPlain:
+    .DATA.L _DrawBuiltInModelAlpha
+
+    .ALIGN 32
+LViewPoint:
+    .RES.B 12
+
+_MT5_DrawAlwaysVisibleAlphaClipRecords:
+    BeginBatch _g_mapAlphaClipBaseMatrix,LAlphaVisibleLoop,LAlphaVisibleNext,1
+    RotateNode 16,LAlphaVisibleRotateZ,LAlphaVisibleY
+    RotateNode 12,LAlphaVisibleRotateY,LAlphaVisibleX
+    RotateNode 8,LAlphaVisibleRotateX,LAlphaVisibleScale
+    ScaleNode LAlphaVisibleApply,LAlphaVisibleScaleMatrix,LAlphaVisibleTest
+    TestAlwaysVisible LAlphaVisibleNext
+    ADD #16,R10
+    DrawRecord R10,LAlphaVisibleSetScale,LAlphaVisibleContext,LAlphaVisiblePlain,LAlphaVisibleCall,1
+    EndBatch _g_mapAlphaClipBaseMatrix,LAlphaVisibleLoop,LAlphaVisibleNext
+LAlphaVisibleRotateZ:
+    .DATA.L _Matrix4x4_RotateAroundZ_Wrapper
+LAlphaVisibleRotateY:
+    .DATA.L _Matrix4x4_RotateAroundY_Wrapper
+LAlphaVisibleRotateX:
+    .DATA.L _Matrix4x4_RotateAroundX_Wrapper
+LAlphaVisibleScaleMatrix:
+    .DATA.L _Matrix4x4_Scale
+LAlphaVisibleSetScale:
+    .DATA.L _SetModelScale
+LAlphaVisibleContext:
+    .DATA.L _DrawBuiltInModelAlphaWithContext
+LAlphaVisiblePlain:
+    .DATA.L _DrawBuiltInModelAlpha
+
+LCategoryTests:
+    .DATA.L _MT5_TestPrimaryClipSphere
+    .DATA.L _MT5_TestPrimaryClipSphere
+    .DATA.L _MT5_TestNearRangeSphere
+    .DATA.L _MT5_TestFarRangeSphere
+    .DATA.L _MT5_TestSecondaryClipSphere
+
+_MT5_SaveAlphaClipMatrix:
+    SaveBatchMatrix LAlphaMatrixEnd
+
+    .ALIGN 32
+_g_mapAlphaClipBaseMatrix:
+    .RES.B 64
+LAlphaMatrixEnd:
+    .END

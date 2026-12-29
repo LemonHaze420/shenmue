@@ -13,7 +13,13 @@ struct IconSpriteFrame {
     int8_t u0, v0, u1, v1;
 };
 
-SHEN_INLINE constexpr IconSpriteFrame kIconSpriteFrames[] = {{3, 0, 2, 2, 4}, {2, 0, 7, 1, 8}, {2, 1, 7, 2, 8}, {2, 2, 7, 3, 8}, {2, 3, 7, 4, 8},
+#if defined(SHENMUE_S1_SHC) && !defined(SHENMUE_ICON_SPRITE_FRAMES_OWNER)
+extern const IconSpriteFrame kIconSpriteFrames[];
+#else
+#if !defined(SHENMUE_S1_SHC)
+SHEN_INLINE
+#endif
+const IconSpriteFrame kIconSpriteFrames[] = {{3, 0, 2, 2, 4}, {2, 0, 7, 1, 8}, {2, 1, 7, 2, 8}, {2, 2, 7, 3, 8}, {2, 3, 7, 4, 8},
     {2, 0, 6, 1, 7}, {2, 1, 6, 2, 7}, {2, 3, 6, 4, 7}, {2, 0, 5, 1, 6}, {2, 1, 5, 2, 6}, {2, 2, 5, 3, 6}, {11, 4, 2, 5, 3}, {2, 0, 4, 1, 5}, {2, 1, 4, 2, 5},
     {2, 2, 4, 3, 5}, {7, 2, 4, 4, 6}, {11, 7, 1, 8, 2}, {11, 6, 1, 7, 2}, {11, 5, 1, 6, 2}, {11, 7, 3, 8, 4}, {2, 1, 3, 2, 4}, {2, 2, 3, 3, 4}, {2, 3, 3, 4, 4},
     {2, 0, 2, 1, 3}, {2, 1, 2, 2, 3}, {2, 2, 2, 3, 3}, {2, 0, 1, 1, 2}, {11, 5, 2, 6, 3}, {11, 3, 6, 4, 7}, {2, 3, 2, 4, 3}, {11, 6, 2, 7, 3}, {11, 7, 2, 8, 3},
@@ -50,6 +56,7 @@ SHEN_INLINE constexpr IconSpriteFrame kIconSpriteFrames[] = {{3, 0, 2, 2, 4}, {2
     {4, 6, 4, 7, 5}, {4, 7, 4, 8, 5}, {4, 2, 1, 3, 2}, {4, 2, 0, 3, 1}, {3, 4, 4, 6, 6}, {7, 4, 0, 8, 4}, {6, 2, 0, 4, 2}, {3, 0, 4, 2, 6}, {3, 2, 4, 4, 6},
     {3, 0, 6, 2, 8}, {3, 2, 6, 4, 8}, {3, 6, 0, 8, 2}, {4, 0, 6, 8, 8}, {1, 0, 0, 8, 4}, {3, 4, 6, 6, 8}, {8, 0, 0, 4, 4}, {6, 6, 1, 7, 2}, {6, 4, 1, 5, 2},
     {6, 4, 0, 5, 1}, {6, 5, 0, 6, 1}, {6, 5, 1, 6, 2}, {8, 4, 0, 8, 4}, {1, 4, 4, 8, 8}};
+#endif
 extern int32_t g_commonIconTextures[15];
 int32_t GetCommonIconTexture(uint16_t bank);
 void DrawIconSprite(SHEN_CONST ScreenSpaceParams *params, uint32_t colour);

@@ -292,11 +292,12 @@ void Script_EffectUtils(ScenarioContext *context, void *rawParameters) {
 
 void Script_SetEFPT(ScenarioContext *context, void *rawParameters) {
     const uint32_t *const p = ((const uint32_t *)(rawParameters));
+    uint32_t instance;
     switch (p[0]) {
     case 0:
-        SCEN_WriteAccumulatorWord(context, EFFE_CreateEfptInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])), *((const float *)(&p[4])), p[5], 0.0f,
-            ((const char *)(p[6])), ((const char *)(p[7]))));
-        break;
+        instance = EFFE_CreateEfptInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])), *((const float *)(&p[4])), p[5], 0.0f,
+            ((const char *)(p[6])), ((const char *)(p[7])));
+        goto created;
     case 1:
         EFFE_StartInstance(1, ((int32_t)(p[1])));
         break;
@@ -325,8 +326,10 @@ void Script_SetEFPT(ScenarioContext *context, void *rawParameters) {
         EFFE_SetInstanceParticleScale(1, ((int32_t)(p[1])), *((const float *)(&p[2])));
         break;
     case 10:
-        SCEN_WriteAccumulatorWord(context, EFFE_CreateEfptInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])), *((const float *)(&p[4])), p[5],
-            *((const float *)(&p[6])), ((const char *)(p[7])), ((const char *)(p[8]))));
+        instance = EFFE_CreateEfptInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])), *((const float *)(&p[4])), p[5],
+            *((const float *)(&p[6])), ((const char *)(p[7])), ((const char *)(p[8])));
+    created:
+        SCEN_WriteAccumulatorWord(context, instance);
         break;
     case 11:
         EFFE_SetInstanceColour(1, ((int32_t)(p[1])), p[2], p[3], p[4], p[5]);
@@ -461,11 +464,12 @@ void Script_SetRefBoardValues(ScenarioContext *context, void *parameters) {
 
 void Script_EffectUtils_0(ScenarioContext *context, void *rawParameters) {
     const uint32_t *const p = ((const uint32_t *)(rawParameters));
+    uint32_t instance;
     switch (p[0]) {
     case 0:
-        SCEN_WriteAccumulatorWord(context, EFFE_CreateGenericInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])),
-            *((const float *)(&p[4])), p[5], -1.0f, ((const char *)(p[6])), ((const char *)(p[7]))));
-        break;
+        instance = EFFE_CreateGenericInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])),
+            ((const float *)p)[4], p[5], -1.0f, ((const char *)(p[6])), ((const char *)(p[7])));
+        goto created;
     case 1:
         EFFE_StartInstance(3, ((int32_t)(p[1])));
         break;
@@ -494,8 +498,10 @@ void Script_EffectUtils_0(ScenarioContext *context, void *rawParameters) {
         EFFE_SetInstanceParticleScale(3, ((int32_t)(p[1])), *((const float *)(&p[2])));
         break;
     case 10:
-        SCEN_WriteAccumulatorWord(context, EFFE_CreateGenericInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])),
-            *((const float *)(&p[4])), p[5], *((const float *)(&p[8])), ((const char *)(p[6])), ((const char *)(p[7]))));
+        instance = EFFE_CreateGenericInstance(((const Vector3 *)(p[1])), ((const Vector3 *)(p[2])), ((int32_t)(p[3])),
+            ((const float *)p)[4], p[5], *((const float *)(&p[8])), ((const char *)(p[6])), ((const char *)(p[7])));
+    created:
+        SCEN_WriteAccumulatorWord(context, instance);
         break;
     case 50:
         EFFE_TranslateInstanceParticles(2, ((int32_t)(p[1])), ((const Vector3 *)(p[2])));

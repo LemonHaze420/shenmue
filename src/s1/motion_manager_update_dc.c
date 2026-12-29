@@ -96,3 +96,11 @@ Mt5Object *const model = ((Mt5Object *)(character->attachmentControl));
 const shen_name kRyoMotionModels[6] = {SHEN_NAME4('Y', 'K', 'A', 'M'), SHEN_NAME4('Y', 'K', 'B', 'M'), SHEN_NAME4('Y', 'K', 'C', 'M'),
     SHEN_NAME4('Y', 'K', 'D', 'M'), SHEN_NAME4('Y', 'K', 'E', 'M'), SHEN_NAME4('Y', 'K', 'F', 'M')};
 #endif
+
+#if SHENMUE_IS_DC && SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+#include "s1/boot_dc.h"
+#include "s1/model_loader_dc.h"
+#include "platform/dc/sdk_dc.h"
+#include "s1/task/obje_dc.h"
+#include "s1/motion_manager_figure_dc.inc"
+#endif

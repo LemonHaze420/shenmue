@@ -7,17 +7,23 @@
 #include "s1/hlib_dc.h"
 #include <string.h>
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 static const shen_name WEATHER_SPHR = SHEN_NAME4('S', 'P', 'H', 'R');
 static const shen_name WEATHER_SNWP = SHEN_NAME4('S', 'N', 'W', 'P');
 
-static float SnowSphereRadius(int32_t fieldOfView, float depth) {
+static
+#endif
+float SnowSphereRadius(int32_t fieldOfView, float depth) {
     float radius = SinFixed(fieldOfView / 2) * depth;
     radius *= 5.0f;
     radius /= 4.0f;
     return radius * 1.1999999f;
 }
 
-static void SetSnowSphereRadius(WeatherSnowSphere *sphere, float radius, int32_t layer) {
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
+static
+#endif
+void SetSnowSphereRadius(WeatherSnowSphere *sphere, float radius, int32_t layer) {
     if (!sphere)
         return;
     sphere->radius = radius;
@@ -32,6 +38,93 @@ static void SetSnowSphereRadius(WeatherSnowSphere *sphere, float radius, int32_t
 #endif
 }
 
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+void SetSnowSphereDepth(WeatherSnowSphere *sphere, float depth) {
+    if (sphere) {
+        if (depth == -1.0f)
+            sphere->depth = (sphere->radius * 4.0f / 5.0f) / SinFixed(CAME_GetFieldOfView() / 2);
+        else
+            sphere->depth = depth;
+    }
+}
+
+void SetSnowSphereCenter(WeatherSnowSphere *sphere, const Vector3 *center) {
+    sphere->node.u.snowCenters.current.x = center->x;
+    sphere->node.u.snowCenters.current.y = center->y;
+    sphere->node.u.snowCenters.current.z = center->z;
+}
+
+WeatherSnowSphere *AllocateSnowSphere(const Vector3 *center, float radius, int32_t layer) {
+    WeatherSnowSphere *sphere = (WeatherSnowSphere *)HLib_AllocHeapMemBlock(sizeof(WeatherSnowSphere), SHEN_NAME4('S', 'P', 'H', 'R'));
+    EFFE_ClearWords((int32_t *)sphere, &sphere->burstCount);
+    SetSnowSphereRadius(sphere, radius, layer);
+    SetSnowSphereCenter(sphere, center);
+    EFFE_LinkWeatherNode(&sphere->node);
+    return sphere;
+}
+
+WeatherSnowSphere *AllocateClippedSnowSphere(const Vector3 *center, float radius, int32_t layer) {
+    WeatherClippedSnowSphere *clipped = (WeatherClippedSnowSphere *)HLib_AllocHeapMemBlock(sizeof(WeatherClippedSnowSphere), SHEN_NAME4('S', 'P', 'H', 'R'));
+    EFFE_ClearWords((int32_t *)clipped, (int32_t *)&clipped->velocityMinimum.x);
+    clipped->clips[0].maximumY = -100000.0f;
+    clipped->clips[1].maximumY = -100000.0f;
+    SetSnowSphereRadius(&clipped->sphere, radius, layer);
+    SetSnowSphereCenter(&clipped->sphere, center);
+    EFFE_LinkWeatherNode(&clipped->sphere.node);
+    return &clipped->sphere;
+}
+
+#pragma inline(InitializeSnowPool)
+static void InitializeSnowPool(WeatherNodeData *node, float intensity, bool sphere, bool clipped) {
+    const WeatherSnowPreset *preset;
+    if (!node || node->snow.pool.records)
+        return;
+    if (intensity > g_weatherFarRange)
+        intensity = g_weatherFarRange;
+    node->snow.pool.capacity = ((int32_t)(node->volume * intensity));
+    if (!node->snow.pool.capacity)
+        return;
+    if (node->snow.pool.capacity > 3000)
+        node->snow.pool.capacity = 3000;
+    node->snow.pool.records = HLib_AllocHeapMemBlock(node->snow.pool.capacity * sizeof(WeatherSnowParticle), SHEN_NAME4('S', 'N', 'W', 'P'));
+    node->snow.pool.activeCount = 0;
+    node->snow.pool.renderCount = 0;
+    node->snow.pool.fade = Weather_AllocateInterpolation();
+    node->snow.pool.availableCount = 0;
+    if (sphere) {
+        WeatherSnowSphere *const bucket = ((WeatherSnowSphere *)(node));
+        bucket->density = intensity;
+        bucket->burstCount = 0;
+    }
+    preset = &kWeatherSnowPresets[1];
+    NodeSetSnowSeed(node, preset->colour);
+    NodeSetSnowSize(node, preset->size);
+    NodeSetSnowVectors(node, &preset->velocity, &preset->velocityRange);
+    if (sphere)
+        SetSphereSnowCount(node, 0.0f);
+    else
+        SetSnowCount(node, 0.0f);
+    node->snow.damping = preset->damping;
+    if (!sphere)
+        EFFE_InitializeVolumeSnowMaterial(node);
+    else if (clipped)
+        EFFE_InitializeClippedSphereSnowMaterial(node);
+    else
+        EFFE_InitializeSphereSnowMaterial(node);
+}
+
+void InitializeSphereSnowPool(WeatherNodeData *node, float intensity) {
+    InitializeSnowPool(node, intensity, true, false);
+}
+
+void InitializeClippedSphereSnowPool(WeatherNodeData *node, float intensity) {
+    InitializeSnowPool(node, intensity, true, true);
+}
+
+void InitializeVolumeSnowPool(WeatherNodeData *node, float intensity) {
+    InitializeSnowPool(node, intensity, false, false);
+}
+#else
 static WeatherSnowSphere *AllocateSnowSphere(const Vector3 *center, float radius, bool clipped, int32_t layer) {
     const size_t bytes = clipped ? sizeof(WeatherClippedSnowSphere) : sizeof(WeatherSnowSphere);
     WeatherSnowSphere *const sphere = ((WeatherSnowSphere *)(HLib_AllocHeapMemBlock(bytes, SHEN_NAME_VALUE(WEATHER_SPHR))));
@@ -163,5 +256,14 @@ void EFFE_InitializeSnowSystems(WeatherFixc *weather, float intensity) {
         InitializeSnowPool(((WeatherNodeData *)(weather->data)), intensity, false, false, weather->type == 6);
     }
 }
+#endif
 
+#endif
+
+#if SHENMUE_IS_S1 && defined(SHENMUE_S1_SHC)
+float GetSnowSphereDepth(const WeatherSnowSphere *sphere) {
+    if (!sphere)
+        return 0.0f;
+    return sphere->depth;
+}
 #endif

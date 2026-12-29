@@ -1,0 +1,105 @@
+    .SECTION P,CODE,ALIGN=4
+    .EXPORT _CopyBytes
+    .EXPORT _CopyLongwords
+    .EXPORT _CopyCacheLines
+    .EXPORT _ClearCacheLines
+
+; R4 destination, R5 source, R6 byte count. Each loop requires a positive count.
+; Unused dispatcher. BRAF adds PC+4, but the offsets are relative to LcopyTable.
+_CopyAlignedBlock:
+    MOV.L LcopyTablePtr,R1
+    MOV R4,R0
+    OR R5,R0
+    OR R6,R0
+    AND #3,R0
+    SHLL R0
+    MOV.W @(R0,R1),R0
+    BRAF R0
+    NOP
+    .ALIGN 4
+LcopyTablePtr:
+    .DATA.L LcopyTable
+LcopyTable:
+    .DATA.W _CopyLongwords-LcopyTable
+    .DATA.W _CopyBytes-LcopyTable
+    .DATA.W _CopyWords-LcopyTable
+    .DATA.W _CopyBytes-LcopyTable
+
+_CopyBytes:
+    MOV.B @R5+,R0
+    DT R6
+    MOV.B R0,@R4
+    BF/S _CopyBytes
+    ADD #1,R4
+    RTS
+    NOP
+    .ALIGN 4
+
+; The original word loop advances the destination by one byte.
+_CopyWords:
+    ADD #1,R6
+    SHLR R6
+LcopyWords:
+    MOV.W @R5+,R0
+    DT R6
+    MOV.W R0,@R4
+    BF/S LcopyWords
+    ADD #1,R4
+    RTS
+    NOP
+    .ALIGN 4
+
+_CopyLongwords:
+    ADD #3,R6
+    SHLR2 R6
+LcopyLongwords:
+    MOV.L @R5+,R0
+    DT R6
+    MOV.L R0,@R4
+    BF/S LcopyLongwords
+    ADD #4,R4
+    RTS
+    NOP
+    .ALIGN 4
+
+_CopyCacheLines:
+    ADD #31,R6
+    MOV #-5,R0
+    ADD #32,R4
+    SHLD R0,R6
+    FSCHG
+Lcopy:
+    FMOV @R5+,DR0
+    FMOV @R5+,DR2
+    FMOV @R5+,DR4
+    FMOV @R5+,DR6
+    DT R6
+    FMOV DR6,@-R4
+    FMOV DR4,@-R4
+    FMOV DR2,@-R4
+    FMOV DR0,@-R4
+    BF/S Lcopy
+    ADD #64,R4
+    RTS
+    FSCHG
+
+; R4 destination. The original clear loop uses (R5 + 3) >> 5 iterations.
+_ClearCacheLines:
+    ADD #3,R5
+    FLDI0 FR0
+    FLDI0 FR1
+    MOV #-5,R0
+    ADD #32,R4
+    SHLD R0,R5
+    FSCHG
+Lclear:
+    FMOV DR0,@-R4
+    FMOV DR0,@-R4
+    FMOV DR0,@-R4
+    FMOV DR0,@-R4
+    DT R5
+    BF/S Lclear
+    ADD #64,R4
+    RTS
+    FSCHG
+    .END

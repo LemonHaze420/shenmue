@@ -5,8 +5,7 @@
 
 MapQuerySet *COLS_FindQuerySet(uint32_t name) {
     const MapQueryRuntimeEntry *entry;
-    const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
-    entry = ((const MapQueryRuntimeEntry *)(control->mapQueryRuntimeTable));
+    entry = ((const MapQueryRuntimeEntry *)(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->mapQueryRuntimeTable));
     if (entry) {
         while (entry->name) {
             if (entry->name == name)

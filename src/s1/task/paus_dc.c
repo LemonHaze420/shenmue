@@ -21,57 +21,45 @@ Task *g_pauseTask = nullptr;
 int32_t g_pauseFrameAdvanceState = 0;
 int32_t g_pauseFrameAdvanceDebugState = 0;
 
-void PAUS_SetFreeState() {
-    Shenmue_nPauseState |= PAUSE_STATE_FREE;
-}
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+#define PAUS_TOGGLE_PRESSED (g_inputState.slots[0].pressedPriority & 0x0800U)
+#else
+#define PAUS_TOGGLE_PRESSED (g_pauseFrameAdvanceState < 0)
+#endif
 
-void PAUS_ClearFreeState() {
-    Shenmue_nPauseState &= ~PAUSE_STATE_FREE;
-}
-
-uint8_t PAUS_GetMenuPauseState() {
-    return ((uint8_t)(Shenmue_nPauseState)) & PAUSE_STATE_PAUSED;
-}
-
-bool GetInputStateForHelp() {
-    if (!SCNC_GetCurrentActionType())
-        return true;
-    if (g_sceneId == 80) {
-        char area[5];
-        uint32_t areaId;
-        char *source;
-        source = ((char *)(&areaId));
-        *((uint32_t *)(source)) = g_areaId;
-        area[0] = source[0];
-        area[1] = source[1];
-        area[2] = 0;
-        if (!SIMM_CompareNames(area, "HG"))
-            return true;
-    }
-    return false;
-}
-
-void PAUS_Init() {
-    g_pauseFrameAdvanceDebugState = 0;
-    g_pauseFrameAdvanceState = 0;
-    g_pauseTask = HLib_EnqueueTaskWithParameter(PAUS_Callback, 15, 2, 4);
-    Shenmue_nPauseState = PAUSE_STATE_INIT | PAUSE_STATE_FREE;
-}
+#define PAUS_RENDER_ENTRY(index) \
+    ((RenderCallbackEntry *)((SHEN_BYTE *)g_renderCallbacks + (int16_t)((uint32_t)(index) * sizeof(RenderCallbackEntry))))
 
 void PAUS_Callback(TaskData *unused) {
     const int32_t previousState = Shenmue_nPauseState;
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
     if (g_pauseFrameAdvanceState < 0)
         g_pauseFrameAdvanceState = 0;
     if (g_inputState.slots[0].pressedPriority & 0x0800U)
         g_pauseFrameAdvanceState = 1;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_pauseFrameAdvanceState && g_framePresentationPermission < 0)
+        g_pauseFrameAdvanceState = -1;
+    if (g_pauseFrameAdvanceState && g_framePresentationPermission == 1)
+        g_pauseFrameAdvanceState = -1;
+#else
     if (g_pauseFrameAdvanceState && g_framePresentationPermission <= 0)
         g_pauseFrameAdvanceState = -1;
+#endif
     if (g_pauseFrameAdvanceDebugState < 0)
         g_pauseFrameAdvanceDebugState = 0;
     if (g_inputState.slots[1].pressedPriority & 0x0800U)
         g_pauseFrameAdvanceDebugState = 1;
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_EU)
+    if (g_pauseFrameAdvanceDebugState && g_framePresentationPermission < 0)
+        g_pauseFrameAdvanceDebugState = -1;
+    if (g_pauseFrameAdvanceDebugState && g_framePresentationPermission == 1)
+        g_pauseFrameAdvanceDebugState = -1;
+#else
     if (g_pauseFrameAdvanceDebugState && g_framePresentationPermission <= 0)
         g_pauseFrameAdvanceDebugState = -1;
+#endif
+#endif
 
     if (Shenmue_nPauseState & 0x0e) {
         if (!(Shenmue_nPauseState & PAUSE_STATE_HIDE_HELP)) {
@@ -80,7 +68,7 @@ void PAUS_Callback(TaskData *unused) {
         } else if (g_inputState.slots[0].pressedPriority & 0xf6c6U) {
             Shenmue_nPauseState &= ~PAUSE_STATE_HIDE_HELP;
         }
-        if ((Shenmue_nPauseState & PAUSE_STATE_FREE) || g_pauseFrameAdvanceState < 0) {
+        if ((Shenmue_nPauseState & PAUSE_STATE_FREE) || PAUS_TOGGLE_PRESSED) {
             Shenmue_nPauseState &= ~0x1e;
             if (!(Shenmue_nPauseState & PAUSE_STATE_AUDIO_PAUSED)) {
                 HLib_UnpauseTaskEnqueue();
@@ -92,7 +80,7 @@ void PAUS_Callback(TaskData *unused) {
             }
         }
     } else {
-        if (GetInputStateForHelp() && !(Shenmue_nPauseState & PAUSE_STATE_FREE) && g_pauseFrameAdvanceState < 0) {
+        if ((uint8_t)GetInputStateForHelp() && !(Shenmue_nPauseState & PAUSE_STATE_FREE) && PAUS_TOGGLE_PRESSED) {
             Shenmue_nPauseState |= PAUSE_STATE_PAUSED;
             if (!(Shenmue_nPauseState & PAUSE_STATE_AUDIO_PAUSED)) {
                 HLib_PauseTaskRangeExecution(3, 12);
@@ -129,17 +117,93 @@ void PAUS_Callback(TaskData *unused) {
         int32_t index;
         Task *const previousTask = CurrentTask;
         for (index = 0; index < g_renderCallbackCount; ++index) {
-            const int16_t offset = ((int16_t)(((uint32_t)(index)) * sizeof(RenderCallbackEntry)));
-            RenderCallbackEntry *entry = ((RenderCallbackEntry *)(((SHEN_BYTE *)(g_renderCallbacks)) + offset));
+            RenderCallbackEntry *entry = PAUS_RENDER_ENTRY(index);
             CurrentTask = entry->task;
             if (entry->callback)
+#if defined(SHENMUE_S1_SHC)
+                PAUS_RENDER_ENTRY(index)->callback(PAUS_RENDER_ENTRY(index)->parameter);
+#else
                 entry->callback(entry->parameter);
+#endif
         }
         CurrentTask = previousTask;
     }
     if (!(Shenmue_nPauseState & (PAUSE_STATE_PAUSED | PAUSE_STATE_AUDIO_PAUSED)))
         g_renderCallbackCount = 0;
 }
+
+#undef PAUS_TOGGLE_PRESSED
+#undef PAUS_RENDER_ENTRY
+
+void PAUS_SetFreeState() {
+    Shenmue_nPauseState |= PAUSE_STATE_FREE;
+}
+
+void PAUS_ClearFreeState() {
+    Shenmue_nPauseState &= ~PAUSE_STATE_FREE;
+}
+
+uint8_t PAUS_GetMenuPauseState() {
+    return ((uint8_t)(Shenmue_nPauseState)) & PAUSE_STATE_PAUSED;
+}
+
+#if defined(SHENMUE_S1_SHC)
+void PAUS_SetFlag80() {
+    Shenmue_nPauseState |= 0x80;
+}
+
+void PAUS_ClearFlag80() {
+    Shenmue_nPauseState &= ~0x80;
+}
+
+int32_t PAUS_IsHelpHidden() {
+    if (Shenmue_nPauseState & PAUSE_STATE_HIDE_HELP)
+        return 1;
+    return 0;
+}
+#endif
+
+bool GetInputStateForHelp() {
+    if (!SCNC_GetCurrentActionType())
+        return true;
+    if (g_sceneId == 80) {
+        char area[5];
+        uint32_t areaId;
+        char *source;
+        source = ((char *)(&areaId));
+        *((uint32_t *)(source)) = g_areaId;
+        area[0] = source[0];
+        area[1] = source[1];
+        area[2] = 0;
+        if (!SIMM_CompareNames(area, "HG"))
+            return true;
+    }
+    return false;
+}
+
+void PAUS_Init() {
+#if !defined(SHENMUE_S1_SHC) || !defined(SHENMUE_TARGET_S1_DC_JP)
+    g_pauseFrameAdvanceDebugState = 0;
+    g_pauseFrameAdvanceState = 0;
+#endif
+    g_pauseTask = HLib_EnqueueTaskWithParameter(PAUS_Callback, 15, 2, 4);
+#if defined(SHENMUE_S1_SHC)
+    Shenmue_nPauseState = PAUSE_STATE_INIT;
+    Shenmue_nPauseState |= PAUSE_STATE_FREE;
+#else
+    Shenmue_nPauseState = PAUSE_STATE_INIT | PAUSE_STATE_FREE;
+#endif
+}
+
+#if defined(SHENMUE_S1_SHC)
+void PAUS_Release() {
+    Shenmue_nPauseState = 0;
+    if (g_pauseTask) {
+        HLib_DestroyTask(g_pauseTask);
+        g_pauseTask = nullptr;
+    }
+}
+#endif
 
 #endif
 

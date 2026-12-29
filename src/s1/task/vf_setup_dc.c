@@ -12,7 +12,7 @@
 extern uint16_t g_vfPostBtlWaitFrms;
 uint8_t g_vfEnemySlotCount = 0;
 uint8_t g_vfFormationCountByTeam[2] = SHEN_ZERO;
-uint8_t g_vfPlayerFormationIndex = 0;
+uint8_t g_vfPlayerFormationIndex;
 uint32_t g_vfStageControlFlags = 0;
 
 uint32_t vfSetAreaMask(uint8_t index, const VFAreaMask *source) {
@@ -107,20 +107,20 @@ void vfInitializeFightEffects() {
 #include <string.h>
 
 uint8_t g_vfPlayerFormationIndex = 99;
-uint8_t g_vfAnchorCount = 0;
+uint8_t g_vfAnchorCount;
 uint32_t g_vfStageControlFlags = 0;
 SHEN_ARRAY(VFRegistryEntry, 16, g_vfFightRegistry) = SHEN_ZERO;
-uint16_t g_vfPostBtlWaitFrms = 0;
+uint16_t g_vfPostBtlWaitFrms;
 uint8_t g_vfHitObjectHandled = 0;
 
-VFFightEffectFade g_vfFightEffectFades[5] = SHEN_ZERO;
-int32_t g_vfFightGroundTaskSlots[5] = SHEN_ZERO;
-uint8_t g_vfFightGroundEffectCount = 0;
-int32_t g_vfGaugeTextures[8] = SHEN_ZERO;
-PackModel *g_vfBattlePlayerModel = nullptr;
-Mt5Object *g_vfBattlePlayerHierarchy = nullptr;
-Mt5Object *g_vfSavedPlayerHierarchy = nullptr;
-int32_t g_vfPlayerModelRestoreState = 0;
+VFFightEffectFade g_vfFightEffectFades[5];
+int32_t g_vfFightGroundTaskSlots[5];
+uint8_t g_vfFightGroundEffectCount;
+int32_t g_vfGaugeTextures[8];
+PackModel *g_vfBattlePlayerModel;
+Mt5Object *g_vfBattlePlayerHierarchy;
+Mt5Object *g_vfSavedPlayerHierarchy;
+int32_t g_vfPlayerModelRestoreState;
 extern TaskData *g_battle70Index;
 extern PackOwner *g_battle70Afs;
 uint16_t g_vfRunButtonId = 64;
@@ -128,25 +128,6 @@ uint16_t g_vfConfirmButtonMask = 128;
 
 VFMAData *VFMA_GetWork() {
     return ((VFMAData *)(VFMA_GetActiveTaskData()));
-}
-
-int32_t shenQueryFightTaskOrRegistryValue(Character *character) {
-    int32_t i;
-    const intptr_t query = ((intptr_t)(character));
-    if (query >= -4 && query <= -1) {
-        uint32_t mask;
-        const VFMAData *const game = VFMA_GetWork();
-        if (!game)
-            return 0;
-        if (query == -2)
-            return ((int32_t)(game->extraValue));
-        mask = query == -4 ? 0x10U : query == -3 ? 8U : 2U;
-        return (game->flags & mask) != 0;
-    }
-    for (i = 0; i < 16; ++i)
-        if (g_vfFightRegistry[i].character == character)
-            return ((uint8_t)(g_vfFightRegistry[i].slot));
-    return -1;
 }
 
 uint32_t vfSetAreaMask(uint8_t index, const VFAreaMask *source) {

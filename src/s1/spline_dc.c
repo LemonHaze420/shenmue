@@ -7,6 +7,7 @@
 
 NaturalCubicSpline3DCache g_spline3d = SHEN_ZERO;
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void SolveCubicSegmentCoeffs(SplineAxis4Cache *axis, const float *arcLength) {
     float h0;
     float h1;
@@ -116,7 +117,7 @@ for (; index < 4; ++index)
 for (; index < 4; ++index)
             axis->secondDeriv[index] = work.secondDeriv[index];
 }
-    
+
     }
 }
 #else
@@ -130,17 +131,22 @@ for (; index < 4; ++index)
 }
 #endif
 }
+#endif
 
 void UpdateAnimationCurvePoints(const Vector3 *points) {
     int32_t index;
     float length;
+    SplineAxis4Cache *x = &g_spline3d.x;
+    SplineAxis4Cache *y = &g_spline3d.y;
+    SplineAxis4Cache *z = &g_spline3d.z;
+    NaturalCubicSpline3DCache *cache = &g_spline3d;
     for (index = 0; index < 4; ++index) {
-        g_spline3d.x.control[index] = points[index].x;
-        g_spline3d.y.control[index] = points[index].y;
-        g_spline3d.z.control[index] = points[index].z;
+        x->control[index] = points[index].x;
+        y->control[index] = points[index].y;
+        z->control[index] = points[index].z;
     }
 
-    BuildNaturalCubicSpline3DCache(&g_spline3d, &length);
+    BuildNaturalCubicSpline3DCache(cache, &length);
 }
 
 #if SHENMUE_IS_DEMO
@@ -191,5 +197,117 @@ volatile Vector3 *const output = position;
 }
 #endif
 }
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+static void SolveSplineAxes(NaturalCubicSpline3DCache *cache, const float *arcLength, int32_t count);
+
+void BuildNaturalCubicSpline3DCache(NaturalCubicSpline3DCache *cache, float *length) {
+    float *arc = cache->cumulativeArcLen;
+    const float *xAxis = cache->x.control;
+    const float *yAxis = cache->y.control;
+    const float *zAxis = cache->z.control;
+    float total;
+    int32_t index;
+    const float epsilon = 1.1920929e-07f;
+
+    total = arc[0] = 0.0f;
+    for (index = 1; index < 4; ++index) {
+        float squared;
+        float x, y, z;
+
+        x = xAxis[index] - xAxis[index - 1];
+        if (SHEN_FABS(x) < epsilon)
+            x = 0.0f;
+        y = yAxis[index] - yAxis[index - 1];
+        if (SHEN_FABS(y) < epsilon)
+            y = 0.0f;
+        z = zAxis[index] - zAxis[index - 1];
+        if (SHEN_FABS(z) < epsilon)
+            z = 0.0f;
+        squared = SHEN_FMA(z, z, SHEN_FMA(x, x, y * y));
+        total += SHEN_SQRT(squared);
+        arc[index] = total;
+    }
+
+    SolveSplineAxes(cache, arc, 3);
+    *length = total;
+}
+
+static void SolveSplineAxes(NaturalCubicSpline3DCache *cache, const float *arcLength, int32_t count) {
+    SplineAxis4Cache work;
+    int32_t i;
+    int32_t j;
+
+    for (i = 0; i < count; ++i) {
+        SplineAxis4Cache *axis = (SplineAxis4Cache *)((unsigned char *)cache + i * sizeof(SplineAxis4Cache));
+        for (j = 0; j <= 3; ++j)
+            work.control[j] = axis->control[j];
+        SolveCubicSegmentCoeffs(&work, arcLength);
+        for (j = 0; j <= 3; ++j)
+            axis->secondDeriv[j] = work.secondDeriv[j];
+    }
+}
+
+void SolveCubicSegmentCoeffs(SplineAxis4Cache *axis, const float *arcLength) {
+    enum { count = sizeof(axis->control) / sizeof(axis->control[0]), lastInterior = count - 2 };
+    float matrix[count][count];
+    float rhs[count];
+    float h[count];
+    float *derivatives = axis->secondDeriv;
+    int32_t row;
+    int32_t col;
+
+    derivatives[lastInterior + 1] = 0.0f;
+    derivatives[0] = 0.0f;
+    h[0] = arcLength[1] - arcLength[0];
+    for (row = 1; row <= lastInterior; ++row) {
+        h[row] = arcLength[row + 1] - arcLength[row];
+        for (col = 1; col <= lastInterior; ++col)
+            matrix[row][col] = 0.0f;
+    }
+
+    matrix[1][1] = (h[1] + h[0]) * 0.33333333f;
+    rhs[1] = axis->control[0] / h[0] - (1.0f / h[1] + 1.0f / h[0]) * axis->control[1]
+        + axis->control[2] / h[1] - h[0] * axis->secondDeriv[0] * 0.16666666f;
+    if (SHEN_FABS(axis->control[lastInterior + 1]) < 1.1920929e-07f)
+        axis->control[lastInterior + 1] = 0.0f;
+    if (SHEN_FABS(axis->control[lastInterior]) < 1.1920929e-07f)
+        axis->control[lastInterior] = 0.0f;
+
+    matrix[1][2] = h[1] * 0.16666666f;
+    matrix[lastInterior][lastInterior - 1] = h[lastInterior - 1] * 0.16666666f;
+    matrix[lastInterior][lastInterior] = (h[lastInterior] + h[lastInterior - 1]) * 0.33333333f;
+    rhs[lastInterior] = axis->control[lastInterior - 1] / h[lastInterior - 1] - (1.0f / h[lastInterior] + 1.0f / h[lastInterior - 1]) * axis->control[lastInterior]
+        + axis->control[lastInterior + 1] / h[lastInterior] - h[lastInterior] * axis->secondDeriv[lastInterior + 1] * 0.16666666f;
+
+    for (row = 2; row <= lastInterior - 1; ++row) {
+        matrix[row][row - 1] = h[row - 1] * 0.16666666f;
+        matrix[row][row] = (h[row] + h[row - 1]) * 0.33333333f;
+        matrix[row][row + 1] = h[row] * 0.16666666f;
+        rhs[row] = axis->control[row - 1] / h[row - 1] - (1.0f / h[row] + 1.0f / h[row - 1]) * axis->control[row]
+            + axis->control[row + 1] / h[row];
+    }
+
+    rhs[1] /= matrix[1][1];
+    matrix[1][2] /= matrix[1][1];
+    matrix[1][1] = 1.0f;
+
+    for (row = 2; row <= lastInterior - 1; ++row) {
+        float pivot = matrix[row][row] - matrix[row][row - 1] * matrix[row - 1][row];
+        matrix[row][row + 1] /= pivot;
+        rhs[row] = (rhs[row] - rhs[row - 1] * matrix[row][row - 1]) / pivot;
+        matrix[row][row] = 1.0f;
+        matrix[row][row - 1] = 0.0f;
+    }
+    rhs[lastInterior] = (rhs[lastInterior] - rhs[lastInterior - 1] * matrix[lastInterior][lastInterior - 1])
+        / (matrix[lastInterior][lastInterior] - matrix[lastInterior - 1][lastInterior] * matrix[lastInterior][lastInterior - 1]);
+    matrix[lastInterior][lastInterior] = 1.0f;
+    matrix[lastInterior][lastInterior - 1] = 0.0f;
+
+    axis->secondDeriv[lastInterior] = rhs[lastInterior];
+    for (row = lastInterior - 1; row >= 1; --row)
+        axis->secondDeriv[row] = rhs[row] - matrix[row][row + 1] * axis->secondDeriv[row + 1];
+}
+#endif
 
 #endif

@@ -2,7 +2,7 @@
 
 #if SHENMUE_IS_DC && (SHENMUE_IS_DEMO || SHENMUE_IS_S1)
 
-#if SHENMUE_IS_DEMO
+#if SHENMUE_IS_DEMO || defined(SHENMUE_S1_SHC)
 uint16_t ConvertLuminanceTexel1555(uint16_t pixel) {
     int16_t luminance;
     int16_t blue;
@@ -85,7 +85,11 @@ uint16_t ConvertLuminanceTexel4444(uint16_t pixel) {
 }
 
 uint16_t ConvertLuminanceTexel(uint16_t pixel, uint8_t format) {
+#if defined(SHENMUE_S1_SHC)
+    uint16_t result = format;
+#else
     uint16_t result;
+#endif
     switch (format) {
     case 0:
         result = ConvertLuminanceTexel1555(pixel);
@@ -182,5 +186,13 @@ void SCRL_SetLuminanceChannels(uint16_t high, uint16_t middle, uint16_t low) {
     g_skyLuminanceMiddle = middle;
     g_skyLuminanceLow = low;
 }
+
+#if defined(SHENMUE_S1_SHC)
+void SCRL_GetLuminanceChannels(uint16_t *channels) {
+    channels[0] = g_skyLuminanceHigh;
+    channels[1] = g_skyLuminanceMiddle;
+    channels[2] = g_skyLuminanceLow;
+}
+#endif
 
 #endif

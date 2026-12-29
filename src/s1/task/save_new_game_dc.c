@@ -46,26 +46,6 @@ void shenResetNewGameState() {
     ResetClock();
     SAVE_SelectSlot(-1);
 }
-bool SAVE_AcceptNewGameBookkeeping(int32_t status) {
-    if (status == -4 || status == -3 || status == -1)
-        SAVE_InitializeFile(g_activeSaveFile);
-    else if (status)
-        return false;
-    return true;
-}
-
-bool shenSetupPlayerDefaultsNewGame() {
-    const uint32_t settings = g_playerStats.settingsFlags;
-    shenResetNewGameState();
-    if (SAVE_AcceptNewGameBookkeeping(SAVE_LoadNewGameBookkeeping())) {
-        SAVE_SetPendingMapStartStateFlag(0);
-        g_playerStats.settingsFlags = settings;
-        return true;
-    }
-    g_playerStats.settingsFlags = settings;
-    return false;
-}
-
 int32_t SAVE_LoadNewGameBookkeeping() {
     int32_t status;
     SaveFileData *const data = g_activeSaveFile;
@@ -89,17 +69,46 @@ int32_t SAVE_LoadNewGameBookkeeping() {
     return status;
 }
 
+bool SAVE_AcceptNewGameBookkeeping(int32_t status) {
+    switch (status) {
+    case -4:
+    case -3:
+    case -1:
+        SAVE_InitializeFile(g_activeSaveFile);
+        break;
+    case 0:
+        break;
+    default:
+        return false;
+    }
+    return true;
+}
+
+bool shenSetupPlayerDefaultsNewGame() {
+    const uint32_t settings = g_playerStats.settingsFlags;
+    shenResetNewGameState();
+    if (SAVE_AcceptNewGameBookkeeping(SAVE_LoadNewGameBookkeeping())) {
+        SAVE_SetPendingMapStartStateFlag(0);
+        g_playerStats.settingsFlags = settings;
+        return true;
+    }
+    g_playerStats.settingsFlags = settings;
+    return false;
+}
+
 int32_t LoadScene(int32_t slot) {
     int32_t status;
     const uint32_t settings = g_playerStats.settingsFlags;
     if (slot <= 3) {
-        SaveFileData *data;
+        register SaveFileData *data;
         const SaveSlotHeader *header;
+        const SHEN_BYTE *records;
         const SaveSlotPayload *payload;
         const PlayerStatsPages *accumulated;
         shenResetNewGameState();
         data = g_activeSaveFile;
-        header = data->slots + slot;
+        records = (const SHEN_BYTE *)data + sizeof(data->backupHeader);
+        header = (const SaveSlotHeader *)(records + sizeof(data->storedStats)) + slot;
         payload = ((const SaveSlotPayload *)(((const SHEN_BYTE *)(data->slotData)) + ((int16_t)(slot * 0x1800))));
         accumulated = &data->accumulatedStats;
         status = SAVE_LoadNewGameBookkeeping();

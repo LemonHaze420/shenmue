@@ -5,6 +5,7 @@
 #include "platform/dc/sdk_dc.h"
 #include "s1/map_frustum_dc.h"
 
+#if !defined(SHENMUE_S1_SHC)
 ModelClipParameters g_modelClipParameters = SHEN_ZERO;
 ModelSecondaryClipParameters g_modelSecondaryClipParameters = SHEN_ZERO;
 
@@ -95,5 +96,6 @@ void COLS_ProjectMapOccluder(const DynamicMapClipCell *cell, float eyeHeight, in
     if (!(view.y > vertical) && view.y > -vertical)
         COLS_WriteMapOccluder(view.x, depth, radius, owner);
 }
+#endif
 
 #endif

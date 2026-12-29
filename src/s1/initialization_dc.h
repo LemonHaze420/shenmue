@@ -44,11 +44,23 @@ extern int32_t g_systemInitializationFlag;
 extern char g_videoMode;
 int32_t GetVideoMode();
 int32_t GetVideoRefreshRate();
+#if defined(SHENMUE_S1_SHC) && defined(SHENMUE_TARGET_S1_DC_JP)
+enum { g_framePresentationPermission = -1 };
+#else
 extern int32_t g_framePresentationPermission;
+#endif
 extern int32_t g_palPresentationOverride;
+#if defined(SHENMUE_TARGET_S1_DC_EU)
+void EnablePalPresentationOverride();
+void ClearPalPresentationOverride();
+void RequestPalPresentationReset(void);
+#endif
 extern int32_t g_softResetProcessing;
 extern int32_t g_discTrayProcessing;
 extern int32_t g_discTrayExitFrames;
+#if defined(SHENMUE_S1_SHC)
+int32_t IsDiscTrayExitPending();
+#endif
 void SetSoftResetProcessing(int32_t enabled);
 void SetDiscTrayProcessing(int32_t enabled);
 void ExitBackupStorage();

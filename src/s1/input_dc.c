@@ -9,7 +9,7 @@
 InputStateStorage g_inputState = SHEN_ZERO;
 int32_t g_peripheralPortMap[5] = {0, 6, 12, 18, 1};
 uint32_t g_peripheralControllerPorts[4] = {0, 6, 12, 18};
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
 #pragma section ALIGN32
 static SHEN_BYTE g_peripheralReceiveStorage[5 * kPeripheralReceiveStride] = SHEN_ZERO;
 static SHEN_BYTE g_peripheralSendStorage[0x0c020000 - kPeripheralSendBegin] = SHEN_ZERO;
@@ -183,7 +183,7 @@ for (; index < 4; ++index) {
 }
 
 void InitializePeripheralInput() {
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
     pdInitPeripheralEx(0, (Sint32 *)(&g_peripheralPortMap[0]), g_peripheralReceiveBuffers, g_peripheralSendStorage, 5);
 #else
     pdInitPeripheralEx(0, (Sint32 *)(&g_peripheralPortMap[0]), g_peripheralReceiveBuffers, (void *)kPeripheralSendBegin, 5);

@@ -451,6 +451,7 @@ void Script_fighting_style(ScenarioContext *context, void *unused1) {
     VFMA_UpdateFightingStyle();
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 float FightingStyle_NegativeSine(uint32_t angle) {
     return -CalculateFixedSine(angle);
 }
@@ -458,6 +459,7 @@ float FightingStyle_NegativeSine(uint32_t angle) {
 float FightingStyle_NegativeCosine(uint32_t angle) {
     return -CalculateFixedCosine(angle);
 }
+#endif
 
 #endif
 

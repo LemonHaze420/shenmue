@@ -59,6 +59,7 @@ void LNWK_InitializeCorner(Character *character, LineWalkControl *work);
 bool LNWK_EnterCorner(Character *character, LineWalkControl *work);
 bool LNWK_AdvanceCorner(Character *character, LineWalkControl *work);
 void LNWK_UpdateLinearObstacles(Character *character, LineWalkControl *work);
+int32_t LNWK_GetCircularHeading(Character *character, LineWalkControl *work);
 void LNWK_UpdateCircularObstacles(Character *character, LineWalkControl *work);
 void LNWK_UpdateLinearHeading(Character *character, LineWalkControl *work);
 int32_t LNWK_CircleHeading(const LineWalkCircleConstraint *constraint, const Vector2 *from, const Vector2 *to);

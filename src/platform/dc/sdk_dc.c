@@ -81,30 +81,36 @@ void InitializeSystem(int32_t mode, uint32_t framebufferFlags, int32_t count) {
 #endif
 }
 
+uint32_t RandomInt() {
+    g_randomSeed = LcgStep(g_randomSeed);
+    return (g_randomSeed >> 16) & 0x7fffU;
+}
+
+float RandomFloat() {
+    return (float)(RandomInt()) * 0.000030517578125f;
+}
+
+void SeedRandom(uint32_t seed) {
+    g_randomSeed = seed;
+}
+
 float SinFixed(int32_t angle) {
-    float reduced = (float)((uint16_t)(angle)) * kFixedAngleTurnRadians;
-    reduced /= 65536.0f;
-    reduced /= 2.0f;
-    {
+    float reduced = (float)(uint16_t)angle * 6.283185f / 65536.0f / 2.0f;
     const float halfPi = 1.5707962512969971f;
     const int32_t quadrant = (int32_t)(reduced / halfPi + 0.5f);
-    reduced -= (float)(quadrant) * halfPi;
-    {
-    const float square = reduced * reduced;
-    float fraction = 0.0f;
-    { int32_t divisor; for (divisor = 11; divisor >= 3; divisor -= 2)
-        fraction = square / ((float)(divisor) - fraction); }
-    {
-    const float tangent = reduced / (1.0f - fraction);
-    float denominator = 1.0f;
-    denominator = MultiplyAdd(tangent, tangent, denominator);
-    {
-    const float result = (tangent * 2.0f) / denominator;
-    return quadrant & 1 ? -result : result;
-}
-}
-}
-}
+    float square, tangent, result;
+    float fraction;
+    int32_t divisor;
+    reduced -= (float)quadrant * halfPi;
+    square = reduced * reduced;
+    fraction = 0.0f;
+    for (divisor = 11; divisor >= 3; divisor -= 2)
+        fraction = square / ((float)divisor - fraction);
+    tangent = reduced / (1.0f - fraction);
+    result = (tangent * 2.0f) / (1.0f + tangent * tangent);
+    if (!(quadrant & 1))
+        return result;
+    return -result;
 }
 
 float CosFixed(int32_t angle) {
@@ -115,30 +121,26 @@ float CosFixed(int32_t angle) {
 }
 
 float TanFixed(int32_t angle) {
-    const uint16_t fixed = (uint16_t)(angle);
-    if ((fixed & 0x7fffU) == 0x4000U)
-        return 3.4028234663852886e+38f;
-    {
-    float reduced = (float)(fixed) * kFixedAngleTurnRadians;
-    reduced /= 65536.0f;
-    {
-    const float halfPi = 1.5707962512969971f;
-    const int32_t quadrant = (int32_t)(reduced / halfPi + 0.5f);
-    reduced -= (float)(quadrant) * halfPi;
-    {
-    const float square = reduced * reduced;
-    float fraction = 0.0f;
-    { int32_t divisor; for (divisor = 13; divisor >= 3; divisor -= 2)
-        fraction = square / ((float)(divisor) - fraction); }
-    {
-    const float tangent = reduced / (1.0f - fraction);
-    if (!(quadrant & 1))
-        return tangent;
-    return tangent == 0.0f ? 3.4028234e+38f : -1.0f / tangent;
-}
-}
-}
-}
+    const uint16_t fixed = (uint16_t)angle;
+    if ((fixed & 0x7fff) != 0x4000) {
+        float reduced = (float)fixed * 6.283185f / 65536.0f;
+        const float halfPi = 1.5707962512969971f;
+        const int32_t quadrant = (int32_t)(reduced / halfPi + 0.5f);
+        float square, tangent;
+        float fraction;
+        int32_t divisor;
+        reduced -= (float)quadrant * halfPi;
+        square = reduced * reduced;
+        fraction = 0.0f;
+        for (divisor = 13; divisor >= 3; divisor -= 2)
+            fraction = square / ((float)divisor - fraction);
+        tangent = reduced / (1.0f - fraction);
+        if (!(quadrant & 1))
+            return tangent;
+        if (tangent != 0.0f)
+            return -1.0f / tangent;
+    }
+    return 3.4028234663852886e+38f;
 }
 
 float InverseSqrt(float value) {
@@ -236,19 +238,6 @@ uint32_t ArcSinFixed(float value) {
 }
 }
 
-uint32_t RandomInt() {
-    g_randomSeed = LcgStep(g_randomSeed);
-    return (g_randomSeed >> 16) & 0x7fffU;
-}
-
-float RandomFloat() {
-    return (float)(RandomInt()) * 0.000030517578125f;
-}
-
-void SeedRandom(uint32_t seed) {
-    g_randomSeed = seed;
-}
-
 void PrintText(int32_t x, int32_t y, const char *text) {
     njPrintC((x << 16) | y, text);
 }
@@ -328,7 +317,7 @@ void EnableReflectedLighting(const Vector3 *direction, float intensity) {
     g_reflectorLocalDirection.y = direction->y;
     g_reflectorLocalDirection.z = direction->z;
     g_reflectedLightIntensity = intensity;
-    njCalcVector(0, &g_reflectorLocalDirection, &g_reflectorWorldDirection);
+    TransformCurrentVector(&g_reflectorLocalDirection, &g_reflectorWorldDirection);
 }
 
 void DisableReflectedLighting() {
@@ -368,8 +357,13 @@ void SetPunchThroughBufferSize(uint32_t bytes) {
     g_punchThroughBufferBytes = bytes;
 }
 
+#if defined(SHENMUE_S1_SHC)
+void SetVertexBufferSizes(int32_t opaque, int32_t opaqueModifier, int32_t transparent, int32_t transparentModifier) {
+    const int32_t punchThrough = (int32_t)g_punchThroughBufferBytes;
+#else
 void SetVertexBufferSizes(
     int32_t opaque, int32_t opaqueModifier, int32_t transparent, int32_t transparentModifier, int32_t punchThrough) {
+#endif
 #if SHENMUE_IS_S1
     if (*(volatile uint32_t *)(kPvrRevisionRegister) >= 8) {
         int32_t total = opaqueModifier + transparent + transparentModifier + punchThrough;
@@ -562,8 +556,11 @@ void SetLightColour(uint32_t index, const float *colour) {
     record[0x30 / 4] = *colour;
 }
 
+typedef char SdkLightSizeCheck[sizeof(SdkLight) == sizeof(g_lightRecords[0]) ? 1 : -1];
+
 void SetLightIntensity_sdk(uint32_t index, float intensity) {
-    ((float *)g_lightRecords[index])[0xac / 4] = intensity;
+    SdkLight *const light = (SdkLight *)g_lightRecords[index];
+    light->intensity = intensity;
 }
 
 void SetLightProcessingEnabled(uint32_t enabled) {
@@ -604,11 +601,11 @@ void SetLightPosition(uint32_t index, float x, float y, float z) {
 }
 
 void SetLightDirection(uint32_t index, float x, float y, float z) {
-    float *const record = (float *)g_lightRecords[index];
-    ((Vector3 *)&record[0x40 / 4])->x = x;
-    record[0x44 / 4] = y;
-    record[0x48 / 4] = z;
-    Vector3_NormalizeInPlace((Vector3 *)(record + 0x40 / 4));
+    SdkLight *const light = (SdkLight *)g_lightRecords[index];
+    light->direction.x = x;
+    light->direction.y = y;
+    light->direction.z = z;
+    Vector3_NormalizeInPlace(&light->direction);
 }
 
 void SetLightRange(uint32_t index, float range) {
@@ -630,78 +627,53 @@ void SetLightAngle(uint32_t index, int32_t angle) {
     SetLightConeSinCos(index, SinFixed(angle), cosine);
 }
 
-void CommitLightState() {
-    const uint32_t count = g_lightProcessingEnabled == 0 ? 1U : kLightCount;
-    { uint32_t index; for (index = 0; index < count; ++index) {
-        uint32_t *const record = g_lightRecords[index];
-        if (g_lightProcessingEnabled != 0 && (uint16_t)(record[0]) == 0)
-            continue;
-        {
-    const float intensity = u32AsFloat(record[0xac / 4]);
-        const float red = u32AsFloat(record[0x28 / 4]) * intensity;
-        const float green = u32AsFloat(record[0x2c / 4]) * intensity;
-        const float blue = u32AsFloat(record[0x30 / 4]) * intensity;
-        record[0x18 / 4] = floatAsU32(red);
-        record[0x1c / 4] = floatAsU32(green);
-        record[0x20 / 4] = floatAsU32(blue);
-        {
-    float luminance = green * 0.5899999737739563f;
-        const float redWeight = 0.29999998211860657f;
-        const float blueWeight = 0.11f;
-        luminance = MultiplyAdd(redWeight, red, luminance);
-        luminance = MultiplyAdd(blueWeight, blue, luminance);
-        record[0x14 / 4] = floatAsU32(luminance);
+void TransformLightState() {
+    SdkLight *record = (SdkLight *)g_lightRecords;
+    int32_t index;
+    if (g_lightProcessingEnabled) {
+        Vector4 *colour;
+        for (index = 0; index < kLightCount; ++index, ++record) {
+            if (record->enabled) {
+                const float intensity = record->intensity;
+                record->scaled.y = record->colour.y * intensity;
+                record->scaled.z = record->colour.z * intensity;
+                record->scaled.w = record->colour.w * intensity;
+                colour = &record->scaled;
+                colour->x = 0.29999998211860657f * colour->y + colour->z * 0.5899999737739563f + 0.11f * colour->w;
+            }
+        }
+    } else {
+        const float intensity = record->intensity;
+        Vector4 *const colour = &record->scaled;
+        record->scaled.y = record->colour.y * intensity;
+        record->scaled.z = record->colour.z * intensity;
+        record->scaled.w = record->colour.w * intensity;
+        colour->x = 0.29999998211860657f * colour->y + colour->z * 0.5899999737739563f + 0.11f * colour->w;
     }
 }
-} }
-    TransformLightState();
-}
 
-void TransformLightState() {
-    if ((int32_t)(g_lightProcessingEnabled) <= 0) {
-        Vector3 direction;
-        direction.x = u32AsFloat(g_lightRecords[0][0x40 / 4]);
-        direction.y = u32AsFloat(g_lightRecords[0][0x44 / 4]);
-        direction.z = u32AsFloat(g_lightRecords[0][0x48 / 4]);
-        njCalcVector(0, &direction, &direction);
-        g_lightRecords[0][0x68 / 4] = floatAsU32(direction.x);
-        g_lightRecords[0][0x6c / 4] = floatAsU32(direction.y);
-        g_lightRecords[0][0x70 / 4] = floatAsU32(direction.z);
+void CommitLightState() {
+    SdkLight *light = (SdkLight *)g_lightRecords;
+    TransformLightState();
+    if ((int32_t)g_lightProcessingEnabled <= 0) {
+        Matrix4x4_Transform(&light->direction, &light->viewDirection);
         g_modelLightingMode = Single;
 #if SHENMUE_IS_S1
-        g_modelPacketState.vertexConverter = (Callback)(TransformSingleLitModelVertices);
+        g_modelPacketState.vertexConverter = (Callback)TransformSingleLitModelVertices;
         g_modelPacketState.lightPreparation = PrepareSingleModelLight;
         g_modelPacketState.dispatch = g_modelPacketSingleDispatch;
 #endif
     } else {
-        { uint32_t index; for (index = 0; index < kLightCount; ++index) {
-            uint32_t *const record = g_lightRecords[index];
-            if ((int32_t)(record[0]) <= 0)
-                continue;
-            {
-    Vector3 direction;
-    direction.x = u32AsFloat(record[0x40 / 4]);
-    direction.y = u32AsFloat(record[0x44 / 4]);
-    direction.z = u32AsFloat(record[0x48 / 4]);
-            njCalcVector(0, &direction, &direction);
-            record[0x68 / 4] = floatAsU32(direction.x);
-            record[0x6c / 4] = floatAsU32(direction.y);
-            record[0x70 / 4] = floatAsU32(direction.z);
-            {
-    Vector3 position;
-    position.x = u32AsFloat(record[0x34 / 4]);
-    position.y = u32AsFloat(record[0x38 / 4]);
-    position.z = u32AsFloat(record[0x3c / 4]);
-            njCalcPoint(0, &position, &position);
-            record[0x5c / 4] = floatAsU32(position.x);
-            record[0x60 / 4] = floatAsU32(position.y);
-            record[0x64 / 4] = floatAsU32(position.z);
+        int32_t index;
+        for (index = 0; index < kLightCount; ++index, ++light) {
+            if ((int32_t)g_lightRecords[index][0] > 0) {
+                Matrix4x4_Transform(&light->direction, &light->viewDirection);
+                Matrix4x4_TransformPoint(&light->position, &light->viewPosition);
+            }
         }
-}
-} }
         g_modelLightingMode = Multiple;
 #if SHENMUE_IS_S1
-        g_modelPacketState.vertexConverter = (Callback)(TransformMultipleLitModelVertices);
+        g_modelPacketState.vertexConverter = (Callback)TransformMultipleLitModelVertices;
         g_modelPacketState.lightPreparation = PrepareMultipleModelLights;
         g_modelPacketState.dispatch = g_modelPacketMultipleDispatch;
 #endif

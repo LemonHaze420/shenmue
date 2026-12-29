@@ -31,7 +31,7 @@ void MOTN_CaptureBlendedLimbTwist(MotionNodeRuntime *node, const Vector3 *target
     LoadMatrix(&g_motnBoneFrame);
     Matrix4x4_preTranslate(child->bindPosition->x, child->bindPosition->y, child->bindPosition->z);
     Matrix4x4_RotateZY(point);
-    njInvertMatrix(nullptr);
+    Matrix4x4_Invert(nullptr);
     Matrix4x4_Multiply(&frame);
     GetMatrix(&frame);
     Matrix4x4_ExtractEulerAngles(&frame, &rotation);
@@ -144,7 +144,7 @@ void MOTN_ApplyBlendedHierarchyTransform(MotionNodeRuntime *templateNode, Motion
             MOTN_ApplyRotationAim(source, &position);
             GetMatrix(&g_motnBlendStartFrame);
             Matrix4x4_Pop(1);
-            njInvertMatrix(nullptr);
+            Matrix4x4_Invert(nullptr);
             Matrix4x4_Multiply(&g_motnBlendStartFrame);
             GetMatrix(&g_motnBlendStartFrame);
             Matrix4x4_Pop(1);
@@ -153,7 +153,7 @@ void MOTN_ApplyBlendedHierarchyTransform(MotionNodeRuntime *templateNode, Motion
             MOTN_ApplyRotationAim(active, &position);
             GetMatrix(&g_motnBlendEndFrame);
             Matrix4x4_Pop(1);
-            njInvertMatrix(nullptr);
+            Matrix4x4_Invert(nullptr);
             Matrix4x4_Multiply(&g_motnBlendEndFrame);
             GetMatrix(&g_motnBlendEndFrame);
             Matrix4x4_Pop(1);
@@ -167,7 +167,7 @@ void MOTN_ApplyBlendedHierarchyTransform(MotionNodeRuntime *templateNode, Motion
                 MOTN_ApplyBindRotationAim(active, &position);
                 GetMatrix(&g_motnBlendStartFrame);
                 Matrix4x4_Pop(1);
-                njInvertMatrix(nullptr);
+                Matrix4x4_Invert(nullptr);
                 Matrix4x4_Multiply(&g_motnBlendStartFrame);
                 GetMatrix(&g_motnBlendStartFrame);
                 Matrix4x4_Pop(1);

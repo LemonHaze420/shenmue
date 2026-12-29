@@ -6,10 +6,16 @@
 #include "common/matrix_stack_dc.h"
 #include "s1/hlib_dc.h"
 #include "s1/task/ctrl_dc.h"
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+#include "s1/task/char_dc.h"
+#include <mathf.h>
+#endif
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 bool navHasRegionData() {
     return g_navigationCollisionDataTable != nullptr;
 }
+#endif
 
 NavRegion *g_navRegionListHead = nullptr;
 const SHEN_BYTE *g_navigationCollisionDataTable = nullptr;
@@ -46,9 +52,11 @@ void navRebuildWorldGeometry(NavRegion *region) {
     }
 }
 
+#if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void navEnableRegionFilterBypass() {
     g_skipNavRegionFiltering = 1;
 }
+#endif
 
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void navClearSkipNavRegionFiltering() {
@@ -118,7 +126,7 @@ NavRegion *navCreateRegion(uint32_t regionId, const Vector3 *origin, int32_t yaw
     if (!g_navRegionListHead) {
         link = &g_navRegionListHead;
     } else {
-        for (region = g_navRegionListHead; region; region = region->next) {
+        for (region = last; region; region = region->next) {
             if (region->id == regionId && origin != nullptr && region->origin.x == origin->x && region->origin.y == origin->y && region->origin.z == origin->z &&
                 region->yaw == yaw)
                 return region;
@@ -149,7 +157,11 @@ NavRegion *navCreateRegion(uint32_t regionId, const Vector3 *origin, int32_t yaw
     return region;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void navInitializeRegions(register void *mapInfo) {
+#else
 void navInitializeRegions(void *mapInfo) {
+#endif
     g_skipNavRegionFiltering = 0;
     g_navRegionListHead = nullptr;
     g_navigationRegionCount = 0;
@@ -167,8 +179,37 @@ void navInitializeRegions(void *mapInfo) {
     g_navigationRegionsReady = 1;
 }
 
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
+void navFreeRegions(void) {
+    NavRegion *next = g_navRegionListHead;
+    while (next) {
+        NavRegion *region = next;
+        next = next->next;
+        if (region->transformedAnchors)
+            HLib_FreeTaskDataDefault((TaskData *)region->transformedAnchors);
+        HLib_FreeTaskDataDefault((TaskData *)region);
+    }
+    g_navRegionListHead = nullptr;
+    g_navigationRegionCount = 0;
+}
+
+bool navHasRegionData() {
+    if (!g_navigationCollisionDataTable)
+        return false;
+    return true;
+}
+
+#include "s1/navigation_region_flow_dc.inc"
+#endif
+
 #if defined(SHENMUE_TARGET_S1_DC_PASSPORT)
 void NAV_NoOp_4() {
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)
+void navEnableRegionFilterBypass() {
+    g_skipNavRegionFiltering = 1;
 }
 #endif
 
@@ -176,7 +217,7 @@ void navDisableRegionFilterBypass() {
     g_skipNavRegionFiltering = 0;
 }
 
-#if defined(SHENMUE_TARGET_S1_DC_US)
+#if SHENMUE_S1_DC_WESTERN
 int32_t navGetSkipNavRegionFiltering() {
     return g_skipNavRegionFiltering;
 }
@@ -268,13 +309,59 @@ int32_t navGetRegionFilterBypass() {
     return g_skipNavRegionFiltering;
 }
 
-#if SHENMUE_IS_S1
+#if defined(SHENMUE_S1_SHC)
+
+void navSeekPolylineSegment(NavPolylineCursor *cursor) {
+    const int32_t direction = cursor->distance < 0.0f ? -1 : 1;
+    float distance;
+    float before;
+    const Vector3 *point;
+    register const Vector3 *next;
+    distance = before = 0.0f;
+    point = cursor->base;
+    cursor->state = 1;
+    for (;;) {
+
+        next = (const Vector3 *)((uintptr_t)point + (uint32_t)direction * sizeof(Vector3));
+        if ((uintptr_t)next > (uintptr_t)cursor->last) {
+            cursor->state = 2;
+            point = cursor->last;
+            next = point;
+            distance = before = 0.0f;
+            break;
+        } else if ((uintptr_t)next < (uintptr_t)cursor->first) {
+            cursor->state = 0;
+            point = cursor->first;
+            next = point;
+            distance = before = 0.0f;
+            break;
+        } else {
+            const float x = point->x - next->x;
+            const float y = point->y - next->y;
+            const float z = point->z - next->z;
+            distance += SHEN_SQRT(x * x + y * y + z * z);
+            if (distance > cursor->distance * direction)
+                break;
+            point += direction;
+            before = distance;
+        }
+    }
+    switch (direction) {
+    case -1:
+        cursor->segment = next;
+        cursor->offset = cursor->distance + distance;
+        break;
+    case 1:
+        cursor->segment = point;
+        cursor->offset = cursor->distance - before;
+        break;
+    }
+}
+#else
 int32_t NAV_ReturnZero_0() {
     return 0;
 }
-#endif
 
-#if SHENMUE_IS_S1
 int32_t NAV_ReturnOne_0() {
     return 1;
 }
@@ -287,6 +374,85 @@ void NAV_NoOp_0() {
 
 #if SHENMUE_IS_S1
 void NAV_NoOp_1() {
+}
+#endif
+
+#if defined(SHENMUE_S1_SHC)
+void navResetPolylineOffset(NavPolylineCursor *cursor) {
+    cursor->distance = 0.0f;
+    cursor->state = 1;
+    cursor->previous = cursor->first;
+}
+
+void navAdvancePolyline(NavPolylineCursor *cursor, float step) {
+    cursor->distance += step;
+    cursor->step = step;
+    cursor->savedSegment = cursor->segment;
+    cursor->savedOffset = cursor->offset;
+    cursor->savedPrevious = cursor->previous;
+    navSeekPolylineSegment(cursor);
+    if (cursor->segment > cursor->first)
+        cursor->previous = cursor->segment - 1;
+    else
+        cursor->previous = cursor->first;
+
+    switch (cursor->mode) {
+    case 0:
+    case 1:
+    case 2:
+        break;
+    }
+}
+
+void navFinishPolylineStep(NavPolylineCursor *cursor, int32_t action) {
+    switch (action) {
+    case 0:
+        cursor->base = cursor->segment;
+        cursor->distance = cursor->offset;
+        break;
+    case 1:
+        cursor->distance -= cursor->step;
+        cursor->segment = cursor->savedSegment;
+        cursor->offset = cursor->savedOffset;
+        cursor->previous = cursor->savedPrevious;
+        break;
+    }
+}
+
+Vector3 *navSamplePolyline(NavPolylineCursor *cursor) {
+
+    static Vector3 sample;
+    if (cursor->offset == 0.0f) {
+        sample.x = cursor->segment->x;
+        sample.y = cursor->segment->y;
+        sample.z = cursor->segment->z;
+        return &sample;
+    }
+    switch (cursor->mode) {
+    case 0: {
+        const Vector3 *point = cursor->segment;
+        const Vector3 *next = point + 1;
+        const float x = next->x - point->x;
+        const float y = next->y - point->y;
+        const float z = next->z - point->z;
+        const float fraction = cursor->offset / SHEN_SQRT(x * x + y * y + z * z);
+        sample.x = cursor->segment->x + fraction * x;
+        sample.y = cursor->segment->y + fraction * y;
+        sample.z = cursor->segment->z + fraction * z;
+        break;
+    }
+    case 1:
+    case 2:
+        break;
+    }
+    cursor->position.x = sample.x;
+    cursor->position.y = sample.y;
+    cursor->position.z = sample.z;
+    return &sample;
+}
+
+int32_t navGetPolylineState(const NavPolylineCursor *cursor) {
+    return cursor->state;
 }
 #endif
 #endif
