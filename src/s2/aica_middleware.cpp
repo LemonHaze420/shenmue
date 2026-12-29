@@ -334,20 +334,29 @@ bool ResolveBankSample(std::uint8_t bank, std::uint16_t sampleId, bool loopsAllo
         sample.channels = descriptor[13] == 1 ? 2 : 1;
         sample.rate = 48000;
     } else {
-        if ((packed & 0x01000000U) != 0 && sample.bytes / 2 <= end) {
+        const bool signedPcm8 = SHENMUE_DC_HOST && (packed & 0x01800000U) == 0x00800000U;
+        if (signedPcm8 || ((packed & 0x01000000U) != 0 && sample.bytes / 2 <= end)) {
             auto &decoded = decodedSamples[bank];
             auto found = std::find_if(decoded.begin(), decoded.end(), [offset](const DecodedBankSample &entry) { return entry.descriptorOffset == offset; });
             if (found == decoded.end()) {
                 DecodedBankSample entry{};
                 entry.descriptorOffset = static_cast<std::uint32_t>(offset);
-                DecodeYamahaAdpcm(data.data() + sampleOffset, sample.bytes, entry.pcm);
+                if (signedPcm8) {
+                    entry.pcm.resize(sample.bytes * sizeof(std::int16_t));
+                    for (std::size_t i = 0; i < sample.bytes; ++i) {
+                        const std::int16_t value = ExpandAicaPcm8(data[sampleOffset + i]);
+                        std::memcpy(entry.pcm.data() + i * sizeof(value), &value, sizeof(value));
+                    }
+                } else {
+                    DecodeYamahaAdpcm(data.data() + sampleOffset, sample.bytes, entry.pcm);
+                }
                 decoded.push_back(std::move(entry));
                 found = decoded.end() - 1;
             }
             sample.data = reinterpret_cast<const std::byte *>(found->pcm.data());
             sample.bytes = static_cast<std::uint32_t>(found->pcm.size());
         }
-        if ((packed & 0x00800000U) != 0 || descriptor[8] == 0x80)
+        if (!signedPcm8 && ((packed & 0x00800000U) != 0 || descriptor[8] == 0x80))
             sample.rate = 22050;
     }
     return true;

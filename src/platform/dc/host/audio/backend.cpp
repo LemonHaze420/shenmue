@@ -163,7 +163,7 @@ void RefreshStreamData(NativeStream &stream) {
             if (stream.format == 0)
                 std::memcpy(&value, stream.input[channel] + frame * 2, 2);
             else if (stream.format == 1)
-                value = static_cast<std::int16_t>(static_cast<std::int8_t>(stream.input[channel][frame])) * 256;
+                value = ExpandAicaPcm8(stream.input[channel][frame]);
             else
                 std::memcpy(&value, stream.decoded[channel].data() + frame * 2, 2);
             stream.pcm[static_cast<std::size_t>(frame) * stream.channels + channel] = value;
