@@ -281,7 +281,7 @@ std::int32_t AicaLevelToHundredthDecibels(std::uint32_t level) {
 
 float AicaLevelToGain(std::uint32_t level) {
     const std::int32_t hundredthDb = AicaLevelToHundredthDecibels(level);
-    return hundredthDb > -6400 ? std::pow(10.0f, static_cast<float>(hundredthDb) / 2000.0f) : 0.0f;
+    return hundredthDb > -6400 ? std::pow(10.0f, static_cast<float>(hundredthDb) / 100.0f / 20.0f) : 0.0f;
 }
 
 bool RecomputeAicaPreBankLevel(std::size_t index, std::uint8_t &level);
