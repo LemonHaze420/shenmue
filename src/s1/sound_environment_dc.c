@@ -30,18 +30,18 @@ void SOND_SetNotebookAudioMode(int32_t open) {
         if (g_notebookAudioReferences < 1) {
             uint32_t bank;
             for (bank = 1; bank < 8; ++bank) {
-                shenExecuteAICACommand(0x11a0, bank, 0);
-                shenExecuteAICACommand(0x3a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, 0);
+                sondExecuteAICACommand(0x3a0, bank, 0);
             }
         }
     } else {
         if (g_notebookAudioReferences < 1) {
             uint32_t bank;
-            shenExecuteAICACommand(0x400a0, 0, 0);
-            shenExecuteAICACommand(0x1100a0, 0, 0);
+            sondExecuteAICACommand(0x400a0, 0, 0);
+            sondExecuteAICACommand(0x1100a0, 0, 0);
             for (bank = 1; bank < 8; ++bank) {
-                shenExecuteAICACommand(0x2a0, bank, 0);
-                shenExecuteAICACommand(0x11a0, bank, -64);
+                sondExecuteAICACommand(0x2a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, -64);
             }
         }
         g_notebookAudioReferences = ((int32_t)(((uint32_t)(g_notebookAudioReferences)) + 1U));
@@ -92,17 +92,17 @@ void Execute3DSoundCommand(uint32_t command, uint32_t bank, const Vector3 *posit
 
     SOND_CalculatePan(&pan, cameraYaw, position, &listener);
     if (sustained) {
-        shenExecuteAICACommand(0x10a5U, bank, volume);
+        sondExecuteAICACommand(0x10a5U, bank, volume);
         if (volume) {
-            shenExecuteAICACommand(0x20a5U, bank, pan);
-            shenExecuteAICACommand(0xa6U, bank, ((int32_t)(releaseVolume)));
+            sondExecuteAICACommand(0x20a5U, bank, pan);
+            sondExecuteAICACommand(0xa6U, bank, ((int32_t)(releaseVolume)));
         }
     } else {
-        shenExecuteAICACommand(0x27b0U, bank, volume);
-        shenExecuteAICACommand(0x2ab0U, bank, pan);
-        shenExecuteAICACommand(command, 0, 0);
-        shenExecuteAICACommand(0x2ab0U, bank, 0);
-        shenExecuteAICACommand(0x27b0U, bank, 127);
+        sondExecuteAICACommand(0x27b0U, bank, volume);
+        sondExecuteAICACommand(0x2ab0U, bank, pan);
+        sondExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(0x2ab0U, bank, 0);
+        sondExecuteAICACommand(0x27b0U, bank, 127);
     }
 }
 
@@ -140,7 +140,7 @@ void Shenmue_ExecuteAicaCommand(uint32_t command, Character *character) {
     if (!material)
         material = ((uint16_t)(((int8_t)(step->mode))));
     variation = command == 6U || command == 7U ? 3U : RandomInt() % 3U;
-    shenExecuteAICACommand(kFootstepSoundCommands[material] + (variation << 16), 0, 0);
+    sondExecuteAICACommand(kFootstepSoundCommands[material] + (variation << 16), 0, 0);
 }
 
 void SNDWrapper(uint32_t command, uint32_t mode, Character *character) {
@@ -151,7 +151,7 @@ void SNDWrapper(uint32_t command, uint32_t mode, Character *character) {
         CHAR_GetPosition(character, &position);
         Execute3DSoundCommand(command, g_sceneId == 80 ? 2U : 4U, &position, 2.0f, 20.0f, 0);
     } else {
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(command, 0, 0);
     }
 }
 

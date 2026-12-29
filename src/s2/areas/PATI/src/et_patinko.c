@@ -3613,7 +3613,7 @@ void SetPatiCamera(int camera,shen_name eye,shen_name target,int delay)
     if (camera==g_patiCameraId && eye==g_patiCameraEye && target==g_patiCameraTarget)
 #endif
         return;
-    FTBL.EV_ControlPackageResources(2,4,"PATI",0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_SET_CURRENT_NAMED,"PATI",0,0);
     eyeName[0]=eye;
     targetName[0]=target;
     targetName[1]=0;
@@ -5521,14 +5521,14 @@ void CreatePatiEventResources(PatiEventWork *work)
         sprintf(work->game.voicePrefix,"0104");
     }
     FTBL.DebugLogToFileRemoved("PATI:New-Load [PATI]afs\n");
-    partition=(int)FTBL.EV_ControlPackageResources(1,0,FTBL.Filepath_Gen(7),(int)"PATI.afs",0);
+    partition=(int)FTBL.EV_pakUtils(PAK_PARTITION,PAK_MOUNT,FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY),(int)"PATI.afs",0);
     FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PATI] %i\n",partition);
     if (partition==-1)
         FTBL.EventAssertNullsub(__FILE__,4166);
     FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PATI] %i,%i,%i\n",partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
-    FTBL.EV_ControlPackageResources(0,8,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
-    FTBL.EV_ControlPackageResources(0,7,0,0,0);
-    FTBL.EV_ControlPackageResources(2,5,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
+    FTBL.EV_pakUtils(PAK_PACKAGE,PAK_LOAD_AFS,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
+    FTBL.EV_pakUtils(PAK_PACKAGE,PAK_FINISH_LOADING,0,0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_SET_CURRENT_AFS,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
     source=FTBL.LoadCurrentPakBinary(work->game.voicePrefix);
     bytes=FTBL.GetCurrentPakBinarySize(work->game.voicePrefix)/4*4;
     FTBL.DebugLogToFileRemoved("EV_PAK [PATI] %08x,%08x,%08x->",partition,source,bytes);
@@ -5536,9 +5536,9 @@ void CreatePatiEventResources(PatiEventWork *work)
     FTBL.DebugLogToFileRemoved("%08x\n",work->game.voiceLengths);
     memcpy(work->game.voiceLengths,source,bytes);
     FTBL.DebugLogToFileRemoved("EV_FREE_PAKFILE_AFS [PATI] %i,%i,%i\n",partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
-    FTBL.EV_ControlPackageResources(0,12,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
+    FTBL.EV_pakUtils(PAK_PACKAGE,PAK_FREE_AFS,(char *)partition,patiVoicePartitions[index].text,patiVoicePartitions[index].sound);
     FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION [PATI].afs %i\n",partition);
-    FTBL.EV_ControlPackageResources(1,1,(char *)partition,0,0);
+    FTBL.EV_pakUtils(PAK_PARTITION,PAK_UNMOUNT,(char *)partition,0,0);
 #endif
     FTBL.DebugLogToFileRemoved("PATI_VOICE_NAME:%s\n",work->game.voicePrefix);
     FTBL.EV_FreeAuthorPak(1,work->game.voicePrefix);
@@ -5547,8 +5547,8 @@ void CreatePatiEventResources(PatiEventWork *work)
 #else
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(PATI_PLAYER),0,0);
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(work->dealer),0,0);
-    FTBL.EV_ControlPackageResources(2,2,"PATI",0,0);
-    FTBL.EV_ControlPackageResources(2,4,"PATI",0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_LOAD_NAMED,"PATI",0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_SET_CURRENT_NAMED,"PATI",0,0);
 #endif
     FTBL.EV_SetCharacterAlphaEnabled(work->dealer,0);
     FTBL.SetRefBoardParamsForCharaById(PATI_PLAYER,1);
@@ -6120,19 +6120,19 @@ int LoadPatiEvent(PatiEventWork *work)
 {
     int result;
     if (g_currentMap==PATI_CHALLENGE_MAP && FTBL.EV_GetPlayerFlag(11,1234)) return 0;
-    result=(int)FTBL.EV_ControlPackageResources(0,5,"PATI",0,0);
+    result=(int)FTBL.EV_pakUtils(PAK_PACKAGE,PAK_IS_LOADED,"PATI",0,0);
     if (!result) {
         FTBL.DebugLogToFileRemoved("PATI:Load [PATI]PAK\n");
-        result=(int)FTBL.EV_ControlPackageResources(0,0,FTBL.Filepath_Gen(7),(int)"PATI",0);
+        result=(int)FTBL.EV_pakUtils(PAK_PACKAGE,PAK_LOAD,FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY),(int)"PATI",0);
         FTBL.DebugLogToFileRemoved("PATI:EV_PAKLOAD = %i\n",result);
         if (!result) return 0;
-        result=(int)FTBL.EV_ControlPackageResources(0,7,0,0,0);
+        result=(int)FTBL.EV_pakUtils(PAK_PACKAGE,PAK_FINISH_LOADING,0,0,0);
         FTBL.DebugLogToFileRemoved("PATI:EV_WAIT_PAKLOAD = %i\n",result);
         if (!result) return 0;
     } else
         FTBL.DebugLogToFileRemoved("PATI:Already-Load [PATI]PAK\n");
-    FTBL.EV_ControlPackageResources(2,2,"PATI",0,0);
-    FTBL.EV_ControlPackageResources(2,4,"PATI",0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_LOAD_NAMED,"PATI",0,0);
+    FTBL.EV_pakUtils(PAK_TASK,PAK_SET_CURRENT_NAMED,"PATI",0,0);
     FTBL.EV_LoadCutsceneFromCurrentScene("01040000.smp");
     FTBL.EV_LoadAudio("01040000",0);
     PATI_TBL_Parser(&work->tables,"PATI_TBL");
@@ -6346,7 +6346,7 @@ int RestorePatiEvent(PatiEventWork *work)
         if (FindPatiDealer(work)) FTBL.EV_SetCharacterAlphaEnabled(work->dealer,1);
         FTBL.EV_EventSetUpHelpIcon_0(0,0);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        FTBL.EV_ControlPackageResources(0,6,"PATI",0,0);
+        FTBL.EV_pakUtils(PAK_PACKAGE,PAK_FREE,"PATI",0,0);
     } else {
         FTBL.DebugLogToFileRemoved("PATI:Un-Free [PATI]PAK\n");
 #else
@@ -6391,7 +6391,7 @@ void FreePatiEvent(PatiEventWork *work)
     if (*(shen_name *)work->argument!=PATI_VERSUS_ARGUMENT) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         FTBL.DebugLogToFileRemoved("PATI:Free [PATI]PAK\n");
-        FTBL.EV_ControlPackageResources(0,6,"PATI",0,0);
+        FTBL.EV_pakUtils(PAK_PACKAGE,PAK_FREE,"PATI",0,0);
 #endif
         FTBL.DebugLogToFileRemoved("PATI:Free [PATI]domoto\n");
         if (work->dealer) {

@@ -198,12 +198,12 @@ void LoadNormalResources(StreetFightEventWork *work)
     FTBL.EV_FreeAuthorPak(1, "0259");
     if (IsStreetFightBestOfThree())
         FTBL.EV_FreeAuthorPak(1, "0100");
-    if (!FTBL.EV_ControlPackageResources(0, 5, "QLBT", 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QLBT", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QLBT", 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QLBT", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(2, 2, "QLBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QLBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QLBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QLBT", 0, 0);
     FTBL.CreateEventCharacter(3, 0, STREET_FIGHT_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0259A000");
@@ -879,7 +879,7 @@ void CleanupNormalCallback(void *data)
     if (IsStreetFightBestOfThree())
         FTBL.EV_FreeAuthorPak(0, "0100");
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "QLBT", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QLBT", 0, 0);
     if (!IsStreetFightBestOfThree())
         FTBL.LoadCutsceneAndSoundProgramForArea();
     else

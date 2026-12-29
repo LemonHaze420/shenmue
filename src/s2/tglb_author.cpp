@@ -139,7 +139,7 @@ void TglbAuthorLoop_Callback(void *data) {
     if (work->context->command == TGLB_AU8) {
         switch (frame) {
         case 242: {
-            FTBL.EV_ControlPackageResources(2, 2, "TGLB", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "TGLB", 0, 0);
             FTBL.EV_lightLoad(SHEN_NAME4('l', '5', '0', '1'));
             break;
         }

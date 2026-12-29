@@ -20,8 +20,8 @@ void areaClearAreaEntities(void)
         package[2] = 0;
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)package, 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.CreateEventCharacter(3, 0, AREA_ENTITY_BASE);
         for (i = 0; i < 22; i++) {
             if (areaEntityPlacements[i].area == g_currentMap)

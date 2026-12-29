@@ -1,5 +1,6 @@
 #pragma once
 
+#include "s1/ui_elements.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -85,8 +86,6 @@ inline constexpr std::array<const char *, static_cast<std::size_t>(QteMinigameIn
     "QTEMinigame::Panel_Excite_PD", "QTEMinigame::Panel_Excite_PR", "QTEMinigame::Panel_Title_A", "QTEMinigame::Panel_Title_B", "QTEMinigame::Panel_Title_X"};
 
 // UI_QTE_MiniGame in the 80-entry element table.
-inline constexpr std::size_t kQteMinigameUiElement = 0x44;
-
 
 
 extern std::array<::shenmue::d3t::UIWindow *, static_cast<std::size_t>(QteMinigameIndicator::Count)> g_qteMinigameIndicatorWindows;

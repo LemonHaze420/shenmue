@@ -306,14 +306,14 @@ int YcpaSetup(YcpaWork *work) {
     EVT_MV_ResetMoveMain();
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"YCPA", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"YCPA", 0);
 #else
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (unsigned int)"YCPAMAIN", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (unsigned int)"YCPAMAIN", 0);
 #endif
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "YCPA", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(2, 2, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "YCPA", 0, 0);
 #endif
     FTBL.EV_FreeAuthorPak(1, "0235");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

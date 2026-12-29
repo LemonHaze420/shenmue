@@ -166,8 +166,8 @@ void TejoProgressionCallback(void *data)
 {
     switch (tejoProgression) {
     case TEJO_TRAP:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"TTRP", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"TTRP", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.ExecuteCurrAreaMainFunc("TTRP.EV3", 0);
         tejoProgression = TEJO_RATI;
         tejoWaitFlag = 311;
@@ -176,8 +176,8 @@ void TejoProgressionCallback(void *data)
     case TEJO_RATI:
         FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
         FTBL.EV_stepSetFlags(311, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"RATI", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"RATI", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         tejoProgression = TEJO_FIRST_QTE;
         tejoWaitFlag = 312;
         tejoQteEntries = tejoLowerQteEntries;
@@ -206,8 +206,8 @@ void TejoProgressionCallback(void *data)
         FTBL.EV_stepSetFlags(314, 0);
         FTBL.EV_SetPlayerFlag(12, 952, 0);
         FTBL.SetAllMapFieldDepthSlotsEnabled(0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"TOPA", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"TOPA", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.qronSetFloor(4);
         FTBL.mapSetupLighting(0);
         if (!tejoRetryMode)
@@ -234,8 +234,8 @@ void TejoProgressionCallback(void *data)
         for (index = 1; index < 32; index++)
             if (FTBL.GetMagicRoomFlag(index))
                 FTBL.EV_SetMapLightingPlacementEnabled(index, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"HIDE", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"HIDE", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.ExecuteCurrAreaMainFunc("HIDE.EV3", 0);
         tejoProgression = TEJO_ROOF;
         tejoWaitFlag = 628;
@@ -293,9 +293,9 @@ void PrepareTejoQteResources(void)
         EVT_AT_SetPos(REN_QTE_PLAYER, -1, 0.0f, 114.4f, 0.0f, 0);
     }
     FTBL.EV_FreeAuthorPak(1, "0209");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"TEJO", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "TEJO", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"TEJO", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TEJO", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0209A000");
     FTBL.EV_LoadAudio("0209A000", 1);
     FTBL.Loop3DSoundEffect(2283);
@@ -446,7 +446,7 @@ void CleanupTejoQte(void)
     tejoQteWork.state = REN_QTE_INIT;
     FTBL.naviSetFlag(0);
     FTBL.EV_FreeAuthorPak(0, "0209");
-    FTBL.EV_ControlPackageResources(0, 6, "TEJO", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TEJO", 0, 0);
     EVT_UTL_FreeNPCChara(tejoQteCharacters);
     FTBL.AT_SetLocalBaseChara(REN_QTE_PLAYER, -1);
     FTBL.AT_SetLocalBaseChara(REN_QTE_REN, -1);

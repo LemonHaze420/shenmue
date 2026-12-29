@@ -68,7 +68,7 @@ void HIDEWaitAuthor(void *taskData) {
 void HIDEEndRoom(void *taskData) {
 #if defined(SHENMUE_EVENT_OVERLAY)
     EnableHideDoor();
-    FTBL.EV_ControlPackageResources(0, 6, "HIDE", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HIDE", 0, 0);
 #else
     (void)FTBL.SetDoorSubjectEnabled(HIDE_DOOR, 1);
     (void)EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("HIDE"), 0, 0);

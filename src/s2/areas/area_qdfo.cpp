@@ -49,7 +49,7 @@ HLibTask *InitializeQdfoCharacters(HLibTask *task) {
     } while (0);
     FTBL.SetPlayerGameFlags(2, 0);
     FTBL.SetRefBoardParamsForCharaById(QDFO_RYO, 1);
-    FTBL.EV_ControlPackageResources(2, 2, "QDFO", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QDFO", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0246");
 #else
     EV_SetCharaControllerFlags(QDFO_RYO, ApplyGravity, NpcCharacterControllerState::Disabled);

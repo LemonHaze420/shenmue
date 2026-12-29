@@ -465,7 +465,7 @@ std::int32_t InitMoves(std::int16_t move, std::int16_t mode, std::int16_t animSe
         if (mode != 1)
             return 0;
         if (progress < 12) {
-            shenExecuteAICACommand(0x800abU, 0, 0);
+            sondExecuteAICACommand(0x800abU, 0, 0);
             return 1;
         }
         if (static_cast<std::uint8_t>(g_movesScreenCurrentAnimSet) == animSet && static_cast<std::int8_t>(g_movesScreenCurrentAnimSet >> 8) == index)

@@ -112,8 +112,8 @@ void RunUede(std::uintptr_t argument) {
 void UedePrepareResources(UedeWork *work) {
     FTBL.FinishLoading();
     FTBL.EV_EventSetUpHelpIcon_0(0x47, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "UEDE", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "UEDE", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "UEDE", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "UEDE", 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene(work->audio);
     FTBL.EV_LoadAudio(work->audio, 0);
@@ -464,7 +464,7 @@ void UedeEnd(void *data) {
     UedeDiceNullsub();
     UedePlacementNullsub();
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "UEDE", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "UEDE", 0, 0);
     FTBL.CheckHelpIcon(0, 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
 }

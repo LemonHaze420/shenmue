@@ -336,7 +336,7 @@ void UI_ICNQMainCallback(HLib::TaskData *) {
             const bool matched = (icon.kind == UIIconPromptKind::Directional && inputCode == icon.expectedInput) ||
                 (icon.kind == UIIconPromptKind::Button && inputCode == kIconButtonMatchCodes[icon.expectedInput]);
             if (matched) {
-                shenExecuteAICACommand(0x900abU, 0, 0);
+                sondExecuteAICACommand(0x900abU, 0, 0);
                 icon.state = UIIconNotificationState::CloseRequested;
             }
             if (icon.timeoutFrames != 0x7fff) {
@@ -430,7 +430,7 @@ void UI_SICNEnqueue(std::uint16_t state, UISicnPausePolicy pausePolicy) {
             Shenmue_nPauseState = previousPauseState & ~0x20;
         }
         if ((state & 0x400U) != 0)
-            shenExecuteAICACommand(0xaabU, 0, 0);
+            sondExecuteAICACommand(0xaabU, 0, 0);
         return;
     }
 

@@ -248,13 +248,13 @@ void DispatchKhin() {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         && FTBL.EV_GetPlayerFlag(11, 1809)
 #endif
-        && !FTBL.EV_ControlPackageResources(0, 5, "KHIN", 0, 0)) {
+        && !FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "KHIN", 0, 0)) {
         FTBL.SetPlayerControlEnabled(0);
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"KHIN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "KHIN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"KHIN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KHIN", 0, 0);
         FTBL.ExecuteCurrAreaMainFunc("KHIN.EV3", work);
     }
 

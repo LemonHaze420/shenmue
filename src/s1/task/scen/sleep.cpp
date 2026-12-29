@@ -153,7 +153,7 @@ void SetShouldSleepFlag(std::uint8_t mode) {
     DestroyTMEX();
     shenRefreshUI();
     UI_ResetConversationDetailsState();
-    shenExecuteAICACommand(0x30babU, 0, 0);
+    sondExecuteAICACommand(0x30babU, 0, 0);
     SetStatOrNotebookFlag(SHENMUE_FLAG_EV_STOP_ACTIVE, false);
     SetStatOrNotebookFlag(SHENMUE_FLAG_SLEEP_TRANSITION_MODAL_ACTIVE, false);
     g_TMEX_Flag = 5;
@@ -385,7 +385,7 @@ void SCEN_UpdatePlayerSleepScheduler(PlayerControlWork &player) {
                 DestroyTMEX();
                 shenRefreshUI();
                 UI_ResetConversationDetailsState();
-                shenExecuteAICACommand(0x30babU, 0, 0);
+                sondExecuteAICACommand(0x30babU, 0, 0);
                 SetStatOrNotebookFlag(SHENMUE_FLAG_EV_STOP_ACTIVE, false);
                 SetStatOrNotebookFlag(SHENMUE_FLAG_SLEEP_TRANSITION_MODAL_ACTIVE, false);
                 g_TMEX_Flag = 5;
@@ -443,7 +443,7 @@ void SCEN_UpdatePlayerSleepScheduler(PlayerControlWork &player) {
                         DestroyTMEX();
                         shenRefreshUI();
                         UI_ResetConversationDetailsState();
-                        shenExecuteAICACommand(0x30babU, 0, 0);
+                        sondExecuteAICACommand(0x30babU, 0, 0);
                         SetStatOrNotebookFlag(SHENMUE_FLAG_EV_STOP_ACTIVE, false);
                         SetStatOrNotebookFlag(SHENMUE_FLAG_SLEEP_TRANSITION_MODAL_ACTIVE, false);
                         g_shouldSleep = static_cast<std::uint8_t>(g_shouldSleep & ~kTmexPromptActive);

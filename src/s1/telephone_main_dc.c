@@ -756,13 +756,13 @@ static bool SettleDial(int32_t *yaw, int32_t target, int32_t *velocity) {
 static void UpdateRing(TelephoneWork *work) {
     if (work->ringAudioPhase) {
         if (work->ringAudioTimer == 1.0f) {
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
         } else if (work->ringAudioTimer > 17.999998f) {
             work->ringAudioPhase = 0;
             work->ringAudioTimer = 0.0f;
         }
     } else if (work->ringAudioTimer == 1.0f) {
-        shenExecuteAICACommand(0x705abU, 0, 0);
+        sondExecuteAICACommand(0x705abU, 0, 0);
     } else if (work->ringAudioTimer > 15.0f) {
         work->ringAudioPhase = 1;
         work->ringAudioTimer = 0.0f;
@@ -839,9 +839,9 @@ void TELM_Main(Character *character, TelephoneWork *work) {
                 TELM_GetDialFollowPosition(work, &point, &work->dialFollowPosition, work->dialCurrentYaw);
                 TELM_StartHandSequence(&work->cameraSequence, work->cameraNode, &cameraOffscreen, &point, 30.0f, nullptr, nullptr, 0.0f, 582, 0.0f, 0.0f, 0.5f,
                     30.0f, 30.0f, 1, 1);
-                shenExecuteAICACommand(0x705abU, 0, 0);
+                sondExecuteAICACommand(0x705abU, 0, 0);
             }
-            shenExecuteAICACommand(0x6abU, 0, 0);
+            sondExecuteAICACommand(0x6abU, 0, 0);
             state = 2;
             if (frame >= 43) {
                 ownerRotation.x -= 36;
@@ -873,7 +873,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
                 state = 18;
             } else {
                 state = 12;
-                shenExecuteAICACommand(0x605abU, 0, 0);
+                sondExecuteAICACommand(0x605abU, 0, 0);
             }
         }
         handFollow = 0;
@@ -885,8 +885,8 @@ void TELM_Main(Character *character, TelephoneWork *work) {
                 &work->cameraSequence, work->cameraNode, &point, &cameraOffscreen, 30.0f, nullptr, nullptr, 0.0f, 582, 0.0f, 0.0f, 0.5f, 30.0f, 30.0f, 0, 1);
             work->currentPeerNode = nullptr;
             work->currentPeerMode = -1;
-            shenExecuteAICACommand(0x705abU, 0, 0);
-            shenExecuteAICACommand(0x6abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x6abU, 0, 0);
             state = 4;
         }
         if (frame >= 43) {
@@ -919,7 +919,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             work->ringAudioTimer += 1.0f;
         }
         if (!cameraMoving && !work->cameraSequence.state) {
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             CHAR_GetLocalRotation(work->cameraNode, &cameraRotation);
             cameraRotation.x = 0x4000;
             if (work->phoneVariant) {
@@ -939,8 +939,8 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             }
         }
         if (frame == 38) {
-            shenExecuteAICACommand(0x705abU, 0, 0);
-            shenExecuteAICACommand(0x106abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x106abU, 0, 0);
             shenGetNodeByChildIdx(work->hmdl, 0)->position.y = work->receiverBaseY;
             memset(work->dialedDigits, 0, 11);
             work->dialedDigitsDirty = 1;
@@ -950,7 +950,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
     case 7:
         if (!cameraMoving && !work->cameraSequence.state) {
             work->receiverAnimTimer = 100.0f;
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             state = 12;
         }
         handFollow = 0;
@@ -960,7 +960,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
         UpdateRing(work);
         if ((work->padInput->pressedPriority & 0x200U) || ((float)(frame)) > 120.0f) {
             if (work->phoneVariant == 2) {
-                shenExecuteAICACommand(0x705abU, 0, 0);
+                sondExecuteAICACommand(0x705abU, 0, 0);
                 state = 21;
             } else {
                 point = work->dialHomePosition;
@@ -1066,7 +1066,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             work->stateTimer = 0;
             work->ringAudioPhase = 1;
             work->ringAudioTimer = 0.0f;
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             state = 8;
         }
         break;
@@ -1075,7 +1075,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             TELM_GetDialFollowPosition(work, &point, &work->digitPopupPosition, work->dialCurrentYaw);
             TELM_StartHandSequence(
                 &work->cameraSequence, work->cameraNode, nullptr, &point, 7.0f, nullptr, nullptr, 0.0f, -587, 1.0f, 8.0f, 1.0f, 10.0f, 10.0f, 0, 0);
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             state = 14;
         }
         handFollow = 0;
@@ -1086,7 +1086,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             if (!cameraMoving) {
                 work->dialTargetYawVelocity = 2548;
                 work->dialYawVelocity = 2548;
-                shenExecuteAICACommand(0x5abU, 0, 0);
+                sondExecuteAICACommand(0x5abU, 0, 0);
             }
         } else if (SettleDial(&(work->dialCurrentYaw), DialAngle(work->dialDigitIndex), &(work->dialYawVelocity))) {
             work->dialTargetYaw = DialAngle(work->dialTargetDigitDelta);
@@ -1094,7 +1094,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             TELM_GetDialFollowPosition(work, &point, &work->numberDisplayPosition, DialAngle(work->dialDigitIndex));
             TELM_StartHandSequence(
                 &work->cameraSequence, work->cameraNode, nullptr, &point, 15.0f, nullptr, nullptr, 0.0f, 587, 15.0f, 23.0f, 1.1999999f, 0.0f, 0.0f, 0, 0);
-            shenExecuteAICACommand(0x105abU, 0, 0);
+            sondExecuteAICACommand(0x105abU, 0, 0);
             state = 15;
         }
         handFollow = cameraMoving ? 0 : 2;
@@ -1112,7 +1112,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             work->dialTargetDigitDelta = 0;
             work->dialDigitIndex = 5;
             work->dialCurrentYaw = DialAngle(work->dialDigitIndex);
-            shenExecuteAICACommand(0x205abU, 0, 0);
+            sondExecuteAICACommand(0x205abU, 0, 0);
             state = 16;
         }
         handFollow = 0;
@@ -1121,7 +1121,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
     case 16:
         if (SettleDial(&(work->dialTargetYaw), DialAngle(work->dialTargetDigitDelta), &(work->dialTargetYawVelocity))) {
             work->selectionIdleTimer = 0;
-            shenExecuteAICACommand(0x305abU, 0, 0);
+            sondExecuteAICACommand(0x305abU, 0, 0);
             work->active = TELM_FindDialMatch(work);
             if (work->active != -1) {
                 if (work->phoneVariant)
@@ -1199,8 +1199,8 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             cameraRotation.x = work->savedCameraRot.x;
             TELM_StartHandSequence(
                 &work->cameraSequence, work->cameraNode, &from, &point, 30.0f, nullptr, &cameraRotation, 30.0f, 582, 0.0f, 0.0f, 0.5f, 30.0f, 30.0f, 1, 1);
-            shenExecuteAICACommand(0x206abU, 0, 0);
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x206abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             state = 12;
             TELM_StartCameraSequence(work, &work->callAuthStartPosition, &work->callAuthEndPosition, 1.25f);
             if (!work->coinChargeApplied) {
@@ -1218,7 +1218,7 @@ void TELM_Main(Character *character, TelephoneWork *work) {
             work->dialDigitIndex = 5;
             work->dialCurrentYaw = DialAngle(work->dialDigitIndex);
             state = 18;
-            shenExecuteAICACommand(0x306abU, 0, 0);
+            sondExecuteAICACommand(0x306abU, 0, 0);
         }
         handFollow = 0;
         cameraAuthUpdate = true;

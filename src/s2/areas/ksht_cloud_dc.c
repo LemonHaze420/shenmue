@@ -138,10 +138,10 @@ void SelectKshtCloudPackage(int selection) {
         FTBL.SetObjectFlagByIndex(4, 0);
         FTBL.SetObjectFlagByIndex(5, 0);
         EVT_UTL_FreeNPCChara(kshtCompanionList);
-        FTBL.EV_ControlPackageResources(0, 6, "MPK01", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "MPK01", 0, 0);
         FTBL.DebugLogToFileRemoved("MPK01 Free!!\n");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MAP_KSH3", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MAP_KSH3", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(kshtParentList, p->task);
         FTBL.SetObjectFlagByIndex(0, 1);
         FTBL.SetObjectFlagByIndex(1, 1);
@@ -165,10 +165,10 @@ void SelectKshtCloudPackage(int selection) {
         FTBL.SetObjectFlagByIndex(3, 0);
         FTBL.SetObjectFlagByIndex(4, 0);
         EVT_UTL_FreeNPCChara(kshtParentList);
-        FTBL.EV_ControlPackageResources(0, 6, "MAP_KSH3", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "MAP_KSH3", 0, 0);
         FTBL.DebugLogToFileRemoved("MAP_KSH3 Free!!\n");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MPK01", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MPK01", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(kshtCompanionAndChildList, p->task);
         FTBL.SetObjectFlagByIndex(0, 1);
         FTBL.SetObjectFlagByIndex(1, 1);
@@ -195,10 +195,10 @@ void SelectKshtCloudPackage(int selection) {
         FTBL.SetObjectFlagByIndex(4, 0);
         FTBL.SetObjectFlagByIndex(5, 0);
         EVT_UTL_FreeNPCChara(kshtCompanionList);
-        FTBL.EV_ControlPackageResources(0, 6, "MPK01", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "MPK01", 0, 0);
         FTBL.DebugLogToFileRemoved("MPK01 Free!!\n");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MAP_KSH5", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MAP_KSH5", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(kshtGuestList, p->task);
         FTBL.SetObjectFlagByIndex(0, 1);
         FTBL.EV_FreeAuthorPak(1, "0509");
@@ -215,10 +215,10 @@ void SelectKshtCloudPackage(int selection) {
         FTBL.scenCvsCtrlFree(((void *(*)(shen_name))FTBL.GetConverseDataForChara)(SHEN_NAME4('I', 'W', 'A', '_')));
         FTBL.scenCvsCtrlFree(((void *(*)(shen_name))FTBL.GetConverseDataForChara)(SHEN_NAME4('L', 'R', 'Y', '_')));
         EVT_UTL_FreeNPCChara(kshtGuestList);
-        FTBL.EV_ControlPackageResources(0, 6, "MAP_KSH5", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "MAP_KSH5", 0, 0);
         FTBL.DebugLogToFileRemoved("MAP_KSH5 Free!!\n");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MPK01", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MPK01", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(kshtCompanionList, p->task);
         FTBL.SetObjectFlagByIndex(0, 1);
         FTBL.SetObjectFlagByIndex(1, 1);
@@ -234,7 +234,7 @@ void SelectKshtCloudPackage(int selection) {
         FTBL.DebugLogToFileRemoved("MPK01 LOAD and NPC LOAD\n");
         break;
     }
-    FTBL.EV_ControlPackageResources(2, 2, "MPK00", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "MPK00", 0, 0);
 }
 void CloudAuthorCallback(void *data) {
     KshtAuthorLoop *loop = data;

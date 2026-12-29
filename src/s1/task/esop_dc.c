@@ -419,7 +419,7 @@ static void HandleOptionInput() {
     if (pressed & 0x600U) {
         state->state = 4;
         ApplyOptionValues();
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        sondExecuteAICACommand(0x900ab, 0, 0);
     } else if (repeated & 0x3000U) {
         if (repeated & 0x1000U)
             state->selectedOption = ESOP_MAX_I8(0, state->selectedOption - 1);
@@ -438,7 +438,7 @@ static void HandleOptionInput() {
     if (previousOption != state->selectedOption || previousValue != state->selectedValue) {
         SetOptionRowTokens();
         RefreshOptionHelp();
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        sondExecuteAICACommand(0x200ab, 0, 0);
     }
 }
 

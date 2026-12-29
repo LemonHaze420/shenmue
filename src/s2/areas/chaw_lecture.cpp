@@ -258,7 +258,7 @@ void ChawEndLectureCallback(void *data) {
             }
             FTBL.SuspendParticleEffect(0, chawSmoke);
             FTBL.FreeParticleEffect(0, chawSmoke);
-            FTBL.EV_ControlPackageResources(0, 6, "LECTURE", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "LECTURE", 0, 0);
             exitPosition.x = 59.6f;
             exitPosition.y = 103.4f;
             exitPosition.z = 308.7f;

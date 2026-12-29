@@ -1443,7 +1443,7 @@ constexpr float lift = 0.01f;
     elapsed = frame + -69.000015f;
     if (engaging) {
         if (frame == 68.0f)
-            shenExecuteAICACommand(0x307ab, 0, 0);
+            sondExecuteAICACommand(0x307ab, 0, 0);
         if (!(68.0f > frame) && !(frame > 100.0f)) {
             if (!(97.0f > frame)) {
                 model->rotation.x = 0;
@@ -1479,7 +1479,7 @@ Mt5Object *const node = shenGetNodeByChildIdx(model, 10);
 }
 } else {
         if (!(69.000015f > frame) && 70.000015f > frame)
-            shenExecuteAICACommand(0x407ab, 0, 0);
+            sondExecuteAICACommand(0x407ab, 0, 0);
         if (!(69.000015f > frame) && !(frame > 78.000015f)) {
             if (!(75.000015f > frame)) {
                 model->rotation.x = -910;
@@ -2054,7 +2054,7 @@ void VEHI_DriveBicycle(Character *character, MotionInformationPrefix *motion, Bi
         }
         if (!g_bicycleControlFlags[0] && (input->held & 0x40U)) {
             if (g_bicycleControlFlags[8] && !(g_vehicleRiderGlobals.targetPlaybackRate > 0.05555555f)) {
-                shenExecuteAICACommand(0x207ab, 0, 0);
+                sondExecuteAICACommand(0x207ab, 0, 0);
                 g_bicycleControlFlags[8] = 0;
             }
             if (animation == 0xa003) {
@@ -2091,7 +2091,7 @@ void VEHI_DriveBicycle(Character *character, MotionInformationPrefix *motion, Bi
         g_bicycleControlFlags[4] = 0;
     }
     if (!g_bicycleControlFlags[0] && (input->held & 2U) && !(((int8_t)(g_bicycleControlFlags[7])) > 0)) {
-        shenExecuteAICACommand(0x305a9, 0, 0);
+        sondExecuteAICACommand(0x305a9, 0, 0);
         g_bicycleControlFlags[7] = 50;
     } else if (((int8_t)(g_bicycleControlFlags[7])) > 0) {
         --g_bicycleControlFlags[7];
@@ -2137,12 +2137,12 @@ void VEHI_DriveBicycle(Character *character, MotionInformationPrefix *motion, Bi
     if (g_vehicleRiderGlobals.playbackRate > 0.0f) {
         const int32_t sound = ((int8_t)(g_bicycleControlFlags[6]));
         if (!sound && frame > 8.0f && 14.0f > frame) {
-            shenExecuteAICACommand(0x7ab, 0, 0);
+            sondExecuteAICACommand(0x7ab, 0, 0);
             g_bicycleControlFlags[6] = 1;
         } else if (sound == 1 && frame > 15.0f && 22.0f > frame) {
             g_bicycleControlFlags[6] = 0;
         } else if (!sound && frame > 26.0f && 32.0f > frame) {
-            shenExecuteAICACommand(0x107ab, 0, 0);
+            sondExecuteAICACommand(0x107ab, 0, 0);
             g_bicycleControlFlags[6] = 1;
         } else if (sound == 1 && frame > 0.0f && 5.0f > frame) {
             g_bicycleControlFlags[6] = 0;
@@ -2160,10 +2160,10 @@ void VEHI_DriveBicycle(Character *character, MotionInformationPrefix *motion, Bi
     }
     speed = g_vehicleRiderGlobals.targetPlaybackRate > 0.037037034f ? g_vehicleRiderGlobals.targetPlaybackRate : 0.0f;
     if (speed > 0.0f && !g_bicycleControlFlags[9]) {
-        shenExecuteAICACommand(0x507ab, 0, 0);
+        sondExecuteAICACommand(0x507ab, 0, 0);
         g_bicycleControlFlags[9] = 1;
     } else if (speed == 0.0f && g_bicycleControlFlags[9]) {
-        shenExecuteAICACommand(0x607ab, 0, 0);
+        sondExecuteAICACommand(0x607ab, 0, 0);
         g_bicycleControlFlags[9] = 0;
     }
 

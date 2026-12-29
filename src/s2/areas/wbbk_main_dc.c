@@ -316,7 +316,7 @@ void UpdateBookGame(void *data) {
                 ResetBookMotionLayers();
                 SetBookActorMotion(BOOK_RYO, 6273);
                 FTBL.mtwkSetSpeed(RYO_MOTION, 1.3f, 0);
-                FTBL.SetMotionRegionEvalTime(RYO_MOTION, 538, 0);
+                FTBL.mtwkSetRegionEvalTime(RYO_MOTION, 538, 0);
                 PlayBookVoice(6, bookRound + 1);
                 FTBL.GetCharaPosition(BOOK_RYO, -1, &p, 0);
                 FTBL.UpdateMotionWorkWithPosition(SAI_MOTION, &p, 1);
@@ -520,7 +520,7 @@ void BeginBookCarry(void) {
     book.idleFrames = 0;
     BookQteLoadingBusyNullsub();
     FTBL.EV_SetCharaControllerFlags(BOOK_RYO, 1, 0);
-    FTBL.EV_ControlPackageResources(2, 1, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_FLAGS, 0, 0, 0);
     for (i = 0; i < 20; i++) {
         shen_name actor = BOOK_FIRST + i;
         SHENMUE_EVENT_BOUNDARY();
@@ -613,10 +613,10 @@ void BeginDroppedBooks(void) {
     ResetBookMotionLayers();
     if (book.mirror < 0) {
         FTBL.mtwkRequestMotion(RYO_MOTION, 6281, 0);
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, 1, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, 1, 0);
     } else {
         FTBL.mtwkRequestMotion(RYO_MOTION, 6282, 0);
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, 1, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, 1, 0);
     }
     FTBL.EV_SetCharaControllerFlags(BOOK_DYNAMIC, 1, 0);
     CopyBookPlayerAnchor(BOOK_RYO);
@@ -667,7 +667,7 @@ void UpdateBookDrop(void) {
         FTBL.SetMotionRegionFlag(RYO_MOTION, 69, 2, 0);
         SetBookActorMotion(BOOK_RYO, 6280);
         FTBL.mtwkSetSpeed(RYO_MOTION, 1, 0);
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, 250, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, 250, 0);
         CopyBookPlayerAnchor(BOOK_RYO);
         SetBookPlayerCamera(FTBL.shenGetRandomInt32(2) + 2030);
         StackBooks(20);
@@ -766,7 +766,7 @@ void UpdateBookDrop(void) {
         QueueBookSmoke(&q, 20, 5);
     }
     if (book.animationFrame == 90)
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, book.animationFrame + 160.f, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, book.animationFrame + 160.f, 0);
     if (book.animationFrame == 270)
         FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
     if (book.animationFrame >= 180) {
@@ -855,7 +855,7 @@ void UpdateBookCarryLoop(void) {
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BOOK_RYO), 1);
         FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(BOOK_RYO), 10, 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(BOOK_RYO), 0x188c, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(BOOK_RYO), 40, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(BOOK_RYO), 40, 0);
         return;
     }
     if (CheckBookCarryQte() == 1) {
@@ -1026,7 +1026,7 @@ void ChangeBookCarryMotion(int preset, signed char transition) {
     if (book.side)
         FTBL.SetMotionRegionFlag(RYO_MOTION, 69, 0, 0);
     FTBL.mtwkRequestMotion(RYO_MOTION, PRESET(preset).motion, 0);
-    FTBL.SetMotionRegionEvalTime(RYO_MOTION, PRESET(preset).firstFrame, 0);
+    FTBL.mtwkSetRegionEvalTime(RYO_MOTION, PRESET(preset).firstFrame, 0);
     book.frame = PRESET(preset).firstFrame;
     book.current = preset;
     book.previousRootX = 0;
@@ -1609,7 +1609,7 @@ void BookPickUpStack(void) {
         else
             FTBL.SetMotionTimeRelated(RYO_MOTION, 1, 5, 6276);
         FTBL.mtwkSetExtraFlag(RYO_MOTION, 15, 0);
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, 29, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, 29, 0);
         ++book.phase;
         break;
     case 1:
@@ -1673,7 +1673,7 @@ void BookPickUpStack(void) {
         rotation.y = SampleBookCarryTrack(bookInitialCarryTracks[bookStackIndex], &target, 0, 0);
         END(BOOK_RYO, &target, &rotation);
         FTBL.mtwkRequestMotion(RYO_MOTION, bookMotionPresets[book.current].motion, 0);
-        FTBL.SetMotionRegionEvalTime(RYO_MOTION, bookMotionPresets[book.current].firstFrame, 0);
+        FTBL.mtwkSetRegionEvalTime(RYO_MOTION, bookMotionPresets[book.current].firstFrame, 0);
         FTBL.mtwkSetRequestedRootMode(RYO_MOTION, 1);
         FTBL.SetMotionFrameTime(RYO_MOTION, 10, 0);
         book.frames = 0;

@@ -99,8 +99,8 @@ void KoroInitCallback(void *data)
         camera[1] = 0;
         FTBL.camCtrlUtil(17, camera);
         SHENMUE_EVENT_BOUNDARY();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"KORO", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"KORO", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         koroFlags.lightOn = 0;
         koroFlags.controlsRestored = 1;
         FTBL.ptycCharaUnlock(KORO_REN);
@@ -108,7 +108,7 @@ void KoroInitCallback(void *data)
         KORO_SET_GRAVITY(KORO_TRASH, 0);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KORO_RYO), 71, 0, 0);
         SHENMUE_EVENT_BOUNDARY();
-        FTBL.EV_ControlPackageResources(2, 2, "KORO", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KORO", 0, 0);
         for (index = 0; index < KORO_SCRAP_COUNT; index++) {
             switch (FTBL.shenGetRandomInt32(4)) {
             case 0:
@@ -242,7 +242,7 @@ void KoroDoorDoneCallback(void *data)
 void KoroDustBoxCallback(void *data)
 {
     koroWork.age++;
-    FTBL.EV_ControlPackageResources(2, 2, "KORO", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KORO", 0, 0);
     if (koroWork.age == 50)
         FTBL.EVS_LoopCamera(1031, KORO_RYO, KORO_RYO);
     if (koroWork.age == 110)
@@ -263,9 +263,9 @@ void KoroDustBoxCallback(void *data)
         rotation.z = 0;
         FTBL.EV_AT_SetPos(KORO_RYO, 0x38000000U, &position);
         FTBL.EV_AT_SetAngY_0(KORO_RYO, 0x38000000U, &rotation, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "KORO", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KORO", 0, 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KORO_RYO), 8323, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(KORO_RYO), 120.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(KORO_RYO), 120.0f, 0);
         FTBL.srchSetLookMode();
         FTBL.SetDisplayFlagForProp(KORO_PROP, 0);
         koroWork.phase++;
@@ -297,7 +297,7 @@ void KoroDustBoxCallback(void *data)
     case 5: {
         EventDateTime dateTime;
         int minutes;
-        FTBL.EV_ControlPackageResources(0, 6, "KORO", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KORO", 0, 0);
         FTBL.EV_stepSetFlags(267, 0);
         FTBL.HLib_DestroyCurrentTask();
         FTBL.GetCurrentDateTime((DateTime *)&dateTime);
@@ -328,11 +328,11 @@ void KoroPushSwitch(void)
     FTBL.HLib_SetupTimedTask(FTBL.HLib_EnqueueTaskWithoutParameter(KoroSwitchRevealCallback, 4, 13, KORO_TASK), 1);
     FTBL.EV_SetCharaControllerFlags(KORO_RYO, 1, 0);
     KORO_SET_GRAVITY(KORO_RYO, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "KORO", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KORO", 0, 0);
     FTBL.EVS_LoopCamera(2000, KORO_RYO, KORO_RYO);
     FTBL.ApplyScenarioTranslationAndRotation(&origin, &rotation, &position);
     KoroPlayMotion(KORO_RYO, 8326);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(KORO_RYO), 60.0f, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(KORO_RYO), 60.0f, 0);
     KoroPlaceCharacter(KORO_RYO, &position, rotation.y);
     FTBL.EV_EnableCharacterDisplay(KORO_RYO);
     FTBL.HLib_SetupTimedTask(FTBL.HLib_EnqueueTaskWithoutParameter(KoroSwitchLightCallback, 4, 13, KORO_TASK), 30);

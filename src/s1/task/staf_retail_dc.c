@@ -193,8 +193,8 @@ void Module_STAF(TaskData *unused0) {
     work->delay = 0;
     work->film = film;
     SetAudioScene(((uint32_t)(g_sceneId)), 2, "rim004.snd");
-    shenExecuteAICACommand(0x9a8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 2, 0x62);
+    sondExecuteAICACommand(0x9a8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 2, 0x62);
     SAVE_Init(1);
     HLib_DelayTask(task, 0x5a);
 }

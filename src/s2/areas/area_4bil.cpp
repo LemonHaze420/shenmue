@@ -149,7 +149,7 @@ void Update4Bil(void *)
         SHENMUE_EVENT_BOUNDARY();
         FTBL.shenToggleAreaFlags(0);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(BIL_REN), 0);
-        FTBL.EV_ControlPackageResources(2, 4, bilPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bilPackage, 0, 0);
         FTBL.EV_SetPlayerFlag(12, 1006, 0);
         FTBL.HLib_SetupTaskDelay(bilControl.nextStage());
         break;
@@ -271,7 +271,7 @@ void Setup4Bil()
     FTBL.CreateEventCharacter(3, 0, BIL_BASE);
     FTBL.EV_AT_SetPos(BIL_BASE, 0x78000000, &basePosition);
     FTBL.EV_AT_SetAngY_0(BIL_BASE, 0x38000000, &baseRotation, 0);
-    FTBL.EV_ControlPackageResources(2, 4, bilPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bilPackage, 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0063");
     routeSelection = 0;
     if (FTBL.EV_GetPlayerFlag(11, 311)) {

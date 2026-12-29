@@ -220,7 +220,7 @@ void sndClearSceneState();
 void SetSoundBankAllocation(std::int32_t bank, std::uint32_t bytes);
 std::int32_t GetSystemAudioOutputMode();
 void SetSystemAudioOutputMode(std::int32_t mode);
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void LoadSoundBankData(const char *directory, const char *filename, std::uint32_t bank);
 bool LoadWholeSoundBank(const char *directory, const char *filename, std::int32_t bank);
 bool LoadStreamedSoundBank(const char *directory, const char *filename, std::int32_t bank, std::uint32_t bufferBytes);

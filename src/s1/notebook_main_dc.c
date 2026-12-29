@@ -34,7 +34,7 @@ int32_t MEMO_Update() {
                 if (g_notebookManualSession)
                     UI_SICNClearAll();
                 shenForceClearCurrentSubtitles(nullptr);
-                shenExecuteAICACommand(0x5a0U, 4, 0);
+                sondExecuteAICACommand(0x5a0U, 4, 0);
                 if (g_sceneId == 80)
                     SOND_SetNotebookAudioMode(0);
             } else if (work->draw.model) {
@@ -75,14 +75,14 @@ int32_t MEMO_Update() {
             if (!textureBytes) {
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             textureFile = HLib_AllocHeapMemBlock(textureBytes, SHEN_NAME4('M', 'E', 'M', 'T'));
             if (!textureFile) {
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             shenLoadFile("model/item", "MEMOTEX.SPR", textureFile, ((int32_t)(textureBytes)));
@@ -104,7 +104,7 @@ int32_t MEMO_Update() {
                 HLib_FreeTaskDataDefault(((TaskData *)(g_notebookTextureFile)));
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             g_notebookTextureFile = textureFile;
@@ -119,7 +119,7 @@ int32_t MEMO_Update() {
                 HLib_FreeTaskDataDefault(((TaskData *)(g_notebookTextureFile)));
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             modelFile = ((PakChunkHeader *)(ReadFile("model/item", "MMA0201G.MT5", SHEN_NAME4('M', 'E', 'M', 'O'))));
@@ -129,7 +129,7 @@ int32_t MEMO_Update() {
                 HLib_FreeTaskDataDefault(((TaskData *)(g_notebookTextureFile)));
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             model = MEMO_LoadModel(modelFile, g_notebookModelTextures, g_notebookStripTextures);
@@ -140,7 +140,7 @@ int32_t MEMO_Update() {
                 HLib_FreeTaskDataDefault(((TaskData *)(modelFile)));
                 if (restoreLoading == 1)
                     SetLoadingEnabled(1);
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
                 return 1;
             }
             work->draw.model = ((Mt5Object *)(model->model));
@@ -159,7 +159,7 @@ int32_t MEMO_Update() {
             work->requestMode = 1;
             if (g_sceneId == 80)
                 SOND_SetNotebookAudioMode(1);
-            shenExecuteAICACommand(0x5a0U, 4, -64);
+            sondExecuteAICACommand(0x5a0U, 4, -64);
             ryo = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->ryo;
             g_notebookSavedMotionVisible = CHAR_HasMotionFlags(ryo, 3);
             g_notebookSavedShadowVisible = CHAR_IsShadowVisible(ryo);
@@ -219,7 +219,7 @@ int32_t MEMO_Update() {
                 work->frontStack->scale.y = ((float)(75 - work->rightPages)) * 0.0143f;
             }
             MEMO_CommitNextPage();
-            shenExecuteAICACommand(0xb00abU, 0, 0);
+            sondExecuteAICACommand(0xb00abU, 0, 0);
             if (restoreLoading)
                 SetLoadingEnabled(1);
             break;
@@ -269,7 +269,7 @@ int32_t MEMO_Update() {
                 work->pagePosition = work->turningPage->position.x;
                 MEMO_PrepareNextPage();
                 ++g_notebookPageTurnCount;
-                shenExecuteAICACommand(0xb00abU, 0, 0);
+                sondExecuteAICACommand(0xb00abU, 0, 0);
             } else {
                 MEMO_PrepareNextPage();
                 ++g_notebookPageTurnCount;
@@ -291,7 +291,7 @@ int32_t MEMO_Update() {
     work->backStack->scale.y = 0.0f;
     work->backStack->scale.z = 0.0f;
 }
-                shenExecuteAICACommand(0xc00abU, 0, 0);
+                sondExecuteAICACommand(0xc00abU, 0, 0);
             }
             work->turningPage->rotation.z = 0;
             work->state = 4;
@@ -311,7 +311,7 @@ int32_t MEMO_Update() {
                 work->pagePosition = work->turningPage->position.x;
                 --g_notebookPageTurnCount;
                 MEMO_PreparePreviousPage();
-                shenExecuteAICACommand(0xb00abU, 0, 0);
+                sondExecuteAICACommand(0xb00abU, 0, 0);
             } else {
                 float previousPosition;
                 --g_notebookPageTurnCount;
@@ -332,7 +332,7 @@ int32_t MEMO_Update() {
     work->frontStack->scale.y = 0.0f;
     work->frontStack->scale.z = 0.0f;
 }
-                shenExecuteAICACommand(0xc00abU, 0, 0);
+                sondExecuteAICACommand(0xc00abU, 0, 0);
             }
             work->turningPage->rotation.z = 32768;
             work->state = 5;

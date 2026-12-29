@@ -85,18 +85,18 @@ void AnaTobiLoad(void *data)
     switch (anaTobiWork.phase) {
     case 0:
         AnaTobiDebugPrint("PACK LOAD");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)ANATOBI_PACKAGE, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)ANATOBI_PACKAGE, 0);
         anaTobiWork.phase++;
         break;
     case 1:
         FTBL.DebugLogToFileRemoved(".");
-        if (!FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
             anaTobiWork.phase = 4;
         break;
     case 4:
         AnaTobiDebugPrint("PACK LOAD FINISH");
-        FTBL.EV_ControlPackageResources(2, 4, ANATOBI_PACKAGE, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, ANATOBI_PACKAGE, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, ANATOBI_PACKAGE, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, ANATOBI_PACKAGE, 0, 0);
         FTBL.EV_SetCharaControllerFlags(ANATOBI_RYO, 1, 0);
         FTBL.EV_EnableCharacterDisplay(ANATOBI_RYO);
         FTBL.SetRefBoardParamsForCharaById(ANATOBI_HOLE, 1);
@@ -195,7 +195,7 @@ void AnaTobiHoleJump(void *data)
                 position.y = 1.5f;
                 position.z = 1.5f;
                 FTBL.SetCharaTargetTransformOffset(ANATOBI_RYO, &position, 1);
-                FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANATOBI_RYO), 17.0f, 0);
+                FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANATOBI_RYO), 17.0f, 0);
                 anaTobiWork.phase++;
             } else {
                 AnaTobiDebugPrint("QTE:N.G.");
@@ -204,7 +204,7 @@ void AnaTobiHoleJump(void *data)
                 position.y = 1.0f;
                 position.z = 1.5f;
                 FTBL.SetCharaTargetTransformOffset(ANATOBI_RYO, &position, 1);
-                FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANATOBI_RYO), 10.0f, 0);
+                FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANATOBI_RYO), 10.0f, 0);
                 FTBL.SetScreenFilmFade(60, 0, 0, 0, 0, 255, 0, 0, 0);
                 anaTobiWork.phase = 10;
             }
@@ -408,7 +408,7 @@ void AnaTobiExit(void *data)
 {
     FTBL.DebugLogToFileRemoved("EXIT\n");
     AnaTobiFreeNpcs();
-    FTBL.EV_ControlPackageResources(0, 6, ANATOBI_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, ANATOBI_PACKAGE, 0, 0);
     FTBL.HLib_DestroyCurrentTask();
     FTBL.HLib_DestroyTaskInternal(anaTobiWork.debugTask);
     FTBL.EV_NPC_NewLoadSw_0(1);
@@ -481,7 +481,7 @@ void AnaTobiDebugInit(void)
 void AnaTobiNpcLoadWait(void *data)
 {
     int i;
-    if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
         return;
     if (anaTobiLoader.names) {
         for (i = 0; anaTobiLoader.names[i]; i++) {
@@ -503,7 +503,7 @@ void AnaTobiLoadNpcs(const char *package, shen_name *names, void (*callback)(voi
     anaTobiLoader.names = names;
     anaTobiLoader.package = package;
     if (package)
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)anaTobiLoader.package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)anaTobiLoader.package, 0);
     if (anaTobiLoader.names) {
         for (i = 0; anaTobiLoader.names[i]; i++) {
             FTBL.CheckWarmStartNpcRoute(anaTobiLoader.names[i]);
@@ -517,7 +517,7 @@ void AnaTobiFreeNpcs(void)
 {
     int i;
     if (anaTobiLoader.package)
-        FTBL.EV_ControlPackageResources(0, 6, anaTobiLoader.package, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, anaTobiLoader.package, 0, 0);
     if (anaTobiLoader.names) {
         for (i = 0; anaTobiLoader.names[i]; i++)
             FTBL.npcLockUnlock(anaTobiLoader.names[i]);

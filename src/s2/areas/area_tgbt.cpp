@@ -152,7 +152,7 @@ void InitializeTgbtResources(TgbtEventWork *work)
     FTBL.EnterDoorSubscene(TGBT_AREA);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0280A000.smp");
-    FTBL.EV_ControlPackageResources(2, 4, "TGBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TGBT", 0, 0);
     FTBL.SetDoorSubjectEnabled(TGBT_PROP, 0);
     FTBL.EV_LoadAudio("0280A000", 0);
     FTBL.EV_FreeAuthorPak(1, "0280");

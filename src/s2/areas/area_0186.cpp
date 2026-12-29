@@ -310,7 +310,7 @@ void CleanupE0186(AreaAuthorTaskParameter *parent)
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
     EVT_UTL_FreeNPCChara(characters);
-    FTBL.EV_ControlPackageResources(0, 6, "0186A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0186A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0186");
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA)

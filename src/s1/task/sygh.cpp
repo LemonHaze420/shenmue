@@ -205,7 +205,7 @@ std::uint16_t ResolveMovesScreenEntry(std::int16_t entry, std::int16_t mode, std
     }
     if (mode == 1) {
         if (table.progress[static_cast<std::size_t>(index)] < 12) {
-            shenExecuteAICACommand(264364U, 0, 0);
+            sondExecuteAICACommand(264364U, 0, 0);
             return 1;
         }
         const std::uint16_t selection = static_cast<std::uint16_t>(resolvedSet | (static_cast<std::uint16_t>(index) << 8));
@@ -529,7 +529,7 @@ void CtrlTrainingHelp_SYGH_Callback(HLib::TaskData *) {
     }
     const std::uint16_t pressed = g_inputState.slots[0].pressedPriority;
     if ((pressed & kAcceptButton) != 0 || (g_moveHelpPopupState != 0 && (pressed & kHelpButton) != 0)) {
-        shenExecuteAICACommand(kToggleSoundCommand, 0, 0);
+        sondExecuteAICACommand(kToggleSoundCommand, 0, 0);
         g_moveHelpPopupState = static_cast<std::uint8_t>((g_moveHelpPopupState + 1) & 0xf1);
         if ((g_moveHelpPopupState & 1) == 0) {
             g_moveHelpPopupState |= 0x10;

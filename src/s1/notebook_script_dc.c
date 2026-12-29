@@ -14,7 +14,7 @@ uint8_t g_notebookAdvanceRequested = 0;
 void MEMO_RequestClose() {
     if (g_notebookModelWork.draw.model) {
         shenForceClearCurrentSubtitles(nullptr);
-        shenExecuteAICACommand(0x5a0U, 4, 0);
+        sondExecuteAICACommand(0x5a0U, 4, 0);
         if (g_sceneId == 80)
             SOND_SetNotebookAudioMode(0);
         g_notebookModelWork.state = 8;

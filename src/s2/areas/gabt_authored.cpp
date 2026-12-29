@@ -167,11 +167,11 @@ void GabtPrepareAuthorLighting(GabtAuthorWork *work) {
     switch (work->author) {
     case GABT_PRACTICE:
     case GABT_INTRO:
-        FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
         FTBL.EV_lightLoad(SHEN_NAME4('l', '3', '0', '4'));
         break;
     case GABT_RESULT:
-        FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
         FTBL.EV_lightLoad(SHEN_NAME4('l', '7', '0', '1'));
         break;
     }

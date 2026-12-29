@@ -42,13 +42,13 @@ void YcpaPrepareAdvice(void) {
 #endif
     FTBL.npcLockUnlock(YCPA_YUA);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(2, 4, "YCPASUB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "YCPASUB", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.HLib_EnqueueTaskWithoutParameter(YcpaAdviceCallback, 4, 11, YCPA_TASK);
 #else
     FTBL.CheckWarmStartNpcRoute(YCPA_REN);
     FTBL.ForceLoadNpc(YCPA_REN);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.EV_SetCharacterAlphaEnabled(YCPA_REN, 0);
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_REN), 0, 3);
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(YCPA_REN), 0, 0);
@@ -57,9 +57,9 @@ void YcpaPrepareAdvice(void) {
     FTBL.SetRefBoardParamsForCharaById(YCPA_REN, 1);
     FTBL.EV_SetCharaControllerFlags(YCPA_REN, 1, 1);
     FTBL.EV_SetCharaControllerFlags(YCPA_REN, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (unsigned int)"YCPAMAIN", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (unsigned int)"YCPAMAIN", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "YCPA", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0235");
     FTBL.CreateEventCharacter(3, 0, YCPA_BASE);
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('D', 'U', 'M', '_'));

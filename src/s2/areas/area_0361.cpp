@@ -197,7 +197,7 @@ void Cleanup0361(Area0361Parameter *parent) {
         }
     }
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, AREA_0361_ARCHIVE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, AREA_0361_ARCHIVE, 0, 0);
     FTBL.EV_FreeAuthorPak(0, AREA_0361_CONVERSATION);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();

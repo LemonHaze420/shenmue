@@ -12,7 +12,7 @@ namespace shenmue::s2 {
 #if !defined(SHENMUE_EVENT_OVERLAY) || defined(SHENMUE_KHIN_DISPLAY_TOKENS)
 #if defined(SHENMUE_EVENT_OVERLAY)
 void KhinDisplayTokensCallback(void *data) {
-    FTBL.AddThisToCashOrSegaCoins(0, 0);
+    FTBL.AddThisToCashOrSegaCoins(0, MONEY_SEGA_COINS);
     FTBL.HLib_DestroyCurrentTask();
 }
 #else

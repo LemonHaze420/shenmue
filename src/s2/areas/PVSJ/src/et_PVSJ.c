@@ -923,9 +923,9 @@ void PvsjLoadVoice(PvsjEventWork *work, shen_name character)
         sprintf(work->voicePrefix, "0104");
     }
     FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PATI] %i,%i,%i\n", work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
-    FTBL.EV_ControlPackageResources(5, (int)work->voiceLoadBuffer, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 5, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
+    FTBL.EV_pakUtils(PAK_LOAD_AFS_WITH_MODE, (int)work->voiceLoadBuffer, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_AFS, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
     source = FTBL.LoadCurrentPakBinary(work->voicePrefix);
     size = FTBL.GetCurrentPakBinarySize(work->voicePrefix) / 4 * 4;
     FTBL.DebugLogToFileRemoved("EV_PAK [PATI] %08x,%08x,%08x->", work->gamePartition, source, size);
@@ -936,11 +936,11 @@ void PvsjLoadVoice(PvsjEventWork *work, shen_name character)
     FTBL.DebugLogToFileRemoved("%08x\n", work->voiceLengths);
     memcpy(work->voiceLengths, source, size);
     FTBL.DebugLogToFileRemoved("EV_FREE_PAKFILE_AFS [PATI] %i,%i,%i\n", work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
-    FTBL.EV_ControlPackageResources(0, 12, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, work->gamePartition, pvsjVoicePartitions[i].text, pvsjVoicePartitions[i].sound);
     FTBL.DebugLogToFileRemoved("PATI_VOICE_NAME:%s\n", work->voicePrefix);
     FTBL.EV_FreeAuthorPak(1, work->voicePrefix);
-    FTBL.EV_ControlPackageResources(2, 2, "PATI", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "PATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "PATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "PATI", 0, 0);
 }
 
 void SetPatiVoice(const char *prefix, const char *code, int delay)
@@ -1495,19 +1495,19 @@ void AreaPVSJMain(void *argument)
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(PVSJ_PLAYER), 0xf002, 0);
 #endif
     FTBL.DebugLogToFileRemoved("PVSJ:New-Load [PVSJ]PAK\n");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PVSJ", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PVSJ", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.DebugLogToFileRemoved("PVSJ:New-Load [PATI]PAK\n");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PATI", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.DebugLogToFileRemoved("PVSJ:New-Load [PVSJ]afs\n");
-    work->jobPartition = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(7), (int)"PVSJ.afs", 0);
+    work->jobPartition = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PVSJ.afs", 0);
     FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PVSJ] %i\n", work->jobPartition);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (work->jobPartition == PVSJ_INVALID_PARTITION)
         FTBL.EventAssertNullsub(__FILE__, 1807);
     FTBL.DebugLogToFileRemoved("PVSJ:New-Load [PATI]afs\n");
-    work->gamePartition = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(7), (int)"PATI.afs", 0);
+    work->gamePartition = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI.afs", 0);
     FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PATI] %i\n", work->gamePartition);
     if (work->gamePartition == PVSJ_INVALID_PARTITION)
         FTBL.EventAssertNullsub(__FILE__, 1811);
@@ -1540,7 +1540,7 @@ void PvsjFinish(PvsjEventWork *work)
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     if (work->gamePartition != PVSJ_INVALID_PARTITION) {
         FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION [PATI].afs %i\n", work->gamePartition);
-        FTBL.EV_ControlPackageResources(1, 1, work->gamePartition, 0, 0);
+        FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, work->gamePartition, 0, 0);
         work->gamePartition = PVSJ_INVALID_PARTITION;
     }
     FTBL.HLib_FreeTaskData(work->voiceLoadBuffer);
@@ -1548,13 +1548,13 @@ void PvsjFinish(PvsjEventWork *work)
 #endif
     if (work->jobPartition != PVSJ_INVALID_PARTITION) {
         if (work->customerPartition != -1) {
-            if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
                 FTBL.DebugLogToFileRemoved("EV_DESTROY_PAKFILE_AFS [PVSJ]\n");
-                FTBL.EV_ControlPackageResources(0, 13, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
                     pvsjCustomerPartitions[work->customerPartition].hands);
             } else {
                 FTBL.DebugLogToFileRemoved("EV_FREE_PAKFILE_AFS [PVSJ]\n");
-                FTBL.EV_ControlPackageResources(0, 12, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
                     pvsjCustomerPartitions[work->customerPartition].hands);
             }
             work->customerPartition = -1;
@@ -1564,11 +1564,11 @@ void PvsjFinish(PvsjEventWork *work)
 #else
         FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION [PVSJ].afs %i\n", work->jobPartition);
 #endif
-        FTBL.EV_ControlPackageResources(1, 1, work->jobPartition, 0, 0);
+        FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, work->jobPartition, 0, 0);
         work->jobPartition = PVSJ_INVALID_PARTITION;
     }
-    FTBL.EV_ControlPackageResources(0, 6, "PATI", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "PVSJ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "PATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "PVSJ", 0, 0);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.EV_FreeAuthorPak(0, "0104");
 #else
@@ -1636,7 +1636,7 @@ void PvsjSetCamera(int id, shen_name eye, shen_name target, int delay, PvsjEvent
 #endif
     if (id == work->cameraId && eye == work->cameraEye && target == work->cameraTarget)
         return;
-    FTBL.EV_ControlPackageResources(2, 4, "PATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "PATI", 0, 0);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     eyeText[0] = eye;
     targetText[0] = target;
@@ -2188,9 +2188,9 @@ void PvsjMainCallback(void *data)
             pvsjCustomerPartitions[work->customerPartition].models, pvsjCustomerPartitions[work->customerPartition].hands);
         if (partition != -1)
             FTBL.EventAssertNullsub(__FILE__, 2171);
-        FTBL.EV_ControlPackageResources(0, 8, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
             pvsjCustomerPartitions[work->customerPartition].hands);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         switch (pvsjCustomerPartitions[work->customerPartition].highHands) {
         default:
         case 0:
@@ -2229,16 +2229,16 @@ void PvsjMainCallback(void *data)
         FTBL.DebugLogToFileRemoved("EV_FREE_PAKFILE_AFS [PVSJ]\n");
         if (work->customerPartition == -1)
             FTBL.EventAssertNullsub(__FILE__, 2223);
-        FTBL.EV_ControlPackageResources(0, 12, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
             pvsjCustomerPartitions[work->customerPartition].hands);
         work->customerPartition = -1;
         FTBL.SetPlayerControlEnabled(0);
         FTBL.npcLockUnlock(work->customer);
-        if (!FTBL.EV_ControlPackageResources(0, 5, "PATI", 0, 0)) {
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "PATI", 0, 0)) {
             FTBL.DebugLogToFileRemoved("PVSJ:Re-Load [PATI]PAK\n");
-            result = FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PATI", 0);
+            result = FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI", 0);
             FTBL.DebugLogToFileRemoved("PVSJ:EV_PAKLOAD = %i\n", result);
-            result = FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            result = FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.DebugLogToFileRemoved("PVSJ:EV_WAIT_PAKLOAD = %i\n", result);
         } else
             FTBL.DebugLogToFileRemoved("PVSJ:Already-Load [PATI]PAK\n");
@@ -2831,7 +2831,7 @@ void PvsjMainCallback(void *data)
         PvsjReleaseVoice(work);
         if (work->gamePartition != PVSJ_INVALID_PARTITION) {
             FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION [PATI].afs %i\n", work->gamePartition);
-            FTBL.EV_ControlPackageResources(1, 1, work->gamePartition, 0, 0);
+            FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, work->gamePartition, 0, 0);
             work->gamePartition = PVSJ_INVALID_PARTITION;
         }
         partition = work->customerPartition;
@@ -2854,9 +2854,9 @@ void PvsjMainCallback(void *data)
             pvsjCustomerPartitions[work->customerPartition].hands);
         if (partition != -1)
             FTBL.EventAssertNullsub(__FILE__, 2934);
-        FTBL.EV_ControlPackageResources(0, 8, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
             pvsjCustomerPartitions[work->customerPartition].hands);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         switch (pvsjCustomerPartitions[work->customerPartition].highHands) {
         case 0:
         default:
@@ -2895,22 +2895,22 @@ void PvsjMainCallback(void *data)
         FTBL.DebugLogToFileRemoved("EV_FREE_PAKFILE_AFS [PVSJ]\n");
         if (work->customerPartition == -1)
             FTBL.EventAssertNullsub(__FILE__, 2986);
-        FTBL.EV_ControlPackageResources(0, 12, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, work->jobPartition, pvsjCustomerPartitions[work->customerPartition].models,
             pvsjCustomerPartitions[work->customerPartition].hands);
         work->customerPartition = -1;
         FTBL.SetPlayerControlEnabled(0);
         FTBL.npcLockUnlock(work->customer);
         FTBL.DebugLogToFileRemoved("PVSJ:New-Load [PATI]afs\n");
-        work->gamePartition = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(7), (int)"PATI.afs", 0);
+        work->gamePartition = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI.afs", 0);
         FTBL.DebugLogToFileRemoved("EV_PAKLOAD_AFS [PATI] %i\n", work->gamePartition);
         if (work->gamePartition == PVSJ_INVALID_PARTITION)
             FTBL.EventAssertNullsub(__FILE__, 2996);
-        partition = (int)FTBL.EV_ControlPackageResources(0, 5, "PATI", 0, 0);
+        partition = (int)FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "PATI", 0, 0);
         if (!partition) {
             FTBL.DebugLogToFileRemoved("PVSJ:Re-Load [PATI]PAK\n");
-            i = (int)FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PATI", 0);
+            i = (int)FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI", 0);
             FTBL.DebugLogToFileRemoved("PVSJ:EV_PAKLOAD = %i\n", i);
-            i = (int)FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            i = (int)FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.DebugLogToFileRemoved("PVSJ:EV_WAIT_PAKLOAD = %i\n", i);
         } else
             FTBL.DebugLogToFileRemoved("PVSJ:Already-Load [PATI]PAK\n");

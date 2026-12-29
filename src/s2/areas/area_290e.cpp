@@ -272,7 +272,7 @@ void Cleanup290E(Area290EParameter *parent)
 #if defined(SHENMUE_EVENT_OVERLAY)
     EVT_UTL_FreeNPCChara(characters);
     FTBL.EV_FreeAuthorPak(0, "0290");
-    FTBL.EV_ControlPackageResources(0, 6, "0290E", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0290E", 0, 0);
 #else
     using enum CameraState;
     for (const shen_name *character = AREA_290E_CHARACTERS; character->name != AUTHOR_VIEWER_INVALID_CHARACTER.name; ++character) {

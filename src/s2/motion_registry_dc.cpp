@@ -113,7 +113,7 @@ enum MotionRegionFlag {
     MRF_Mirrored = 0x40U,
     MRF_Reinitialize = 0x80U,
     MRF_Independent = 0x100U,
-    MRF_FollowLowerBody = 0x200U,
+    MRF_FollowRoot = 0x200U,
     MRF_ReturnToLowerBody = 0x400U,
     MRF_BlendToLowerBody = 0x800U,
     MRF_Unknown1000 = 0x1000U,
@@ -1404,7 +1404,7 @@ void mtwkApplyRootTranslation(MotionWork *work) {
                 work->queuedMotionId[region] = 0xf085U;
         } else {
             if (work->regionFlags[region] & MRF_Independent) {
-                if ((work->regionFlags[region] & MRF_FollowLowerBody) ||
+                if ((work->regionFlags[region] & MRF_FollowRoot) ||
                     ((work->regionFlags[region] & MRF_ReturnToLowerBody) && !(work->regionFlags[region] & MRF_BlendToLowerBody))) {
                     if (!work->queuedMotionId[region] && !retired) {
                         work->queuedMotionId[region] = work->currentMotionId[0];
@@ -1444,7 +1444,7 @@ void mtwkApplyRootTranslation(MotionWork *work) {
                 work->regionFlags[region] &= 0xfbffU;
             }
             if (!(work->regionFlags[region] & MRF_Independent) || (work->regionFlags[region] & MRF_BlendToLowerBody)) {
-                if (!work->queuedMotionId[region] || (work->regionFlags[region] & MRF_BlendToLowerBody) || (work->regionFlags[region] & MRF_FollowLowerBody)) {
+                if (!work->queuedMotionId[region] || (work->regionFlags[region] & MRF_BlendToLowerBody) || (work->regionFlags[region] & MRF_FollowRoot)) {
                     if (work->queuedMotionId[0]) {
                         work->queuedMotionId[region] = work->queuedMotionId[0];
                         work->layerLoopStartTime[region] = work->layerLoopStartTime[0];
@@ -1458,7 +1458,7 @@ void mtwkApplyRootTranslation(MotionWork *work) {
                             work->regionFlags[region] |= MRF_Reinitialize;
                         else
                             work->defaultRegionStepFrames[region] = work->defaultRegionStepFrames[0];
-                        work->regionFlags[region] |= MRF_FollowLowerBody;
+                        work->regionFlags[region] |= MRF_FollowRoot;
                         work->regionFlags[region] &= 0xf7ffU;
                     }
                 }

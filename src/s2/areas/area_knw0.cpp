@@ -34,8 +34,8 @@ void Knw0LoadResources(Knw0Work *work) {
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "KNW0", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "KNW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KNW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KNW0", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('B', 'A', 'S', 'E'));
     FTBL.EV_FreeAuthorPak(1, "0069");
     FTBL.EV_SetNewSceneIndex();
@@ -73,7 +73,7 @@ void Knw0Cleanup(Knw0Work *work) {
         ++index;
     }
     FTBL.EV_FreeAuthorPak(0, "0069");
-    FTBL.EV_ControlPackageResources(0, 6, "KNW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KNW0", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
@@ -101,7 +101,7 @@ void Knw0RootCallback(void *data) {
         work->state = 2;
         break;
     case 2:
-        FTBL.EV_ControlPackageResources(2, 2, "KNW0", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KNW0", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(KNW0_RYO, "RYO_B.MT7", 1);
         FTBL.LoadBlurModelForCharacter_0(KNW0_KNK, "KNK_B.MT7", 1);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

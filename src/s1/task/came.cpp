@@ -1262,7 +1262,7 @@ void ApplyCameraShake();
 
 void HandleFreeCameraState() {
     matrix_stack::SetupStack();
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     workTransformMatrix = transformMatrix_prePass;
     // The field-of-view setter owns the cull extents (screenSpaceToWorldScale) for the display aspect.
     CAME_SetFieldOfView(currentPerspectiveFov);
@@ -1337,7 +1337,7 @@ void HandleFreeCameraState() {
     else
         g_fCamAccumYaw = 0;
 
-    SetActiveStack(MatrixStackType::PostRender);
+    SetActiveStack(MatrixStackType::ViewMatrix);
     workTransformMatrix = g_tmp_cam_xform;
     SetActiveStack(MatrixStackType::DepthPrepass);
     g_cameraRuntime.viewReady = true;
@@ -4060,7 +4060,7 @@ void ApplyCameraShake() {
 void BuildDeveloperCameraView() {
     DeveloperCameraState &camera = g_cameraRuntime.developerCamera;
     GetCurrentCameraPositionAndDirection(camera.viewOrigin, camera.viewLookAt);
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     workTransformMatrix = transformMatrix_prePass;
     const DisplayModeInfo *const screen = GetScreenResolution();
     const float degrees = static_cast<float>(camera.fieldOfView) / 182.04445f * 0.5f;

@@ -84,7 +84,7 @@ std::uint16_t MapQteDirectionalInput(std::uint16_t pressed) {
 // with the priming cue.
 void PlayQteOverlayResultSound(bool success) {
     const bool alternate = (g_qteOverlayFlags & (kQtePlayPrimingCue | kQteAlternateResultSound)) == (kQtePlayPrimingCue | kQteAlternateResultSound);
-    shenExecuteAICACommand(success != alternate ? 0x900abU : 0xa00abU, 0, 0);
+    sondExecuteAICACommand(success != alternate ? 0x900abU : 0xa00abU, 0, 0);
 }
 
 
@@ -96,7 +96,7 @@ void AdvanceQteOverlayFlash() {
     if (g_qteStateDirty == 1) {
         if (static_cast<std::int8_t>(g_qteFlashCounter) < g_qteFlashOnFrames) {
             if (g_qteFlashCounter == 1 && (g_qteOverlayFlags & kQtePlayPrimingCue) != 0)
-                shenExecuteAICACommand(0x700abU, 0, 0);
+                sondExecuteAICACommand(0x700abU, 0, 0);
         } else {
             g_qteStateDirty = 0;
             g_qteFlashCounter = 0;
@@ -602,7 +602,7 @@ void UI_QTEOverlayCallback(HLib::TaskData *) {
         g_qteOverlayState = UIQteOverlayState::Active;
     } else if (g_qteOverlayState == UIQteOverlayState::Requested) {
         if ((g_qteOverlayFlags & kQtePlayPrimingCue) != 0)
-            shenExecuteAICACommand(0x700abU, 0, 0);
+            sondExecuteAICACommand(0x700abU, 0, 0);
         g_isPlayerGameStateActive = 2;
         CapturePad(icon.input, icon.previousInput);
         icon.iconFlags |= 8U;

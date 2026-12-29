@@ -16,7 +16,7 @@
 
 namespace shenmue::s1 {
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 
 HLib::Task *g_TMLT_Task = nullptr;
 std::int16_t g_tmp_tmlt_textures_initialised = 0;
@@ -129,7 +129,7 @@ void TMLT_Callback(HLib::TaskData *) {
     if (g_curr_time_left <= 10 && ++g_BeepFrameCounter >= g_BeepIntervalFrames) {
         g_BeepFrameCounter = 0;
         if (g_curr_time_left > 0)
-            shenExecuteAICACommand(kTimeLimitWarningCommand, 0, 0);
+            sondExecuteAICACommand(kTimeLimitWarningCommand, 0, 0);
     }
 }
 

@@ -84,8 +84,8 @@ void QueueRoomFallEvent(void) {
     HLibTask *task;
     RoomFallMap *map;
     int index;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"FALL", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"FALL", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.LoadBlurModelForCharacter_0(FALL_RYO, "RYO_B.MT7", 1.0f);
     task = FTBL.HLib_EnqueueTaskWithoutParameter(RoomFallCallback, 4, 11, SHEN_NAME4('_', '_', 'k', 'f'));
     memset(state, 0, sizeof(*state));
@@ -224,7 +224,7 @@ void RoomFallCallback(void *data) {
         FTBL.EV_AT_SetAngY_0(FALL_RYO, 0x78000000, &state->targetRotation, 0);
         FTBL.AT_SetLocalBaseChara(FALL_DUMMY, 0xffffffff);
         EVT_AT_SetMot(FALL_RYO, state->configuration->begin, 0.0f, 1.0f, 0x40000000, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "FALL", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FALL", 0, 0);
         EVT_AT_SetCam(state->configuration->camera, FALL_DUMMY, FALL_DUMMY, 0, 0, 1);
         FTBL.figpSetFlagsBlendForBlur(FALL_RYO, 5, 1);
         FTBL.figpAssignModeFor(FALL_RYO, 1);
@@ -312,7 +312,7 @@ void RoomFallCallback(void *data) {
         FTBL.EV_AT_SetAngY_0(FALL_RYO, 0x78000000, &state->exitRotation, 0);
         FTBL.AT_SetLocalBaseChara(FALL_DUMMY, 0xffffffff);
         EVT_AT_SetMot(FALL_RYO, state->configuration->fail, 0.0f, 0.7f, 0x40000000, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "FALL", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FALL", 0, 0);
         EVT_AT_SetCam(state->configuration->failureCamera, FALL_DUMMY, FALL_DUMMY, 0, 0, 1);
         EVT_AT_SetVoice("0100A080", delay + 20);
         delay = 60;

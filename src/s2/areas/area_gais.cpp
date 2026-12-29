@@ -10,7 +10,7 @@ void AreaGAISMain(void *argument)
 void GAISStopperCallback(void *data)
 {
     if (FTBL.ForceLoadNpc(GAIS_STOPPER)) {
-        FTBL.InitiateCleanupForSceneChara(GAIS_STOPPER);
+        FTBL.EV_FREETALK_RESET(GAIS_STOPPER);
         FTBL.npcLockUnlock(GAIS_STOPPER);
         EVT_AT_SetPos(GAIS_PLAYER, EVENT_CHARACTER_INVALID, 121.3f, 92.8f, 184.9f, 0);
         EVT_AT_SetAngY(GAIS_PLAYER, EVENT_CHARACTER_INVALID, 292.5f, 0);

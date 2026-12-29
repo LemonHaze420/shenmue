@@ -450,12 +450,12 @@ void SetSceneSharedState(d3t::D3TDeviceContext *context) {
 // @verified - p
 void CreateCameraMatrices(CameraConstantBlock &block) {
     using namespace matrix_stack;
-    SetActiveStack(MatrixStackType::PostRender);
+    SetActiveStack(MatrixStackType::ViewMatrix);
     *g_matrixStack.top.stack = workTransformMatrix;
     for (std::size_t row = 0; row < 4; ++row)
         for (std::size_t column = 0; column < 4; ++column)
             block.view.rows[row][column] = g_matrixStack.top.stack->rows[column][row];
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     *g_matrixStack.top.stack = workTransformMatrix;
     for (std::size_t row = 0; row < 4; ++row)
         for (std::size_t column = 0; column < 4; ++column)

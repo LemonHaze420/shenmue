@@ -386,16 +386,16 @@ void EndDartsEvent(void)
 
 void EVT_EnsureDartsPackageMounted(void)
 {
-    if (!FTBL.EV_ControlPackageResources(0, 5, DARTS_PACKAGE, 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)DARTS_PACKAGE, 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, DARTS_PACKAGE, 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)DARTS_PACKAGE, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
 }
 
 void EVT_ReleaseDartsPackage(void)
 {
-    if (FTBL.EV_ControlPackageResources(0, 5, DARTS_PACKAGE, 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, DARTS_PACKAGE, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, DARTS_PACKAGE, 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, DARTS_PACKAGE, 0, 0);
 }
 
 #if SHENMUE_ET_DARTS_REVISION < ET_DARTS_REVISION_DART

@@ -114,14 +114,14 @@ void AreaCHAWMain(int argument) {
     if (g_currentMap == 0x57414843) {
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        directory = FTBL.Filepath_Gen(7);
-        FTBL.EV_ControlPackageResources(0, 0, directory, ("CHAWAN"), 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, ("CHAWAN"), 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
     if (argument == 21) {
-        directory = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, directory, ("LECTURE"), 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, ("LECTURE"), 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         task = FTBL.HLib_EnqueueTaskWithParameter(ChawPreLectureCallback, 4, 11, sizeof(ChawEventWork), 0x77616863);
         Queue_EVT_UTL_LoadNPCChara_3((shen_name *)(chawLectureCharacters), task);
     } else {
@@ -288,7 +288,7 @@ void ChawInitialize(ChawEventWork *work) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_EventSetUpHelpIcon_0(67, 0);
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "CHAWAN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "CHAWAN", 0, 0);
     FTBL.SetScreenFilmFade(0, 255, 0, 0, 0, 255, 0, 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0038");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

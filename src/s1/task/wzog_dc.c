@@ -487,7 +487,7 @@ int32_t InitMoves(int16_t move, int16_t mode, int16_t animSet) {
         if (mode != 1)
             return 0;
         if (progress < 12) {
-            shenExecuteAICACommand(0x800abU, 0, 0);
+            sondExecuteAICACommand(0x800abU, 0, 0);
             return 1;
         }
         if (((uint8_t)(g_movesScreenCurrentAnimSet)) == animSet && ((int8_t)(g_movesScreenCurrentAnimSet >> 8)) == index)

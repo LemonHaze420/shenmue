@@ -96,7 +96,7 @@ void KBRGRestoreGameplay(void) {
     FTBL.EV_EventSetUpHelpIcon_0(0x3f, 0);
     FTBL.HLib_DestroyCurrentTask();
     FTBL.scenFreeEvent("KBRG");
-    FTBL.EV_ControlPackageResources(0, 6, "KBRG", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KBRG", 0, 0);
     FTBL.ActivatePartyCompanion(companion = KBRG_SHENHUA);
     FTBL.PTYCUtils(companion, 3, 1);
     {

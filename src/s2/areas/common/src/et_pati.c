@@ -124,7 +124,7 @@ int ParsePatiNailFile(PatiNailData *data, const char *resource)
     do {
 #endif
         FTBL.EV_NPC_NewLoadSw_0(0);
-        FTBL.EV_ControlPackageResources(2, 2, "PATI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "PATI", 0, 0);
         if (strlen(resource) < 8) {
             source = (int *)FTBL.FindChunkInCurrentMapInfo(resource);
             words = *source++ / 4;
@@ -356,10 +356,10 @@ void InitPati(void) {
     float stake, payout, ratio;
     FTBL.DebugLogToFileRemoved("PATI INIT START\n");
     ResetPatiModelCache(&cache);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"PATI", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"PATI", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     PATI_TBL_Parser(&data, "PATI_TBL");
-    FTBL.EV_ControlPackageResources(0, 6, "PATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "PATI", 0, 0);
     tablePosition.x = 0.0f;
     tablePosition.y = 0.0f;
     tablePosition.z = 0.0f;

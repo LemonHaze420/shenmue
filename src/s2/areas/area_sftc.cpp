@@ -41,12 +41,12 @@ void LoadNormalResources(StreetFightEventWork *work)
 {
     work->motions[0] = 0;
     FTBL.EV_FreeAuthorPak(1, "0100");
-    if (!FTBL.EV_ControlPackageResources(0, 5, "QSFD", 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QSFD", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QSFD", 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QSFD", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(2, 4, "QSFD", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QSFD", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QSFD", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QSFD", 0, 0);
     FTBL.CreateEventCharacter(3, 0, STREET_FIGHT_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0100E000");
@@ -144,7 +144,7 @@ void CleanupNormalCallback(void *data)
         FTBL.DeleteMotion((void *)work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0100");
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "QSFD", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QSFD", 0, 0);
     if (!IsStreetFightBestOfThree())
         FTBL.LoadCutsceneAndSoundProgramForArea();
     else
@@ -836,7 +836,7 @@ int DefeatConversation(void *data)
     EVT_AT_SetPos(fighter, STREET_FIGHT_BASE, -0.988f, 0.0f, -1.2f, 1);
     EVT_AT_SetAngY(fighter, STREET_FIGHT_BASE, 17.0f, 1);
     EVT_AT_SetMot(fighter, 6853, 0.0f, 1.0f, 0x40000000, 0);
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(fighter), 1.0f, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(fighter), 1.0f, 0);
     EVT_AT_SetMot(fighter, 6853, 1.0f, 1.0f, 0x40000000, 60);
     EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 5);
     EVT_AT_SetVoice("0100F019", 35);

@@ -497,7 +497,7 @@ static void UpdateCassettePlayer(TaskData *task) {
         if (!g_cassettePlayFlag && work->playing && !((int16_t)(GetBatteryLifePercentage(1)))) {
             CassetteBatteriesAreDead();
         } else if (UpdateCassettePlayback()) {
-            shenExecuteAICACommand(0x400ab, 0, 0);
+            sondExecuteAICACommand(0x400ab, 0, 0);
         }
         break;
     case 4:
@@ -510,7 +510,7 @@ static void UpdateCassettePlayer(TaskData *task) {
         if (!g_cassettePlayFlag && (PADC_GetInput(g_icmcInput)->pressedPriority & 0x200U)) {
             CloseCassettePlayer();
             g_iconMenuCloseRequested = 1;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         } else if (UI_IconSlideOut(&g_cassettePanelPosition, -660.0f)) {
             CloseCassettePlayer();
         }
@@ -557,7 +557,7 @@ static int32_t UpdateCassettePlayback() {
     const uint16_t repeat = PADC_GetInput(g_icmcInput)->repeatedPresses;
     if (pressed & 0x200U) {
         work->state = 5;
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
         if (work->playing) {
             ExecuteCassetteSND(&g_cassetteSound);
             work->playing = 0;
@@ -566,7 +566,7 @@ static int32_t UpdateCassettePlayback() {
     } else if (pressed & 0x402U) {
         const CassetteTapeState *tape = &(g_playerStats.cassetteTapes[work->selection + work->first]);
         if (((int8_t)(tape->id)) == -1) {
-            shenExecuteAICACommand(0x800ab, 0, 0);
+            sondExecuteAICACommand(0x800ab, 0, 0);
         } else {
             if (!((int16_t)(GetBatteryLifePercentage(1))) && !g_cassettePlayFlag) {
                 CassetteBatteriesAreDead();
@@ -581,7 +581,7 @@ static int32_t UpdateCassettePlayback() {
                 sprintf(filename, "%s.snd", g_cassetteCatalog[id].streamName);
                 filenames[2] = filename;
                 SND_LoadSND(g_sceneId, filenames);
-                shenExecuteAICACommand(g_cassetteCatalog[id].soundCommand, 0, 0);
+                sondExecuteAICACommand(g_cassetteCatalog[id].soundCommand, 0, 0);
                 work->playingTape = tape->id;
                 work->playing = 1;
             }

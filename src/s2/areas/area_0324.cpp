@@ -320,7 +320,7 @@ void Cleanup0324(Area0324Parameter *parent)
     FTBL.EV_FreeAuthorPak(0, "0324");
     FTBL.EV_FreeAuthorPak(0, "0262");
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(0, 6, "0324A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0324A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA)
         FTBL.EV_scenQueueLoad(g_actNumber, AREA, g_entryPoint);

@@ -111,7 +111,7 @@ void __attribute__((section(".text.entry"))) GATE_main_func(int argument) {
     work->entry = argument;
     FTBL.CreateEventCharacter(3, 0, GATE_KEEP);
     FTBL.CreateEventCharacter(3, 0, GATE_KEEP2);
-    FTBL.EV_ControlPackageResources(2, 4, "GATE", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "GATE", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0253");
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0253E000");
@@ -151,7 +151,7 @@ void Cleanup(GateEventWork &work)
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, "GATE", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "GATE", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("GATE.EV3");
 #else

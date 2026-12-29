@@ -65,7 +65,7 @@ void __attribute__((section(".text.entry"))) WktaMain(unsigned int argument) {
     work->response = argument;
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0024E000.smp");
-    FTBL.EV_ControlPackageResources(2, 4, WKTA_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, WKTA_PACKAGE, 0, 0);
     FTBL.EV_LoadAudio("0024E000", 0);
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.EV_FreeAuthorPak(1, "0024");
@@ -95,7 +95,7 @@ void FinishWkta(WktaWork *work) {
     FTBL.camCtrlSetState(0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, WKTA_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, WKTA_PACKAGE, 0, 0);
     FTBL.scenFreeEvent(WKTA_EVENT_FILE);
     FTBL.HLib_DestroyTask(work->self);
     FTBL.EV_FreeAuthorPak(0, "0024");
@@ -157,7 +157,7 @@ void WktaOpeningCallback(void *data) {
             EVT_AT_SetVoice("0024B001", delay + 100);
             EVT_AT_SetVoice("0024A001", delay + 195);
         }
-        FTBL.InitiateCleanupForSceneChara(WKTA_KKI);
+        FTBL.EV_FREETALK_RESET(WKTA_KKI);
         delay += 232;
         work->phase = 4;
         break;

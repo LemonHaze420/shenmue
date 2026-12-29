@@ -280,8 +280,8 @@ void WbsrAttachBroom(void)
 
 void WbsrPackageReady(void)
 {
-    FTBL.EV_ControlPackageResources(2, 2, "SUS1", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "SUS1", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "SUS1", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS1", 0, 0);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.EV_SetCharacterAlphaEnabled(WBSR_SAI, 0);
     FTBL.EV_SetCharaControllerFlags(WBSR_SAI, 3, 0);
@@ -337,7 +337,7 @@ void WbsrChoose(int choice)
 #endif
         FTBL.SetPlayerControlEnabled(1);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        FTBL.InitiateCleanupForSceneChara(WBSR_SAI);
+        FTBL.EV_FREETALK_RESET(WBSR_SAI);
         FTBL.DebugLogToFileRemoved("EV_FREETALK_RESET( ID_SAI )\n");
 #endif
         FTBL.camCtrlSetFovTransitionTo(1);
@@ -701,7 +701,7 @@ void WbsrStartChoice(int choice0, int choice1, int timeout, int defaultChoice, v
 void WbsrPackageWaitCallback(void *data)
 {
     int i;
-    if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
         return;
     if (wbsrWork.characterList)
         for (i = 0; wbsrWork.characterList[i]; i++)
@@ -718,7 +718,7 @@ void WbsrLoadPackage(const char *package, shen_name *characters, void (*callback
     wbsrWork.characterList = characters;
     wbsrWork.package = package;
     if (package)
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)wbsrWork.package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)wbsrWork.package, 0);
     if (wbsrWork.characterList)
         for (i = 0; wbsrWork.characterList[i]; i++) {
             FTBL.CheckWarmStartNpcRoute(wbsrWork.characterList[i]);
@@ -750,7 +750,7 @@ void WbsrFreePackage(void)
 {
     int i;
     if (wbsrWork.package)
-        FTBL.EV_ControlPackageResources(0, 6, wbsrWork.package, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, wbsrWork.package, 0, 0);
     if (wbsrWork.characterList)
         for (i = 0; wbsrWork.characterList[i]; i++)
             FTBL.npcLockUnlock(wbsrWork.characterList[i]);

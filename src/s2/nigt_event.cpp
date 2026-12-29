@@ -269,7 +269,7 @@ void NIGTExitCallback(void *taskData)
 #else
     FTBL.EV_FreeAuthorPak(0, "0182");
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "NIGT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "NIGT", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(params->self);
     FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('A', 'K', 'A', '3'), 1);
 #else

@@ -523,8 +523,8 @@ void BosyInitialize(BoutWork *work) {
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "BOSY", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "BOSY", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "BOSY", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BOSY", 0, 0);
     FTBL.CreateEventCharacter(3, 0, BOSY_BASE);
     FTBL.EV_FreeAuthorPak(1, "0032");
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -568,7 +568,7 @@ void Exit(BoutWork *work) {
     for (index = 0; work->motions[index]; index++)
         FTBL.DeleteMotion(work->motions[index]);
     FTBL.EV_FreeAuthorPak(0, "0032");
-    FTBL.EV_ControlPackageResources(0, 6, "BOSY", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BOSY", 0, 0);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
@@ -620,7 +620,7 @@ void Bout_Callback(void *data) {
     switch (work->phase) {
     case 0:
         FTBL.SetPlayerControlEnabled(0);
-        FTBL.EV_ControlPackageResources(2, 2, "BOSY", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BOSY", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(BOSY_RYO, "RYO_B.MT7", 1);
         FTBL.LoadBlurModelForCharacter_0(BOSY_SYE, "SYE_B.MT7", 1);
         work->sequence = ThrCreate(Sequence_Callback, SHEN_NAME4('S', 'E', 'Q', 'P'), work);

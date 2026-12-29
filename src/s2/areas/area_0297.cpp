@@ -202,7 +202,7 @@ void Cleanup0297(AuthorViewerTaskParameter *parent) {
 #endif
     FTBL.HLib_DestroyTask(parent->self);
     FTBL.EV_FreeAuthorPak(0, AREA_0297_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, "0297A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0297A", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == AREA_0297_RETURN) {
 #else

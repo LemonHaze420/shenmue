@@ -44,7 +44,7 @@ void WZOG_UpdateMoveHelp(TaskData *unused0) {
     if (!(g_pauseActiveState & 2)) {
         const uint16_t pressed = g_inputState.slots[0].pressedPriority;
         if ((pressed & 4U) || (g_wzogTraining.helpPopupState && (pressed & 0x200U))) {
-            shenExecuteAICACommand(0x408ab, 0, 0);
+            sondExecuteAICACommand(0x408ab, 0, 0);
             g_wzogTraining.helpPopupState = (g_wzogTraining.helpPopupState + 1) & 0xf1U;
             if (!(g_wzogTraining.helpPopupState & 1U))
                 g_wzogTraining.helpPopupState |= 0x10U;

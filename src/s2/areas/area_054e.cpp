@@ -245,7 +245,7 @@ void Cleanup054E(Area054EParameter *parent) {
 #endif
     FTBL.EV_authSceneCtrl(-10);
     FTBL.EV_FreeAuthorPak(0, AREA_054E_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, AREA_054E_ARCHIVE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, AREA_054E_ARCHIVE, 0, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();
 #endif

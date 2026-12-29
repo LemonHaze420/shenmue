@@ -15,7 +15,7 @@ void Main(void)
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     Queue_EVT_UTL_LoadNPCChara_3(area0017CleanupCharacters, parent->self);
 #endif
-    area0017Archive = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(0), (int)"0017_MAP.afs", 0);
+    area0017Archive = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0017_MAP.afs", 0);
     area0017Voice = FTBL.shenPlayAudioWithFlags("joy", 1);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EVT_UTL_SetNPCLowQualityHands(0);
@@ -151,14 +151,14 @@ void ConfigureArchive(int selection)
     FTBL.DebugLogToFileRemoved("scene : %d\n", selection);
     switch (selection) {
     case 1:
-        FTBL.EV_ControlPackageResources(0, 12, area0017Archive, 4, 5);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, area0017Archive, 4, 5);
         break;
     case 2:
-        FTBL.EV_ControlPackageResources(0, 12, area0017Archive, 2, 3);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, area0017Archive, 2, 3);
         break;
     }
-    FTBL.EV_ControlPackageResources(0, 8, area0017Archive, area0017ArchiveRanges[selection][0], area0017ArchiveRanges[selection][1]);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, area0017Archive, area0017ArchiveRanges[selection][0], area0017ArchiveRanges[selection][1]);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     switch (selection) {
     case 1:
         FTBL.SetObjectFlagByIndex(15, 0);
@@ -175,13 +175,13 @@ void ConfigureArchive(int selection)
         FTBL.SetObjectFlagByIndex(1, 0);
         FTBL.SetObjectFlagByIndex(2, 0);
         FTBL.SetObjectFlagByIndex(3, 0);
-        FTBL.EV_ControlPackageResources(0, 8, area0017Archive, 2, 3);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, area0017Archive, 2, 3);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         break;
     case 2:
-        FTBL.EV_ControlPackageResources(0, 12, area0017Archive, 2, 3);
-        FTBL.EV_ControlPackageResources(0, 8, area0017Archive, 0, 1);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, area0017Archive, 2, 3);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, area0017Archive, 0, 1);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         break;
     }
 #endif

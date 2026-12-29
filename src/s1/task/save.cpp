@@ -37,7 +37,7 @@ namespace shenmue::s1 {
 std::int64_t LCDM_Init();
 HLib::Task *WIND_Init();
 void ApplyFadeToPacket(void *strip, float maxExtent);
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t argument, std::int32_t parameter);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t argument, std::int32_t parameter);
 extern std::uint8_t g_timeValue;
 extern std::uint8_t g_shouldTimeAdvance;
 extern std::int32_t g_busy_reset;
@@ -730,7 +730,7 @@ void SAVE_UpdateDisplayModuleStateMachine(SaveTaskData *data, std::int64_t, floa
     std::int32_t next = data->stateIndex;
     const SaveDisplayRow &row = SaveDisplayStateTable(g_saveDisplayModuleState)[next];
     if (!data->stateFrame && row[kRowEntrySound])
-        shenExecuteAICACommand(kPlaySuccessSound, 0, 0);
+        sondExecuteAICACommand(kPlaySuccessSound, 0, 0);
     g_bSkipCycles = static_cast<std::uint8_t>(row[kRowSkipCycles]);
     switch (row[kRowLcdm]) {
     case 0:

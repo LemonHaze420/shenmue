@@ -10,7 +10,7 @@ void StartWarehouseLockonSequence(void) {
             FTBL.srchReset();
             FTBL.EV_EnableCharacterDisplay(WBSS_RYO);
             FTBL.SetPlayerControlEnabled(0);
-            FTBL.EV_ControlPackageResources(2, 4, "SUS2", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS2", 0, 0);
             FTBL.camCtrlSetState(0);
             FTBL.EVS_LoopCamera(1038, 0, 0);
         } else {
@@ -23,7 +23,7 @@ void StartWarehouseLockonSequence(void) {
             FTBL.srchReset();
             FTBL.EV_EnableCharacterDisplay(WBSS_RYO);
             FTBL.SetPlayerControlEnabled(0);
-            FTBL.EV_ControlPackageResources(2, 4, "SUS2", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS2", 0, 0);
             FTBL.camCtrlSetState(0);
             FTBL.EVS_LoopCamera(1039, 0, 0);
         } else {
@@ -49,12 +49,12 @@ void WarehouseLockonFirst(void *data) {
         }
         break;
     case 120:
-        FTBL.EV_ControlPackageResources(2, 4, "SUS2", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS2", 0, 0);
         FTBL.EV_EnableCharacterDisplay(WBSS_RYO);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(WBSS_RYO), 0);
         FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(WBSS_RYO), 0, 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(WBSS_RYO), 0xf002, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "SUS2", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS2", 0, 0);
         FTBL.EVS_LoopCamera(1037, 0xffffffff, 0xffffffff);
         FTBL.EV_PlayDialogue("0031A068");
         break;

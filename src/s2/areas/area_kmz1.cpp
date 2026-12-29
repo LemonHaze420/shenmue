@@ -548,7 +548,7 @@ void AreaKMZ1Main(std::uint32_t)
     int variant;
     unsigned char reserved[12];
     HLibTask *task;
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
     FTBL.EV_FreeAuthorPak(1, "0527");
     FTBL.UpdateWeatherForMinute(0, 0, 0, 0.0f);
     FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);

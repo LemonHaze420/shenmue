@@ -942,7 +942,7 @@ void UI_ICSVMainCallback(HLib::TaskData *) {
                 if ((menu.flags & 2) == 0 || (index & 1U) != 0) {
                     menu.labelSurfaces[index] = AllocatePVRSurface(kSleepSaveTrainingLabels[index], 128, 0xffff, 0xf000, 0, true);
                     if (menu.labelSurfaces[index] == -1)
-                        shenExecuteAICACommand(kActionSelectorSurfaceFailureSound, 0, 0);
+                        sondExecuteAICACommand(kActionSelectorSurfaceFailureSound, 0, 0);
                 }
             }
         }

@@ -931,7 +931,7 @@ void CommitFrameForRaster() {
     Matrix4x4 *const sourceStack = g_matrixStack.top.stack;
     *sourceStack = workTransformMatrix;
 
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     Matrix4x4_Push();
     Matrix4x4::MultiplyWithPrePassMatrix(sourceStack);
     Matrix4x4::AffineProjectionSwap();

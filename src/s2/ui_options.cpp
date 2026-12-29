@@ -316,7 +316,7 @@ auto &g_optionsColourImages = optionsColourImages;
 auto &g_optionsButtons = optionsButtons;
 std::int32_t g_optionsTabBackgrounds = 4;
 bool ModsInGame() { return IsCameraIconHidden() != 0; }
-bool ModsInputBlocked() { return g_uiElements[16].isRenderable != 0; }
+bool ModsInputBlocked() { return g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].isRenderable != 0; }
 nk_context &ModsUiContext() { return *GetNativeUiContext(); }
 std::int32_t ModsSelectedTab() { return options.current; }
 std::uint32_t ModsTabButtonColour(bool selected) {
@@ -372,7 +372,7 @@ void HandleModsTabMouse() {
     const bool clicked = nk_input_is_mouse_pressed(&input, NK_BUTTON_LEFT) != 0;
     if (!clicked && input.mouse.pos.x == input.mouse.prev.x && input.mouse.pos.y == input.mouse.prev.y)
         return;
-    const auto slot = g_uiElements[16].config.uiHandleIndex;
+    const auto slot = g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].config.uiHandleIndex;
     for (std::int32_t tab = 0; tab <= optionsTabSelector.last; ++tab) {
         auto *window = &g_modTabWindow;
         if (tab != ModsTabIndex()) {
@@ -1070,7 +1070,7 @@ void DrawOptionsKeyRow(std::int32_t ordinal, UIGrid *grid, std ::uint32_t elemen
 
 void DrawOptionRow(UIGrid *grid, void *panel, const Vector4 *outer, const Vector4 *bounds, std::int32_t spacing, std::uint32_t element,
     const std ::int32_t *dictionary, std::int32_t ordinal) {
-    if (g_uiElements[16].isRenderable || !dictionary)
+    if (g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].isRenderable || !dictionary)
         return;
     UpdateOptionRowInput(grid, panel, outer, bounds, spacing, element, dictionary, ordinal);
     const OptionSpec &spec = OptionSpecs(options.current)[dictionary[ordinal]];
@@ -1205,7 +1205,7 @@ std::int64_t DestroyOptionChild() {
     return 1;
 }
 std::int64_t RenderOptionChild() {
-    if (g_uiElements[16].isRenderable || options.current < 0 || options.current >= 4)
+    if (g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].isRenderable || options.current < 0 || options.current >= 4)
         return 0;
     OptionChildRuntime &runtime = optionChildren[OptionChildIndex(options.current)];
     if (!runtime.bound)
@@ -1216,7 +1216,7 @@ std::int64_t RenderOptionChild() {
     return 0;
 }
 std::int64_t BindOptions() {
-    const std::uint32_t slot = g_uiElements[16].config.uiHandleIndex;
+    const std::uint32_t slot = g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].config.uiHandleIndex;
     for (std::size_t index = 0; index < optionsWindows.size(); ++index)
         optionsWindows[index] = UI_FindViewWindowPointer(slot, UI_OPTIONS_WINDOWS[index]);
     for (std::size_t index = 0; index < optionsLabels.size(); ++index)
@@ -1352,7 +1352,7 @@ void ConfirmUnsavedOptions(std::int32_t response) {
     }
 }
 bool AskKeepOrRevertChanges() {
-    if (!g_uiElements[16].isVisible || !HasUserConfigurationChanges())
+    if (!g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].isVisible || !HasUserConfigurationChanges())
         return false;
     NativeMessageBox("UIOPTUNSAV", false, 1, ConfirmUnsavedOptions); // @text EN: "Do you wish to save your changes?" | JA: "変更した項目をセーブしますか？"
     return true;
@@ -1508,13 +1508,13 @@ std::int64_t RenderOptions() {
     currentUIState = HasUnboundUserMappings() ? static_cast<std::int32_t>(UIElement::OptionsControls) : -1;
     const std::int32_t language = GetLoadingScreenTextType(g_sceneTextLanguage);
     if (optionsShownLanguage != language) {
-        UI_ResetLabelScaleVariables(g_uiElements[16].config.uiHandleIndex);
+        UI_ResetLabelScaleVariables(g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].config.uiHandleIndex);
         optionsShownLanguage = GetLoadingScreenTextType(g_sceneTextLanguage);
     }
 #if SHENMUE_MODS_ENABLED
     PositionExitTab();
 #endif
-    DrawUIEntity(*GetNativeUiContext(), g_uiElements[16].config.uiHandleIndex, g_uiElements[16].index);
+    DrawUIEntity(*GetNativeUiContext(), g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].config.uiHandleIndex, g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)].index);
 #if SHENMUE_MODS_ENABLED
     DrawModsTab();
 #endif
@@ -1571,7 +1571,7 @@ std::int64_t OptionsHints() {
     return CopyHudHintIds(hints);
 }
 void RegisterOptionsAndPrompt() {
-    auto &root = g_uiElements[16];
+    auto &root = g_uiElements[static_cast<std::size_t>(UIElement::SubMenuOptions)];
     root.name = "SubMenu: Options";
     root.parseDefinitionFromFile = LoadSubMenuOptions;
     root.isSelected = BindOptions;
@@ -1597,7 +1597,7 @@ void RegisterOptionsAndPrompt() {
         element.tick = ticks[child];
         element.destroy = DestroyOptionChild;
     }
-    auto &prompt = g_uiElements[58];
+    auto &prompt = g_uiElements[static_cast<std::size_t>(UIElement::YesNoPrompt)];
     prompt.name = "Yes/No Prompt";
     prompt.parseDefinitionFromFile = LoadNativePrompt;
     prompt.isSelected = BindNativePrompt;

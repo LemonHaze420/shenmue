@@ -57,9 +57,9 @@ void ChawSuccessAuthorCallback(void *data) {
     FTBL.EV_DisableCharacterDisplay(0x31646e68);
     FTBL.EV_ToggleCharacterFlag(0x31646e68);
     FTBL.EV_ResetFreeTalkFlags();
-    resource = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, resource, ("TOSHOKEN"), 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    resource = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, resource, ("TOSHOKEN"), 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(ChawPlaySuccessAuthorCallback);
     Queue_EVT_UTL_LoadNPCChara_3((shen_name *)(chawToshokenCharacters), task);
     ChawRestoreLighting(work);
@@ -150,7 +150,7 @@ void ChawFinishSuccessAuthorCallback(void *data) {
         FTBL.SetScenarioCharacterKillMode(0x31323061, 1);
         ChawRestoreCharacter(CHAW_RYO);
         ChawRestoreCharacter(0x5f4f4843);
-        FTBL.EV_ControlPackageResources(0, 6, "TOSHOKEN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TOSHOKEN", 0, 0);
         FTBL.camCtrlSetState(0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(CHAW_RYO), 0xf003, 0);
         FTBL.EnterDoorSubscene(0);
@@ -258,10 +258,10 @@ void ChawGotoYamiutiCallback(void *data) {
     FTBL.CheckHelpIcon(0, 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.EV_ResetFreeTalkFlags();
-    directory = FTBL.Filepath_Gen(7);
-    FTBL.EV_ControlPackageResources(0, 0, directory, "0039", 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, "0039", 0);
 
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (replaceProp) {
         FTBL.UnknownScenarioGeometryLightA(chawMapProp, "TOSM29JI", 0);
@@ -371,7 +371,7 @@ void ChawFinishYamiutiCallback(void *data) {
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(CHAW_RYO), 0xf003, 0);
         FTBL.HLib_SetCurrentTaskTo(ChawFinishCallback);
         FTBL.EV_FreeAuthorPak(0, "0039");
-        FTBL.EV_ControlPackageResources(0, 6, "0039", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0039", 0, 0);
     }
 }
 #else
@@ -425,13 +425,13 @@ void ChawGotoDokuhebiCallback(void *data) {
     FTBL.GetCurrentDateTime(&date);
     FTBL.npcAdvanceTime((int)date.hour, (int)date.minute);
 #endif
-    directory = FTBL.Filepath_Gen(7);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(0, 0, directory, "AHQB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, "AHQB", 0);
 #else
-    FTBL.EV_ControlPackageResources(0, 0, directory, ("AHQB"), 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, ("AHQB"), 0);
 #endif
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.ExecuteCurrAreaMainFunc("AHQB.EV2", 0);
 }
 #else
@@ -514,9 +514,9 @@ void ChawGotoKunCallback(void *data) {
     FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.EV_ResetFreeTalkFlags();
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, directory, ("KUN_HELP"), 0);
-    FTBL.EV_ControlPackageResources(0, 7, (void *)0x0, 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, ("KUN_HELP"), 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, (void *)0x0, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(ChawPlayKunCallback);
     task = FTBL.HLib_GetCurrentTask();
     Queue_EVT_UTL_LoadNPCChara_3((shen_name *)(chawKunCharacters), task);
@@ -570,7 +570,7 @@ void ChawFinishKunCallback(void *data) {
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(CHAW_RYO), 0xf003, 0);
         FTBL.HLib_SetCurrentTaskTo(ChawFinishCallback);
         FTBL.EV_FreeAuthorPak(0, "0194");
-        FTBL.EV_ControlPackageResources(0, 6, "KUN_HELP", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KUN_HELP", 0, 0);
     }
     return;
 }
@@ -603,9 +603,9 @@ void ChawGotoHyakusiCallback(void *data) {
     FTBL.CheckHelpIcon(0, 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.EV_ResetFreeTalkFlags();
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, directory, ("HYAKUSI"), 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, ("HYAKUSI"), 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(ChawPlayHyakusiCallback);
     task = FTBL.HLib_GetCurrentTask();
     Queue_EVT_UTL_LoadNPCChara_3((shen_name *)(chawHyakusiCharacters), task);
@@ -653,7 +653,7 @@ void ChawFinishHyakusiCallback(void *data) {
         FTBL.EV_AT_SetAngY_0(CHAW_RYO, 0x38000000, (Vector3i *)(&chawHyakusiRotation), 0);
         FTBL.HLib_SetCurrentTaskTo(ChawFinishCallback);
         FTBL.EV_FreeAuthorPak(0, "0228");
-        FTBL.EV_ControlPackageResources(0, 6, "HYAKUSI", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HYAKUSI", 0, 0);
     }
 }
 #else

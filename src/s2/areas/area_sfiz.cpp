@@ -453,11 +453,11 @@ int LoadIzumiResources(IzumiEventWork *work) {
     float height, rate;
 #endif
     FTBL.EV_SetNewSceneIndex();
-    path = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, path, "SFIZ", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "SFIZ", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "SFIZ", 0, 0);
+    path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, "SFIZ", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SFIZ", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "SFIZ", 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.qteBattleUtil(8, 15, 6, 20, 0);
     FTBL.qteBattleUtil(9, 1536, 2304, 0, 0);
@@ -596,7 +596,7 @@ void EndIzumiBattleCallback(void *data) {
     FTBL.SetScenarioCharacterKillMode(SFIZ_BASE, 1);
     FTBL.SetScenarioCharacterKillMode(SFIZ_A015, 1);
     FTBL.SetScenarioCharacterKillMode(SFIZ_A016, 1);
-    FTBL.EV_ControlPackageResources(0, 6, "SFIZ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SFIZ", 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_spmBeginSampleExecute(0);
@@ -898,7 +898,7 @@ std::int32_t OfferIzumiBattle(IzumiEventWork *work) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 int AcceptIzumiAuthoredFight(IzumiEventWork *work) {
     EVT_AT_SetVoice("0188B005", 0);
-    FTBL.AddThisToCashOrSegaCoins(-20, 2);
+    FTBL.AddThisToCashOrSegaCoins(-20, MONEY_CASH);
     EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 120);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     work->phase.part.state = 7;
@@ -930,7 +930,7 @@ std::int32_t AcceptIzumiAuthoredFight(IzumiEventWork *work) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 int PayIzumiDemonstration(IzumiEventWork *work) {
     EVT_AT_SetVoice("0188B002", 0);
-    FTBL.AddThisToCashOrSegaCoins(-20, 2);
+    FTBL.AddThisToCashOrSegaCoins(-20, MONEY_CASH);
     EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 120);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     work->phase.part.state = 5;

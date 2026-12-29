@@ -212,24 +212,24 @@ void eVEND_EVT_InitVend_Enqueue(void *argument) {
         const char *directory;
         FTBL.DebugLogToFileRemoved(" VM_COLOR ==> RED \n");
         vendMachine = SHEN_NAME4('J', 'H', 'N', 'R');
-        directory = FTBL.Filepath_Gen(7);
-        archive = FTBL.EV_ControlPackageResources(1, 0, (void *)directory, (int)"VEND.afs", 0);
+        directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+        archive = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, (void *)directory, (int)"VEND.afs", 0);
         vendArchive = (int)archive;
     } else if (work->colour == 2) {
         void *archive;
         const char *directory;
         FTBL.DebugLogToFileRemoved(" VM_COLOR ==> WHITE \n");
         vendMachine = SHEN_NAME4('J', 'H', 'N', 'W');
-        directory = FTBL.Filepath_Gen(7);
-        archive = FTBL.EV_ControlPackageResources(1, 0, (void *)directory, (int)"SUNT.afs", 0);
+        directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+        archive = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, (void *)directory, (int)"SUNT.afs", 0);
         vendArchive = (int)archive;
     } else if (work->colour == 3) {
         void *archive;
         const char *directory;
         FTBL.DebugLogToFileRemoved(" VM_COLOR ==> GREEN \n");
         vendMachine = SHEN_NAME4('J', 'H', 'N', 'G');
-        directory = FTBL.Filepath_Gen(7);
-        archive = FTBL.EV_ControlPackageResources(1, 0, (void *)directory, (int)"SUNT.afs", 0);
+        directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+        archive = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, (void *)directory, (int)"SUNT.afs", 0);
         vendArchive = (int)archive;
     } else {
         FTBL.DebugLogToFileRemoved(" ****** WARNING ********* \n");
@@ -379,12 +379,12 @@ void eVEND_EVT_SelectJuice(void *data) {
             work->prizeState = 2;
             vendElapsed = 0;
             SelectVendingCanRecords(work);
-            FTBL.EV_ControlPackageResources(0, 8, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_HitCan);
             FTBL.HLib_SetupTaskDelay(30);
         } else {
             SelectVendingCanRecords(work);
-            FTBL.EV_ControlPackageResources(0, 8, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_DrinkJuice);
         }
         FTBL.HLib_SetupTaskDelay(frames);
@@ -459,7 +459,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     int frames;
     FTBL.DebugLogToFileRemoved("@@@     EVT_DrinkJuice( ) \n");
     work->voiceState = 9;
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     work->contentState = 4;
     if (work->canKind == 0) {
         FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 0, vendCanHandCommand, 0);
@@ -484,7 +484,7 @@ void eVEND_EVT_HitCan(void *data) {
     switch (vendFade) {
     case 1:
         vendFade = 2;
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         work->contentState = 4;
         FTBL.DebugLogToFileRemoved("HIT_prosesing_01\n");
         FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 0, vendCanHandCommand, 0);
@@ -502,11 +502,11 @@ void eVEND_EVT_HitCan(void *data) {
     case 2:
         vendFade = 1;
         if (vendArchive != -1) {
-            if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
-                FTBL.EV_ControlPackageResources(0, 13, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             } else if (work->contentState == 4) {
                 FTBL.DebugLogToFileRemoved("Hit Hit 2 Do EV_FREE_PAKFILE_AFS\n");
-                FTBL.EV_ControlPackageResources(0, 12, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             }
         }
         work->contentState = 1;
@@ -547,15 +547,15 @@ void eVEND_ET_KillVend(void *data) {
     case 2:
         work->voiceState = 11;
         if (vendArchive != -1) {
-            if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
-                FTBL.EV_ControlPackageResources(0, 13, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             } else if (work->contentState == 4) {
                 FTBL.DebugLogToFileRemoved("Do EV_FREE_PAKFILE_AFS\n");
-                FTBL.EV_ControlPackageResources(0, 12, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)vendArchive, work->archiveRecord, work->alternateRecord);
             }
             work->contentState = 5;
             FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION in ET_KillVend\n");
-            FTBL.EV_ControlPackageResources(1, 1, (void *)vendArchive, 0, 0);
+            FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, (void *)vendArchive, 0, 0);
             vendArchive = -1;
         }
         FTBL.camCtrlSetFovTransitionTo(1);
@@ -639,11 +639,11 @@ void InitializeVendingResources(VendWork *work) {
     const char *directory;
     work->characters = Queue_EVT_AT_ReadChr(work->task, vendCharacters);
     InitializeVendingButtons((VendButtons *)&work->buttons);
-    directory = FTBL.Filepath_Gen(7);
-    FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"VEND", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "VEND", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "VEND", 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"VEND", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "VEND", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "VEND", 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0109E000");
     work->prizeState = 0;
@@ -659,7 +659,7 @@ void ReleaseVendingResources(VendWork *work) {
         FTBL.DebugLogToFileRemoved("Do EV_EnableCharDisplay\n");
         FTBL.EV_EnableCharacterDisplay(work->originalMachine);
     }
-    FTBL.EV_ControlPackageResources(0, 6, "VEND", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "VEND", 0, 0);
     FTBL.DebugLogToFileRemoved("Do ET_AT_KillWork\n");
     ET_AT_KillWork(work->characters);
 }

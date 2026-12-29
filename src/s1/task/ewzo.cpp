@@ -30,7 +30,7 @@ std::array<char, 256> g_movePopupMoveNameText{};
 std::array<char, 256> g_movePopupResultText{};
 extern void *g_pFont;
 extern std::int32_t g_busy_reset;
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 
 namespace {
 
@@ -417,10 +417,10 @@ void EnqueueEWZO(std::uint8_t mode, std::uint16_t animationSetId, std::uint16_t 
     }
 
     if (mode == 2) {
-        shenExecuteAICACommand(0x0aabU, 0, 0);
+        sondExecuteAICACommand(0x0aabU, 0, 0);
         g_movePopupSfxTimer = -1;
     } else {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
         g_movePopupSfxTimer = 18;
     }
 }
@@ -431,10 +431,10 @@ void EWZO_Callback(HLib::TaskData *) {
 
     --g_movePopupSfxTimer;
     if (g_movePopupSfxTimer == 13) {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
     }
     if (g_movePopupSfxTimer < 0) {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
     }
 }
 

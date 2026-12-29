@@ -269,7 +269,7 @@ void CleanupE0151(E0151TaskParameter *parent)
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.EV_FreeAuthorPak(0, "0151");
-    FTBL.EV_ControlPackageResources(0, 6, "0151A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0151A", 0, 0);
     FTBL.npcSetAreaName(ANP1, 0, 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == WB00) {

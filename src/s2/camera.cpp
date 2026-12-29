@@ -4217,7 +4217,7 @@ void camCtrlProjectCameraMatrices(void *) {
     if (camera.updateCallback)
         camera.updateCallback(&camera);
     CameraProjectionPostCallbackNullsub();
-    SetActiveStack(MatrixStackType::PostRender);
+    SetActiveStack(MatrixStackType::ViewMatrix);
     Matrix4x4::SetActiveTransform(&camera.projectionMatrix);
     SetActiveStack(MatrixStackType::DepthPrepass);
 }
@@ -5832,7 +5832,7 @@ void camCtrlCalculateFov(CameraRuntime &camera) {
 
 void camCtrlCreatePerspectiveMatrix(CameraRuntime &camera) {
     SetupStack();
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     Matrix4x4::SetPrePassToTempTransform();
     camCtrlCalculateFov(camera);
     const float width = static_cast<float>(d3t::g_originalScreenWidth);

@@ -11,7 +11,7 @@ void QmsgRenMessageCallback(void *data);
 void __attribute__((section(".text.entry"))) QmsgMain(int entry) {
     const char *message;
     HLibTask *task;
-    FTBL.EV_ControlPackageResources(0, 6, qmsgPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qmsgPackage, 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     selectedQmsgEntry = entry;
     switch (entry) {

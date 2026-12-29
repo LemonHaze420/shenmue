@@ -121,7 +121,7 @@ void TopaWaitAuthorCallback(void *taskData) {
 void EndTopaEvent() {
 #if defined(SHENMUE_EVENT_OVERLAY)
     FreeTopaCharacters();
-    FTBL.EV_ControlPackageResources(0, 6, "TOPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TOPA", 0, 0);
 #else
     for (const shen_name *character = TOPA_CHARACTERS + 1; character->name != TOPA_INVALID.name; ++character) {
         if (!DoesScenarioCharacterExist(*character))

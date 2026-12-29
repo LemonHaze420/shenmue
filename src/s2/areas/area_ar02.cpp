@@ -101,8 +101,8 @@ void LoadAR02Audio(int afternoon)
 void LoadRobBagPackage(void)
 {
     if (FTBL.EV_GetShenmueFlag(139)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ROBBAG", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ROBBAG", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
 }
 

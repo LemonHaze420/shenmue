@@ -320,7 +320,7 @@ void ResetInventoryControlValue9() {
 void UI_ICLISetSharedItemPreview(int16_t item) {
     if (((uint8_t)(UI_GetInputMode())) == 7 && !UI_ICLISharedItemMenuIsActive() && Load3DCassetteModelForInventory(item, false)) {
         g_itemLookScriptOpened = 1;
-        shenExecuteAICACommand(0x500ab, 0, 0);
+        sondExecuteAICACommand(0x500ab, 0, 0);
     }
 }
 
@@ -494,7 +494,7 @@ void EnqueueSICN(uint16_t state, uint8_t policy) {
                 PAUS_ClearFreeState();
         }
         if (state & 0x400U)
-            shenExecuteAICACommand(0xaab, 0, 0);
+            sondExecuteAICACommand(0xaab, 0, 0);
     } else if (g_sicnTask) {
         SICN_SetUiStateBits(((uint16_t)(UI_SICNQuery(0) | state)), ((uint8_t)(policy | UI_SICNQuery(1))));
         if (GetQteSessionActive() && !(g_sicnSavedPauseState & 0x20) && (g_pauseActiveState & 0x20)) {

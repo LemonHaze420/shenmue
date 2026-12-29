@@ -366,11 +366,11 @@ void InitializeKeikaEvent(Kew0EventWork *work)
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"KEW0", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"KEW0", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "KEW0", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "KEW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KEW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KEW0", 0, 0);
     FTBL.CreateEventCharacter(3, 0, KEW0_BASE);
     FTBL.EV_FreeAuthorPak(1, "0067");
     FTBL.EV_SetNewSceneIndex();
@@ -442,7 +442,7 @@ void CleanupKeikaEvent(Kew0EventWork *work)
     for (i = 0; work->motions[i]; ++i)
         FTBL.DeleteMotion((void *)work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0067");
-    FTBL.EV_ControlPackageResources(0, 6, "KEW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KEW0", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
@@ -495,7 +495,7 @@ void KeikaMainCallback(void *data)
         PrepareKeikaCharacter(KEW0_KEK);
         PrepareKeikaCharacter(KEW0_MOK);
         PrepareKeikaCharacter(KEW0_IKO);
-        FTBL.EV_ControlPackageResources(2, 2, "KEW0", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KEW0", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(KEW0_RYO, "RYO_B.MT7", 1);
         FTBL.LoadBlurModelForCharacter_0(KEW0_KEK, "KEK_B.MT7", 1);
         FTBL.LoadBlurModelForCharacter_0(KEW0_MOK, 0, 1);

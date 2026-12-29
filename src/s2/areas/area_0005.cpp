@@ -118,7 +118,7 @@ void e0005_EVT_Auth_Main(void *taskData)
                     FTBL.HLib_SetupTimedTask(event->task, 30);
                     event->authorState = 3;
                 } else {
-                    FTBL.AddThisToCashOrSegaCoins(-10, 2);
+                    FTBL.AddThisToCashOrSegaCoins(-10, MONEY_CASH);
                     event->authorState = 1;
                     event->entryId++;
                 }

@@ -14,7 +14,7 @@ void CSTC_Callback(TaskData *taskData) {
         if (!PAUS_GetMenuPauseState()) {
             SetLoadedSubtitleLanguage(GetLoadedSubtitleLanguage() == 0);
             mmtkRequestPageRefresh();
-            shenExecuteAICACommand(kCstcLanguageToggleSoundCommand, 0, 0);
+            sondExecuteAICACommand(kCstcLanguageToggleSoundCommand, 0, 0);
         }
     }
 }

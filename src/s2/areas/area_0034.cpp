@@ -2,10 +2,10 @@
 #include "s2/areas/area_0034.hpp"
 
 #define E0034_LOAD_PACKAGE(package) do { \
-    const char *directory = FTBL.Filepath_Gen(0); \
-    FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)(package), 0); \
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0); \
-    FTBL.EV_ControlPackageResources(2, 2, (void *)(package), 0, 0); \
+    const char *directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY); \
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)(package), 0); \
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0); \
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, (void *)(package), 0, 0); \
 } while (0)
 
 #if defined(SHENMUE_EVENT_ENTRY)
@@ -91,15 +91,15 @@ void LoadE0034ScenePackages(int selection)
     FTBL.SetObjectFlagByIndex(2, 0);
 #else
     if (selection == 0) {
-        const char *directory = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"WTA0", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        const char *directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"WTA0", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetObjectFlagByIndex(1, 0);
         FTBL.SetObjectFlagByIndex(2, 1);
     } else {
-        const char *directory = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"WB00", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        const char *directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"WB00", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetObjectFlagByIndex(2, 0);
         FTBL.SetObjectFlagByIndex(4, 0);
     }
@@ -144,10 +144,10 @@ void ConfigureE0034Environment(void)
     FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_SetNewSceneIndex();
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"0034A", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "0034A", 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"0034A", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "0034A", 0, 0);
 #else
     FTBL.SetRenderClockAndCompassTo(1);
 #endif
@@ -186,7 +186,7 @@ void CleanupE0034(E0034TaskParameter *parent)
 #endif
     FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
     EVT_UTL_FreeNPCChara(e0034Characters);
-    FTBL.EV_ControlPackageResources(0, 6, "0034A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0034A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0034");
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA_0034_WTA0) {
@@ -196,10 +196,10 @@ void CleanupE0034(E0034TaskParameter *parent)
         FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('W','B','B','K'), 1);
 #endif
     } else {
-        if (FTBL.EV_ControlPackageResources(0, 5, "WTA0", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "WTA0", 0, 0);
-        else if (FTBL.EV_ControlPackageResources(0, 5, "WB00", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "WB00", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WTA0", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WTA0", 0, 0);
+        else if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WB00", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WB00", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (g_entryPoint == 2)
             FTBL.EV_scenQueueLoad(g_actNumber, AREA_0034_WB00, 1);

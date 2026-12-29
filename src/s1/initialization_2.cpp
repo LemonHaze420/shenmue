@@ -345,7 +345,7 @@ void UpdateTimer() {
         return;
     UIAnim_UpdateDeltaTime(g_bEnableFrameTimeSmoothing ? fFrameTimeMs : 0.033333335f);
     if (DISP_IsOnMainMenu()) {
-        g_uiElements[0x3c].isActive = 1;
+        g_uiElements[kUiPressStart].isActive = 1;
     } else {
         TryInvokeRegisteredCallback(0x4e);
         LoadScreen.isActive = 1;
@@ -611,7 +611,7 @@ void Initialization_2() {
 
     SetScreenDimensions(kOriginalScreenWidth, kOriginalScreenHeight);
     MatrixStack_InitTransformMatrixStack(g_defaultMatrices.data(), 64);
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     SetActiveStack(MatrixStackType::DepthPrepass);
     *g_matrixStack.top.stack = workTransformMatrix;
     workTransformMatrix = transformMatrix_prePass;

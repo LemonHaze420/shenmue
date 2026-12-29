@@ -179,9 +179,9 @@ void QueueTomaWaitPackage(shen_name map, unsigned int argument)
 void TomaWaitPackage(void *data)
 {
     TomaWork *work = (TomaWork *)data;
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)tomaPackage, 0)) {
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)tomaPackage, 0)) {
         const TomaMapEntry *row;
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.HLib_SetCurrentTaskTo(TomaStart);
         row = FindTomaMap(work->map);
@@ -346,7 +346,7 @@ int TomaChargeCompletion(int phase, int value, HLibTask *parent)
         int index;
         for (index = 0; index < 6; index++) {
             if (row->offers[index].motion == work->argument) {
-                FTBL.AddThisToCashOrSegaCoins(-row->offers[index].price, 2);
+                FTBL.AddThisToCashOrSegaCoins(-row->offers[index].price, MONEY_CASH);
                 break;
             }
         }
@@ -405,8 +405,8 @@ void TomaDone(void *data)
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlSetState(0);
         FTBL.HLib_MarkCurrentTaskForCleanup();
-        if (FTBL.EV_ControlPackageResources(0, 5, tomaPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, tomaPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, tomaPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, tomaPackage, 0, 0);
         SetAreaLoopCharacterControl(TOMA_PLAYER, 0);
         FTBL.SetPlayerControlEnabled(1);
         break;
@@ -448,8 +448,8 @@ void TomaDone(void *data)
         FTBL.camCtrlSetState(0);
         FTBL.FinishLoading();
         FTBL.HLib_MarkCurrentTaskForCleanup();
-        if (FTBL.EV_ControlPackageResources(0, 5, tomaPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, tomaPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, tomaPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, tomaPackage, 0, 0);
         FTBL.EV_SetPlayerFlag(12, 2095, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.SetMapModelDataDefaultVertexShader();
@@ -485,7 +485,7 @@ void TomaWaitPackageFirstTalk(void *data)
         SetAreaLoopCharacterControl(TOMA_PLAYER, 1);
         FTBL.HLib_SetCurrentTaskTo(TomaWaitNpcsFirstTalk);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), tomaPlusPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), tomaPlusPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -502,7 +502,7 @@ void TomaWaitNpcsFirstTalk(void *data)
 
 void TomaInitializeTalkAuthor(void *data)
 {
-    FTBL.EV_ControlPackageResources(2, 2, tomaPlusPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tomaPlusPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 1);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -577,8 +577,8 @@ void TomaExitPlus(void *data)
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlSetState(0);
         FTBL.HLib_MarkCurrentTaskForCleanup();
-        if (FTBL.EV_ControlPackageResources(0, 5, tomaPlusPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, tomaPlusPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, tomaPlusPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, tomaPlusPackage, 0, 0);
         SetAreaLoopCharacterControl(TOMA_PLAYER, 0);
         FTBL.SetMapModelDataDefaultVertexShader();
         FTBL.AssignLightParams(1, 1);
@@ -610,7 +610,7 @@ void TomaWaitPackageTalk(void *data)
         SetAreaLoopCharacterControl(TOMA_PLAYER, 1);
         FTBL.HLib_SetCurrentTaskTo(TomaWaitNpcsTalk);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), tomaPlusPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), tomaPlusPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -627,7 +627,7 @@ void TomaWaitNpcsTalk(void *data)
 
 void TomaInitializeRepeatTalkAuthor(void *data)
 {
-    FTBL.EV_ControlPackageResources(2, 2, tomaPlusPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tomaPlusPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 1);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -654,7 +654,7 @@ void TomaWaitPackageBye(void *data)
         SetAreaLoopCharacterControl(TOMA_PLAYER, 1);
         FTBL.HLib_SetCurrentTaskTo(TomaWaitNpcsBye);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), tomaPlusPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), tomaPlusPackage, ResolveAreaLoopParent);
         FTBL.EV_stepSetFlags(1141, 0);
         break;
     }
@@ -672,7 +672,7 @@ void TomaWaitNpcsBye(void *data)
 
 void TomaBye(void *data)
 {
-    FTBL.EV_ControlPackageResources(2, 2, tomaPlusPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tomaPlusPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 1);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -698,7 +698,7 @@ void TomaWaitPackageHaveFirstTalk(void *data)
         SetAreaLoopCharacterControl(TOMA_PLAYER, 1);
         FTBL.HLib_SetCurrentTaskTo(TomaWaitNpcsHaveFirstTalk);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), tomaPlusPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), tomaPlusPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -715,7 +715,7 @@ void TomaWaitNpcsHaveFirstTalk(void *data)
 
 void TomaInitializeHaveTalkAuthor(void *data)
 {
-    FTBL.EV_ControlPackageResources(2, 2, tomaPlusPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tomaPlusPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 1);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -789,7 +789,7 @@ void TomaWaitPackageHaveTalk(void *data)
         SetAreaLoopCharacterControl(TOMA_PLAYER, 1);
         FTBL.HLib_SetCurrentTaskTo(TomaWaitNpcsHaveTalk);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), tomaPlusPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), tomaPlusPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -806,7 +806,7 @@ void TomaWaitNpcsHaveTalk(void *data)
 
 void TomaInitializeRepeatHaveTalkAuthor(void *data)
 {
-    FTBL.EV_ControlPackageResources(2, 2, tomaPlusPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tomaPlusPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 1);
     FTBL.EV_spmBeginSampleExecute(0);

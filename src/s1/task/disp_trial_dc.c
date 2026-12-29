@@ -20,7 +20,7 @@ extern int32_t g_sceneId;
 extern uint32_t g_areaId;
 extern uint32_t g_entryPoint;
 #if SHENMUE_IS_DEMO
-int32_t shenExecuteAICACommand(uint32_t command, uint32_t argument, int32_t parameter);
+int32_t sondExecuteAICACommand(uint32_t command, uint32_t argument, int32_t parameter);
 SystemModule g_trialTitleNextModule = SHEN_ZERO;
 int32_t g_trialTitlePromptAlpha = SHEN_ZERO;
 int32_t g_trialTitleAlternateAlpha = SHEN_ZERO;
@@ -226,7 +226,7 @@ void TrialTitle_PressStart(TaskData *taskData) {
     if (--g_trialTitleInputDelay < 0)
         g_trialTitleInputDelay = 0;
     if (!g_trialTitleInputDelay && (g_inputState.slots[0].pressedPriority & 0x800U)) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        sondExecuteAICACommand(0x900ab, 0, 0);
         TrialTitle_ResetGame();
         HLib_SetCurrentTaskMainCallback(TrialTitle_EnterMenu);
     } else {
@@ -290,17 +290,17 @@ void TrialTitle_Menu(TaskData *taskData) {
     else if (g_trialTitleState == 0) {
         OriginalStrip strip;
         if (g_trialTitleRepeated & 0x1000U) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             if (--g_trialTitleSelection < 1)
                 g_trialTitleSelection = 3;
         }
         if (g_trialTitleRepeated & 0x2000U) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             if (++g_trialTitleSelection > 3)
                 g_trialTitleSelection = 1;
         }
         if (g_trialTitlePressed & 0x400U) {
-            shenExecuteAICACommand(0x900ab, 0, 0);
+            sondExecuteAICACommand(0x900ab, 0, 0);
             g_trialTitleState = g_trialTitleSelection;
             if (g_trialTitleSelection == 2) {
                 g_areaId = kTrialTitleAreas[0];
@@ -315,7 +315,7 @@ void TrialTitle_Menu(TaskData *taskData) {
                 SOND_PlayCdAudio(0xe0005, 15);
             }
         } else if (g_trialTitlePressed & 0x200U) {
-            shenExecuteAICACommand(0x800ab, 0, 0);
+            sondExecuteAICACommand(0x800ab, 0, 0);
             TrialTitle_ResetBlink(1);
             ((TrialTitleWork *)(((ModuleTaskData *)(taskData))->data))->attractDelay = 600;
             HLib_SetCurrentTaskMainCallback(TrialTitle_PressStart);
@@ -363,29 +363,29 @@ void TrialTitle_AreaSelect() {
     const TrialTitleQuad *quad;
     if (g_trialTitlePressed & 0xf000U) {
         if ((g_trialTitlePressed & 0x4000U) && g_trialTitleAreaSelection != 0) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaSelection = 0;
         }
         if ((g_trialTitlePressed & 0x8000U) && g_trialTitleAreaSelection != 1) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaSelection = 1;
         }
         if ((g_trialTitlePressed & 0x1000U) && g_trialTitleAreaSelection != 2) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaSelection = 2;
         }
         if ((g_trialTitlePressed & 0x2000U) && g_trialTitleAreaSelection != 3) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaSelection = 3;
         }
     }
     if (g_trialTitlePressed & 0x400U) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        sondExecuteAICACommand(0x900ab, 0, 0);
         g_areaId = kTrialTitleAreas[g_trialTitleAreaSelection + 1];
         g_trialTitleNextModule = ENUM_VALUE(SystemModule, Map);
         HLib_SetCurrentTaskMainCallback(TrialTitle_Exit);
     } else if (g_trialTitlePressed & 0x200U) {
-        shenExecuteAICACommand(0x800ab, 0, 0);
+        sondExecuteAICACommand(0x800ab, 0, 0);
         g_trialTitleState = 0;
         SOND_PlayCdAudio(0xf0007, 15);
     }
@@ -427,38 +427,38 @@ void TrialTitle_AreaSelect() {
 void TrialTitle_Options() {
     g_trialTitlePreviousDialogueOption = g_trialTitleDialogueOption;
     if (g_trialTitleRepeated & 0x1000U) {
-        shenExecuteAICACommand(0xab, 0, 0);
+        sondExecuteAICACommand(0xab, 0, 0);
         if (--g_trialTitleOptionSelection < 0)
             g_trialTitleOptionSelection = kTrialOptionMaximum[GetAreaJumpEnabled()];
     }
     if (g_trialTitleRepeated & 0x2000U) {
-        shenExecuteAICACommand(0xab, 0, 0);
+        sondExecuteAICACommand(0xab, 0, 0);
         if (++g_trialTitleOptionSelection > kTrialOptionMaximum[GetAreaJumpEnabled()])
             g_trialTitleOptionSelection = 0;
     }
     if (g_trialTitleRepeated & 0x4000U) {
         if (g_trialTitleOptionSelection == 0 && g_trialTitleAudioOption != 1) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAudioOption = 1;
         } else if (g_trialTitleOptionSelection == 1 && g_trialTitleAreaJumpOption != 0) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaJumpOption = 0;
         } else if (g_trialTitleOptionSelection == 2 && g_trialTitleDialogueOption > 0) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             if (--g_trialTitleDialogueOption < 0)
                 g_trialTitleDialogueOption = 0;
         }
     }
     if (g_trialTitleRepeated & 0x8000U) {
         if (g_trialTitleOptionSelection == 0 && g_trialTitleAudioOption != 0) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAudioOption = 0;
         } else if (g_trialTitleOptionSelection == 1 && g_trialTitleAreaJumpOption != 1) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             g_trialTitleAreaJumpOption = 1;
             g_trialTitleDialogueOption = 2;
         } else if (g_trialTitleOptionSelection == 2 && g_trialTitleDialogueOption < 3) {
-            shenExecuteAICACommand(0xab, 0, 0);
+            sondExecuteAICACommand(0xab, 0, 0);
             if (++g_trialTitleDialogueOption > 3)
                 g_trialTitleDialogueOption = 3;
         }
@@ -467,7 +467,7 @@ void TrialTitle_Options() {
     SetDialogueMode(((uint8_t)(g_trialTitleDialogueOption)));
     TrialTitle_DrawOptions();
     if (g_trialTitlePressed & 0x600U) {
-        shenExecuteAICACommand(0x900ab, 0, 0);
+        sondExecuteAICACommand(0x900ab, 0, 0);
         g_trialTitleState = 0;
         SOND_SetSystemOutputMode(g_trialTitleAudioOption);
         SOND_PlayCdAudio(0xf0007, 15);

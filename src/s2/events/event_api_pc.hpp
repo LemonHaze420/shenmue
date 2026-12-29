@@ -15,6 +15,7 @@
 #include "s2/event_runtime.hpp"
 #include "s2/elevator.hpp"
 #include "s2/event_weather.hpp"
+#include "s2/events/event_pak.h"
 #include "s2/field_collision.hpp"
 #include "s2/flag.hpp"
 #include "s2/fog.hpp"
@@ -61,7 +62,7 @@ namespace shenmue::s2 {
 
 struct EventFunctionBindings {
     static SHENMUE_EVENT_INLINE void spmFadeOut(std::int32_t) { s2::spmFadeOut(); }
-    static SHENMUE_EVENT_INLINE void InitiateCleanupForSceneChara(const shen_name &character) {
+    static SHENMUE_EVENT_INLINE void EV_FREETALK_RESET(const shen_name &character) {
         s2::InitiateCleanupForSceneChara(character);
     }
     static SHENMUE_EVENT_INLINE std::uint16_t GetMotionAnimationId(const MotionWork *work, std::uint32_t region) {
@@ -463,7 +464,7 @@ struct EventFunctionBindings {
     static SHENMUE_EVENT_INLINE void scenFreeEvent(const char *name) {
         s2::scenFreeEvent(name);
     }
-    static SHENMUE_EVENT_INLINE std::int64_t EV_ControlPackageResources(
+    static SHENMUE_EVENT_INLINE std::int64_t EV_pakUtils(
         std::int32_t category, std::int32_t operation, const void *resource, std::uintptr_t value, std::int32_t flags) {
         return s2::EV_pakUtils(category, static_cast<std::uint64_t>(operation), reinterpret_cast<std::uintptr_t>(resource), value, flags);
     }

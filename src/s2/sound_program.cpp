@@ -117,7 +117,7 @@ const std::uint16_t *soundEnvironmentKeyRows[8][6] = {{soundEnvironmentKeys + 0,
 struct ConversationBuffer;
 
 bool FindMaterialSoundCommand(std::uint32_t material, MaterialSoundCommand *output);
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 bool LoadWholeSoundBank(const char *directory, const char *filename, std::int32_t bank);
 bool LoadStreamedSoundBank(const char *directory, const char *filename, std::int32_t bank, std::uint32_t bufferBytes);
 const std::uint32_t *LoadSoundBankMetadata(const std::uint32_t *data, std::int32_t bank);
@@ -1306,7 +1306,7 @@ void SetSystemAudioOutputMode(std::int32_t mode) {
 
 
 // @verified - d
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value) {
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value) {
     if ((command & 0xf0U) == 0xb0U) {
         const std::uint32_t channel = command & 15U;
         nlsndExecuteAicaCommand2Ch(bank, channel ? channel : 16, command & 0xfffff0U, value & 127);

@@ -345,8 +345,8 @@ void Ro10Quit(void *data)
                 FTBL.EV_FreeAuthorPak(0, work->audio);
                 work->flags &= ~2;
             }
-            if (work->package[0] && FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0)) {
-                FTBL.EV_ControlPackageResources(0, 6, work->package, 0, 0);
+            if (work->package[0] && FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, work->package, 0, 0);
                 work->package[0] = 0;
             }
         } else
@@ -409,8 +409,8 @@ void Ro10Quit(void *data)
                 FTBL.EV_FreeAuthorPak(0, work->audio);
                 work->flags &= ~2;
             }
-            if (work->package[0] && FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0)) {
-                FTBL.EV_ControlPackageResources(0, 6, work->package, 0, 0);
+            if (work->package[0] && FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, work->package, 0, 0);
                 work->package[0] = 0;
             }
             shop = FindRo10Shop(work->shop);
@@ -478,7 +478,7 @@ void WaitShopReady(void *data)
         FTBL.HLib_SetupTaskDelay(-1);
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), work->package, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), work->package, ResolveAreaLoopParent);
         break;
     }
 }
@@ -488,7 +488,7 @@ void WaitShopReady(void *data)
     Ro10Work *work = (Ro10Work *)data;
     while (work && !FTBL.filmCheckFadeTrackColour()) {
         if (work->flags & 0x20000) {
-            FTBL.InitiateCleanupForSceneChara(work->owner);
+            FTBL.EV_FREETALK_RESET(work->owner);
             if (!(work->flags & 1)) {
                 FTBL.SetScreenFilmFade(32, 0, 0, 0, 0, 255, 0, 0, 0);
                 work->flags |= 1;
@@ -499,7 +499,7 @@ void WaitShopReady(void *data)
         FTBL.HLib_SetupTaskDelay(-1);
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), work->package, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), work->package, ResolveAreaLoopParent);
         break;
     }
 }
@@ -517,8 +517,8 @@ void WaitShopPackage(void *data)
             break;
         FTBL.HLib_SetCurrentTaskTo(WaitShopOwner);
         FTBL.HLib_SetupTaskDelay(-1);
-        FTBL.EV_ControlPackageResources(2, 2, work->package, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, work->package, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, work->package, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, work->package, 0, 0);
         CreateRo10PriceBoards(work->definition, work->boards, work->hundreds, work->tens, work->ones);
         GetRo10ItemTransform(work->definition, 0, 0, &position, 0, 0, 0);
         FTBL.EV_AT_SetPos(RO10_BASE, 0x78000000, &position);
@@ -543,8 +543,8 @@ void WaitShopPackage(void *data)
             break;
         FTBL.HLib_SetCurrentTaskTo(WaitShopOwner);
         FTBL.HLib_SetupTaskDelay(-1);
-        FTBL.EV_ControlPackageResources(2, 2, work->package, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, work->package, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, work->package, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, work->package, 0, 0);
         CreateRo10PriceBoards(work->definition, work->boards, work->hundreds, work->tens, work->ones);
         GetRo10ItemTransform(work->definition, 0, 0, &position, 0, 0, 0);
         FTBL.EV_AT_SetPos(RO10_BASE, 0x78000000, &position);
@@ -2057,7 +2057,7 @@ void ShopChoice(void *data)
                 FTBL.HLib_SetCurrentTaskTo(ShopAward);
                 FTBL.HLib_SetupTaskDelay(-1);
                 QueueAreaLoopVoice("●青ああ・・・", 0, 1, 100, ResolveAreaLoopParent);
-                FTBL.AddThisToCashOrSegaCoins(-work->definition->prices[work->column + work->row * work->definition->columns], 2);
+                FTBL.AddThisToCashOrSegaCoins(-work->definition->prices[work->column + work->row * work->definition->columns], MONEY_CASH);
             } else {
                 FTBL.HLib_SetCurrentTaskTo(ShopMain);
                 FTBL.HLib_SetupTaskDelay(-1);
@@ -2650,7 +2650,7 @@ void ShopHand(void *data)
                 }
                 break;
             case 500:
-                FTBL.AddThisToCashOrSegaCoins(-shop->prices[work->column + work->row * shop->columns], 2);
+                FTBL.AddThisToCashOrSegaCoins(-shop->prices[work->column + work->row * shop->columns], MONEY_CASH);
                 work->handFrame = 600;
                 break;
             case 600:

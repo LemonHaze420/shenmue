@@ -206,8 +206,8 @@ void flmwTriggerInteraction(ScenarioContext *context, void *rawParams) {
     CAME_SetHeightClampBlend(1.0f, 1);
     work->forwardSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x402)));
     work->reverseSoundBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x401)));
-    shenExecuteAICACommand(0x10a5, work->forwardSoundBankId, 0x74);
-    shenExecuteAICACommand(0x10a5, work->reverseSoundBankId, 0x74);
+    sondExecuteAICACommand(0x10a5, work->forwardSoundBankId, 0x74);
+    sondExecuteAICACommand(0x10a5, work->reverseSoundBankId, 0x74);
     work->interactionPendingState = 0;
     work->suppressActionHotkeys = 0;
     }
@@ -651,7 +651,7 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
         if (((const uint32_t *)(rawParams))[2] == 0) {
             g_flmwGlobalAicaBankId = ((int16_t)(ExecuteAICACommand_Wrapper(0x402)));
             if (g_flmwGlobalAicaBankId >= 0)
-                shenExecuteAICACommand(0x10a5, g_flmwGlobalAicaBankId, 0x7f);
+                sondExecuteAICACommand(0x10a5, g_flmwGlobalAicaBankId, 0x7f);
         } else if (((const uint32_t *)(rawParams))[2] == 1) {
             if (g_flmwGlobalAicaBankId >= 0)
                 ReleaseEnvironmentAicaBank(g_flmwGlobalAicaBankId);
@@ -660,11 +660,11 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
             flmwUpdateGlobalSoundFromForkliftState(context);
         } else if (((const uint32_t *)(rawParams))[2] == 3) {
             if (g_flmwGlobalAicaBankId >= 0)
-                shenExecuteAICACommand(0x10a5, g_flmwGlobalAicaBankId, ((const uint32_t *)(rawParams))[3]);
+                sondExecuteAICACommand(0x10a5, g_flmwGlobalAicaBankId, ((const uint32_t *)(rawParams))[3]);
         } else if (((const uint32_t *)(rawParams))[2] == 4) {
             if (work->forwardSoundBankId >= 0 && work->reverseSoundBankId >= 0) {
-                shenExecuteAICACommand(0xa6, work->forwardSoundBankId, 4);
-                shenExecuteAICACommand(0xa6, work->reverseSoundBankId, 0);
+                sondExecuteAICACommand(0xa6, work->forwardSoundBankId, 4);
+                sondExecuteAICACommand(0xa6, work->reverseSoundBankId, 0);
             }
         }
         return;
@@ -737,17 +737,17 @@ void flmwForkliftUtils(ScenarioContext *context, void *rawParams) {
             int32_t volume;
             work->engineEnabledFrames = ((uint8_t)(((const uint32_t *)(rawParams))[2]));
             volume = work->engineEnabledFrames ? 0x14 : 0;
-            shenExecuteAICACommand(0x40a5, work->forwardSoundBankId, volume);
-            shenExecuteAICACommand(0x40a5, work->reverseSoundBankId, volume);
+            sondExecuteAICACommand(0x40a5, work->forwardSoundBankId, volume);
+            sondExecuteAICACommand(0x40a5, work->reverseSoundBankId, volume);
         } else {
             SCEN_WriteAccumulatorWord(context, ((int32_t)(((int8_t)(work->engineEnabledFrames)))));
         }
         return;
     case FORK_CMD_SET_ENGINE_AUDIO_VOLUME:
         if (work->forwardSoundBankId >= 0)
-            shenExecuteAICACommand(0x10a5, work->forwardSoundBankId, ((const uint32_t *)(rawParams))[2]);
+            sondExecuteAICACommand(0x10a5, work->forwardSoundBankId, ((const uint32_t *)(rawParams))[2]);
         if (work->reverseSoundBankId >= 0)
-            shenExecuteAICACommand(0x10a5, work->reverseSoundBankId, ((const uint32_t *)(rawParams))[2]);
+            sondExecuteAICACommand(0x10a5, work->reverseSoundBankId, ((const uint32_t *)(rawParams))[2]);
         return;
     case FORK_CMD_GET_THROTTLE_DELTA:
         SCEN_WriteAccumulatorFloat(context, work->throttleDelta);

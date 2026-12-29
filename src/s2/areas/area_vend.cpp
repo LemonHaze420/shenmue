@@ -112,8 +112,8 @@ void eVEND_EVT_InitVend_Enqueue(void *argument) {
     else
         work->originalMachine = 0xffffffffU;
     FTBL.DebugLogToFileRemoved("EV_MOUNT_AFS_PARTITION in ET_InitVend\n");
-    directory = FTBL.Filepath_Gen(7);
-    archive = (int)FTBL.EV_ControlPackageResources(1, 0, (void *)directory, (int)"VEND.afs", 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+    archive = (int)FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, (void *)directory, (int)"VEND.afs", 0);
     vendArchive = archive;
     FTBL.DebugLogToFileRemoved("EV_MOUNT_AFS_PARTITION ret_code = %08x\n", archive);
     work->state = 0;
@@ -141,8 +141,8 @@ void eVEND_EVT_InitVend_Enqueue(void *argument) {
         work->originalMachine = 0xffffffffU;
     InitializeVendingResources(work);
     FTBL.DebugLogToFileRemoved("EV_MOUNT_AFS_PARTITION in ET_InitVend\n");
-    directory = FTBL.Filepath_Gen(7);
-    archive = (int)FTBL.EV_ControlPackageResources(1, 0, (void *)directory, (int)"VEND.afs", 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+    archive = (int)FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, (void *)directory, (int)"VEND.afs", 0);
     vendArchive = archive;
     work->state = 0;
     EventDebugRegister(3, eVEND_ET_AbortVend, work, 30000);
@@ -158,17 +158,17 @@ void eVEND_ET_KillVend(VendWork *work) {
     VendButtons *buttons = (VendButtons *)&work->buttons;
     FTBL.DebugLogToFileRemoved("@@@     EV_KillVend( ) \n");
     if (vendArchive != -1) {
-        if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
             FTBL.DebugLogToFileRemoved(
                 "Cancel(EV_DESTROY_PAKFILE_AFS) read in ET_KillVend no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
-            FTBL.EV_ControlPackageResources(0, 13, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         } else if (work->state == 4) {
             FTBL.DebugLogToFileRemoved("Do EV_FREE_PAKFILE_AFS\n");
-            FTBL.EV_ControlPackageResources(0, 12, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         }
         work->state = 5;
         FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION in ET_KillVend\n");
-        FTBL.EV_ControlPackageResources(1, 1, (void *)vendArchive, 0, 0);
+        FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, (void *)vendArchive, 0, 0);
         vendArchive = -1;
     }
     FTBL.DebugLogToFileRemoved("EV_DispUpHandModel False in ET_KillVend\n");
@@ -362,11 +362,11 @@ void eVEND_EVT_SelectJuice(void *data) {
         }
         if (work->prizeState == 1) {
             work->prizeState = 2;
-            FTBL.EV_ControlPackageResources(0, 8, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
             FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_HitCan);
             FTBL.HLib_SetupTaskDelay(30);
         } else {
-            FTBL.EV_ControlPackageResources(0, 8, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
             FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_DrinkJuice);
         }
         FTBL.HLib_SetupTaskDelay(frames);
@@ -403,7 +403,7 @@ void eVEND_EVT_SelectJuice(void *data) {
         work->timer = 0;
         frames = PressVendingButton((VendButtons *)&buttons->positions[buttons->selected], -5);
         FTBL.DebugLogToFileRemoved("Load Can data in EVT_SelectJuice no:%d/%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
-        FTBL.EV_ControlPackageResources(0, 8, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         vendLamps.selected = buttons->selected;
         QueueVendingAutoWait(RestoreVendingLamps, &vendLamps, frames - 5, frames - 7);
         FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_DrinkJuice);
@@ -475,7 +475,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     VendButtons *buttons = (VendButtons *)&work->buttons;
     int frames;
     FTBL.DebugLogToFileRemoved("@@@     EVT_DrinkJuice( ) \n");
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     work->state = 4;
     FTBL.DebugLogToFileRemoved("Loading can done in EVT_SelectJuice no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
     if (work->sound != 0) {
@@ -498,7 +498,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     VendButtons *buttons = (VendButtons *)&work->buttons;
     int frames;
     FTBL.DebugLogToFileRemoved("@@@     EVT_DrinkJuice( ) \n");
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     work->state = 4;
     FTBL.DebugLogToFileRemoved("Loading can done in EVT_SelectJuice no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
     frames = VendingLiftCan();
@@ -518,7 +518,7 @@ void eVEND_EVT_HitCan(void *data) {
     switch (vendFade) {
     case 0:
         vendFade = 1;
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         work->state = 4;
         FTBL.DebugLogToFileRemoved("Loading can done in EVT_SelectJuice no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         FTBL.DebugLogToFileRemoved("HIT_prosesing_01\n");
@@ -535,12 +535,12 @@ void eVEND_EVT_HitCan(void *data) {
         vendFade = 0;
         FTBL.EV_DisableCharacterDisplay(ID_CAN);
         if (vendArchive != -1) {
-            if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
                 FTBL.DebugLogToFileRemoved("Hit Hit 1 Cancel(EV_DESTROY_PAKFILE_AFS) read in ET_KillVend no:%d\n", vendCanRecords[8][0], vendCanRecords[8][1]);
-                FTBL.EV_ControlPackageResources(0, 13, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
             } else if (work->state == 4) {
                 FTBL.DebugLogToFileRemoved("Hit Hit 2 Do EV_FREE_PAKFILE_AFS\n");
-                FTBL.EV_ControlPackageResources(0, 12, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)vendArchive, vendCanRecords[8][0], vendCanRecords[8][1]);
             }
         }
         work->state = 1;
@@ -587,17 +587,17 @@ void eVEND_ET_KillVend(VendWork *work) {
     VendButtons *buttons = (VendButtons *)&work->buttons;
     FTBL.DebugLogToFileRemoved("@@@     EV_KillVend( ) \n");
     if (vendArchive != -1) {
-        if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
             FTBL.DebugLogToFileRemoved(
                 "Cancel(EV_DESTROY_PAKFILE_AFS) read in ET_KillVend no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
-            FTBL.EV_ControlPackageResources(0, 13, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_DESTROY_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         } else if (work->state == 4) {
             FTBL.DebugLogToFileRemoved("Do EV_FREE_PAKFILE_AFS\n");
-            FTBL.EV_ControlPackageResources(0, 12, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)vendArchive, vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
         }
         work->state = 5;
         FTBL.DebugLogToFileRemoved("EV_UNMOUNT_AFS_PARTITION in ET_KillVend\n");
-        FTBL.EV_ControlPackageResources(1, 1, (void *)vendArchive, 0, 0);
+        FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, (void *)vendArchive, 0, 0);
         vendArchive = -1;
     }
     FTBL.camCtrlSetFovTransitionTo(1);
@@ -693,11 +693,11 @@ void InitializeVendingResources(VendWork *work) {
     const char *directory;
     work->characters = Queue_EVT_AT_ReadChr(work->task, vendCharacters);
     InitializeVendingButtons((VendButtons *)&work->buttons);
-    directory = FTBL.Filepath_Gen(7);
-    FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"VEND", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "VEND", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "VEND", 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"VEND", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "VEND", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "VEND", 0, 0);
 #if SHENMUE_EVENT_VEND_SCENE
     FTBL.EV_SetNewSceneIndex();
 #endif
@@ -726,7 +726,7 @@ void ReleaseVendingResources(VendWork *work) {
         FTBL.DebugLogToFileRemoved("Do EV_EnableCharDisplay\n");
         FTBL.EV_EnableCharacterDisplay(work->originalMachine);
     }
-    FTBL.EV_ControlPackageResources(0, 6, "VEND", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "VEND", 0, 0);
     FTBL.DebugLogToFileRemoved("Do ET_AT_KillWork\n");
     ET_AT_KillWork(work->characters);
 }

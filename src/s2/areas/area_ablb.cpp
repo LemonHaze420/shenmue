@@ -70,10 +70,10 @@ void ABLB_main_func(void *argument)
     work->colours[3][0] = work->colours[3][1] = 0;
     work->fadeOutSeconds = 12;
     work->fadeInSeconds = 7;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)ablbPackage, 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, ablbPackage, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, ablbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)ablbPackage, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, ablbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, ablbPackage, 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene(ablbFirstCutscene);
     FTBL.FinishLoading();
@@ -156,17 +156,17 @@ void QueueAuthorLoop(AblbAuthorWork *work)
 void SelectAuthorPackage(int author)
 {
     if (author == 0) {
-        if (FTBL.EV_ControlPackageResources(0, 5, "AB00", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "AB00", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AKA3", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "AKA3", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "AB00", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AB00", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AKA3", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "AKA3", 0, 0);
     } else {
-        if (FTBL.EV_ControlPackageResources(0, 5, "AKA3", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "AKA3", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AB00", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "AB00", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "AKA3", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AKA3", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AB00", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "AB00", 0, 0);
     }
 }
 
@@ -545,7 +545,7 @@ void ExitAlleyBattle(AblbWork *work)
     EventDebugUnregister(ABLB_DEBUG_ID);
     ET_AT_KillWork(work->characters);
     FTBL.GetNpcBatchCountOverride(work->npcBatchCount);
-    FTBL.EV_ControlPackageResources(0, 6, ablbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, ablbPackage, 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.EV_scenQueueLoad(2, ABLB_NEXT_AREA, 6);
 }

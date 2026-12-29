@@ -108,7 +108,7 @@ void UedeWin(void *data) {
         EVT_AT_SetFaceLooks(work->opponent, 10, 16, 1.0f, 0);
         UedeAppendVoice(1, voices[FTBL.shenGetRandomInt32(3)]);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.AddThisToCashOrSegaCoins(work->wager * 2, 2);
+        FTBL.AddThisToCashOrSegaCoins(work->wager * 2, MONEY_CASH);
 #endif
         if (!UedeCheckTime()) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -141,7 +141,7 @@ void UedeWin(void *data) {
         } else
             UedeQueueVoices(work->self, 8, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.AddThisToCashOrSegaCoins(work->wager * 2, 2);
+        FTBL.AddThisToCashOrSegaCoins(work->wager * 2, MONEY_CASH);
 #endif
     } else {
         if (!FTBL.GetShouldRenderIcons(0)) {

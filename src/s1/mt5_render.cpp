@@ -990,7 +990,7 @@ void ConvertAndPushCurrentMatrixToShaderBlock() {
     const Matrix4x4 model = workTransformMatrix;
     *g_matrixStack.top.stack = model;
 
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     PushMatrix();
     Matrix4x4::Multiply(&model);
     Matrix4x4::RotateMatrixCounterClockwise90();

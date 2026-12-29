@@ -1,4 +1,6 @@
 #pragma once
+
+#include "s1/ui_elements.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -17,11 +19,7 @@ struct MoveLearnedPresentationOwner {
 };
 
 // Game HUD: Practice (GameHudTraining.ui), and its search prompt set.
-inline constexpr std::int32_t kUiGameHudPractice = 5;
-
 inline constexpr std::array<std::int16_t, 4> kPracticeHudPromptIcons{48, 49, 47, 50};
-
-inline constexpr std::int32_t kUiMoveLearned = 43;
 
 inline constexpr std::size_t kHudPromptConfirm = 0;
 
@@ -55,8 +53,6 @@ inline constexpr std::array<std::int32_t, 5> kSharedItemMenuPromptSet{0xffff, 44
 
 
 
-inline constexpr std::size_t kUiGameHudRace = 0x42;
-
 inline constexpr std::array<const char *, 3> kRaceHudDialImages{"RaceDial", "ForkliftDial", "RaceDialHand"};
 
 inline constexpr std::array<const char *, 7> kRaceHudTextImages{
@@ -70,7 +66,5 @@ inline constexpr std::array<const char *, 46> kRaceHudSprites{"Spr_Time", "Spr_T
 
 inline constexpr std::array<const char *, 7> kRaceHudInfoWindows{
     "TopLeftInfo1", "TopLeftInfo_Lap", "TopLeftInfo2", "TopLeftInfo3", "TopLeftInfo4", "TopLeftInfo_Rank", "TopInfoRTimer"};
-
-inline constexpr std::uint32_t kUiGameHudSkip = 74;
 
 } // namespace shenmue::s1::ui_runtime_detail

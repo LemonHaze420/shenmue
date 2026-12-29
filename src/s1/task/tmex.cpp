@@ -26,7 +26,7 @@
 
 namespace shenmue::s1 {
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 extern std::array<std::uint8_t, 128> g_shenmueFlags;
 void Shenmue_FileRead_ALL(std::int64_t model, char *formattedPath, std::uint32_t readMode, std::int16_t flags);
 extern std::uint32_t g_searchLockOnFlags;
@@ -491,7 +491,7 @@ void DestroyTMEX() {
         g_TMEX_displayFlag = 0;
         g_tmex_suppressKeepOrRevertPrompt = 0;
         CloseTMEXOverlay();
-        shenExecuteAICACommand(0x200abU, 0, 0);
+        sondExecuteAICACommand(0x200abU, 0, 0);
     }
     ClearTMEXSharedItemResponse();
 }
@@ -500,7 +500,7 @@ std::uint32_t TMEXUtilities(std::uint32_t mode) {
         DestroyTMEX();
         shenRefreshUI();
         UI_ResetConversationDetailsState();
-        shenExecuteAICACommand(0x30babU, 0, 0);
+        sondExecuteAICACommand(0x30babU, 0, 0);
         SetStatOrNotebookFlag(kEventStopActiveFlag, false);
         SetStatOrNotebookFlag(kSleepTransitionModalActiveFlag, false);
         g_TMEX_Flag = 5;

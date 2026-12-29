@@ -63,7 +63,7 @@ void UI_ICSpReadInput() {
     const std::uint16_t direction = static_cast<std::uint16_t>(g_qteInputFlags) >> 12U;
     if (direction == 4 || direction == 8) {
         const bool yes = direction == 4;
-        shenExecuteAICACommand(yes ? 0x500abU : 0x100abU, 0, 0);
+        sondExecuteAICACommand(yes ? 0x500abU : 0x100abU, 0, 0);
         g_actionMenuSelected = yes ? 0 : 1;
         g_actionMenuSprites[g_actionMenuSelected].depthOrScale = yes ? 4.0f : 3.0f;
         g_actionMenuWork.state = UIActionSelectorState::SelectionCommitted;
@@ -120,7 +120,7 @@ void UI_ICSpUpdateActionMenu() {
         g_currentHelpIconState = 0;
         break;
     case UIActionSelectorState::OpenRequested:
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         g_actionMenuWork.state = UIActionSelectorState::Opening;
         icon.overlayMode = 8;
         icon.iconFlags |= 0x100U;
@@ -134,7 +134,7 @@ void UI_ICSpUpdateActionMenu() {
         break;
     case UIActionSelectorState::SelectionCommitted:
         if (g_actionMenuSelected == 4) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             g_actionMenuWork.state = UIActionSelectorState::Closing;
         }
         break;
@@ -208,7 +208,7 @@ void UI_ICQuReadInput() {
     if (code == 0 || code == 2 || code == 4 || code == 6) {
         const std::size_t index = kActionSelectorChoiceByInputCode[code];
         if (choices[index] != -1) {
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             selector.state = UIActionSelectorState::SelectionCommitted;
             g_actionSelectorHighlightedChoiceIndex = static_cast<std::int16_t>(index);
             selector.selectedHelpToken = choices[index];
@@ -226,7 +226,7 @@ void UI_ICQuReadInput() {
     if (noSelection && selector.request.timeoutFrames != 0x7fff) {
         selector.elapsedFrames = static_cast<std::int16_t>(static_cast<std::uint16_t>(selector.elapsedFrames) + 1U);
         if (selector.elapsedFrames >= static_cast<std::int16_t>(selector.request.timeoutFrames)) {
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             selector.state = UIActionSelectorState::SelectionCommitted;
             selector.selectedHelpToken = -1;
         }
@@ -286,7 +286,7 @@ void ActionSelector_CreateChoiceSurface(std::int8_t choice) {
     sprite.surface = AllocatePVRSurface(text ? text : "ERROR", 256, 0xffff, 0xf000, 0, true);
     sprite.width = 256;
     if (sprite.surface == -1)
-        shenExecuteAICACommand(kActionSelectorSurfaceFailureSound, 0, 0);
+        sondExecuteAICACommand(kActionSelectorSurfaceFailureSound, 0, 0);
 #endif
 }
 
@@ -787,7 +787,7 @@ void UI_ICQuUpdatePrompt() {
     switch (selector.state) {
     case UIActionSelectorState::Idle:
         if (selector.openRequested) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             g_isPlayerGameStateActive = 4;
             CapturePad(icon.input, icon.previousInput);
             selector.state = UIActionSelectorState::Opening;
@@ -821,7 +821,7 @@ void UI_ICQuUpdatePrompt() {
         break;
     case UIActionSelectorState::SelectionCommitted:
         if (g_actionSelectorHighlightedChoiceIndex == 4) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             selector.state = UIActionSelectorState::Closing;
         }
         break;

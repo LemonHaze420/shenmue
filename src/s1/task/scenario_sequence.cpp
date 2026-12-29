@@ -388,7 +388,7 @@ std::int64_t ASEQ_VOICE(std::int32_t mode, void *rawData, void *rawRuntime) {
 
     char voiceName[40]{};
     if (data->soundCommand > 0) {
-        shenExecuteAICACommand(static_cast<std::uint32_t>(data->soundCommand), 0, 0);
+        sondExecuteAICACommand(static_cast<std::uint32_t>(data->soundCommand), 0, 0);
     } else {
         const auto *const path = reinterpret_cast<const char *>(SequenceIndexedPayload(g_pSCNC->header.stringData, data->stringIndex));
         const char *const filename = path ? std::strrchr(path, '/') : nullptr;
@@ -497,7 +497,7 @@ std::int64_t ASEQ_SOUND_EFFECT(std::int32_t mode, void *rawData, void *) {
         }
     }
 
-    shenExecuteAICACommand(data->command, 0, 0);
+    sondExecuteAICACommand(data->command, 0, 0);
     if ((flags & 1u) != 0)
         ExecuteAicaCommand2Ch(bank, channel, 0xb0070000u, static_cast<std::int16_t>(volume));
     if ((flags & 2u) != 0) {

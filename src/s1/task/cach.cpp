@@ -735,7 +735,7 @@ void ApplyInteractionResult(CachContextState &context) {
 void PlayCachQueuedSound(std::uint32_t &command) {
     if (!command)
         return;
-    shenExecuteAICACommand(command, 0, 0);
+    sondExecuteAICACommand(command, 0, 0);
     command = 0;
 }
 
@@ -5636,7 +5636,7 @@ std::int32_t CACH_UpdateTargetModeStateMachine() {
     const auto playQueued = [](std::uint32_t &command) {
         if (!command)
             return;
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(command, 0, 0);
         command = 0;
     };
     const std::int32_t step = g_cameraGlobalState;

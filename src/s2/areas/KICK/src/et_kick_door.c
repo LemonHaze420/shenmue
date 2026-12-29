@@ -99,7 +99,7 @@ void AreaKICKMain(std::uintptr_t)
     FTBL.qteBattleUtil(1, 0, 0, 0, 0);
     FTBL.qteBattleUtil(0, 0, 0, 0, 0);
     FTBL.qteBattleUtil(2, 0, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "KICKDOOR", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KICKDOOR", 0, 0);
     LoadKickDoorSound();
     FTBL.EV_FreeAuthorPak(1, "0236");
     FTBL.SetDoorSubjectEnabled(KICK_DOOR, 0);
@@ -485,7 +485,7 @@ void Exit() {
     FTBL.camCtrlSetState(0);
     FTBL.camCtrlSetFovTransitionTo(1);
     EVT_UTL_FreeNPCChara(characters);
-    FTBL.EV_ControlPackageResources(0, 6, "KICKDOOR", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KICKDOOR", 0, 0);
     EventDebugUnregister(2);
     FTBL.HLib_MarkCurrentTaskForCleanup();
     FTBL.EV_scenQueueLoad(g_actNumber, KICK_QEDJ, 1);

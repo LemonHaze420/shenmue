@@ -222,22 +222,22 @@ void HasiMain(std::uintptr_t argument)
     HLibTask *task;
     FTBL.EV_SetNewSceneIndex();
     if (entry < 0) {
-        FTBL.EV_ControlPackageResources(0, 6, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HASI", 0, 0);
         RestoreHasiStages();
         FTBL.scenFreeEvent("HASI.EV3");
         FTBL.SetPlayerControlEnabled(1);
     } else if (entry == 10) {
         FTBL.SetPlayerControlEnabled(0);
         FTBL.SetLoadingBusy();
-        FTBL.EV_ControlPackageResources(2, 4, "HASI", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "HASI", 0, 0);
         task = FTBL.HLib_EnqueueTaskWithParameter(HasiAuthCallback, 4, 11, sizeof(HasiEventWork), EVNT);
         InitializeHasiAuth(task, 10);
     } else {
         FTBL.SetPlayerControlEnabled(0);
         FTBL.SetLoadingBusy();
-        FTBL.EV_ControlPackageResources(2, 4, "HASI", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "HASI", 0, 0);
         task = FTBL.HLib_EnqueueTaskWithParameter(HasiEventCallback, 4, 11, sizeof(HasiEventWork), EVNT);
         InitializeHasiEvent(task, entry);
         if (FTBL.EV_GetShenmueFlag(0x141))
@@ -639,7 +639,7 @@ void HasiEventCallback(void *data) {
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.EV_FreeAuthorPak(0, "0289");
         FTBL.EV_FreeAuthorPak(0, "0332");
-        FTBL.EV_ControlPackageResources(0, 6, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HASI", 0, 0);
         FTBL.scenFreeEvent("HASI.EV3");
         FTBL.HLib_MarkCurrentTaskForCleanup();
         break;
@@ -855,7 +855,7 @@ void HasiAuthCallback(void *data) {
         FTBL.naviSetFlag(0);
         FTBL.EV_FreeAuthorPak(0, "0289");
         FTBL.EV_FreeAuthorPak(0, "0332");
-        FTBL.EV_ControlPackageResources(0, 6, "HASI", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HASI", 0, 0);
         FTBL.scenFreeEvent("HASI.EV3");
         FTBL.HLib_MarkCurrentTaskForCleanup();
     }

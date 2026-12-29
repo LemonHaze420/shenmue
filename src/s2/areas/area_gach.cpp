@@ -1261,7 +1261,7 @@ void __attribute__((section(".text.entry"))) QueueGach(const GachEnqueueParams *
     EVT_AT_MenCtrl(8, 0, 0, 0, 0, 255, 0, 0, 0, 0);
 #endif
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(2, 4, "GACH", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "GACH", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0108");
     FTBL.EV_LoadCutsceneFromCurrentScene("01080000.smp");
     EventDebugRegister(3, GachAbort, work, 2000000000);
@@ -1437,20 +1437,20 @@ void SelectGachPrize(GachTaskWork *work) {
 #if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_GACH_PART == GACH_PART_PRIZES
 #if defined(SHENMUE_EVENT_OVERLAY)
 void LoadGachPrizeHand(GachTaskWork *work) {
-    if (!FTBL.EV_ControlPackageResources(0, 5, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0)) {
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0)) {
         char directory[30] = "scene/0\0";
         char number[2] = "0";
         number[0] = (char)g_actNumber + '0';
         strcat(directory, number);
         strcat(directory, "/pack/gacha");
         FTBL.DebugLogToFileRemoved("Load Item %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
-        FTBL.EV_ControlPackageResources(0, 0, directory, (int)gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, (int)gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         InitGach();
         handRecord = handRecords[gachSets[work->set][work->rarity][work->selection]];
         memcpy(gachPrizeHandPose, handRecord.pose, sizeof(handRecord.pose));
 #endif
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     } else {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EventAssertNullsub("./src/et_GACH.c", 0x4d2);
@@ -1501,10 +1501,10 @@ void GachMainCallback(void *data) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EV_EventSetUpHelpIcon_0(6, 0);
 #endif
-        loaded = FTBL.EV_ControlPackageResources(0, 5, MachineArchive(work), 0, 0);
+        loaded = FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, MachineArchive(work), 0, 0);
         if (!loaded) {
-            directory = FTBL.Filepath_Gen(7);
-            FTBL.EV_ControlPackageResources(0, 0, directory, (int)MachineArchive(work), 0);
+            directory = FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, (int)MachineArchive(work), 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.DebugLogToFileRemoved("Load [gachahand0.bin] ...");
             handRecords = FTBL.LoadCurrentPakBinary("gachahand0.bin");
@@ -1512,7 +1512,7 @@ void GachMainCallback(void *data) {
             InitGach();
 #endif
         }
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_DisableCharacterDisplay(work->machine);
         FTBL.GetCharaPosition(work->machine, -1, &position, 0x40000000);
         FTBL.GetScenarioCharacterEulerAngles(work->machine, &rotation, 0x40000000);
@@ -1856,15 +1856,15 @@ void GachMainCallback(void *data) {
         if (work->displayCategory == 7) {
             FTBL.DebugLogToFileRemoved("Free Item1 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
             Queue_EVT_AT_Cling(gachCatalog[gachSets[work->set][work->rarity][work->selection]].object, 0, 0, 0, 0, 0, 1);
-            FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
         } else {
             FTBL.DebugLogToFileRemoved("Free Item2 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
-            FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
             work->state = 5;
         }
 #else
         FTBL.DebugLogToFileRemoved("Free Item2 %s\n", gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive);
-        FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
         work->state = 5;
 #endif
         break;
@@ -2353,8 +2353,8 @@ void GachAbort(void *data) {
     GachTaskWork *work = data;
     FTBL.scenApplyPosOrRotToChildId(work->character, 152, &originalPartPosition[0], &originalPartRotation[0], 0);
     FTBL.scenApplyPosOrRotToChildId(work->character, 153, &originalPartPosition[1], &originalPartRotation[1], 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, gachCatalog[gachSets[work->set][work->rarity][work->selection]].archive, 0, 0);
     GachExitCallback(work);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.CheckWarmStartNpcRoute(SHEN_NAME4('C', 'K', 'T', '_'));
@@ -2368,7 +2368,7 @@ void GachExitCallback(void *data) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     if (FTBL.ForceLoadNpc(SHEN_NAME4('C', 'K', 'T', '_'))) {
 #endif
-        FTBL.EV_ControlPackageResources(0, 6, MachineArchive(work), 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, MachineArchive(work), 0, 0);
         FTBL.EV_EnableCharacterDisplay(work->machine);
         FTBL.EV_FreeAuthorPak(0, "0108");
         FTBL.EV_EnableCharacterDisplay(GACH_RYO);
@@ -2398,7 +2398,7 @@ void GachExitCallback(void *data) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.npcLockUnlock(SHEN_NAME4('C', 'K', 'T', '_'));
 #endif
-        FTBL.EV_ControlPackageResources(0, 6, "GACH", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "GACH", 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     }
 #endif

@@ -70,7 +70,7 @@ void InitializeWssfScene(unsigned int argument) {
         entry = argument;
     else
         entry = g_entryPoint;
-    FTBL.EV_ControlPackageResources(2, 4, "ISIWARI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "ISIWARI", 0, 0);
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(WSSF_RYO));
     scene = &savedScene;
     *scene = FTBL.GetSelectedSoundSceneIndex();
@@ -570,7 +570,7 @@ void Power(WssfChildWork *work) {
             helpOverlay = 1;
             EVT_AT_SetMot(WSSF_RYO, 4376, 30 - (float)main->difficulty * 5, 1, 0, 0);
 
-            FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(WSSF_RYO), 50, 0);
+            FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(WSSF_RYO), 50, 0);
             FTBL.EVS_LoopCamera(3, DUMMY2, DUMMY2);
             EVT_AT_SetSound(0x32, 0);
             EVT_AT_SetSound(0xa8, 3);
@@ -620,7 +620,7 @@ void Power(WssfChildWork *work) {
         ++stone->step;
         break;
     case 10:
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(WSSF_RYO),
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(WSSF_RYO),
             FTBL.GetMotionFrame(FTBL.scenFindMotionwork(WSSF_RYO), 0) -
                 ((float (*)(const MotionWork *, unsigned int))FTBL.GetMotionSpeed)(FTBL.scenFindMotionwork(WSSF_RYO), 0),
             0);
@@ -1628,7 +1628,7 @@ void RestoreWssfScene(WssfMainWork *work) {
     FTBL.EV_LoadCutsceneFromCurrentScene(savedBgm);
     FTBL.EV_LoadAudio(savedSbt, savedScene);
     FTBL.EV_spmBeginSampleExecute(0);
-    FTBL.EV_ControlPackageResources(0, 6, "ISIWARI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ISIWARI", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WSSF_RYO), 0, 0, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(WSSF_RYO), 0, 1, 0);

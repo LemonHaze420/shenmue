@@ -440,10 +440,10 @@ void InitializeUranai(UranaiWork *work)
 {
     uranaiCharacters[1] = work->selection->reader;
     work->characters = Queue_EVT_AT_ReadChr(work->task, uranaiCharacters);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"URNI", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "URNI", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "URNI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"URNI", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "URNI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "URNI", 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_FreeAuthorPak(1, "0120");
     SetEventVoicePrefix("0120");
@@ -459,10 +459,10 @@ void InitializeUranai(UranaiWork *work)
     uranaiCharacters[1] = work->selection->reader;
     work->characters = Queue_EVT_AT_ReadChr(work->task, uranaiCharacters);
     work->package = "SUISYO";
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"URNI", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "URNI", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "URNI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"URNI", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "URNI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "URNI", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0120");
     SetEventVoicePrefix("0120");
     if (work->selection->mode != 1) {
@@ -492,7 +492,7 @@ void CleanupUranai(UranaiWork *work)
     EVT_AT_SetSample(0, 0, 0);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0120");
-    FTBL.EV_ControlPackageResources(0, 6, "URNI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "URNI", 0, 0);
     ET_AT_KillWork(work->characters);
 }
 #else
@@ -510,9 +510,9 @@ void CleanupUranai(UranaiWork *work)
         EVT_AT_SetSample(0, 0, 0);
     }
     FTBL.EV_FreeAuthorPak(0, "0120");
-    FTBL.EV_ControlPackageResources(0, 6, "URNI", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, work->package, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "URNI", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, work->package, 0, 0);
     ET_AT_KillWork(work->characters);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
@@ -543,8 +543,8 @@ void ConfigureUranai(UranaiWork *work, shen_name reader)
     case URNI_SRI:
         work->configuration = &uranaiSriConfiguration;
         work->package = UranaiStoryPackage();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)work->package, 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)work->package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         break;
     case URNI_RCD:
         work->configuration = &uranaiRcdConfiguration;

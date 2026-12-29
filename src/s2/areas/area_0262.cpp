@@ -212,7 +212,7 @@ E0262_LOCAL E0262_INLINE void CleanupE0262(AreaImmediateAuthorTaskParameter *par
         }
 #endif
     FTBL.EV_FreeAuthorPak(0, AREA_0262_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, "0262A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0262A", 0, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();
 #endif

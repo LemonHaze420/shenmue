@@ -91,7 +91,7 @@ void MakiExit(void) {
     FTBL.CheckHelpIcon(0, 0, 0);
     FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_FreeAuthorPak(0, "0518");
-    FTBL.EV_ControlPackageResources(0, 6, (void *)"MAKI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, (void *)"MAKI", 0, 0);
     FTBL.camCtrlSetState(0);
     FTBL.camCtrlSetFovTransitionTo(1);
     do {
@@ -378,8 +378,8 @@ void RunMakiEvent(int *result) {
         FTBL.EV_FreeAuthorPak(1, "0518");
         makiRuntime.mainTask = FTBL.HLib_EnqueueTaskWithoutParameter(MakiMainCallback, 4, 11, MAKI_TASK);
         makiRuntime.lightTask = QueueMakiLighterLight();
-        FTBL.EV_ControlPackageResources(2, 2, (void *)"MAKI", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, (void *)"MAKI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, (void *)"MAKI", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, (void *)"MAKI", 0, 0);
         FTBL.clmdUtil(FTBL.ctrlGetCharaByName(MAKI_SHENHUA), 15);
         makiRuntime.characters = Queue_EVT_AT_ReadChr(makiRuntime.mainTask, (shen_name *)makiEventCharacterNames);
     }

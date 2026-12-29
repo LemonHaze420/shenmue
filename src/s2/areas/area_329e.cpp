@@ -186,7 +186,7 @@ std::int64_t Update329EAuthor(Area329EAuthorParameter *child)
             FTBL.camCtrlSetFovTransitionTo(1);
             FTBL.camCtrlSetState(0);
             FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
-            FTBL.InitiateCleanupForSceneChara(AREA_329E_GAI);
+            FTBL.EV_FREETALK_RESET(AREA_329E_GAI);
             FTBL.HLib_SetupTimedTask(child->parent->self, 30);
         } else {
             child->parent->state = 0;
@@ -226,7 +226,7 @@ void Cleanup329E(Area329EParameter *parent) {
     FTBL.SetPlayerControlEnabled(1);
     FTBL.npcLockUnlock(AREA_329E_GAI);
     FTBL.npcSetAreaName(AREA_329E_NPC_AREA, 0, 0.0f, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "0329E", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0329E", 0, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();
 #endif

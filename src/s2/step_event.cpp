@@ -42,10 +42,10 @@ void Queue_eSTEP_EVT_KaidanQteMain(void *data)
 int STEP_SetupKaidanQte(StepEventWork *work)
 {
     int index;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"STEP", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "STEP", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "STEP", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"STEP", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "STEP", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "STEP", 0, 0);
     FTBL.CreateEventCharacter(3, 0, STEP_BASE);
     EVT_AT_SetPos(STEP_BASE, EVENT_CHARACTER_INVALID, 264.7f, 241.3f, 137.51999f, 0);
     EVT_AT_SetAngY(STEP_BASE, EVENT_CHARACTER_INVALID, 0.0f, 0);
@@ -92,14 +92,14 @@ void eSTEP_EVT_EndKaidanQte_Callback(void *data)
     FTBL.SetScenarioCharacterKillMode(STEP_BASE, 1);
     FTBL.EV_FreeAuthorPak(0, "S2BV");
     FTBL.EV_FreeAuthorPak(0, "0274");
-    if (FTBL.EV_ControlPackageResources(0, 5, "STEPAUTH", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "STEPAUTH", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "STEPAUTH", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "STEPAUTH", 0, 0);
     FTBL.scenFreeEvent("STEP.EV3");
     EventDebugUnregister(STEP_DEBUG_ID);
     FTBL.scenSetTaskFlags(8);
     FTBL.Queue_ST_LoadTitleFadeIn(0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"TGLB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"TGLB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.ExecuteCurrAreaMainFunc_Wrapper(2, 0);
 }
 
@@ -612,9 +612,9 @@ int STEP_RunKaidanAuthor(StepEventWork *work)
     case 1:
         ET_AT_KillWork(work->characters);
         FTBL.SetPlayerControlEnabled(0);
-        FTBL.EV_ControlPackageResources(0, 6, "STEP", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"STEPAUTH", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "STEP", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"STEPAUTH", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(stepAuthorCharacterNames, work->task);
         FTBL.EV_LoadCutsceneFromCurrentScene("0274A000");
         FTBL.EV_LoadAudio("0274A000", 0);

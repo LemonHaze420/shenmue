@@ -13,9 +13,9 @@ void RunMqte(void)
 }
 #else
 #define MQTE_FREE_PACKAGE(name)                                         \
-    if (FTBL.EV_ControlPackageResources(0, 5, name, 0, 0))              \
-        FTBL.EV_ControlPackageResources(0, 6, name, 0, 0)
-#define MQTE_LOAD_PACKAGE(name) FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)name, 0)
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, name, 0, 0))              \
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, name, 0, 0)
+#define MQTE_LOAD_PACKAGE(name) FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)name, 0)
 
 const ForestQteCommand forestQteCommands[7] = {{4, DodgeLeftSuccess, DodgeLeftFailure, 4.0f, 1.2f}, {0x40, DodgeRightSuccess, DodgeRightFailure, 4.0f, 1.2f},
     {0x400, HurdleJumpSuccess, HurdleJumpFailure, 4.0f, 1.0f}, {0x100, PitJumpSuccess, PitJumpFailure, 4.0f, 2.0f},
@@ -80,14 +80,14 @@ int SetupForest(ForestQteWork *work)
 {
     FTBL.EV_SetNewSceneIndex();
     if (g_currentMap == MQTE_AREA) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MQTETEST", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MQTETEST", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"MQTE", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "MQTE", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "MQTE", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"MQTE", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "MQTE", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "MQTE", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0517A000");
     FTBL.EV_FreeAuthorPak(1, "0517");
     FTBL.SetLoadingBusy();
@@ -99,7 +99,7 @@ int SetupForest(ForestQteWork *work)
     EVT_AT_SetAngY(MQTE_DUMMY_RYO, MQTE_RYO, 0.0f, 0);
     EVT_AT_SetPos(MQTE_DUMMY_SHENFA, MQTE_SHENFA, 0.0f, 0.0f, 0.0f, 0);
     EVT_AT_SetAngY(MQTE_DUMMY_SHENFA, MQTE_SHENFA, 0.0f, 0);
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
     Queue_EVT_AT_CtrlHandUp_1(MQTE_RYO, 0, (void *)areaLoopHandPoses[MQTE_HAND_POSE], 0, 0);
     Queue_EVT_AT_CtrlHandUp_1(MQTE_RYO, 1, (void *)areaLoopHandPoses[MQTE_HAND_POSE], 0, 0);
     Queue_EVT_AT_CtrlHandUp_1(MQTE_SHENFA, 0, (void *)areaLoopHandPoses[MQTE_HAND_POSE], 0, 0);
@@ -1034,7 +1034,7 @@ int RunForestAuthor(ForestQteWork *work, int failure)
                 break;
             }
         }
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetMapModelDataDefaultVertexShader();
         if (forestStage == 0 && !failure)
             FTBL.EV_SetPlayerFlag(12, 551, 0);

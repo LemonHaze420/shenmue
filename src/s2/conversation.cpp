@@ -12521,11 +12521,11 @@ void SetSoundPaused(std::int32_t enabled) {
 void SetSoundPaused(std::int32_t enabled) {
     if (enabled) {
         if (g_soundPauseDepth < 1) {
-            shenExecuteAICACommand(0x1100a0, 0, 0);
+            sondExecuteAICACommand(0x1100a0, 0, 0);
             for (std::uint32_t bank = 7; bank; --bank) {
-                shenExecuteAICACommand(0x2a0, bank, 0);
-                shenExecuteAICACommand(0x1300a0, bank, 0);
-                shenExecuteAICACommand(0x11a0, bank, -64);
+                sondExecuteAICACommand(0x2a0, bank, 0);
+                sondExecuteAICACommand(0x1300a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, -64);
             }
             RestoreMaterialSoundHandles(0);
             SetConversationsPaused(1);
@@ -12538,9 +12538,9 @@ void SetSoundPaused(std::int32_t enabled) {
             g_soundPauseDepth = static_cast<std::int32_t>(static_cast<std::uint32_t>(g_soundPauseDepth) - 1U);
             if (g_soundPauseDepth < 1) {
                 for (std::uint32_t bank = 7; bank; --bank) {
-                    shenExecuteAICACommand(0x1300a0, bank, 0);
-                    shenExecuteAICACommand(0x11a0, bank, 0);
-                    shenExecuteAICACommand(0x3a0, bank, 0);
+                    sondExecuteAICACommand(0x1300a0, bank, 0);
+                    sondExecuteAICACommand(0x11a0, bank, 0);
+                    sondExecuteAICACommand(0x3a0, bank, 0);
                 }
                 RestoreMaterialSoundHandles(1);
                 SetConversationsPaused(0);

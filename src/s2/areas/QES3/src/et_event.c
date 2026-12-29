@@ -18,8 +18,8 @@ void Qes3Enqueue(void *data) {
 }
 int Qes3Initialize(Qes3EventWork *work) {
     Vector3 position;
-    FTBL.EV_ControlPackageResources(2, 4, "QES3", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QES3", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QES3", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QES3", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('B', 'A', 'S', 'E'));
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('D', 'D', 'U', 'M'));
     SaveSkSound();
@@ -100,13 +100,13 @@ void Qes3Cleanup(void *data) {
     FTBL.SetScenarioCharacterKillMode(SHEN_NAME4('D', 'D', 'U', 'M'), 1);
     FTBL.DeactivatePartyCompanion(QES_REN);
     ET_AT_KillWork(work->characters);
-    if (FTBL.EV_ControlPackageResources(0, 5, "QES3QTE", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "QES3QTE", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "QES3BTL", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "QES3BTL", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "QES3END", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "QES3END", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "QES3", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3QTE", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3QTE", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3BTL", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3BTL", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3END", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3END", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3", 0, 0);
     FTBL.scenFreeEvent("QES3.EV3");
     FTBL.EV_FreeAuthorPak(0, "0296");
     FTBL.EV_FreeAuthorPak(0, "0271");
@@ -171,10 +171,10 @@ int Qes3Chase(Qes3EventWork *work) {
     switch ((short)work->subphase) {
     case 0:
         EVT_UTL_FreeNPCChara(qes3CleanupCharacters);
-        if (FTBL.EV_ControlPackageResources(0, 5, "QES3BTL", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "QES3BTL", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QES3QTE", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3BTL", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3BTL", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QES3QTE", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
         FTBL.EV_LoadAudio("0296E000", 0);
         EVT_AT_CharaDisp(SHEN_NAME4('a', '3', '9', '2'), 0, 0);
@@ -531,10 +531,10 @@ int Qes3Fight(Qes3EventWork *work) {
     int frames = 0;
     switch (work->subphase) {
     case 0:
-        if (FTBL.EV_ControlPackageResources(0, 5, "QES3QTE", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "QES3QTE", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QES3BTL", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3QTE", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3QTE", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QES3BTL", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         qes3MotionHandle = FTBL.ReadMotiFromDirectory(g_actNumber, g_currentMap, "TOG_YUA.MOT");
         FTBL.EV_LoadAudio("0296E000", 2);
         FTBL.EV_spmBeginSampleExecute(0);
@@ -612,10 +612,10 @@ int Qes3Fight(Qes3EventWork *work) {
         FTBL.EV_cuffsSetFlags();
         FTBL.DeleteMotion(qes3MotionHandle);
         qes3MotionHandle = (void *)-1;
-        if (FTBL.EV_ControlPackageResources(0, 5, "QES3BTL", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "QES3BTL", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QES3END", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES3BTL", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES3BTL", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QES3END", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(qes3CleanupCharacters, work->task);
         work->subphase++;
         break;

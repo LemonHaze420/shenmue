@@ -32,7 +32,7 @@ uint32_t TMEXUtilities(uint32_t mode) {
         DestroyTMEX();
         shenRefreshUI();
         UI_ResetConversationDetailsState();
-        shenExecuteAICACommand(0x30bab, 0, 0);
+        sondExecuteAICACommand(0x30bab, 0, 0);
         SetScenarioFlagOrStat(12, 800, 0);
         SetScenarioFlagOrStat(12, 0xc2, 0);
         g_TMEX_Flag = 5;
@@ -106,7 +106,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
                 g_tmex_val = 14;
             } else {
                 if (g_TMEX_Flag == 2)
-                    shenExecuteAICACommand(0x20bab, 0, 0);
+                    sondExecuteAICACommand(0x20bab, 0, 0);
                 g_tmex_val = 7;
             }
         }
@@ -125,7 +125,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
 #endif
             if (g_tmex_val == 2) {
                 if (g_TMEX_Flag == 2)
-                    shenExecuteAICACommand(0x20bab, 0, 0);
+                    sondExecuteAICACommand(0x20bab, 0, 0);
                 g_tmex_val = 9;
                 ryoBlockControl();
             }
@@ -148,19 +148,19 @@ void ProcessTMEXState(PlayerControlWork *control) {
         shenRefreshUI();
         UI_ResetConversationDetailsState();
         if (g_tmex_val == 2 && g_TMEX_Flag == 2)
-            shenExecuteAICACommand(0x20bab, 0, 0);
+            sondExecuteAICACommand(0x20bab, 0, 0);
         g_tmex_val = 8;
     } else if (control->blockedCanControl == 1 && ((uint8_t)(GetNotebookHelpOverrideActive()))) {
         CloseNotebook();
         UI_SICNClearAll();
         if (g_tmex_val == 2 && g_TMEX_Flag == 2)
-            shenExecuteAICACommand(0x20bab, 0, 0);
+            sondExecuteAICACommand(0x20bab, 0, 0);
         g_tmex_val = 10;
     } else if (UI_ICMCIsOpen()) {
         CPCT_FilterPlayerInput(2);
         PPAD_RequestSetup();
         if (g_tmex_val == 2 && g_TMEX_Flag == 2)
-            shenExecuteAICACommand(0x20bab, 0, 0);
+            sondExecuteAICACommand(0x20bab, 0, 0);
         g_tmex_val = 7;
     } else if (control->blockedCanControl == 1 && PADC_IsEntryCaptured(MAPCTRL_GetPadCaptureEntry()) && !SCNF_GetConversationBusyFlags()) {
         if (g_tmex_val == 2 || g_tmex_val == 3 || g_tmex_val == 4 || g_tmex_val == 7 || g_tmex_val == 14) {
@@ -171,7 +171,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
                 PPAD_RequestSetup();
             } else if (control->controlGate >= 0) {
                 if (g_TMEX_Flag == 2 && g_tmex_val != 3 && g_tmex_val != 7 && ((int32_t)(g_tmexRequestFrames)) < 360)
-                    shenExecuteAICACommand(0x20bab, 0, 0);
+                    sondExecuteAICACommand(0x20bab, 0, 0);
                 ryoRequestNewMode(1);
                 ryoBlockControl();
                 g_tmex_val = 5;
@@ -184,7 +184,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
                 if (FILM_IsUncovered(map->filmTask)) {
                     if (control->controlGate >= 0) {
                         if (g_TMEX_Flag == 2 && g_tmex_val != 3 && g_tmex_val != 7 && ((int32_t)(g_tmexRequestFrames)) < 360)
-                            shenExecuteAICACommand(0x20bab, 0, 0);
+                            sondExecuteAICACommand(0x20bab, 0, 0);
                         ryoRequestNewMode(1);
                         ryoBlockControl();
                         g_tmex_val = 5;
@@ -200,7 +200,7 @@ void ProcessTMEXState(PlayerControlWork *control) {
         g_tmex_val = 15;
     } else if ((g_TMEX_Flag == 2 || g_TMEX_Flag == 1) && g_tmex_val == 2) {
         if (g_TMEX_Flag == 2 && SCNF_HasConversationRequest()) {
-            shenExecuteAICACommand(0x20bab, 0, 0);
+            sondExecuteAICACommand(0x20bab, 0, 0);
             g_tmex_val = 3;
         } else {
             g_tmex_val = 4;

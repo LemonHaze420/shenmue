@@ -363,8 +363,8 @@ void CreditsMeasureTables() {
 
 void CreditsInitScroll() {
     sondLoadSndFromDirIntoBank(3, 2, "rim004.snd");
-    shenExecuteAICACommand(0x9a8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 2, 98);
+    sondExecuteAICACommand(0x9a8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 2, 98);
     CreditsMeasureTables();
     g_creditsScrollInitialized = 1;
     g_creditsScrollProgress = 0.0f;

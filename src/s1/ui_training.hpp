@@ -1,10 +1,10 @@
 #pragma once
+
+#include "s1/ui_elements.hpp"
 #include <array>
 #include <cstdint>
 
 namespace shenmue::s1::ui_runtime_detail {
-
-inline constexpr std::int32_t kUiGameTraining = 3;
 
 
 inline constexpr std::array<const char *, 5> kGameTrainingFocusTitles{nullptr, "UITRAIALL2", "UITRAIHAN2", "UITRAILEG2",

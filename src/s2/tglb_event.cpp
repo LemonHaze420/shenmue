@@ -151,8 +151,8 @@ void TGLB_main_func(std::uintptr_t) {
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_EVENT_TGLB_LIFECYCLE)
 void TGLB_SetupCutscene(TglbWork *work) {
     work->motionHandles[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, tglbPackage, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, tglbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, tglbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tglbPackage, 0, 0);
     FTBL.CreateEventCharacter(3, 0, TGLB_BASE);
     FTBL.EV_FreeAuthorPak(1, "0275");
     FTBL.EV_SetNewSceneIndex();
@@ -307,7 +307,7 @@ void TGLB_Cleanup(TglbWork *work) {
     for (i = 0; work->motionHandles[i]; ++i)
         FTBL.DeleteMotion((void *)work->motionHandles[i]);
     FTBL.EV_FreeAuthorPak(0, "0275");
-    FTBL.EV_ControlPackageResources(0, 6, tglbPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, tglbPackage, 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.EV_EventSetUpHelpIcon_0(0, 0);
@@ -1360,7 +1360,7 @@ void EVT_SyueiAuthor3_Callback(void *data) {
     if (FTBL.EV_authSceneCtrl(-1)) {
         switch (FTBL.EV_authSceneCtrl(-6)) {
         case 242:
-            FTBL.EV_ControlPackageResources(2, 2, tglbPackage, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, tglbPackage, 0, 0);
             FTBL.EV_lightLoad(SHEN_NAME4('l', '5', '0', '1'));
             FTBL.ExecuteAicaCommand_Wrapper(tglbCurrentSound, 0xa6, 0);
             break;

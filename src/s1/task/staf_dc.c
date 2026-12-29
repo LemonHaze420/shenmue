@@ -14,7 +14,7 @@
 
 void ReleaseSpriteTexture(int32_t texture);
 void SetAudioScene(uint32_t, uint32_t, const char *);
-int32_t shenExecuteAICACommand(uint32_t command, uint32_t argument, int32_t parameter);
+int32_t sondExecuteAICACommand(uint32_t command, uint32_t argument, int32_t parameter);
 
 static void StaffInertCallback(TaskData * unused) {
 }
@@ -130,8 +130,8 @@ Task *const task = HLib_EnqueueTaskWithParameter(StaffQueueSprite, 8, 0, sizeof(
     work->end = work->cursor + HLib_GetAllocationSize(work->cursor);
     work->delay = 0;
     SetAudioScene(80, 2, "rim004.snd");
-    shenExecuteAICACommand(0x9a8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 2, 86);
+    sondExecuteAICACommand(0x9a8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 2, 86);
     HLib_DelayTask(task, 90);
 
 }

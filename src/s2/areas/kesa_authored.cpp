@@ -431,8 +431,8 @@ void KesaSwordPreparationLoop(void *) {
 
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_KESA_PREPARE_ENDING)
 void KesaPrepareEnding(void *data) {
-    FTBL.EV_ControlPackageResources(0, 6, (void *)"MPK01", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, (void *)"AUTHOR5", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, (void *)"MPK01", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, (void *)"AUTHOR5", 0, 0);
     FTBL.npcLockUnlock(KESA_SHENHUA);
     FTBL.npcFree(KESA_SHENHUA);
     FTBL.EV_ResetFreeTalkFlags();
@@ -440,11 +440,11 @@ void KesaPrepareEnding(void *data) {
     FTBL.SuspendParticleEffect(4, kesaTorchEffect);
     FTBL.FreeParticleEffect(4, kesaTorchEffect);
     kesaTorchEffect = -1;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AUTHOR6", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AUTHOR6", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.CheckWarmStartNpcRoute(KESA_SHENHUA);
     FTBL.ForceLoadNpc(KESA_SHENHUA);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     KesaPrepareCharacter(KESA_SHENHUA);
     KesaCreateTorchEffect();
     ++kesaAuthorSelection;

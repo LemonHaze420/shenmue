@@ -148,7 +148,7 @@ void HarrierModule(TaskData *parameter) {
     int32_t previousCredits;
     EmulatorSessionContext *session;
     const ModuleTaskData *module;
-    shenExecuteAICACommand(0x100a0, 0, 0);
+    sondExecuteAICACommand(0x100a0, 0, 0);
     work = &storage;
     rankings = storage.rankings;
     play = true;

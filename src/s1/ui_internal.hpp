@@ -1,5 +1,6 @@
 #pragma once
 
+#include "s1/ui_elements.hpp"
 #include "s1/d3t/namespace.hpp"
 #include "s1/nuklear_integration.hpp"
 #include "d3t/ui_nuklear.hpp"
@@ -285,8 +286,6 @@ struct UIPanelOffset {
 
 namespace shenmue::s1 {
 
-
-
 struct CreditsImage {
     std::uint32_t request;
     std::uint32_t texture;
@@ -321,57 +320,15 @@ struct AreaLocationName {
     const char *stringId;
 };
 
-inline constexpr std::int32_t kUiMainMenu = 4;
-
-inline constexpr std::int32_t kUiSubMenuItems = 9;
-
-inline constexpr std::int32_t kUiSubMenuCollection = 10;
-
-inline constexpr std::int32_t kUiSubMenuGacha = 11;
-
-inline constexpr std::int32_t kUiSubMenuScrolls = 15;
-
-inline constexpr std::int32_t kUiSubMenuMoves = 16;
-
-inline constexpr std::int32_t kUiSubMenuOptions = 17;
-
-inline constexpr std::int32_t kUiSubMenuOptionsAudio = 18;
-
-inline constexpr std::int32_t kUiSubMenuOptionsControls = 19;
-
-inline constexpr std::int32_t kUiSubMenuOptionsGraphics = 20;
-
-inline constexpr std::int32_t kUiGameMessage = 38;
-
-inline constexpr std::int32_t kUiYesNoPrompt = 56;
-
-inline constexpr std::int32_t kUiGameMenuInformationBar = 57;
-
 inline constexpr std::size_t kSubtitleUiStorageIndex = 58;
 
 inline constexpr std::int32_t kSubtitleUiState = 58;
-
-inline constexpr std::int32_t kUiGameHudBattery = 62;
-
-inline constexpr std::int32_t kUiPlatformIcons = 63;
-
-inline constexpr std::int32_t kUiCredits = 77;
-
-inline constexpr std::int32_t kUiWristwatchOverlay = 70;
-
-inline constexpr std::int32_t kUiVfGameOver = 72;
-
-inline constexpr std::int32_t kUiGameHud = 65;
-
-inline constexpr std::int32_t kUiGameHudWatch = 34;
 
 inline constexpr std::size_t kScenarioDialogueFlagsOffset = 0xd8;
 
 inline constexpr SubtitlePresentationColours kDefaultSubtitleColours{0xffffffffU, 0xff000000U, 0x80000000U};
 
 inline constexpr SubtitlePresentationColours kFocusedItemSubtitleColours{0xff82ffffU, 0xff000000U, 0x80000000U};
-
-inline constexpr std::int32_t kMainMenuWheelElement = 27;
 
 inline constexpr std::uint32_t kUiAcceptSound = 0x900abU;
 
@@ -381,8 +338,6 @@ inline constexpr std::uint32_t kPlaySuccessSound = 0x1100abU;
 inline constexpr std::uint32_t kItemsGridMissingIconColour = 0xa5463c3cU;
 
 inline constexpr std::uint32_t kCreditsTextColour = 0xffffffffU;
-
-inline constexpr std::size_t kLoadScreenElement = 0x4e;
 
 inline constexpr std::size_t kLoadScreenBlackBackground = 1;
 
@@ -409,7 +364,7 @@ extern std::int32_t g_bIsNewGame;
 
 extern std::int32_t g_busy_reset;
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 
 extern std::int32_t g_actNumber;
 
@@ -1817,7 +1772,7 @@ template <typename Frame> void PlayGatedUiSound(Frame &frame, std::uint32_t comm
     if (static_cast<std::uint64_t>(static_cast<std::int64_t>(threshold)) > currentFrame)
         return;
     frame = static_cast<Frame>(static_cast<std::int32_t>(currentFrame));
-    shenExecuteAICACommand(command, 0, 0);
+    sondExecuteAICACommand(command, 0, 0);
 }
 } // namespace shenmue::s1::ui_runtime_detail
 

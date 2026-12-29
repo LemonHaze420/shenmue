@@ -266,19 +266,19 @@ void AHQBEndCallback(void *data)
     FTBL.EV_FreeAuthorPak(0, "0010");
     switch (g_currentMap) {
     case AREA_AHQB:
-        FTBL.EV_ControlPackageResources(0, 6, "AHQBAUT1", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AHQBAUT1", 0, 0);
         break;
     case AHQB_WS00:
-        FTBL.EV_ControlPackageResources(0, 6, "AHQBAUT1", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AHQBAUT1", 0, 0);
         break;
     case AHQB_AR03:
-        FTBL.EV_ControlPackageResources(0, 6, "AHQBAUT2", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AHQBAUT2", 0, 0);
         break;
     case AHQB_WN00:
-        FTBL.EV_ControlPackageResources(0, 6, "AHQBAUT3", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AHQBAUT3", 0, 0);
         break;
     }
-    FTBL.EV_ControlPackageResources(0, 6, "AHQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AHQB", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_spmBeginSampleExecute(0);
@@ -499,21 +499,21 @@ std::int32_t AHQBInitialize(AhqbEventWork *work)
     FTBL.EV_FreeAuthorPak(1, "0010");
     switch (g_currentMap) {
     case AREA_AHQB:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AHQBAUT1", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AHQBAUT1", 0);
         break;
     case AHQB_WS00:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AHQBAUT1", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AHQBAUT1", 0);
         break;
     case AHQB_AR03:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AHQBAUT2", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AHQBAUT2", 0);
         break;
     case AHQB_WN00:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AHQBAUT3", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AHQBAUT3", 0);
         break;
     }
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "AHQB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "AHQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "AHQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "AHQB", 0, 0);
     FTBL.DebugLogToFileRemoved("sssss\n");
     FTBL.CreateEventCharacter(3, 0, AHQB_BASE);
     FTBL.CreateEventCharacter(3, 0, AHQB_DUMMY);

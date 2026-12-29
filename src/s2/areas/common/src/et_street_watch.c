@@ -88,7 +88,7 @@ void RestoreStreetWatchActors(StreetWatchWork *work, unsigned int flags) {
     FTBL.EV_FreeAuthorPak(0, "0255");
 #endif
     if (!(flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, WATCH_PACKAGE, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, WATCH_PACKAGE, 0, 0);
     ReleaseStreetFightAudience(work->audience);
 }
 
@@ -103,11 +103,11 @@ void StreetWatchMinigameCallback(void *data) {
         work->state++;
         streetWatchBusy = 1;
         FTBL.ST_LoadTitleFade();
-        if (!FTBL.EV_ControlPackageResources(0, 5, WATCH_PACKAGE, 0, 0)) {
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, WATCH_PACKAGE, 0, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.DebugLogToFileRemoved("PACK LOAD START\n");
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), WATCH_PACKAGE, 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), WATCH_PACKAGE, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.DebugLogToFileRemoved("PACK LOAD END\n");
         }
         SelectStreetWatchFight(g_currentMap, &streetWatchSelection);
@@ -152,9 +152,9 @@ void StreetWatchMainCallback(void *payload) {
         AddStreetFightAudienceFighter(work->audience, WATCH_FIGHTER);
         AddStreetFightAudienceFighter(work->audience, WATCH_PARTNER);
         SetStreetFightAudienceCentre(work->audience, &streetWatchCentre);
-        if (!FTBL.EV_ControlPackageResources(0, 5, WATCH_PACKAGE, 0, 0)) {
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), WATCH_PACKAGE, 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, WATCH_PACKAGE, 0, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), WATCH_PACKAGE, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         }
         FTBL.EV_FreeAuthorPak(1, "0100");
 #if WATCH_FREE_ANNOUNCER
@@ -593,7 +593,7 @@ void StreetWatchMainCallback(void *payload) {
         streetWatchSpeechStarted = 1;
         EVT_AT_SetMot(WATCH_ANNOUNCER, 0x25c3, 0.0f, 1.0f, 0, 0);
         EVT_AT_SetVoice("0255A001", 90);
-        FTBL.EV_ControlPackageResources(2, 4, WATCH_PACKAGE, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, WATCH_PACKAGE, 0, 0);
         work->state = 14;
         FTBL.HLib_SetupTaskDelay(30);
         return;
@@ -627,7 +627,7 @@ void StreetWatchMainCallback(void *payload) {
         streetWatchSpeechStarted = 1;
         PrepareStreetWatchPlayerAngle();
         EVT_AT_SetMot(STREET_FIGHT_RYO, 0x25c4, 0.0f, 1.0f, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, WATCH_PACKAGE, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, WATCH_PACKAGE, 0, 0);
         EVT_AT_SetCam(0x26ac, STREET_FIGHT_RYO, STREET_FIGHT_RYO, 0, 0, 0);
         EVT_AT_SetVoice("0255A002", 180);
         work->state = 18;

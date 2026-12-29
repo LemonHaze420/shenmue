@@ -17,7 +17,7 @@
     .IMPORT _g_vfStagePathScratch
     .IMPORT _kVfFollowupYawOffsets
     .IMPORT _kVfHitReactionVoices
-    .IMPORT _shenExecuteAICACommand
+    .IMPORT _sondExecuteAICACommand
     .IMPORT _CHAR_GetPosition
     .IMPORT _Shenmue_Atan2DirectFixed
     .IMPORT _g_inputState
@@ -28630,7 +28630,7 @@ LvfLiteral1850:
 LvfLiteral1851:
     .DATA.L H'2776AB
 LvfLiteral1852:
-    .DATA.L _shenExecuteAICACommand
+    .DATA.L _sondExecuteAICACommand
     .RES.B 2
 LvfLiteral1853:
     .DATA.W H'388
@@ -31095,7 +31095,7 @@ LvfLiteral2061:
 LvfLiteral2062:
     .DATA.L _kVfHitReactionVoices
 LvfLiteral2063:
-    .DATA.L _shenExecuteAICACommand
+    .DATA.L _sondExecuteAICACommand
 LvfLiteral2064:
     .DATA.L _vfFindReactionEvent
 LvfLiteral2065:
@@ -31404,7 +31404,7 @@ LvfLiteral2210:
 LvfLiteral2211:
     .DATA.L _kVfHitReactionVoices
 LvfLiteral2212:
-    .DATA.L _shenExecuteAICACommand
+    .DATA.L _sondExecuteAICACommand
 LvfLiteral2213:
     .DATA.L _vfApplyHitReactionAndRealign
     .RES.B 2

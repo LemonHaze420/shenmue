@@ -157,7 +157,7 @@ void UI_ICQuReadInput() {
         if (choices[row] == -1) {
             code = 13;
         } else {
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             work->state = 4;
             g_quickChoicePosition.retained16 = row;
             work->selected = choices[row];
@@ -172,7 +172,7 @@ void UI_ICQuReadInput() {
     if (code == 13 && work->frames != 0x7fff) {
         ++work->elapsed;
         if (((int16_t)(work->elapsed)) >= ((int16_t)(work->frames))) {
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             work->state = 4;
             work->selected = -1;
         }
@@ -226,7 +226,7 @@ void UI_ICQuMainCallback(TaskData * unused) {
     switch (work->state) {
     case 0:
         if (work->requested) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             UI_ICONCaptureInput(4);
             work->state = 1;
             UI_ICQuBuildLabels();
@@ -250,7 +250,7 @@ void UI_ICQuMainCallback(TaskData * unused) {
         break;
     case 4:
         if (g_quickChoicePosition.retained16 == 4) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             work->state = 5;
         }
         break;

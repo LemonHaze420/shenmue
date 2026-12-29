@@ -270,7 +270,7 @@ void Cleanup0547(Area0547Parameter *parent) {
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(AREA_0547_SIN), 71, 0, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(AREA_0547_SIN), 13, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
-        FTBL.InitiateCleanupForSceneChara(AREA_0547_SIN);
+        FTBL.EV_FREETALK_RESET(AREA_0547_SIN);
         FTBL.ActivatePartyCompanion(AREA_0547_SIN);
         FTBL.PTYCUtils(AREA_0547_SIN, 3, 0);
         FTBL.shenToggleAreaFlags(3);
@@ -284,7 +284,7 @@ void Cleanup0547(Area0547Parameter *parent) {
         FTBL.HLib_SetupTaskDelay(40);
     } else {
         FTBL.EV_NPC_NewLoadSw_0(1);
-        FTBL.InitiateCleanupForSceneChara(AREA_0547_SIN);
+        FTBL.EV_FREETALK_RESET(AREA_0547_SIN);
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlUtil(15, 0);
         FTBL.camCtrlSetState(0);

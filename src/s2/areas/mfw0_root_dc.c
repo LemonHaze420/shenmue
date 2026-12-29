@@ -31,8 +31,8 @@ void Mfw0LoadResources(Mfw0WorkPrefix *work) {
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "MFW0", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "MFW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "MFW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "MFW0", 0, 0);
     FTBL.CreateEventCharacter(3, 0, MFW0_BASE);
     FTBL.EV_FreeAuthorPak(1, "0050");
     FTBL.SetMapControlStatusFlag(0, 1);
@@ -66,7 +66,7 @@ void Mfw0Cleanup(Mfw0WorkPrefix *work) {
         index++;
     }
     FTBL.EV_FreeAuthorPak(0, "0050");
-    FTBL.EV_ControlPackageResources(0, 6, "MFW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "MFW0", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("AK00");
     FTBL.GetCurrentDateTime((DateTime *)&date);
     if (date.hour < 19)
@@ -94,7 +94,7 @@ void Mfw0RootCallback(void *data) {
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(MFW0_TKR));
 #endif
-        FTBL.EV_ControlPackageResources(2, 2, "MFW0", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "MFW0", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(MFW0_RYO, "RYO_B.MT7", 1.0f);
         FTBL.LoadBlurModelForCharacter_0(MFW0_TKR, "TKR_B.MT7", 1.0f);
         FTBL.SetLoadingBusy();

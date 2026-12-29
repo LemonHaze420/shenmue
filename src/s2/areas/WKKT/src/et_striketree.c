@@ -98,10 +98,10 @@ void WkktPrepare(WkktTrainingWork *work)
 #endif
     if (wkktEntry != 1)
         FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WKKT", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "WKKT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "WKKT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WKKT", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "WKKT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WKKT", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0026A028");
     FTBL.EV_FreeAuthorPak(1, "0026");
     FTBL.LoadGauge();
@@ -165,10 +165,10 @@ void WkktEnd(void *data)
         FTBL.FreeParticleEffect(3, work->leafB);
     if (work->smoke != -1)
         FTBL.FreeParticleEffect(0, work->smoke);
-    FTBL.EV_ControlPackageResources(0, 6, "WKKT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WKKT", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0026");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.InitiateCleanupForSceneChara(WKKT_KEM);
+    FTBL.EV_FREETALK_RESET(WKKT_KEM);
 #endif
     ET_AT_KillWork(work->readCharacters);
     FTBL.EV_HLKillOtherHierarchyTask(work->parent);
@@ -212,7 +212,7 @@ void WkktEnd(void *data)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
         FTBL.CheckWarmStartNpcRoute(WKKT_KEM);
         FTBL.ForceLoadNpc(WKKT_KEM);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #endif
     }
 }
@@ -942,7 +942,7 @@ void WkktSuccess(void *data)
         if (!FTBL.EV_authSceneCtrl(-1)) {
             work->phase = 0;
             FTBL.QueueExtraTelop("功", 1);
-            FTBL.InitiateCleanupForSceneChara(WKKT_KEM);
+            FTBL.EV_FREETALK_RESET(WKKT_KEM);
             FTBL.EV_stepSetFlags(32, 0);
             FTBL.HLib_SetCurrentTaskTo(WkktStop);
         } else

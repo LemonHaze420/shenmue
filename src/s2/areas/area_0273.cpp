@@ -57,7 +57,7 @@ void Setup0273(void)
 void Cleanup0273(Area0273Parameter *parent)
 {
     EVT_UTL_FreeNPCChara(area0273Characters);
-    FTBL.EV_ControlPackageResources(0, 6, "0273A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0273A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0273");
     FTBL.HLib_DestroyTask(parent->task);
     if (g_currentMap != AREA_0273_SOURCE) {

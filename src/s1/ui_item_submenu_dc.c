@@ -59,14 +59,14 @@ void UI_ICSSMainCallback(TaskData * unused) {
         if (MEMO_Update()) {
             UpdateEffectLightsForCamera();
             g_iconSystemMenuSelection = 9;
-            shenExecuteAICACommand(0x100abU, 0, 0);
+            sondExecuteAICACommand(0x100abU, 0, 0);
         }
         break;
     case 4:
         if (TMEX_Update()) {
             UpdateEffectLightsForCamera();
             g_iconSystemMenuSelection = 9;
-            shenExecuteAICACommand(0x100abU, 0, 0);
+            sondExecuteAICACommand(0x100abU, 0, 0);
         }
         break;
     case 8:

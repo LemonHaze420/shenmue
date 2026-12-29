@@ -79,7 +79,7 @@ void DartsInitializeRoot(DartsEventWork *work, HLibTask *task, EventDartsGame *e
     FTBL.CheckHelpIcon(1, 0, 0);
     FTBL.FinishLoading();
     FTBL.SetRefBoardParamsForCharaById(DART_PLAYER, 1);
-    FTBL.EV_ControlPackageResources(2, 4, "DARTS", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "DARTS", 0, 0);
     DartsInitializeScoreBanks(work);
     DartsPlaceCameraDummies(work);
 }
@@ -273,7 +273,7 @@ void DartsRestoreOpponent(DartsEventWork *work)
     SHENMUE_EVENT_BOUNDARY();
     FTBL.EV_SetCharaControllerFlags(work->entry->enemy->name, 1, 1);
 #endif
-    FTBL.InitiateCleanupForSceneChara(work->entry->enemy->name);
+    FTBL.EV_FREETALK_RESET(work->entry->enemy->name);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(work->entry->enemy->name), 0, 0, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(work->entry->enemy->name), 0, 1, 0);
@@ -611,9 +611,9 @@ void DartsInsertCoin(void *data)
         DartsCamera(work, 7203, DartsSelectBoard(work, 0), DartsSelectBoard(work, 0), 0);
         DartsQueueCameraWait(work, 7204, DartsSelectBoard(work, 0), DartsSelectBoard(work, 0));
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        FTBL.AddThisToCashOrSegaCoins(-1, 2);
+        FTBL.AddThisToCashOrSegaCoins(-1, MONEY_CASH);
 #else
-        FTBL.AddThisToCashOrSegaCoins(-5, 2);
+        FTBL.AddThisToCashOrSegaCoins(-5, MONEY_CASH);
 #endif
     case 1:
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -770,7 +770,7 @@ void DartsPlaying(void *data)
             work->wobblePhaseY = 0;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(DART_PLAYER), 6371, 0);
-            FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(DART_PLAYER), 44.0f, 0);
+            FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(DART_PLAYER), 44.0f, 0);
 #endif
         }
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -858,7 +858,7 @@ void DartsPlayingLoop(void *data)
                 DartsComputeCompactImpact(work, &work->impactPosition);
             DartsAttachTurnArrows(work);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(DART_PLAYER), 6370, 0);
-            FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(DART_PLAYER), 70.0f, 0);
+            FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(DART_PLAYER), 70.0f, 0);
             FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(DART_PLAYER), 1.0f, 0);
             FTBL.HLib_SetCurrentTaskTo(DartsProjectileStart);
             break;

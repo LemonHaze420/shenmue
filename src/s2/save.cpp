@@ -2058,7 +2058,7 @@ void CaptureSavedGamePayload(std::byte *payload, std::byte *metadata, std::int32
 
 void RestoreSavedGamePayload(const std::byte *metadata, const std::byte *payload);
 
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 

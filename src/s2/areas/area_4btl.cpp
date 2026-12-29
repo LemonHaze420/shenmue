@@ -67,16 +67,16 @@ int Btl4Initialize(Btl4Work *work)
 {
     FTBL.EV_SetNewSceneIndex();
     if (work->partner == BTL4_SAM) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"4NIN_SAM", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "4NIN_SAM", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "4NIN_SAM", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"4NIN_SAM", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "4NIN_SAM", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "4NIN_SAM", 0, 0);
         FTBL.EV_FreeAuthorPak(1, "0082");
     } else {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"4NIN_LLY", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "4NIN_LLY", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "4NIN_LLY", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"4NIN_LLY", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "4NIN_LLY", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "4NIN_LLY", 0, 0);
         FTBL.EV_FreeAuthorPak(1, "0083");
     }
     FTBL.CreateEventCharacter(3, 0, BTL4_DUMMY);
@@ -144,10 +144,10 @@ void Btl4Finish(Btl4Work *work)
     ET_AT_KillWork(work->characters);
     if (partner == BTL4_SAM) {
         FTBL.EV_FreeAuthorPak(0, "0082");
-        FTBL.EV_ControlPackageResources(0, 6, "4NIN_SAM", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "4NIN_SAM", 0, 0);
     } else {
         FTBL.EV_FreeAuthorPak(0, "0083");
-        FTBL.EV_ControlPackageResources(0, 6, "4NIN_LLY", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "4NIN_LLY", 0, 0);
     }
     if (partner == BTL4_SAM) {
         if (work->phase == 6)
@@ -240,10 +240,10 @@ void Btl4Finish(Btl4Work *work)
     }
     if (partner == BTL4_SAM) {
         FTBL.EV_FreeAuthorPak(0, "0082");
-        FTBL.EV_ControlPackageResources(0, 6, "4NIN_SAM", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "4NIN_SAM", 0, 0);
     } else {
         FTBL.EV_FreeAuthorPak(0, "0083");
-        FTBL.EV_ControlPackageResources(0, 6, "4NIN_LLY", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "4NIN_LLY", 0, 0);
     }
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.scenFreeEvent("BTL4.EV3");
@@ -261,7 +261,7 @@ void Btl4Finish(Btl4Work *work)
 #if defined(SHENMUE_EVENT_4BTL_SCENE01)
         FTBL.CheckWarmStartNpcRoute(partner);
         FTBL.ForceLoadNpc(partner);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetScenarioFollowCharacter(partner);
         FTBL.npcLockUnlock(partner);
 #endif

@@ -187,7 +187,7 @@ int32_t UI_ICONAdvanceItemInfoPopup() {
         break;
     case 2:
         g_itemPopupPhase = 1;
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         if (g_itemPopupJinguruType)
             g_itemPopupVoice = CVWK_OpenVoiceWithFlags("JINGURU02", 1);
         else
@@ -239,7 +239,7 @@ int32_t UI_ICONAdvanceItemInfoPopup() {
         g_uiInputMode = 6;
         UI_ICONSetSubmenuMode(7);
         g_itemPopupPhase = 1;
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         break;
     case 3:
         g_itemPopupFrames = ((int8_t)(g_itemPopupFrames + 1));

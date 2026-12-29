@@ -31,7 +31,7 @@ void CwonInitializeBattleCallback(CwonWork *work) {
         work->authorState++;
     case 0:
         if (work->entry > 6)
-            FTBL.EV_ControlPackageResources(2, 4, "CWONBATL", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "CWONBATL", 0, 0);
         state = work->authorState + 1;
         break;
     case 1:
@@ -93,8 +93,8 @@ void CwonInitializeBattleCallback(CwonWork *work) {
 }
 
 void CwonStartBattle(CwonWork *work) {
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"BATLPACK", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"BATLPACK", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.shenStartFGST(10, 10, 0, 0);
     if (work->entry < 7) {
         CwonInitializeFighters();
@@ -401,13 +401,13 @@ void CwonBattleCallback(CwonWork *work) {
                 FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('P', 'R', 'O', 'P'), 1);
                 FTBL.flddSetPointFlagOnGrid(LIGHT_DEFAULT_DEFINITION, 1);
             }
-            FTBL.EV_ControlPackageResources(0, 6, "BATLPACK", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BATLPACK", 0, 0);
             FTBL.npcFree(SAM);
             FTBL.npcFree(LLY);
             FTBL.ForceLoadNpc(SAM);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.ForceLoadNpc(LLY);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             if (FTBL.DoesScenarioCharacterExist(BAG))
                 FTBL.ResetScenarioCharacterAttachment(BAG);
             FTBL.SetScenarioCharacterKillMode(BASE, 1);
@@ -479,7 +479,7 @@ void CwonBattleCallback(CwonWork *work) {
                 FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('P', 'R', 'O', 'P'), 1);
                 FTBL.flddSetPointFlagOnGrid(LIGHT_DEFAULT_DEFINITION, 1);
             }
-            FTBL.EV_ControlPackageResources(0, 6, "BATLPACK", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BATLPACK", 0, 0);
             if (FTBL.DoesScenarioCharacterExist(BAG))
                 FTBL.ResetScenarioCharacterAttachment(BAG);
             FTBL.SetScenarioCharacterKillMode(BASE, 1);
@@ -561,9 +561,9 @@ void CwonBattleEndCallback(CwonWork *work) {
     case 0:
         if (FTBL.filmCheckFadeTrackColour())
             return;
-        if (!FTBL.EV_ControlPackageResources(0, 5, "CWONHAND", 0, 0)) {
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "CWONHAND", 0, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONHAND", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         }
         work->authorState++;
         CwonSetAuthorControl(1);
@@ -617,7 +617,7 @@ void CwonBattleAuthorEndCallback(void *data) {
             FTBL.EV_stepSetFlags(64, 0);
     } else {
         FTBL.EV_FreeAuthorPak(0, "0014");
-        FTBL.EV_ControlPackageResources(0, 6, "CWONGET", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONGET", 0, 0);
         FTBL.HLib_SetCurrentTaskTo((HLibTaskCallback)CwonEndChaseCallback);
     }
 }
@@ -636,9 +636,9 @@ void CwonBattleLostCallback(CwonWork *work) {
             CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '0'));
             CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '1'));
             CwonHideCharacter(SHEN_NAME4('D', 'R', 'A', '2'));
-            if (!FTBL.EV_ControlPackageResources(0, 5, "CWONHAND", 0, 0)) {
-                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
-                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "CWONHAND", 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONHAND", 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             }
 #endif
             CwonStartAuthor(4, 0, 0, CWON_STREET_BATTLE_CHARACTERS, 0);

@@ -464,8 +464,8 @@ void BT40_event_function(std::uintptr_t parameter)
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_BT40_PART == 2
 void Bt40Initialize(Bt40BoutWork *work) {
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "BT40", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "BT40", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "BT40", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BT40", 0, 0);
     FTBL.CreateEventCharacter(3, 0, BT40_BASE);
     FTBL.EV_FreeAuthorPak(1, "0340");
     if (!work->mode) {
@@ -511,7 +511,7 @@ void Exit(Bt40BoutWork &w)
     FTBL.flddSetPointFlagOnGrid(SHEN_NAME4('0', '0', '0', '0'), 1);
     FTBL.SetScenarioCharacterKillMode(BT40_BASE, 1);
     FTBL.EV_FreeAuthorPak(0, "0340");
-    FTBL.EV_ControlPackageResources(0, 6, "BT40", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BT40", 0, 0);
     i = 0;
     while (work->motions[i]) {
         FTBL.DeleteMotion((void *)work->motions[i]);

@@ -183,8 +183,8 @@ void LOCKPrepareEvent()
 #endif
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(2, 4, "LOCK", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "LOCK", 0, 0);
     FTBL.CreateEventCharacter(3, 0, LOCK_BASE);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_FreeAuthorPak(1, "0363");
@@ -239,7 +239,7 @@ void LOCKPlaceCharacters(LockEventWork *work) {
         }
     }
     EVT_AT_SetMot(LOCK_PLAYER, 0xf002, 0, 1, 0x40000000, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "LOCK", 0, 0);
 #else
     if (work->opponent.name) {
         const std::int32_t index = work->entry == 0 ? 0 : work->entry == 2 ? 2 : 1;
@@ -368,7 +368,7 @@ void LOCKMainCallback(void *data) {
             FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(work->opponent), 0, 0);
             FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(LOCK_PLAYER), 0, 16, 0);
             FTBL.SetEyeToChara(FTBL.ctrlGetCharaByName(work->opponent), 0, 16, 0);
-            FTBL.EV_ControlPackageResources(2, 4, "LOCK", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "LOCK", 0, 0);
             switch (entry) {
             case 1:
                 EVT_AT_SetCam(2061, work->opponent, work->opponent, 0, 0, 0);
@@ -564,7 +564,7 @@ std::int32_t LOCKSf8Conversation(LockEventWork *work)
             break;
         }
     }
-    FTBL.EV_ControlPackageResources(2, 4, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "LOCK", 0, 0);
     EVT_AT_SetCam(2064, LOCK_BASE, LOCK_BASE, 0, 0, 0);
     return LOCK_SF8_DELAY;
 #else
@@ -665,7 +665,7 @@ std::int32_t LOCKHgnConversation(LockEventWork *work)
             break;
         }
     }
-    FTBL.EV_ControlPackageResources(2, 4, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "LOCK", 0, 0);
     EVT_AT_SetCam(2068, opponent, opponent, 0, 0, 0);
     return 150;
 #else
@@ -766,7 +766,7 @@ std::int32_t LOCKWtbConversation(LockEventWork *work)
             break;
         }
     }
-    FTBL.EV_ControlPackageResources(2, 4, "LOCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "LOCK", 0, 0);
     EVT_AT_SetCam(2060, opponent, opponent, 0, 0, 0);
     return 150;
 #else

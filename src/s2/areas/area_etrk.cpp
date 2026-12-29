@@ -94,8 +94,8 @@ void EtrkSetUp(EtrkWork *work) {
     } while (0);
     FTBL.SetPlayerGameFlags(2, 0);
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(2, 4, "ETRK", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "ETRK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "ETRK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ETRK", 0, 0);
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(ETRK_RYO));
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(ETRK_RYO), 1, 0, 0);
     FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ETRK_RYO), 0, etrkRelaxedHand, 0);
@@ -334,7 +334,7 @@ void EtrkExit(EtrkWork *unused) {
     FTBL.AT_SetLocalBaseChara(ETRK_CAMERA, ETRK_INVALID);
     FTBL.AT_SetLocalBaseChara(ETRK_KEY_BASE, ETRK_INVALID);
     FTBL.scenFreeEvent("ETRK");
-    FTBL.EV_ControlPackageResources(0, 6, "ETRK", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ETRK", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0289");
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_NPC_NewLoadSw_0(1);

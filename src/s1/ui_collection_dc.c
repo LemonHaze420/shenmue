@@ -300,19 +300,19 @@ void CollectionGrid_HandleInput() {
     const uint16_t input = ((uint16_t)(UI_GetCachedInput(1)));
     if (input & 0x200U) {
         g_collectionGridPhase = COLLECTION_PHASE_RENAMED(Closing);
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
     } else if (input & 0x402U) {
         const int16_t item = owned->operations->getPreviewId();
         if (item != -1) {
             g_collectionGridDirty = 0;
             g_collectionGridPhase = ENUM_VALUE(CollectionGridPhase, WaitingPreviewClose);
             Load3DCassetteModelForInventory(item, owned->mode);
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
         }
     } else if ((!owned->operations->handleInput || !owned->operations->handleInput(input)) &&
                CollectionGrid_MoveCursor(&g_collectionGridFrame, input, g_collectionPageEntryCount)) {
         owned->operations->refreshSelectionLabel();
-        shenExecuteAICACommand(0x500ab, 0, 0);
+        sondExecuteAICACommand(0x500ab, 0, 0);
     }
 }
 

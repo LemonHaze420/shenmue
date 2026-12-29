@@ -96,10 +96,10 @@ int InitializeDuckRace(DuckEventWork *work) {
     signed char ribbon;
     FTBL.CreateEventCharacter(3, 0, SHEN_NAME4('P', 'C', 'A', 'M'));
     FTBL.CreateEventCharacter(3, 0, DUCK_HAND_DUMMY);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"DUCK", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "DUCK", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "DUCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"DUCK", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "DUCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "DUCK", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0122E000");
     FTBL.EV_LoadAudio("0122E000", 0);
     FTBL.EV_FreeAuthorPak(1, "0122");
@@ -216,7 +216,7 @@ void DuckRace_End(void *data) {
     FTBL.EV_FreeAuthorPak(0, "0122");
     FTBL.EV_SetPlayerFlag(12, 1021, 0);
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(0, 6, "DUCK", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "DUCK", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(duckRaceTask);
     FTBL.EV_HLKillOtherHierarchyTask(duckDebugTask);
     EventDebugUnregister(3);
@@ -652,7 +652,7 @@ int RunDuckRacePayEntry(DuckEventWork *work) {
         EVT_AT_SetCam(1000, DUCK_RYO, DUCK_RYO, 0, 0, 0);
         FTBL.EV_EventSetUpHelpIcon_0(9, 0);
         AddDuckVoice(0, "A011");
-        FTBL.AddThisToCashOrSegaCoins(-50, 2);
+        FTBL.AddThisToCashOrSegaCoins(-50, MONEY_CASH);
         work->phase++;
     } else {
         EVT_AT_SetCam(4100, EVENT_CHARACTER_INVALID, EVENT_CHARACTER_INVALID, 0, 0, 0);

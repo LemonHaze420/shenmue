@@ -47,7 +47,7 @@ std::uint8_t g_trialNotebookMode = 0;
 std::uint8_t g_notebookAdvanceRequested = 0;
 #endif
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 void MT5_PrepassNodeTreeTexturesAndStrips(void **node, std::int32_t *textureIds, std::uint32_t *depth);
 void ReadSubtitleGlyphsAndSubs(std::int32_t language);
 void Shenmue_FileRead_ALL(std::int64_t model, char *formattedPath, std::uint32_t readMode, std::int16_t flags);
@@ -166,8 +166,8 @@ Character *Ryo() {
 
 
 void Notebook_SetAicaVolume(std::int32_t volume) {
-    shenExecuteAICACommand(0x11a0U, 2, volume);
-    shenExecuteAICACommand(0x05a0U, 2, volume);
+    sondExecuteAICACommand(0x11a0U, 2, volume);
+    sondExecuteAICACommand(0x05a0U, 2, volume);
 }
 
 
@@ -390,7 +390,7 @@ bool Notebook_AbortLoad() {
             PVR_FreeAllocatedSurfaceByIndex(surface);
     }
     HLib_FreeTaskData(g_notebookMemoTextureFile, 0);
-    shenExecuteAICACommand(0x800abU, 0, 0);
+    sondExecuteAICACommand(0x800abU, 0, 0);
     return true;
 }
 
@@ -502,7 +502,7 @@ void TurnToPage(std::int16_t page) {
         g_notebookLeftStackNode->scale = {};
     }
     Notebook_LeftSide();
-    shenExecuteAICACommand(0xb00abU, 0, 0);
+    sondExecuteAICACommand(0xb00abU, 0, 0);
 }
 
 
@@ -779,7 +779,7 @@ bool LoadNotebook() {
     g_fBloomEnabled = false;
     auto *const memo = static_cast<HLib::TaskData *>(ReadFile("model/item", "MEMOTEX.SPR", kMemoTextureToken));
     if (!memo) {
-        shenExecuteAICACommand(0x800abU, 0, 0);
+        sondExecuteAICACommand(0x800abU, 0, 0);
         return false;
     }
     g_notebookMemoTextureFile = memo;
@@ -976,7 +976,7 @@ void BeginTurnForwardState() {
         g_notebookFinalRotation.x = 0.0f;
         g_notebookTurnFrameCount = 22;
     }
-    shenExecuteAICACommand(sound, 0, 0);
+    sondExecuteAICACommand(sound, 0, 0);
     g_notebookState = NotebookTaskState::TurnLeftPage;
 }
 
@@ -1009,7 +1009,7 @@ void BeginTurnBackState() {
         g_notebookFinalRotation.x = 0.0f;
         g_notebookTurnFrameCount = 22;
     }
-    shenExecuteAICACommand(sound, 0, 0);
+    sondExecuteAICACommand(sound, 0, 0);
     g_notebookState = NotebookTaskState::TurnRightPage;
 }
 
@@ -1177,7 +1177,7 @@ void MMTK_Callback_0(HLib::TaskData *) {
 }
 
 void MMTK_BeginManualSession() {
-    shenExecuteAICACommand(0x400abU, 0, 0);
+    sondExecuteAICACommand(0x400abU, 0, 0);
     if ((g_notebookPadEntry->flags & 2U) == 0)
         g_notebookPreviousPadEntry = shenUpdateInputsInto(g_notebookPadEntry);
     g_notebookSavedHelpToken = g_defaultHelpTokenId;

@@ -142,7 +142,7 @@ void EVT_AT_SetMot_Callback(void *data)
         }
     }
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(p->character), p->animation, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(p->character), p->frame, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(p->character), p->frame, 0);
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(p->character), p->speed, 0);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
@@ -716,7 +716,7 @@ void EVT_AT_MoneyUI(int maximum, short duration, short step, int delay)
 void EVT_AT_StartMoneyCount_Callback(void *data)
 {
     EventMoneyCount *p = (EventMoneyCount *)data;
-    FTBL.AddThisToCashOrSegaCoins(p->cash, 2);
+    FTBL.AddThisToCashOrSegaCoins(p->cash, MONEY_CASH);
     if (p->cleanup)
         FTBL.HLib_DestroyCurrentTask();
 }

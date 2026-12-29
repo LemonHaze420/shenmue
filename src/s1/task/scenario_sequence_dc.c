@@ -232,7 +232,7 @@ int32_t SCNC_PlaySound(int32_t command, const int32_t *parameters, ScenarioActor
             volume = 127;
             bank = 4;
         }
-        shenExecuteAICACommand(((uint32_t)(parameters[1])), 0, 0);
+        sondExecuteAICACommand(((uint32_t)(parameters[1])), 0, 0);
         if (flags & 1U)
             SOND_ExecuteSequenceSoundParameter(bank, channel, 0x7b0, volume);
         if (flags & 2U) {
@@ -277,7 +277,7 @@ int32_t SCNC_PlayDialogue(int32_t command, const int32_t *parameters, ScenarioAc
         if (!character)
             return 0;
         if (parameters[3] > 0) {
-            shenExecuteAICACommand(((uint32_t)(parameters[3])), 0, 0);
+            sondExecuteAICACommand(((uint32_t)(parameters[3])), 0, 0);
         } else {
             const char *const path = ((const char *)(stringData + ((const uint32_t *)(stringData + 16))[parameters[1]]));
             const char *const filename = strrchr(path, '/');

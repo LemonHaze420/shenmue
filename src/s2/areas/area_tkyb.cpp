@@ -35,10 +35,10 @@ void TkybInitialize(HLibTask *task)
 
 void TkybStartCallback(void *data)
 {
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "TKYB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "TKYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TKYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "TKYB", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0040A000");
     FTBL.EV_FreeAuthorPak(1, "0040");
     EVT_AT_SetPos(TKYB_RYO, TKYB_INVALID, 45.0f, 102.24f, 245.0f, 0);
@@ -79,8 +79,8 @@ void TkybFadeInCallback(void *data)
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     SetEventAbortFlags(TKYB_ABORT_SLOT, 4);
     FTBL.EV_LoadAudio("0040A000", 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB_A0", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB_A0", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(TkybKnifeStartCallback);
     QueueSkAuthorStart(work->task, TKYB_START_AUTHOR, TkybStartAuthorCallback, 0, 0);
 }
@@ -109,7 +109,7 @@ void TkybKnifeStartCallback(void *data)
     for (i = 0; i < 5; i++)
         work->reserved10[i] = -1;
     work->dummyCounter = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "TKYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TKYB", 0, 0);
     FTBL.HLib_SetCurrentTaskTo(TkybKnifeCameraCallback);
     TkybUpdateKnives(work, work->frame);
 }
@@ -197,8 +197,8 @@ void TkybQteResultCallback(void *data)
 {
     TkybWork *work = (TkybWork *)data;
     int i;
-    if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A0", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "TKYB_A0", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A0", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A0", 0, 0);
     FTBL.EV_DisableCharacterDisplay(TKYB_KNIFE_D);
     FTBL.EV_DisableCharacterDisplay(TKYB_KNIFE_C);
     FTBL.EV_DisableCharacterDisplay(TKYB_KNIFE_B);
@@ -207,16 +207,16 @@ void TkybQteResultCallback(void *data)
         for (i = 1; tkybCharacters[i] != TKYB_INVALID; i++)
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(tkybCharacters[i]), TKYB_IDLE_MOTION, 0);
         FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(TKYB_CHO));
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB_A1", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB_A1", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(TKYB_CHO));
         work->result = TKYB_RESULT_QTE_WON;
         FTBL.EV_LoadAudio("0040A000", 2);
         FTBL.HLib_SetCurrentTaskTo(TkybExitCallback);
         QueueSkAuthorStart(work->task, TKYB_QTE_OK_AUTHOR, 0, 0, 0);
     } else {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB_A2", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB_A2", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.HLib_SetCurrentTaskTo(TkybFightSetupCallback);
         QueueSkAuthorStart(work->task, TKYB_QTE_NG_AUTHOR, 0, 0, 0);
     }
@@ -227,12 +227,12 @@ void TkybFightSetupCallback(void *data)
     TkybWork *work = (TkybWork *)data;
     Vector3 position, target;
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A1", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A1", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A1", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A1", 0, 0);
     } while (0);
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A2", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A2", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A2", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A2", 0, 0);
     } while (0);
     FTBL.EV_LoadAudio("0040A000", 1);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(TKYB_GEN), TKYB_IDLE_MOTION, 0);
@@ -373,8 +373,8 @@ void TkybBattleWonCallback(void *data)
     FTBL.EV_EnableCharacterDisplay(TKYB_CHO);
     FTBL.EV_SetCharacterAlphaEnabled(TKYB_CHO, 0);
     FTBL.DeleteMotion(tkybMotion);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB_A3", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB_A3", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.flddSetPointFlagOnGrid(TKYB_DEFAULT_GRID, 1);
     FTBL.flddSetPointFlagOnGrid(TKYB_BATTLE_GRID, 0);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
@@ -388,8 +388,8 @@ void TkybBattleLostCallback(void *data)
     TkybWork *work = (TkybWork *)data;
     FTBL.EV_EnableCharacterDisplay(TKYB_CHO);
     FTBL.DeleteMotion(tkybMotion);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TKYB_A4", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TKYB_A4", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     work->result = TKYB_RESULT_BATTLE_LOST;
     FTBL.HLib_SetCurrentTaskTo(TkybExitCallback);
@@ -407,24 +407,24 @@ void TkybExitCallback(void *data)
     TkybWork *work = (TkybWork *)data;
     EventDateTime time;
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A0", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A0", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A0", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A0", 0, 0);
     } while (0);
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A1", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A1", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A1", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A1", 0, 0);
     } while (0);
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A2", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A2", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A2", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A2", 0, 0);
     } while (0);
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A3", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A3", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A3", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A3", 0, 0);
     } while (0);
     do {
-        if (FTBL.EV_ControlPackageResources(0, 5, "TKYB_A4", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "TKYB_A4", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "TKYB_A4", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB_A4", 0, 0);
     } while (0);
     FTBL.GetCurrentDateTime((DateTime *)&time);
     if (time.day == tkybStartDay && time.hour <= 22) {
@@ -453,7 +453,7 @@ void TkybExitCallback(void *data)
     FTBL.flddSetPointFlagOnGrid(TKYB_BATTLE_GRID, 0);
     FTBL.EV_FreeAuthorPak(0, "0040");
     ET_AT_KillWork(work->characters);
-    FTBL.EV_ControlPackageResources(0, 6, "TKYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TKYB", 0, 0);
     FTBL.scenFreeEvent("TKYB.EV3");
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     if (work->result == TKYB_RESULT_BATTLE_LOST) {

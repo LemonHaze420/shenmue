@@ -25,8 +25,8 @@ enum class MatrixStackType : std::uint8_t {
     PreRender = 0,
     DepthPrepass = 1,
     Opaque = 2,
-    Transparent = 3,
-    PostRender = 4,
+    Projection = 3,
+    ViewMatrix = 4,
 #endif
 };
 

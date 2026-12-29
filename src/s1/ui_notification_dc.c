@@ -327,7 +327,7 @@ void UI_ICNQMainCallback(TaskData *task) {
         if (!work->mode) {
             const uint8_t code = UI_DecodeInputCode(pressed, 255);
             if (code != 13 && ((work->kind == 2 && code == work->selection) || (work->kind == 1 && code == kNotificationButtonCodes[work->selection]))) {
-                shenExecuteAICACommand(0x900abU, 0, 0);
+                sondExecuteAICACommand(0x900abU, 0, 0);
                 completed = 1;
             }
             if (work->delay != 0x7fff) {

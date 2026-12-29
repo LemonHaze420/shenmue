@@ -234,7 +234,7 @@ void TMLT_Callback(TaskData *task) {
 #endif
             g_BeepFrameCounter = 0;
             if (g_curr_time_left > 0)
-                shenExecuteAICACommand(0xd00abU, 0, 0);
+                sondExecuteAICACommand(0xd00abU, 0, 0);
         }
     }
 }

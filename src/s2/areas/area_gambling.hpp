@@ -28,9 +28,9 @@ typedef struct GamblingTablePlacement {
 } GamblingTablePlacement;
 #define GAMBLING_ANGLE(degrees) ((int)((degrees) * 8192.0f / 45.0f) & 0xffff)
 #define GAMBLING_PACKAGE(archive)                                                                                    \
-    if (!FTBL.EV_ControlPackageResources(0, 5, archive, 0, 0)) {                                                     \
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)archive, 0);                              \
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);                                                              \
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, archive, 0, 0)) {                                                     \
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)archive, 0);                              \
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);                                                              \
     }
 #define GAMBLING_BOARD_BASE SHEN_NAME4('m', 'b', '0', '0')
 #define GAMBLING_NO_PARENT 0xffffffffU

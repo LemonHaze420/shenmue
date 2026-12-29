@@ -149,8 +149,8 @@ void BgsmInitialize(void *data) {
     FTBL.EV_EventSetUpHelpIcon_0(0x48, 0);
     FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_FreeAuthorPak(1, "0103");
-    FTBL.EV_ControlPackageResources(2, 4, "BGSM", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "BGSM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "BGSM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BGSM", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("01030000");
     FTBL.EV_LoadAudio("01030000", 0);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -301,7 +301,7 @@ void BgsmEnd(void *data) {
 #endif
     BgsmCleanupCameraRecords();
     BgsmCleanupUnused();
-    FTBL.EV_ControlPackageResources(0, 6, "BGSM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BGSM", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.EV_FreeAuthorPak(0, "0103");
     FTBL.CheckHelpIcon(0, 0, 0);

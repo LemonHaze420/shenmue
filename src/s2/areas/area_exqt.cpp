@@ -245,7 +245,7 @@ void RunExqt(std::uintptr_t argument)
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(EXQT_RYO));
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(EXQT_RYO), 1, 0, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(EXQT_RYO), 1, 1, 0);
-    FTBL.EV_ControlPackageResources(2, 4, exqtPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, exqtPackage, 0, 0);
     return;
 #else
     HLib::Task *task = HLib::EnqueueTaskWithParameter(ExciteMain, 6, 11, sizeof(ExciteTaskWork), EXQT_TASK);
@@ -276,7 +276,7 @@ void ExciteAward(void *data)
         FTBL.EV_SetPlayerFlag(0xc, 0x6d2, 1);
         FTBL.HLib_MarkCurrentTaskForCleanup();
         FTBL.scenFreeEvent("EXQT.EV3");
-        FTBL.EV_ControlPackageResources(0, 6, exqtPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, exqtPackage, 0, 0);
     }
     return;
 }
@@ -308,7 +308,7 @@ void ExitExcite(ExciteTaskWork *work)
     FTBL.EV_EventSetUpHelpIcon_0(0, 0);
     FTBL.HLib_MarkCurrentTaskForCleanup();
     FTBL.EV_NPC_NewLoadSw_0(1);
-    FTBL.EV_ControlPackageResources(0, 6, exqtPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, exqtPackage, 0, 0);
     FTBL.scenFreeEvent("EXQT.EV3");
     return;
 #else
@@ -336,7 +336,7 @@ void ExitExcite(ExciteTaskWork *work)
             FTBL.HLib_MarkCurrentTaskForCleanup();
             FTBL.scenFreeEvent("EXQT.EV3");
             FTBL.SetPlayerControlEnabled(1);
-            FTBL.EV_ControlPackageResources(0, 6, exqtPackage, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, exqtPackage, 0, 0);
             FTBL.SetScreenFilmFade(0xf, 0xff, 0, 0, 0, 0, 0, 0, 0);
         }
     }

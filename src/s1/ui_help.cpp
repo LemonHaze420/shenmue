@@ -958,7 +958,7 @@ void RenderHelpOverlay() {
 #if SHENMUE_IS_DEMO
     UI_HELPDrawTrialPage();
 #else
-    g_uiElements[69].isActive = 1;
+    g_uiElements[kUiHelp].isActive = 1;
     g_uiElements[kUiHelpNew].isActive = 1;
     TryInvokeRegisteredCallback(kUiHelpNew);
 #endif

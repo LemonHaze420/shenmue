@@ -87,21 +87,21 @@ void Queue192EAuthor(Area192EParameter *parent)
 
 void Select192EPackage(int selection)
 {
-    if (FTBL.EV_ControlPackageResources(0, 5, "WT00", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "WT00", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "WTA0", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "WTA0", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WT00", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WT00", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WTA0", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WTA0", 0, 0);
     if (selection == 0) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WT00", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WT00", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     #if !defined(SHENMUE_EVENT_192E_PACKAGED)
-        FTBL.EV_ControlPackageResources(2, 2, "WT00", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WT00", 0, 0);
 #endif
     } else {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WTA0", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WTA0", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     #if !defined(SHENMUE_EVENT_192E_PACKAGED)
-        FTBL.EV_ControlPackageResources(2, 2, "WTA0", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WTA0", 0, 0);
 #endif
     }
 }
@@ -127,9 +127,9 @@ void Setup192E(void)
     FTBL.EV_FreeAuthorPak(1, "0192");
     FTBL.EV_authSceneCtrl(-8);
 #if !defined(SHENMUE_EVENT_192E_PACKAGED)
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0192E", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "0192E", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0192E", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "0192E", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0192E000");
 #endif
 }
@@ -142,7 +142,7 @@ void Cleanup192E(Area192EParameter *parent)
 {
     EVT_UTL_FreeNPCChara(area192ECharacters);
     FTBL.EV_FreeAuthorPak(0, "0192");
-    FTBL.EV_ControlPackageResources(0, 6, "0192E", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0192E", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA_192E_SOURCE)
         FTBL.EV_scenQueueLoad(g_actNumber, AREA_192E_RETURN, 1);

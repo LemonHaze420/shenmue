@@ -35,7 +35,7 @@ void TELM_Callback(Character *character, void *payload) {
 #if defined(SHENMUE_S1_SHC)
             SOND_ExecuteAICACommand(0x605ab, 0, 0);
 #else
-            shenExecuteAICACommand(0x605ab, 0, 0);
+            sondExecuteAICACommand(0x605ab, 0, 0);
 #endif
             work->audioResetLatched = 1;
         }

@@ -971,7 +971,7 @@ void HPAM_main_func(unsigned int request) {
     FTBL.EV_SetCharaControllerFlags(MAP_STAND_RYO, 2, 0);
     FTBL.EV_SetCharaControllerFlags(MAP_STAND_RYO, 3, 0);
     SHENMUE_EVENT_BOUNDARY();
-    FTBL.EV_ControlPackageResources(2, 4, "HPAM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "HPAM", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0099");
     FTBL.EV_LoadCutsceneFromCurrentScene("0099E000.smp");
     EventDebugRegister(3, MapStandExitCallback, work, 2000000000);
@@ -1096,7 +1096,7 @@ void MapStandExitCallback(void *data) {
     FTBL.SetPlayerControlEnabled(1);
     FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
-    FTBL.EV_ControlPackageResources(0, 6, "HPAM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "HPAM", 0, 0);
 }
 #endif
 #else

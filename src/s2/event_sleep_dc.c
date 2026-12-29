@@ -396,7 +396,7 @@ void QueueSleepPackageActors(const char *package, const shen_name *actors, Sleep
         sleepEventData.actors = (const shen_name *)&sleepEventReserved;
     if (sleepEventData.package) {
         sleepEventData.pendingResources |= 1;
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)sleepEventData.package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)sleepEventData.package, 0);
     }
 #else
     sleepEventData.continuation = continuation;
@@ -429,7 +429,7 @@ void QueueSleepPackageActors(const char *package, const shen_name *actors, Sleep
 #if SHENMUE_EVENT_SLEEP_REVISION >= 0
 void SleepPackageRetryCallback(void *taskData)
 {
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)sleepEventData.package, 0)) {
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)sleepEventData.package, 0)) {
         FTBL.DebugLogToFileRemoved("sl:PakLoad(%d)\n", g_frameCounter);
         FTBL.HLib_SetCurrentTaskTo(SleepPackageWaitCallback);
     } else
@@ -440,7 +440,7 @@ void SleepPackageRetryCallback(void *taskData)
 void SleepPackageWaitCallback(void *taskData)
 {
     int i;
-    if ((sleepEventData.pendingResources & 1) && !FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+    if ((sleepEventData.pendingResources & 1) && !FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
         sleepEventData.pendingResources &= ~1;
     for (i = 0; sleepEventData.actors[i]; i++)
         if (SLEEP_ACTOR_PENDING(i) && FTBL.ForceLoadNpc(sleepEventData.actors[i]))
@@ -461,7 +461,7 @@ void FreeSleepPackageActors(void)
 #else
     if (sleepEventData.package[0])
 #endif
-        FTBL.EV_ControlPackageResources(0, 6, sleepEventData.package, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, sleepEventData.package, 0, 0);
     for (i = 0; sleepEventData.actors[i]; i++) {
 #if SHENMUE_EVENT_SLEEP_REVISION >= 3
         if (!SLEEP_IS_CHARACTER(sleepEventData.actors[i]))
@@ -770,7 +770,7 @@ void QueueSleepPackageActorsTask(const char *package, const shen_name *actors, S
         sleepEventData.actors = (const shen_name *)&sleepEventReserved;
     if (sleepEventData.package) {
         sleepEventData.pendingResources |= 1;
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)sleepEventData.package, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)sleepEventData.package, 0);
     }
 #else
     sleepEventData.continuation = continuation;
@@ -801,7 +801,7 @@ void QueueSleepPackageActorsTask(const char *package, const shen_name *actors, S
 #if SHENMUE_EVENT_SLEEP_REVISION >= 0
 void SleepPackageTaskRetryCallback(void *taskData)
 {
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)sleepEventData.package, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)sleepEventData.package, 0))
         FTBL.HLib_SetCurrentTaskTo(SleepPackageTaskWaitCallback);
     else
         FTBL.DebugLogToFileRemoved("sl:PakWait(%d)\n", g_frameCounter);
@@ -811,7 +811,7 @@ void SleepPackageTaskRetryCallback(void *taskData)
 void SleepPackageTaskWaitCallback(void *taskData)
 {
     int i;
-    if ((sleepEventData.pendingResources & 1) && !FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+    if ((sleepEventData.pendingResources & 1) && !FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
         sleepEventData.pendingResources &= ~1;
     for (i = 0; sleepEventData.actors[i]; i++)
         if (SLEEP_ACTOR_PENDING(i) && FTBL.ForceLoadNpc(sleepEventData.actors[i]))

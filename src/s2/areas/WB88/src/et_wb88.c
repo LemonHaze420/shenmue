@@ -21,8 +21,8 @@ void Wb88Main(int *source) {
         FTBL.AT_SetLocalBaseChara(wb88LeafNames[i], SHEN_NAME4('D', 'U', 'M', 'Y'));
         FTBL.LoadBlurModelForCharacter_0(wb88LeafNames[i], 0, .6f);
     }
-    FTBL.EV_ControlPackageResources(2, 2, "WB88", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "WB88", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WB88", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "WB88", 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_FreeAuthorPak(1, "0037");
     FTBL.EV_LoadCutsceneFromCurrentScene("0037A000");
@@ -480,7 +480,7 @@ void Wb88Exit(void *data) {
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_LoadAudio(FTBL.shenGetCurrentSbt(), FTBL.GetSelectedSoundSceneIndex());
     FTBL.HLib_DestroyTaskInternal(wb88Work.moveTask);
-    FTBL.EV_ControlPackageResources(0, 6, "WB88", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WB88", 0, 0);
     EVT_UTL_FreeNPCChara(wb88Characters);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.HLib_SetCurrentTaskTo(Wb88Exit2);

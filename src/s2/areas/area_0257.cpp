@@ -207,7 +207,7 @@ E0257_LOCAL E0257_INLINE void CleanupE0257(AreaImmediateAuthorTaskParameter *par
 #endif
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.EV_FreeAuthorPak(0, AREA_0257_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, "0257A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0257A", 0, 0);
     FTBL.npcSetAreaName(AREA_0257_ANP1, 0, 0.0f, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();

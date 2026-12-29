@@ -66,7 +66,7 @@ void CleanupE0175(AreaImmediateAuthorTaskParameter *parent)
 {
     EVT_UTL_FreeNPCChara(area0175Characters);
     FTBL.EV_FreeAuthorPak(0, "0175");
-    FTBL.EV_ControlPackageResources(0, 6, "0175A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0175A", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA_0175_AREA)

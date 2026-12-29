@@ -1054,7 +1054,7 @@ void Script_executeAicaCommand(ScenarioContext *, void *rawParams) {
     const auto *const params = static_cast<const DirectAicaCommandParameters *>(rawParams);
     if (!params)
         return;
-    shenExecuteAICACommand(params->command, params->bank, params->value);
+    sondExecuteAICACommand(params->command, params->bank, params->value);
 }
 
 void Script_InitializeOsag(ScenarioContext *context, void *rawParams) {

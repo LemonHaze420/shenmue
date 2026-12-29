@@ -316,11 +316,11 @@ void LoopCallback(void *data)
 #if defined(SHENMUE_EVENT_OVERLAY)
 void LoadField(int selection) {
     if (selection == 2) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"WSY0", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"WSY0", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     } else {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"WS00", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"WS00", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
 }
 #endif
@@ -350,8 +350,8 @@ void ConfigureEnvironment(AreaImmediateAuthorTaskParameter *parent)
         if (parent->selection != 2) {
 #if defined(SHENMUE_EVENT_OVERLAY)
             EventDateTime time;
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"0015A1", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"0015A1", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.GetCurrentDateTime((DateTime *)&time);
             if (time.hour >= 19) {
                 FTBL.EV_lightLoad(SHEN_NAME4('0', '0', '0', '0'));
@@ -375,8 +375,8 @@ void ConfigureEnvironment(AreaImmediateAuthorTaskParameter *parent)
             }
 #if defined(SHENMUE_EVENT_OVERLAY)
         } else {
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"0015A2", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"0015A2", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #endif
         }
 #if defined(SHENMUE_EVENT_OVERLAY)
@@ -411,9 +411,9 @@ void Cleanup(AreaImmediateAuthorTaskParameter *parent)
 #if defined(SHENMUE_EVENT_OVERLAY)
     EVT_UTL_FreeNPCChara(characters[parent->selection]);
     if (parent->selection == 2)
-        FTBL.EV_ControlPackageResources(0, 6, "0015A2", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0015A2", 0, 0);
     else
-        FTBL.EV_ControlPackageResources(0, 6, "0015A1", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0015A1", 0, 0);
 #else
     using enum CameraState;
     for (const shen_name *name = characters[parent->selection]; name->name != AREA_AUTHOR_INVALID.name; ++name)
@@ -427,10 +427,10 @@ void Cleanup(AreaImmediateAuthorTaskParameter *parent)
     FTBL.EV_FreeAuthorPak(0, "0015");
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == SHEN_NAME4('0', '0', '1', '5')) {
-        if (FTBL.EV_ControlPackageResources(0, 5, "WS00", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "WS00", 0, 0);
-        if (FTBL.EV_ControlPackageResources(0, 5, "WSY0", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "WSY0", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WS00", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WS00", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WSY0", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WSY0", 0, 0);
         FTBL.EV_scenQueueLoad(g_actNumber, g_currentMap, g_entryPoint);
     } else {
         switch (parent->selection) {

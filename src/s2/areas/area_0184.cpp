@@ -141,7 +141,7 @@ E0184_INLINE void CleanupE0184(E0184TaskParameter *parent) {
     }
 #endif
     FTBL.EV_FreeAuthorPak(0, AREA_0184_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, "0184A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0184A", 0, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();
 #endif

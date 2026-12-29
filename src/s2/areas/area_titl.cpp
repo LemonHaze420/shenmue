@@ -96,7 +96,7 @@ void RunTitle(void *argument) {
         FTBL.UpdateGameNodeFlags(TITL_GAME, work->previousScore, &scores[2], 1.0f, 0);
     }
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "TITL", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TITL", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0115");
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(TITL_RYO));
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(TITL_RYO), 1, 0, 0);
@@ -588,7 +588,7 @@ void InitializeTitleMitts(TitleWork *work) {
 void TitleRewardCallback(TitleWork *work) {
     if (!FTBL.filmCheckFadeTrackColour()) {
         FTBL.EV_SetPlayerFlag(12, 1733, 1);
-        FTBL.EV_ControlPackageResources(0, 6, "TITL", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TITL", 0, 0);
         FTBL.HLib_MarkCurrentTaskForCleanup();
         FTBL.scenFreeEvent("TITL.EV3");
     }
@@ -646,7 +646,7 @@ void ExitTitle(TitleWork *work) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("TITL.EV3");
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "TITL", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TITL", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("TITL.EV3");
 #else

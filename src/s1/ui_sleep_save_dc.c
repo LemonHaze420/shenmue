@@ -191,7 +191,7 @@ void UI_ICSVMainCallback(TaskData *unused0) {
             if (!((uint8_t)control->mode & 1))
                 SICN_ClearUiStateBits(2);
 #endif
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             *previousCapture = shenUpdateInputsInto(work->input);
             control->state = 1;
             control->selection = 4;
@@ -204,7 +204,7 @@ void UI_ICSVMainCallback(TaskData *unused0) {
                         ((const MapControlData *)HLib_GetTaskDataForTask(g_mapControlTask))->windTask,
                         kSleepSaveTrainingText[index], 128, 0xffffU, 0xf000U, ICSV_JAPANESE);
                     if (g_sleepSaveTrainingLabels[index].pvrSurfaceIndex == -1)
-                        shenExecuteAICACommand(0x20aab, 0, 0);
+                        sondExecuteAICACommand(0x20aab, 0, 0);
                 }
 #else
                 const MapControlData *map;
@@ -218,7 +218,7 @@ void UI_ICSVMainCallback(TaskData *unused0) {
                     map->windTask, kSleepSaveTrainingText[index], 128, 0xffffU, ((int16_t)(0xf000U)), SHENMUE_IS_S1 ? 0 : 1)));
 #if SHENMUE_IS_S1
                 if (g_sleepSaveTrainingLabels[index].pvrSurfaceIndex == -1)
-                    shenExecuteAICACommand(0x20aab, 0, 0);
+                    sondExecuteAICACommand(0x20aab, 0, 0);
 #endif
 #endif
             }
@@ -239,14 +239,14 @@ void UI_ICSVMainCallback(TaskData *unused0) {
             code = 13;
         if (code == 0 || code == 2 || code == 4 || code == 6) {
             const uint8_t choice = kSleepSaveTrainingChoices[code];
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             control->state = 3;
             control->pulseChoice = ((int8_t)(choice));
             control->selection = ((int8_t)(choice));
             g_sleepSaveTrainingIcons[choice].depthOrScale = SHENMUE_IS_S1 && !ICSV_JAPANESE ? 7.0f : 5.0f;
             g_sleepSaveTrainingLabels[choice].depthOrScale = SHENMUE_IS_S1 && !ICSV_JAPANESE ? 8.0f : 6.0f;
         } else if (code == 9 && (control->mode & 1)) {
-            shenExecuteAICACommand(0x100abU, 0, 0);
+            sondExecuteAICACommand(0x100abU, 0, 0);
             control->state = 3;
         }
         break;
@@ -360,14 +360,14 @@ void UI_ICSVMainCallback(TaskData *unused0) {
             code = 13;
         if (code == 0 || code == 2 || code == 4 || code == 6) {
             int8_t choice;
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             control->state = 3;
             choice = (int8_t)kSleepSaveTrainingChoices[code];
             control->selection = control->pulseChoice = choice;
             g_sleepSaveTrainingIcons[choice].depthOrScale = SHENMUE_IS_S1 && !ICSV_JAPANESE ? 7.0f : 5.0f;
             g_sleepSaveTrainingLabels[choice].depthOrScale = SHENMUE_IS_S1 && !ICSV_JAPANESE ? 8.0f : 6.0f;
         } else if (code == 9 && (control->mode & 1)) {
-            shenExecuteAICACommand(0x100abU, 0, 0);
+            sondExecuteAICACommand(0x100abU, 0, 0);
             control->state = 3;
         }
         break;

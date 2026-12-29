@@ -198,11 +198,11 @@ E0222_LOCAL E0222_INLINE void CleanupE0222(AreaImmediateAuthorTaskParameter *par
     FTBL.EV_FreeAuthorPak(0, AREA_0222_CONVERSATION);
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == AREA_0222_AREA)
-        FTBL.EV_ControlPackageResources(0, 6, "0222A", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0222A", 0, 0);
     else if (parent->selection == 0)
-        FTBL.EV_ControlPackageResources(0, 6, "0222A1", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0222A1", 0, 0);
     else
-        FTBL.EV_ControlPackageResources(0, 6, "0222A2", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0222A2", 0, 0);
     if (g_currentMap == AREA_0222_AREA)
         FTBL.EV_scenQueueLoad(g_actNumber, g_currentMap, g_entryPoint);
     else if (parent->selection == 0) {

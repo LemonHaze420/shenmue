@@ -111,7 +111,7 @@ void SetupArkqCharacters(void)
 
 void LoadArkqPackages(ArkqWork *work)
 {
-    FTBL.EV_ControlPackageResources(2, 2, "MPK00", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "MPK00", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0057A000");
     FTBL.EV_LoadAudio("0057A000", 0);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -566,7 +566,7 @@ void ArkqIntroAuthorCallback(void *data)
         EVT_AT_CharaDisp(ARKQ_MONEY, 0, 0);
         break;
     case 1320:
-        FTBL.AddThisToCashOrSegaCoins(-500, 2);
+        FTBL.AddThisToCashOrSegaCoins(-500, MONEY_CASH);
         break;
     case 1460:
         break;

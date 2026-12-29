@@ -559,7 +559,7 @@ static void PlayTargetSound(uint32_t *command) {
 #if SHENMUE_IS_S1
         SOND_ExecuteAICACommand((*command), 0, 0);
 #else
-        shenExecuteAICACommand((*command), 0, 0);
+        sondExecuteAICACommand((*command), 0, 0);
 #endif
         (*command) = 0;
     }
@@ -620,7 +620,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -639,7 +639,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -692,7 +692,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -705,7 +705,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -782,7 +782,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -795,7 +795,7 @@ int32_t CACH_UpdateTargetModeStateMachine() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -1389,7 +1389,7 @@ int32_t PollHeldExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -1404,7 +1404,7 @@ int32_t PollHeldExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -1451,7 +1451,7 @@ int32_t PollHeldExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -1473,7 +1473,7 @@ int32_t PollHeldExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -1845,7 +1845,7 @@ int32_t PollLiftedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -1860,7 +1860,7 @@ int32_t PollLiftedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -1903,7 +1903,7 @@ int32_t PollLiftedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -1918,7 +1918,7 @@ int32_t PollLiftedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -2100,7 +2100,7 @@ int32_t PollTakenExamination() {
         case 3:
             if (HND_IsPlaybackComplete(((HandModelWork *)(g_cameraAnchorA)))) {
                 if (g_globalSoundCommand) {
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
                     g_globalSoundCommand = 0;
                 }
                 SyncCurrentPositionAndRotationFromCamera();
@@ -2111,7 +2111,7 @@ int32_t PollTakenExamination() {
         case 4:
             if (AdvanceTakenExaminationEnter()) {
                 if (g_soundCommand) {
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
                     g_soundCommand = 0;
                 }
                 CACH_DetachHandsFromTarget();
@@ -2143,7 +2143,7 @@ int32_t PollTakenExamination() {
         case 2:
             if (HND_IsPlaybackComplete(((HandModelWork *)(g_cameraAnchorA)))) {
                 if (g_globalSoundCommand) {
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
                     g_globalSoundCommand = 0;
                 }
                 SyncCurrentPositionAndRotationFromCamera();
@@ -2154,7 +2154,7 @@ int32_t PollTakenExamination() {
         case 3:
             if (AdvanceTakenExaminationReturn()) {
                 if (g_soundCommand) {
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
                     g_soundCommand = 0;
                 }
                 CACH_DetachHandsFromTarget();
@@ -2245,7 +2245,7 @@ int32_t PollFramedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -2260,7 +2260,7 @@ int32_t PollFramedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -2302,7 +2302,7 @@ int32_t PollFramedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
 #endif
                     g_globalSoundCommand = 0;
                 }
@@ -2317,7 +2317,7 @@ int32_t PollFramedExamination() {
 #if SHENMUE_IS_S1
                     SOND_ExecuteAICACommand(g_soundCommand, 0, 0);
 #else
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
 #endif
                     g_soundCommand = 0;
                 }
@@ -7876,7 +7876,7 @@ int32_t PollSlidingOrHingedExamination() {
         case 3:
             if (camCtrlResetForLooped()) {
                 if (g_globalSoundCommand) {
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
                     g_globalSoundCommand = 0;
                 }
                 CaptureSlidingGrip();
@@ -7888,7 +7888,7 @@ int32_t PollSlidingOrHingedExamination() {
             if (AdvanceSlidingOrHingedExaminationEnter()) {
                 int16_t type;
                 if (g_soundCommand) {
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
                     g_soundCommand = 0;
                 }
                 type = ((CachContextState *)(g_camera))->interactionType;
@@ -7954,7 +7954,7 @@ int32_t PollSlidingOrHingedExamination() {
         case 2:
             if (ApplyRelativeSmoothedCameraPos()) {
                 if (g_globalSoundCommand) {
-                    shenExecuteAICACommand(g_globalSoundCommand, 0, 0);
+                    sondExecuteAICACommand(g_globalSoundCommand, 0, 0);
                     g_globalSoundCommand = 0;
                 }
                 g_quadraticCurveRemaining = 40.0f;
@@ -7966,7 +7966,7 @@ int32_t PollSlidingOrHingedExamination() {
         case 3:
             if (AdvanceSlidingOrHingedExaminationReturn()) {
                 if (g_soundCommand) {
-                    shenExecuteAICACommand(g_soundCommand, 0, 0);
+                    sondExecuteAICACommand(g_soundCommand, 0, 0);
                     g_soundCommand = 0;
                 }
                 g_quadraticCurveRemaining = 40.0f;

@@ -117,7 +117,7 @@ void WbbrCompleteAuthorCallback(void *taskData) {
     FTBL.DebugLogToFileRemoved("__ ぶりんしょ発見オーサ終了2 __\n");
 #endif
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "WBBR", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WBBR", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("WB00");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_LoadAudio("WB00_000", FTBL.EV_GetShenmueFlag(255));

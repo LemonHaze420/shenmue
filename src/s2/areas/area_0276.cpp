@@ -24,15 +24,15 @@ void Update0276(void *data) {
     Area0276Parameter *parent = (Area0276Parameter *)data;
     switch (parent->state) {
     case 6:
-        if (FTBL.EV_ControlPackageResources(0, 5, "0276A", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "0276A", 0, 0);
-        if (FTBL.EV_ControlPackageResources(0, 5, "0277A", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "0277A", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "0276A", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0276A", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "0277A", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0277A", 0, 0);
         if (parent->selection <= 2)
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0276A", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0276A", 0);
         else
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0277A", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0277A", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         parent->state = 1;
         break;
     case 1:

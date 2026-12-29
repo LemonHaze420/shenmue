@@ -244,8 +244,8 @@ void Main(shen_name name) {
 #endif
     FTBL.EV_EventSetUpHelpIcon_0(85, 0);
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(2, 4, AREA, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, AREA, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, AREA, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, AREA, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0298E000");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_FreeAuthorPak(1, "0354");
@@ -575,7 +575,7 @@ void Cleanup(void) {
     FTBL.EV_FreeAuthorPak(0, "0298");
 #endif
     FTBL.scenFreeEvent(AREA);
-    FTBL.EV_ControlPackageResources(0, 6, AREA, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, AREA, 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.camCtrlSetState(0);
 #endif
@@ -900,7 +900,7 @@ void EventCallback(void *data) {
             FTBL.EV_stepSetFlags(0x164, 0);
             ReleaseActors();
             FTBL.scenFreeEvent(AREA);
-            FTBL.EV_ControlPackageResources(0, 6, AREA, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, AREA, 0, 0);
             FTBL.camCtrlSetState(0);
             FTBL.EV_EventSetUpHelpIcon_0(0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

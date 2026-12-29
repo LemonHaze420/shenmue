@@ -4331,7 +4331,7 @@ void ryoSetInitialControl(Character *character) {
         DestroyTMEX();
         shenRefreshUI();
         UI_ResetConversationDetailsState();
-        shenExecuteAICACommand(0x30babU, 0, 0);
+        sondExecuteAICACommand(0x30babU, 0, 0);
         SetStatOrNotebookFlag(SHENMUE_FLAG_EV_STOP_ACTIVE, false);
         SetStatOrNotebookFlag(SHENMUE_FLAG_SLEEP_TRANSITION_MODAL_ACTIVE, false);
         g_TMEX_Flag = 5;
@@ -4716,7 +4716,7 @@ std::uint8_t shenForceCancel(PlayerControlWork *control) {
         return film && film->task_data_ptr &&
             reinterpret_cast<const FilmColourInterpolation *>(reinterpret_cast<const std::byte *>(film->task_data_ptr) + 4)->current[0] != 0;
     };
-    const auto playNavigateSound = [] { shenExecuteAICACommand(0x00000babU, 0, 0); };
+    const auto playNavigateSound = [] { sondExecuteAICACommand(0x00000babU, 0, 0); };
     const auto resetConversationPresentation = [] {
         shenRefreshUI();
         UI_ResetConversationDetailsState();

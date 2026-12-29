@@ -31,9 +31,9 @@ void InitializeVsybWork(VsybEventWork *work, HLibTask *task)
 void InitializeVsybResources(VsybEventWork *work)
 {
     FTBL.EV_DisableCharacterDisplay(VSYB_REN);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"VSYB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "VSYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"VSYB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "VSYB", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0058A000.smp");
     FTBL.EV_LoadAudio("0058A000.sbt", 0);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -50,7 +50,7 @@ void InitializeVsybResources(VsybEventWork *work)
 void CleanupVsybEvent(VsybEventWork *work)
 {
     FTBL.spmFadeOut(0);
-    FTBL.EV_ControlPackageResources(0, 6, "VSYB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "VSYB", 0, 0);
     FTBL.SetMapModelDataDefaultVertexShader();
     FTBL.EV_lightLoad(VSYB_LIGHT);
     FTBL.CheckIsArgEquZero(1, 1);

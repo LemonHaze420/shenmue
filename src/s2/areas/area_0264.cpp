@@ -149,7 +149,7 @@ void CleanupE0264(AreaImmediateAuthorTaskParameter *parent) {
     FTBL.npcLockUnlock(AREA_0264_TKY_);
     FTBL.npcSetAreaName(AREA_0264_ANP1, 0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0264");
-    FTBL.EV_ControlPackageResources(0, 6, "0264A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0264A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA_0264_AREA)
         FTBL.EV_scenQueueLoad(g_actNumber, AREA_0264_AREA, g_entryPoint);

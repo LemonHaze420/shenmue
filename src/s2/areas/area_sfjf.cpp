@@ -214,12 +214,12 @@ void LoadNormalResources(StreetFightEventWork *work)
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
     FTBL.qronRepositionPlayerForFloor(-3);
-    if (!FTBL.EV_ControlPackageResources(0, 5, "QJBT", 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QJBT", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QJBT", 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QJBT", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(2, 4, "QJBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QJBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QJBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QJBT", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SFJF_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0256A000");
@@ -700,7 +700,7 @@ void CleanupNormalCallback(void *data)
     for (i = 0; work->motions[i]; i++)
         FTBL.DeleteMotion((void *)work->motions[i]);
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "QJBT", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QJBT", 0, 0);
     if (!IsStreetFightBestOfThree())
         FTBL.LoadCutsceneAndSoundProgramForArea();
     else

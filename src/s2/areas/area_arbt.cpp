@@ -1244,10 +1244,10 @@ void ArbtMain(ArbtWork *work)
     work->failures = 0;
     work->idleWarnings = 0;
     work->perfectStreak = 0;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ARBT", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "ARBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "ARBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ARBT", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "ARBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ARBT", 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0018E000");
     if (work->descriptor->mode == 1)
@@ -1407,7 +1407,7 @@ void ArbtCleanup(ArbtWork *work)
     EVT_AT_SetSample(0, 0, 0);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0018");
-    FTBL.EV_ControlPackageResources(0, 6, "ARBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARBT", 0, 0);
     ET_AT_KillWork(work->characters);
 }
 #else
@@ -1428,7 +1428,7 @@ void ArbtCleanup(ArbtWork *work)
         FTBL.EV_FreeAuthorPak(0, "0018");
     FTBL.LoadCutsceneAndSoundProgramForArea();
     EVT_AT_SetSample(0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "ARBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARBT", 0, 0);
     ET_AT_KillWork(work->characters);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.SetPlayerControlEnabled(0);

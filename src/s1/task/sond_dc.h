@@ -164,14 +164,14 @@ int32_t SOND_IsAuxiliaryReadPending(void *file);
 void SOND_InitializeStreaming();
 void SOND_FinishStreaming();
 #if SHENMUE_IS_S1
-void shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
+void sondExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
 #if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
-#define SOND_ExecuteAICACommand shenExecuteAICACommand
+#define SOND_ExecuteAICACommand sondExecuteAICACommand
 #else
 void SOND_ExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value);
 #endif
 #else
-int32_t shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
+int32_t sondExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
 #endif
 #if SHENMUE_IS_S1
 extern int32_t g_soundBankVolumesMuted;

@@ -312,10 +312,10 @@ void InitializeQdtbEvent(QdtbEventWork *work)
     EventDateTime date;
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QDTB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QDTB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QDTB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QDTB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QDTB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QDTB", 0, 0);
     FTBL.CreateEventCharacter(3, 0, QDTB_BASE);
     FTBL.EV_FreeAuthorPak(1, "0249");
     FTBL.EV_SetNewSceneIndex();
@@ -356,7 +356,7 @@ void FinishQdtbEvent(QdtbEventWork *work)
     for (index = 0; work->motions[index]; index++)
         FTBL.DeleteMotion(work->motions[index]);
     FTBL.EV_FreeAuthorPak(0, "0249");
-    FTBL.EV_ControlPackageResources(0, 6, "QDTB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QDTB", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.HLib_DestroyCurrentTask();
@@ -377,7 +377,7 @@ void QdtbEventCallback(void *data)
         work->mode = 3;
         break;
     case 3:
-        FTBL.EV_ControlPackageResources(2, 2, "QDTB", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QDTB", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(QDTB_RYO, "RYO_B.MT7", 1.0f);
         FTBL.LoadBlurModelForCharacter_0(QDTB_SYE, "SYE_B.MT7", 1.0f);
         FTBL.LoadBlurModelForCharacter_0(QDTB_TGY, "TGY_B.MT7", 1.0f);

@@ -725,10 +725,10 @@ void BootOmake(void)
     FTBL.HLib_SetupTaskDelay(0);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: omakeLanguage = 0; break;
-    case 2: omakeLanguage = 1; break;
-    case 1: omakeLanguage = 2; break;
-    case 3: omakeLanguage = 3; break;
+    case GAME_LANGUAGE_ENGLISH: omakeLanguage = 0; break;
+    case GAME_LANGUAGE_FRENCH: omakeLanguage = 1; break;
+    case GAME_LANGUAGE_GERMAN: omakeLanguage = 2; break;
+    case GAME_LANGUAGE_SPANISH: omakeLanguage = 3; break;
     }
 #endif
 }
@@ -1016,7 +1016,7 @@ void OmakeModuleCallCallback(void *data)
             FTBL.emuSetNextState(3, 1);
             break;
         case 5:
-            FTBL.shenQueueChangeModuleAndScene(4, 0, 0, 0);
+            FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, 0, 0, 0);
             break;
         default:
             FTBL.EventAssertNullsub(__FILE__, OMAKE_SOURCE_LINE(719, 729));
@@ -1141,10 +1141,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('T', 'I', 'T', 'L'), 320, 55, 512, 512);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[11], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[13], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[12], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[14], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[11], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[13], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[12], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[14], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('T', 'I', 'T', 'L'), work->textures[8], 2.0f);
@@ -1154,10 +1154,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('I', 'C', '1', '3'), 320, 129, 128, 128);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[35], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[37], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[36], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[38], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[35], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[37], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[36], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[38], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '3'), work->textures[17], 2.0f);
@@ -1167,10 +1167,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('I', 'C', '1', '2'), 214, 127, 64, 64);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[31], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[33], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[32], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[34], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[31], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[33], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[32], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[34], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '2'), work->textures[16], 2.0f);
@@ -1180,10 +1180,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('I', 'C', '1', '4'), 426, 127, 64, 64);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[2], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[4], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[3], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[5], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[2], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[4], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[3], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[5], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('I', 'C', '1', '4'), work->textures[2], 2.0f);
@@ -1279,10 +1279,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('K', 'E', 'Y', 'S'), 43, 395, 64, 64);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[27], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[29], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[28], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[30], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[27], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[29], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[28], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[30], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('K', 'E', 'Y', 'S'), work->textures[15], 1.0f);
@@ -1290,10 +1290,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('B', 'T', 'N', 'A'), 593, 395, 64, 64);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[23], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[25], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[24], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[26], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[23], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[25], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[24], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[26], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'A'), work->textures[14], 1.0f);
@@ -1301,10 +1301,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('B', 'T', 'N', 'B'), 593, 420, 64, 64);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[19], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[21], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[20], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[22], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[19], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[21], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[20], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[22], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'B'), work->textures[13], 1.0f);
@@ -1312,10 +1312,10 @@ void CreateOmakeMenuSprites(OmakeWork *work)
     OMAKE_SETUP_SPRITE(SHEN_NAME4('B', 'T', 'N', 'H'), 48, 420, 128, 128);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 0: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[43], 2.0f); break;
-    case 1: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[45], 2.0f); break;
-    case 2: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[44], 2.0f); break;
-    case 3: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[46], 2.0f); break;
+    case GAME_LANGUAGE_ENGLISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[43], 2.0f); break;
+    case GAME_LANGUAGE_GERMAN: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[45], 2.0f); break;
+    case GAME_LANGUAGE_FRENCH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[44], 2.0f); break;
+    case GAME_LANGUAGE_SPANISH: OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[46], 2.0f); break;
     }
 #else
     OMAKE_SPRITE_TEXTURE(SHEN_NAME4('B', 'T', 'N', 'H'), work->textures[22], 1.0f);
@@ -1428,9 +1428,9 @@ void OmakeMainCallback(void *data)
 #if defined(SHENMUE_TARGET_S2_DC_EU)
         index = omakeCategories[category].icon;
         switch (FTBL.GetGameLanguage()) {
-        case 1: index += 2; break;
-        case 2: index += 1; break;
-        case 3: index += 3; break;
+        case GAME_LANGUAGE_GERMAN: index += 2; break;
+        case GAME_LANGUAGE_FRENCH: index += 1; break;
+        case GAME_LANGUAGE_SPANISH: index += 3; break;
         }
 #endif
         FindOmakeSprite(work, SHEN_NAME4('I', 'C', '1', '3'))->texture = work->textures[omakeCategories[category].icon];
@@ -1445,9 +1445,9 @@ void OmakeMainCallback(void *data)
 #if defined(SHENMUE_TARGET_S2_DC_EU)
         category = omakeCategories[category].icon;
         switch (FTBL.GetGameLanguage()) {
-        case 1: category += 2; break;
-        case 2: category += 1; break;
-        case 3: category += 3; break;
+        case GAME_LANGUAGE_GERMAN: category += 2; break;
+        case GAME_LANGUAGE_FRENCH: category += 1; break;
+        case GAME_LANGUAGE_SPANISH: category += 3; break;
         }
         FindOmakeSprite(work, SHEN_NAME4('I', 'C', '1', '2'))->texture = work->textures[category];
 #else

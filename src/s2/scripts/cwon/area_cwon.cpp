@@ -31,7 +31,7 @@ void AreaCWONMain(int entry) {
 #endif
         } else {
             selected = g_entryPoint;
-            FTBL.EV_ControlPackageResources(2, 4, "MPK00", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "MPK00", 0, 0);
         }
         if (selected < 9) {
             CwonInitialize(work, task, selected);
@@ -375,7 +375,7 @@ void CwonInitialize(CwonWork *work, HLibTask *task, int entry) {
     work->authorState = (unsigned char)(work->entry - 2) < 7 ? -1 : 0;
     CwonLoadAuthorPackages(1);
     if (g_currentMap != SHEN_NAME4('A', 'R', '0', '2')) {
-        unsigned pack = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(0), "CWONPACK.afs", 0);
+        unsigned pack = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONPACK.afs", 0);
         cwonPack = pack;
         cwonPackIndex = cwonPackState = -1;
     }
@@ -438,7 +438,7 @@ void CwonRootStreetIntroCallback(CwonWork *work) {
         CwonAuthNullsub();
         work->authorState++;
         CwonReleaseAndLoadPackages(0, -1, -1, 0, 1);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.SetScreenFilmFade(20, 255, 0, 0, 0, 0, 0, 0, 0);
 #else
@@ -581,7 +581,7 @@ void DodgePass(CwonWork *work) {
         EVT_AT_SetCam(129, DUMMY, DUMMY, 0, 0, 0);
         EVT_AT_SetMot(RYO, 0x1031, -1, 1, 0x60000000, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(RYO), 40, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(RYO), 40, 0);
 #endif
         EVT_AT_SetVoice("0011A021", 0);
         CwonChangeAndWaitMotion(0, work->task, RYO, 0);
@@ -620,7 +620,7 @@ void CwonRootMarketIntroCallback(CwonWork *work) {
     case -1:
         work->authorState++;
         CwonReleaseAndLoadPackages(0, -1, -1, 2, 3);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         CwonQueueTemporary(work, CwonMarketPropsCallback, 0);
 #endif
@@ -676,7 +676,7 @@ void CheckStreet(CwonWork *work) {
             work->failures = 0;
             FTBL.EV_stepSetFlags(9, 0);
             if (work->entry < 2) {
-                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
                 Queue_EVT_UTL_LoadNPCChara_3(CWON_AFTER_STREET_CHARACTERS, 0);
 #else
@@ -1219,8 +1219,8 @@ void CwonRootWarehouseIntroCallback(CwonWork *work) {
     EventFunctionTable *table, *flags;
     switch (work->authorState) {
     case -1:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONTRY2", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONTRY2", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(CWON_WAREHOUSE_CHARACTERS, FTBL.HLib_GetCurrentTask());
         work->authorState++;
         break;
@@ -1243,8 +1243,8 @@ void CwonRootWarehouseIntroCallback(CwonWork *work) {
         break;
     case 1:
         if (!FTBL.EV_authSceneCtrl(-1)) {
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(0, 6, "CWONTRY2", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONTRY2", 0, 0);
             EVT_UTL_FreeNPCChara(CWON_WAREHOUSE_CHARACTERS);
             EVT_AT_SetMot(RYO, 0x1029, -1, 1, 0, 0);
             EVT_AT_SetMot(WON, 0x1029, -1, 1, 0, 0);
@@ -1259,8 +1259,8 @@ void CwonRootWarehouseIntroCallback(CwonWork *work) {
 #else
     switch (work->authorState) {
     case -1:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONTRY2", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONTRY2", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(CWON_WAREHOUSE_CHARACTERS, FTBL.HLib_GetCurrentTask());
         work->authorState++;
         break;
@@ -1283,8 +1283,8 @@ void CwonRootWarehouseIntroCallback(CwonWork *work) {
         break;
     case 1:
         if (!FTBL.EV_authSceneCtrl(-1)) {
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(0, 6, "CWONTRY2", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONTRY2", 0, 0);
             EVT_UTL_FreeNPCChara(CWON_WAREHOUSE_CHARACTERS);
             EVT_AT_SetMot(RYO, 0x1029, -1, 1, 0, 0);
             EVT_AT_SetMot(WON, 0x1029, -1, 1, 0, 0);
@@ -1420,7 +1420,7 @@ void StairsPass(CwonWork *work) {
     EVT_AT_SetPos(RYO, CENTER, 246, 101.6f, 448.3000183f, 0);
     EVT_AT_SetMot(RYO, 0x1031, -1, 1, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(RYO), 39, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(RYO), 39, 0);
 #endif
     CwonChangeAndWaitMotion((HLibTaskCallback)SignQte, work->task, RYO, 0);
 }
@@ -1503,7 +1503,7 @@ void SignPass(CwonWork *work) {
         CwonSetTemporaryTicks(work, work->routeState, 32);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (CwonIsNpcLoadComplete(&cwonNpcLoadTask))
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONHAND", 0);
 #endif
         break;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
@@ -1599,7 +1599,7 @@ void EndPass(CwonWork *work) {
         if (CwonIsNpcLoadComplete(&cwonNpcLoadTask)) {
             CwonPrepareCharacters(CWON_LAST_CHASE_CHARACTERS);
             EVT_UTL_FreeNPCChara(CWON_RELEASE_CHARACTERS_3);
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "CWONHAND", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "CWONHAND", 0);
 #endif
         work->authorState++;
         FTBL.EV_authSceneCtrl(-7);
@@ -1626,7 +1626,7 @@ void EndPass(CwonWork *work) {
             if (time.hour > 18)
                 FTBL.EV_lightLoad(SHEN_NAME4('0', '0', '0', '1'));
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             CwonInitializeWaveLighting();
 #endif
             CwonStartAuthor(2, 0, 0, CWON_END_CHARACTERS, CWON_END_GRAVITY_CHARACTERS);
@@ -1821,10 +1821,10 @@ void CwonEndChaseCallback(CwonWork *work) {
     int i;
     if (!CwonIsNpcLoadComplete(&cwonNpcLoadTask))
         return;
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    if (FTBL.EV_ControlPackageResources(0, 5, "CWONHAND", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "CWONHAND", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "CWONHAND", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONHAND", 0, 0);
     FTBL.npcLockUnlock(SAM);
     FTBL.npcLockUnlock(LLY);
 #endif
@@ -1840,8 +1840,8 @@ void CwonEndChaseCallback(CwonWork *work) {
 #endif
     if (g_currentMap != SHEN_NAME4('A', 'R', '0', '2')) {
         if ((int)cwonPackIndex != -1 && cwonPackState != 1)
-            FTBL.EV_ControlPackageResources(0, 12, (void *)cwonPack, cwonPackIndex, cwonPackState);
-        FTBL.EV_ControlPackageResources(1, 1, (void *)cwonPack, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)cwonPack, cwonPackIndex, cwonPackState);
+        FTBL.EV_pakUtils(PAK_PARTITION, PAK_UNMOUNT, (void *)cwonPack, 0, 0);
     }
     FTBL.EV_NPC_NewLoadSw_0(1);
     switch ((short)work->temporarySlot) {
@@ -1863,7 +1863,7 @@ void CwonEndChaseCallback(CwonWork *work) {
 #endif
         CwonRestoreMarketProps(0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.EV_ControlPackageResources(0, 6, "CWONBATL", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONBATL", 0, 0);
         FTBL.LoadCutsceneAndSoundProgramForArea();
         FTBL.SetPlayerControlEnabled(1);
         FTBL.camCtrlSetState(0);
@@ -1873,7 +1873,7 @@ void CwonEndChaseCallback(CwonWork *work) {
 #else
         FTBL.camCtrlSetState(0);
         FTBL.camCtrlSetFovTransitionTo(1);
-        FTBL.EV_ControlPackageResources(0, 6, "CWONBATL", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CWONBATL", 0, 0);
 #endif
         if (work->entry == 7) {
             FTBL.ToggleFlagOnFieldEntity(SHEN_NAME4('T', 'B', 'L', 'a'), 1);
@@ -2258,9 +2258,9 @@ void CwonReleaseAndLoadPackages(HLibTask *task, int freeIndex, int freeSlot, int
     if (task)
         FTBL.HLib_DestroyTaskInternal(task);
     if (freeIndex != -1)
-        FTBL.EV_ControlPackageResources(0, 12, (void *)cwonPack, freeIndex, freeSlot);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, (void *)cwonPack, freeIndex, freeSlot);
     if (loadIndex != -1)
-        FTBL.EV_ControlPackageResources(0, 8, (void *)cwonPack, loadIndex, loadSlot);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, (void *)cwonPack, loadIndex, loadSlot);
     cwonPackIndex = loadIndex;
     cwonPackState = loadSlot;
 }

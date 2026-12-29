@@ -589,7 +589,7 @@ void NineKanShelfSuccess() {
     EVT_AT_SetCamRot(0, .3f, .7f, time + 32);
     EVT_AT_SetMot(NINE_KAN_REN, 0x1f97, 40, 2, 0x40000000U, time);
     EVT_AT_SetVoice("0237A037", 40);
-    FTBL.EV_ControlPackageResources(2, 1, (void *)1, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_FLAGS, (void *)1, 0, 0);
     Queue_EVT_AT_PlayDynamix(NINE_KAN_SHELF, "TANA", 1, 109, 1, nineKanShelfParts, 2, 60);
     EVT_AT_SetSound(0x564, time);
     EVT_AT_SetSound(0x690, 90);

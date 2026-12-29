@@ -282,7 +282,7 @@ void WbssScenarioInit(void *data) {
     EventDebugCheck(3, 4);
     WbssSetPhase(work, 0);
     FTBL.HLib_SetCurrentTaskTo(WbssScenario);
-    FTBL.EV_ControlPackageResources(2, 4, "SUS2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SUS2", 0, 0);
     FTBL.HLib_EnqueueTaskWithoutParameter(WbssAnimatedCloth, 4, 11, SHEN_NAME4('z', 'o', 'u', '_'));
 }
 
@@ -667,7 +667,7 @@ void WbssBeginWipe(WbssWork *work) {
         FTBL.CopyMotionTransition(FTBL.scenFindMotionwork(WBSS_RYO), &projected, yaw, 0, 0);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(WBSS_RYO), 69, 0, 0);
         FTBL.SetMotionTimeRelated(FTBL.scenFindMotionwork(WBSS_RYO), 1, 5, 5136);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(WBSS_RYO), 17.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(WBSS_RYO), 17.0f, 0);
         if (kind == 8)
             work->finished = 1;
         work->kind = kind;
@@ -1015,7 +1015,7 @@ int WbssAdvanceWipeMotion(void) {
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(WBSS_RYO), 0.0f, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(WBSS_RYO), 14, 2);
     wbssMotionFrame = wbssMotionFrame * 0.7f + wbssMotionTicks * 0.3f;
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(WBSS_RYO), wbssMotionFrame, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(WBSS_RYO), wbssMotionFrame, 0);
     if (wbssPreviousMotionTick == wbssMotionTicks || wbssMotionTimeline[wbssMotionIndex].direction == 3 || wbssMotionIndex > 8)
         FTBL.SetParticleEffectBirthRate(0, wbssSmoke, 0.0f);
     else
@@ -1130,7 +1130,7 @@ void WbssReturnToWarehouse(void *data) {
     WbssRecordStory(0);
     ReleaseSapAuthorEvent();
     WbssCleanup();
-    FTBL.EV_ControlPackageResources(0, 6, "SUS2", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SUS2", 0, 0);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.EV_scenQueueLoad(1, SHEN_NAME4('W', 'B', '0', '0'), 0);
 #else

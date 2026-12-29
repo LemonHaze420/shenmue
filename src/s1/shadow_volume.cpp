@@ -675,7 +675,7 @@ void RenderShadowCasters() {
     const float depthRange = g_tempFarClip - g_tempNearClip;
     const Matrix4x4 projection{{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, g_tempNearClip / depthRange, 1.0f},
         {0.0f, 0.0f, (g_tempFarClip * g_tempNearClip) / (depthRange * 0.4f), 0.0f}}};
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     Matrix4x4_Push(&projection);
     Matrix4x4::RotateMatrixCounterClockwise90();
     const Matrix4x4 *const top = Matrix4x4::GetTransformMatrix();

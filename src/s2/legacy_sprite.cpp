@@ -388,7 +388,7 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #define TITLE_SAVE_AICA_COMMAND ExecuteAicaCommand
 #else
-#define TITLE_SAVE_AICA_COMMAND shenExecuteAICACommand
+#define TITLE_SAVE_AICA_COMMAND sondExecuteAICACommand
 #endif
 
 void LoadTitleSoundProgram_Wrapper(std::int32_t sceneIndex);

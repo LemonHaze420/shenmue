@@ -46,9 +46,9 @@ void Shenmue_ExecuteAicaCommand(uint32_t command, Character *character) {
     if (((int32_t)(sound)) < 0)
         sound &= 0x7fffffffU;
     if (command == 6U || command == 7U)
-        shenExecuteAICACommand(sound + 0x30000U, 0, 0);
+        sondExecuteAICACommand(sound + 0x30000U, 0, 0);
     else
-        shenExecuteAICACommand(sound + ((RandomInt() % 3U) << 16), 0, 0);
+        sondExecuteAICACommand(sound + ((RandomInt() % 3U) << 16), 0, 0);
 }
 
 #endif

@@ -133,8 +133,8 @@ void LoadScmnScene()
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.EV_FreeAuthorPak(1, "0255");
-    FTBL.EV_ControlPackageResources(2, 4, "SCMN", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "SCMN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SCMN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "SCMN", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SCMN_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0255E000");
@@ -309,7 +309,7 @@ void ScmnCleanupCallback(void *parameter)
     for (i = 0; work->motions[i]; i++)
         FTBL.DeleteMotion((void *)work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0255");
-    FTBL.EV_ControlPackageResources(0, 6, "SCMN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SCMN", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.LoadCutsceneAndSoundProgramForArea();
 #endif
@@ -563,7 +563,7 @@ std::int32_t PlayScmnInvitationVoice(void *)
 #else
     EVT_AT_SetVoice("0255A005", 0);
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "SCMN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SCMN", 0, 0);
     EVT_AT_MenCtrl(30, 0, 0, 0, 0, 255, 0, 0, 0, 90);
     return 210;
 #else
@@ -594,7 +594,7 @@ std::int32_t PlayScmnInvitationScene(void *)
     EVT_AT_CharaDisp(SCMN_CHUNYAN, 0, 1);
     EVT_AT_CharaDisp(SCMN_CHUNYAN, 50, 0);
     EVT_AT_CharaDisp(SCMN_CHUNYAN, 290, 1);
-    FTBL.EV_ControlPackageResources(2, 4, "SCMN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SCMN", 0, 0);
     EVT_AT_SetCam(2051, SCMN_BASE, SCMN_BASE, 0, 0, 1);
     EVT_AT_SetCam(2054, SCMN_BASE, SCMN_BASE, 0, 0, 50);
     EVT_AT_SetCam(2052, SCMN_BASE, SCMN_BASE, 0, 0, 100);

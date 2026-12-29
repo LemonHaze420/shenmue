@@ -207,7 +207,7 @@ void DISP_UpdateOptionsMenu(TaskData *taskData) {
 #endif
 #if SHENMUE_DC_MODS
     if (input & 0x3000U) {
-        shenExecuteAICACommand(0x200ab, 0, 0);
+        sondExecuteAICACommand(0x200ab, 0, 0);
         if (input & 0x2000U)
             g_displayOptionsSelection = g_displayOptionsSelection == DISP_MODS_SELECTION ? 1 :
                 g_displayOptionsSelection < maximum ? g_displayOptionsSelection + 1 : DISP_MODS_SELECTION;

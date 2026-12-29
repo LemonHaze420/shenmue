@@ -119,10 +119,10 @@ void ConfigureE0025Environment(void)
     FTBL.SetPlayerControlEnabled(0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_SetNewSceneIndex();
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, (void *)directory, (int)"0025A", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "0025A", 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, (void *)directory, (int)"0025A", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "0025A", 0, 0);
 #endif
     FTBL.EV_LoadCutsceneFromCurrentScene("0025A000");
     FTBL.EV_FreeAuthorPak(1, "0025");
@@ -137,7 +137,7 @@ void CleanupE0025(E0025TaskParameter *parent)
 {
     EVT_UTL_FreeNPCChara(e0025Characters);
     FTBL.EV_FreeAuthorPak(0, "0025");
-    FTBL.EV_ControlPackageResources(0, 6, "0025A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0025A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == SHEN_NAME4('W', 'B', '0', '1')) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

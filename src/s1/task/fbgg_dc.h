@@ -17,12 +17,12 @@
 
 #pragma pack(push, 4)
 
-struct FBGGRowSample {
+struct FBGGRoadCrossSection {
     Vector3 left;
     Vector3 right;
 };
 
-struct FBGGRowHeightRange {
+struct FBGGSegmentHeightRange {
     float baseHeight;
     int32_t start;
     int32_t end;
@@ -39,7 +39,7 @@ struct FBGGWork {
     Vector3 modelNode22Position;
     Vector3 modelNode17Position;
     Vector3 modelNode15Position;
-    const FBGGRowSample *rows;
+    const FBGGRoadCrossSection *roadSections;
     int32_t engineSoundBank;
     int32_t brakeSoundBank;
     int32_t driftSoundBank;
@@ -52,7 +52,7 @@ struct FBGGWork {
     Vector3 lienProxyPosition;
     Vector3i lienProxyRotation;
     float gaugeDecay;
-    int32_t rowIndex;
+    int32_t roadSegmentIndex;
     float steeringAngle;
     float steeringVelocity;
     float previousSteeringTarget;

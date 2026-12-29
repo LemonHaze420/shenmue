@@ -197,7 +197,7 @@ void SkAddMoney_Callback(void *data)
 {
     SkAddMoneyWork *work = (SkAddMoneyWork *)data;
     if (!work->phase) {
-        FTBL.AddThisToCashOrSegaCoins(work->amount, 2);
+        FTBL.AddThisToCashOrSegaCoins(work->amount, MONEY_CASH);
         work->phase++;
     } else if (!FTBL.GetShouldRenderIcons(4)) {
         FTBL.HLib_ResolveDeferredCallback(work->parent);

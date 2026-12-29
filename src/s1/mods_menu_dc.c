@@ -50,6 +50,6 @@ int GetModShadowMode(int mode) {
 }
 
 void ModsMenu_PlaySound(int command) {
-    shenExecuteAICACommand(command, 0, 0);
+    sondExecuteAICACommand(command, 0, 0);
 }
 #endif

@@ -159,9 +159,9 @@ void TofbRetryCallback(void *data) {
 }
 
 void TofbVictoryAuthorCallback(void *data) {
-    FTBL.EV_ControlPackageResources(0, 6, "0047", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0048", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0047", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0048", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.SetMapModelDataDefaultVertexShader();
     FTBL.EV_lightLoad(TOFB_LIGHT);
     FTBL.PushGlobalLightingProgram();
@@ -195,12 +195,12 @@ void InitializeTofbResources(TofbEventWork *work) {
     SaveEventDateTime();
     work->characters = Queue_EVT_AT_ReadChr(work->task, tofbLoadCharacters);
     work->motion = FTBL.ReadMotiFromDirectory(g_actNumber, g_currentMap, "ZAKO.MOT");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0047", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"TOFB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "TOFB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "TOFB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0047", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"TOFB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "TOFB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "TOFB", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0047");
     FTBL.EV_FreeAuthorPak(1, "0048");
     FTBL.EV_SetNewSceneIndex();
@@ -223,8 +223,8 @@ void CleanupTofbResources(TofbEventWork *work) {
     EVT_AT_SetSample(0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0048");
     FTBL.EV_FreeAuthorPak(0, "0047");
-    FTBL.EV_ControlPackageResources(0, 6, "TOFB", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "0048", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TOFB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0048", 0, 0);
     FTBL.DeleteMotion(work->motion);
     ET_AT_KillWork(work->characters);
     FTBL.EV_NPC_NewLoadSw_0(1);

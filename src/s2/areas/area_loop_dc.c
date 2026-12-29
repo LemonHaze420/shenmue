@@ -164,7 +164,7 @@ void AreaLoopCameraCallback(void *data)
         if (!work)
             break;
         if (work->area && work->area[0])
-            FTBL.EV_ControlPackageResources(2, 4, work->area, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, work->area, 0, 0);
         if (work->character)
             FTBL.EVS_LoopCamera(work->camera, work->character, work->character);
         else
@@ -239,11 +239,11 @@ void AreaLoopMotionCallback(void *data)
                 FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(character), 66, 0, 0);
 #if defined(SHENMUE_AREA_LOOP_MOTION_FRAMES)
             if (__builtin_fabs(work->startFrame) >= 0.00000011920929f) {
-                FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(character), work->startFrame, 0);
-                FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(character), work->startFrame, 0);
+                FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(character), work->startFrame, 0);
+                FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(character), work->startFrame, 0);
             }
             if (work->endFrame > 0)
-                FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(character), work->endFrame, 0);
+                FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(character), work->endFrame, 0);
             FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(character), work->speed, 0);
 #endif
             if (work->completion)
@@ -658,9 +658,9 @@ void AreaLoopAuthorCallback(void *data)
             break;
         done = 0;
         if ((work->flags & 1) == 0) {
-            if (!FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)work->package, 0))
+            if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)work->package, 0))
                 break;
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             work->flags |= 1;
         }
         if (!(work->flags & 2)) {
@@ -687,8 +687,8 @@ void AreaLoopAuthorCallback(void *data)
                 work->completion(1, 0, work->parent);
             if (!finished)
                 FTBL.EV_authSceneCtrl(-4);
-            if (work->package && FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, work->package, 0, 0);
+            if (work->package && FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, work->package, 0, 0);
         }
     } while (0);
     if (done) {
@@ -846,17 +846,17 @@ void AreaLoopPackageCallback(void *data)
         if (work->completion)
             work->completion(2, 0, work->parent);
 #if defined(SHENMUE_AREA_LOOP_GAMEJAM)
-        if (FTBL.EV_ControlPackageResources(0, 0, work->folder, (int)work->package, 0)) {
-            int loading = (int)FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0);
-            if (!loading && FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0)) {
-                FTBL.EV_ControlPackageResources(2, 2, work->package, loading, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, work->folder, (int)work->package, 0)) {
+            int loading = (int)FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0);
+            if (!loading && FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, work->package, loading, 0);
                 break;
             }
         }
         done = 0;
 #else
-        if (FTBL.EV_ControlPackageResources(0, 0, work->folder, (int)work->package, 0))
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, work->folder, (int)work->package, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         else
             done = 0;
 #endif

@@ -2167,7 +2167,7 @@ FindMotionWork
     charaSetWorldRot(character, snapshot->worldRotation);
     MotionRuntimeState &state = work->runtime;
     state.motnFlags = (state.motnFlags & 0xfffd9fffU) | 0x2000U;
-    state.regionFlags[0] = (state.regionFlags[0] & ~(MRF_Reinitialize | MRF_FollowLowerBody | MRF_ReturnToLowerBody)) | 0x80U;
+    state.regionFlags[0] = (state.regionFlags[0] & ~(MRF_Reinitialize | MRF_FollowRoot | MRF_ReturnToLowerBody)) | 0x80U;
     state.queuedMotionId[0] = snapshot->motionIds[0];
     state.layerLoopStartTime[0] = snapshot->splitFrames[0];
     state.pendingLayerStartFrame[0] = snapshot->ticksTime[0];
@@ -2179,7 +2179,7 @@ FindMotionWork
     for (std::uint32_t region = 1; region < 5; ++region) {
         if (!(snapshot->regionFlags[region] & MRF_Independent))
             continue;
-        state.regionFlags[region] = (state.regionFlags[region] & ~(MRF_Reinitialize | MRF_FollowLowerBody | MRF_ReturnToLowerBody)) | 0x80U;
+        state.regionFlags[region] = (state.regionFlags[region] & ~(MRF_Reinitialize | MRF_FollowRoot | MRF_ReturnToLowerBody)) | 0x80U;
         state.queuedMotionId[region] = snapshot->motionIds[region];
         state.layerLoopStartTime[region] = snapshot->splitFrames[region];
         state.pendingLayerStartFrame[region] = snapshot->ticksTime[region];

@@ -76,7 +76,7 @@ void ExecuteAicaCommandLoop(std::int32_t index);
 void PerformAicaSoundCallback(void *entity);
 std::int64_t ForEachCewpEntityApplyCallback(std::int64_t parameter, void (*callback)(void *));
 std::int64_t ExecuteAicaCommand2Ch(std::int32_t bank, std::int32_t channel, std::uint32_t command, std::int16_t volume);
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 void InitAMB1();
 void ProcessAudioData(CVWKRuntimeSlot *slot, std::int32_t volume);
 void SetVolumeForAicaBank(float volume, std::uint32_t bank);
@@ -1650,7 +1650,7 @@ void ReleaseLoadedSoundBank(std::int32_t bank) {
         for (std::int32_t environmentBank = 15; environmentBank >= 0; --environmentBank) {
             if (g_environmentAicaBanks[environmentBank].active != 1)
                 continue;
-            shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(environmentBank), 0);
+            sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(environmentBank), 0);
             g_environmentAicaBanks[environmentBank].active = 0;
         }
     }
@@ -1658,7 +1658,7 @@ void ReleaseLoadedSoundBank(std::int32_t bank) {
         std::lock_guard lock(g_aicaCommandMutex);
         g_soundTable[bank][0] = '\0';
     }
-    shenExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
+    sondExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
     UnloadAicaBank(static_cast<std::uint32_t>(bank));
 }
 
@@ -1832,7 +1832,7 @@ std::int64_t ExecuteAicaCommand2Ch(std::int32_t bank, std::int32_t channel, std:
     return SNDFunc(ByteSwap32(packed));
 }
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume) {
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume) {
     const std::uint8_t lowCommand = static_cast<std::uint8_t>(command);
     if ((command & 0xf0) == 0xb0) {
         return static_cast<std::int32_t>(ExecuteAicaCommand2Ch(bank, 16, ByteSwap32(command), volume & 0x7f));
@@ -1898,19 +1898,19 @@ void Execute3DSoundCommand(
         pan = -40;
 
     if (baseCommand == 0xffffffffU) {
-        shenExecuteAICACommand(0x10a5U, bank, volume);
+        sondExecuteAICACommand(0x10a5U, bank, volume);
         if (volume == 0)
             return;
-        shenExecuteAICACommand(0x20a5U, bank, pan);
-        shenExecuteAICACommand(0xa6U, bank, static_cast<std::int32_t>(releaseVolume));
+        sondExecuteAICACommand(0x20a5U, bank, pan);
+        sondExecuteAICACommand(0xa6U, bank, static_cast<std::int32_t>(releaseVolume));
         return;
     }
 
-    shenExecuteAICACommand(0x27b0U, bank, volume);
-    shenExecuteAICACommand(0x2ab0U, bank, pan);
-    shenExecuteAICACommand(baseCommand, 0, 0);
-    shenExecuteAICACommand(0x2ab0U, bank, 0);
-    shenExecuteAICACommand(0x27b0U, bank, 127);
+    sondExecuteAICACommand(0x27b0U, bank, volume);
+    sondExecuteAICACommand(0x2ab0U, bank, pan);
+    sondExecuteAICACommand(baseCommand, 0, 0);
+    sondExecuteAICACommand(0x2ab0U, bank, 0);
+    sondExecuteAICACommand(0x27b0U, bank, 127);
 }
 void SNDWrapper(std::uint32_t command, std::uint32_t bank, Character *character) {
     if (command >= 0x00ffffffU) {
@@ -1975,14 +1975,14 @@ std::int32_t ExecuteAICACommand_Wrapper(std::uint32_t volume) {
         return -1;
 
     g_environmentAicaBanks[bank] = {.active = 1};
-    shenExecuteAICACommand(0xa5, static_cast<std::uint32_t>(bank), static_cast<std::int32_t>(volume));
+    sondExecuteAICACommand(0xa5, static_cast<std::uint32_t>(bank), static_cast<std::int32_t>(volume));
     g_environmentAicaBankVolumes[bank] = static_cast<std::int16_t>(volume);
     return bank;
 }
 void ReleaseEnvironmentAicaBank(std::uint32_t bank) {
     if (bank > 15)
         return;
-    shenExecuteAICACommand(0xa6, bank, 0);
+    sondExecuteAICACommand(0xa6, bank, 0);
     g_environmentAicaBanks[bank].active = 0;
 }
 std::int32_t LoadSndBankIntoAicaRam(const std::uint8_t *data, std::int32_t bank) {
@@ -2076,12 +2076,12 @@ void sondLoadSndFromDirIntoBank(std::int32_t sceneId, std::int32_t bank, const c
             return;
         }
     }
-    shenExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
+    sondExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
     if (bank <= 4) {
         for (std::int32_t environmentBank = 15; environmentBank >= 0; --environmentBank) {
             if (g_environmentAicaBanks[environmentBank].active != 1)
                 continue;
-            shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(environmentBank), 0);
+            sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(environmentBank), 0);
             g_environmentAicaBanks[environmentBank].active = 0;
         }
     }
@@ -2131,8 +2131,8 @@ std::int32_t SND_SelectFreeWeird(std::int32_t id) {
     const std::size_t index = static_cast<std::size_t>(id);
     sondLoadSndFromDirIntoBank(-1, 4, "FREE");
     sondLoadSndFromDirIntoBank(-1, 2, kFrontendSoundFiles[index]);
-    shenExecuteAICACommand(kFrontendSoundCommands[index], 0, 0);
-    return shenExecuteAICACommand(0x4a0U, 2, kFrontendSoundVolumes[index]);
+    sondExecuteAICACommand(kFrontendSoundCommands[index], 0, 0);
+    return sondExecuteAICACommand(0x4a0U, 2, kFrontendSoundVolumes[index]);
 }
 
 void SND_LoadSND(const std::array<const char *, 8> &filenames) {
@@ -2213,13 +2213,13 @@ void SNDD_Parse(HLib::TaskData *snddBlock) {
             return;
         }
         if (opcode == 2) {
-            shenExecuteAICACommand(static_cast<std::uint32_t>(readI32(cursor)), 0, 0);
-            shenExecuteAICACommand(0x4a0U, static_cast<std::uint32_t>(readI32(cursor + 4)), readI32(cursor + 8));
+            sondExecuteAICACommand(static_cast<std::uint32_t>(readI32(cursor)), 0, 0);
+            sondExecuteAICACommand(0x4a0U, static_cast<std::uint32_t>(readI32(cursor + 4)), readI32(cursor + 8));
             cursor += 12;
             continue;
         }
         if (opcode == 3) {
-            shenExecuteAICACommand(static_cast<std::uint32_t>(readI32(cursor)), static_cast<std::uint32_t>(readI32(cursor + 4)), readI32(cursor + 8));
+            sondExecuteAICACommand(static_cast<std::uint32_t>(readI32(cursor)), static_cast<std::uint32_t>(readI32(cursor + 4)), readI32(cursor + 8));
             cursor += 12;
             continue;
         }
@@ -2334,7 +2334,7 @@ std::int32_t ExecuteAicaCommandsForAMB1() {
     std::int32_t result = 0;
     for (std::int32_t channel = 1; channel <= 16; ++channel) {
         ExecuteAicaCommand2Ch(1, channel, 0xb0070000u, 0);
-        result = shenExecuteAICACommand(0x28a0, 1, channel);
+        result = sondExecuteAICACommand(0x28a0, 1, channel);
         entries[channel - 1].currentVolume = 0;
         entries[channel - 1].currentPan = 0;
         entries[channel - 1].currentCrossfeed = 0;
@@ -2369,20 +2369,20 @@ void Shenmue_ExecuteAicaCommand(std::uint32_t command, Character *character) {
         g_EnvPrngSeed = LcgStep(g_EnvPrngSeed);
         soundCommand += static_cast<std::int32_t>((((g_EnvPrngSeed >> 16U) & 0x7fffU) % 3U) << 16U);
     }
-    shenExecuteAICACommand(static_cast<std::uint32_t>(soundCommand), 0, 0);
+    sondExecuteAICACommand(static_cast<std::uint32_t>(soundCommand), 0, 0);
 }
 
 void ExecuteAmbientSoundCommand(std::int32_t mode, std::uint32_t command) {
     switch (mode) {
     case 0: {
-        shenExecuteAICACommand(0x9a0, 1, 25);
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(0x9a0, 1, 25);
+        sondExecuteAICACommand(command, 0, 0);
         ExecuteAicaCommandsForAMB1();
         return;
     }
     case 1:
-        shenExecuteAICACommand(0x9a0, 1, 50);
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(0x9a0, 1, 50);
+        sondExecuteAICACommand(command, 0, 0);
         for (std::int32_t channel = 3; channel >= 1; --channel) {
             ExecuteAicaCommand2Ch(3, channel, 0xb0070000u, 0);
         }
@@ -2671,9 +2671,9 @@ void ExecuteAicaCommandLoop(std::int32_t index) {
         return;
     }
     for (std::int32_t bank = 7; bank >= index; --bank) {
-        shenExecuteAICACommand(0x10a0, bank, 0);
+        sondExecuteAICACommand(0x10a0, bank, 0);
         if (bank <= 4) {
-            shenExecuteAICACommand(0x28a0, bank, 16);
+            sondExecuteAICACommand(0x28a0, bank, 16);
         }
     }
 }
@@ -2687,7 +2687,7 @@ void SetVolumeForAicaBank(float volume, std::uint32_t bank) {
     if (bank == 1) {
         const auto environmentVolume = static_cast<std::int8_t>(attenuation < -64.0f ? -64.0f : attenuation);
         for (std::uint32_t environmentBank = 0; environmentBank < 16; ++environmentBank) {
-            shenExecuteAICACommand(0x60a5, environmentBank, environmentVolume);
+            sondExecuteAICACommand(0x60a5, environmentBank, environmentVolume);
         }
     }
     const float adjusted = static_cast<float>(kBaseVolumes[bank]) + attenuation;
@@ -2700,7 +2700,7 @@ void InitAMB1() {
     constexpr std::int32_t kAmb1 = SHEN_NAME(AMB1);
     constexpr std::int64_t kBlockSize = 0x3c0;
 
-    shenExecuteAICACommand(0x1200a0, 1, 0);
+    sondExecuteAICACommand(0x1200a0, 1, 0);
     HLib::TaskData *block = g_pFirstTaskData;
     void *payload = nullptr;
     while (block) {
@@ -3807,11 +3807,11 @@ void ProcessAmbientSoundEffects() {
             continue;
         if (targetVolume != 0) {
             if (entry.currentVolume == 0)
-                shenExecuteAICACommand(0x29a0, 1, channel);
+                sondExecuteAICACommand(0x29a0, 1, channel);
             if (g_ambientFrameParity == (static_cast<std::uint32_t>(targetVolume) & 1U))
                 continue;
         } else {
-            shenExecuteAICACommand(0x28a0, 1, channel);
+            sondExecuteAICACommand(0x28a0, 1, channel);
         }
         ExecuteAicaCommand2Ch(1, channel, 0xb0070000u, static_cast<std::int16_t>(targetVolume));
         entry.currentVolume = targetVolume;
@@ -3925,11 +3925,11 @@ void InitializeAicaForNotebook() {
         FinishInitializingAICAMemory();
     }
     sondLoadSndFromDirIntoBank(-1, 0, "system1.snd");
-    shenExecuteAICACommand(0xa8, 0, 0);
+    sondExecuteAICACommand(0xa8, 0, 0);
     HLib_FreeTaskData(static_cast<HLib::TaskData *>(HLib_AllocHeapMemBlock(0x4000, SHEN_NAME(BROM))), 0);
     HLib_FreeTaskData(static_cast<HLib::TaskData *>(HLib_AllocHeapMemBlock(0x4000, SHEN_NAME(BROM))), 0);
 
-    shenExecuteAICACommand(0x800a0, 0, 0);
+    sondExecuteAICACommand(0x800a0, 0, 0);
     SNDFunc((15U << 16U) + 0x1ba0U);
     g_bIsAICAInitialized = true;
     for (std::uint32_t bank = 0; bank < 8; ++bank) {
@@ -3947,13 +3947,13 @@ void SOND_Callback(HLib::TaskData *) {
 void SOND_Init() {
     EnsureAicaMemory();
     g_sondTask = HLib_EnqueueTaskWithoutParameter(SOND_Callback, 3, 3, SHEN_NAME(SOND));
-    shenExecuteAICACommand(0x300a0, 0, 0);
-    shenExecuteAICACommand(0x400a0, 0, 0);
+    sondExecuteAICACommand(0x300a0, 0, 0);
+    sondExecuteAICACommand(0x400a0, 0, 0);
     for (std::int32_t bank = 15; bank >= 0; --bank)
         g_environmentAicaBanks[bank].active = 0;
     g_soundTaskState = -1;
     InitAMB1();
-    shenExecuteAICACommand(0x1200a0, 3, 0);
+    sondExecuteAICACommand(0x1200a0, 3, 0);
     g_performedAicaCommand = 0;
 
     while (g_aicaFrameTimer > 0) {
@@ -3961,8 +3961,8 @@ void SOND_Init() {
         if (g_aicaFrameTimer < 1) {
             for (std::uint32_t bank = 7; bank != 0; --bank) {
                 SetVolumeForAicaBank(g_sfxVolume, bank);
-                shenExecuteAICACommand(0x3a0, bank, 0);
-                shenExecuteAICACommand(0xca0, bank, 0);
+                sondExecuteAICACommand(0x3a0, bank, 0);
+                sondExecuteAICACommand(0xca0, bank, 0);
             }
             g_aicaMemory->voicePool.paused = 0;
             for (std::int32_t bank = 15; bank >= 0; --bank) {
@@ -3972,7 +3972,7 @@ void SOND_Init() {
                 const std::int32_t volume = state.volume;
                 state.volume = 0;
                 state.active = 1;
-                shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), volume);
+                sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), volume);
             }
         } else if (g_aicaFrameTimer == 1) {
             ProcessAudioData(nullptr, 0);
@@ -3991,8 +3991,8 @@ void ExecuteAicaCommandsForAllBanks(std::int32_t paused, bool preserveVoicePoolP
             return;
         }
         for (std::uint32_t bank = 7; bank != 0; --bank) {
-            shenExecuteAICACommand(0x2a0, bank, 0);
-            shenExecuteAICACommand(0xba0, bank, 0);
+            sondExecuteAICACommand(0x2a0, bank, 0);
+            sondExecuteAICACommand(0xba0, bank, 0);
             SetVolumeForAicaBank(0.0f, bank);
         }
         if (!preserveVoicePoolPause)
@@ -4002,7 +4002,7 @@ void ExecuteAicaCommandsForAllBanks(std::int32_t paused, bool preserveVoicePoolP
             if (!state.active)
                 continue;
             const std::int8_t volume = state.volume;
-            shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), 0);
+            sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), 0);
             state.active = 2;
             state.volume = volume;
         }
@@ -4020,8 +4020,8 @@ void ExecuteAicaCommandsForAllBanks(std::int32_t paused, bool preserveVoicePoolP
     }
     for (std::uint32_t bank = 7; bank != 0; --bank) {
         SetVolumeForAicaBank(g_sfxVolume, bank);
-        shenExecuteAICACommand(0x3a0, bank, 0);
-        shenExecuteAICACommand(0xca0, bank, 0);
+        sondExecuteAICACommand(0x3a0, bank, 0);
+        sondExecuteAICACommand(0xca0, bank, 0);
     }
     if (!preserveVoicePoolPause)
         g_aicaMemory->voicePool.paused = 0;
@@ -4032,7 +4032,7 @@ void ExecuteAicaCommandsForAllBanks(std::int32_t paused, bool preserveVoicePoolP
         const std::int8_t volume = state.volume;
         state.volume = 0;
         state.active = 1;
-        shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), volume);
+        sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), volume);
     }
 }
 
@@ -4135,15 +4135,15 @@ void FindAndExecuteAicaResetCommand() {
         std::lock_guard lock(g_aicaCommandMutex);
         g_pendingAmbientBank3Volume = reinterpret_cast<const std::uint8_t *>(g_aicaMemory)[0x79a];
     }
-    shenExecuteAICACommand(0x1100a0, 3, 0);
+    sondExecuteAICACommand(0x1100a0, 3, 0);
 }
 
 
 void PerformAica2ChannelCommand() {
     if (!g_pendingAmbientBank3Volume)
         return;
-    shenExecuteAICACommand(0x5ea8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 3, g_pendingAmbientBank3Volume);
+    sondExecuteAICACommand(0x5ea8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 3, g_pendingAmbientBank3Volume);
     if (g_performedAicaCommand) {
         for (std::int32_t channel = 3; channel; --channel)
             ExecuteAicaCommand2Ch(3, channel, 0xb0070000U, 0);
@@ -4181,7 +4181,7 @@ void ResetAICA(CassetteSoundState &sound, float) {
         if (!state.active)
             continue;
         const std::int8_t volume = state.volume;
-        shenExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), 0);
+        sondExecuteAICACommand(0xa6, static_cast<std::uint32_t>(bank), 0);
         state.active = 2;
         state.volume = volume;
     }
@@ -4191,9 +4191,9 @@ void ResetAICA(CassetteSoundState &sound, float) {
             g_cassetteSavedBankLevels[static_cast<std::size_t>(bank)] =
                 g_aicaMemory ? reinterpret_cast<const std::uint8_t *>(g_aicaMemory)[0x753 + 24 * bank] : 0;
         }
-        shenExecuteAICACommand(0x10a0, static_cast<std::uint32_t>(bank), 0);
+        sondExecuteAICACommand(0x10a0, static_cast<std::uint32_t>(bank), 0);
         if (bank <= 4)
-            shenExecuteAICACommand(0x28a0, static_cast<std::uint32_t>(bank), 16);
+            sondExecuteAICACommand(0x28a0, static_cast<std::uint32_t>(bank), 16);
         g_aicaNeedsBankCleanup[0] = 1;
     }
 }
@@ -4202,11 +4202,11 @@ void ResetAICA(CassetteSoundState &sound, float) {
 
 void ExecuteCassetteSND(const CassetteSoundState &sound) {
     const std::int32_t bank = sound.bank;
-    shenExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
+    sondExecuteAICACommand(0x1100a0, static_cast<std::uint32_t>(bank), 0);
     if (sound.command && sound.filename[0]) {
         sondLoadSndFromDirIntoBank(g_sceneId, bank, sound.filename.data());
-        shenExecuteAICACommand(sound.command, 0, 0);
-        shenExecuteAICACommand(0x4a0, static_cast<std::uint32_t>(bank), static_cast<std::int32_t>(sound.volume));
+        sondExecuteAICACommand(sound.command, 0, 0);
+        sondExecuteAICACommand(0x4a0, static_cast<std::uint32_t>(bank), static_cast<std::int32_t>(sound.volume));
     }
     PerformAica2ChannelCommand();
     for (std::int32_t channel = 16; channel; --channel) {
@@ -4222,22 +4222,22 @@ void ExecuteCassetteSND(const CassetteSoundState &sound) {
             continue;
         const std::uint32_t channel = static_cast<std::uint32_t>(environmentBank);
         state.active = 1;
-        shenExecuteAICACommand(0xa5, channel, g_environmentAicaBankVolumes[environmentBank]);
+        sondExecuteAICACommand(0xa5, channel, g_environmentAicaBankVolumes[environmentBank]);
         const std::int8_t level = static_cast<std::int8_t>(state.reserved_02[0]);
         state.reserved_02[0] = std::byte{};
         state.volume = 0;
-        shenExecuteAICACommand(0x10a5, channel, level);
+        sondExecuteAICACommand(0x10a5, channel, level);
         const std::int8_t pan = static_cast<std::int8_t>(state.reserved_02[1]);
         state.reserved_02[1] = std::byte{};
-        shenExecuteAICACommand(0x20a5, channel, pan);
+        sondExecuteAICACommand(0x20a5, channel, pan);
         const std::int8_t release = state.volume;
         state.volume = 0;
-        shenExecuteAICACommand(0xa6, channel, release);
+        sondExecuteAICACommand(0xa6, channel, release);
     }
     for (std::int32_t level = 7; level; --level) {
-        shenExecuteAICACommand(0x10a0, static_cast<std::uint32_t>(level), g_cassetteSavedBankLevels[static_cast<std::size_t>(level)]);
+        sondExecuteAICACommand(0x10a0, static_cast<std::uint32_t>(level), g_cassetteSavedBankLevels[static_cast<std::size_t>(level)]);
         if (level <= 4)
-            shenExecuteAICACommand(0x29a0, static_cast<std::uint32_t>(level), 16);
+            sondExecuteAICACommand(0x29a0, static_cast<std::uint32_t>(level), 16);
         g_aicaNeedsBankCleanup[0] = 0;
     }
 }
@@ -4265,7 +4265,7 @@ std::int32_t SOND_GetSystemOutputMode() {
 
 void SOND_SetSystemOutputMode(std::int32_t mode) {
     g_systemAudioOutputMode = mode;
-    shenExecuteAICACommand(mode == 1 ? 0x900a0U : 0x800a0U, 0, 0);
+    sondExecuteAICACommand(mode == 1 ? 0x900a0U : 0x800a0U, 0, 0);
     SOND_ExecuteRawAicaCommand((static_cast<std::uint32_t>(mode == 1 ? 13 : 15) << 16U) + 0x1ba0U);
 }
 } // namespace shenmue::s1

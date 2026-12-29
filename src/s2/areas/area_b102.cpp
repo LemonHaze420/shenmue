@@ -138,9 +138,9 @@ void BayItemShopQueueWait(shen_name area, shen_name prop) {
 
 void BayItemShopWaitPackageCallback(void *data) {
     BayItemShopWork *work = (BayItemShopWork *)data;
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)b102Package, 0)) {
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)b102Package, 0)) {
         const BayItemShop *shop;
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.HLib_SetCurrentTaskTo(BayItemShopStartCallback);
         shop = FindBayItemShop(work->area);
@@ -290,7 +290,7 @@ int BayItemShopChargeItem(int phase, int value, HLibTask *parent) {
         int index;
         for (index = 0; index < 6; index++) {
             if (shop->items[index].prop == work->prop) {
-                FTBL.AddThisToCashOrSegaCoins(-shop->items[index].cost, 2);
+                FTBL.AddThisToCashOrSegaCoins(-shop->items[index].cost, MONEY_CASH);
                 break;
             }
         }
@@ -366,8 +366,8 @@ void BayItemShopDoneCallback(void *data) {
         FTBL.ReleaseCharacterFaceCache(FTBL.ctrlGetCharaByName(B102_RYO));
         FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(B102_RYO));
 #endif
-        if (FTBL.EV_ControlPackageResources(0, 5, b102Package, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, b102Package, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, b102Package, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, b102Package, 0, 0);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         FTBL.FinishLoading();
 #endif

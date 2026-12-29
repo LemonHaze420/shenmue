@@ -659,13 +659,13 @@ void QueueNormal(StreetFightStartParameters *start) {
     work = InitializeNormal(task);
     work->startParameters = start;
     FTBL.EV_FreeAuthorPak(1, "0260");
-    if (!FTBL.EV_ControlPackageResources(0, 5, "QKBT", 0, 0)) {
-        const char *path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (unsigned int)"QKBT", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QKBT", 0, 0)) {
+        const char *path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (unsigned int)"QKBT", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(2, 4, "QKBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QKBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QKBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QKBT", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SFLU_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0260A000");
@@ -788,7 +788,7 @@ void MainCallback(void *data) {
         FTBL.EV_LoadAudio("0260A000", 2);
         FTBL.EV_spmBeginSampleExecute(0);
         EVT_AT_CharaDisp(SFLU_GOI, 0, 1);
-        FTBL.EV_ControlPackageResources(2, 2, "QKBT", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QKBT", 0, 0);
         FTBL.SetScenarioCharacterType(STREET_FIGHT_RYO, 4);
         FTBL.SetScenarioCharacterType(SFLU_SF4, 4);
         (void)IsStreetFightBestOfThree();
@@ -1401,7 +1401,7 @@ void CleanupNormalCallback(void *data) {
     FTBL.GetNpcBatchCountOverride(work->previousNpcBatchCount);
     FTBL.EV_FreeAuthorPak(0, "0260");
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "QKBT", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QKBT", 0, 0);
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     if (entry == 99) {

@@ -65,7 +65,7 @@ void SOND_Init() {
         SOND_ResetBankNames();
         SOND_LoadSceneBank(-1, "system1.snd", 0);
         SOND_LoadSceneBank(-1, "dummy.snd", 2);
-        shenExecuteAICACommand(0x1a8, 0, 0);
+        sondExecuteAICACommand(0x1a8, 0, 0);
         SOND_SetSystemOutputMode(SOND_GetSystemOutputMode());
     }
 }
@@ -80,7 +80,7 @@ void InitializeAicaForNotebook() {
     g_aicaFrameTimer = 0;
     g_soundBankVolumesMuted = 0;
     SOND_LoadBank("MISC", "system1.snd", 0);
-    shenExecuteAICACommand(0xa8, 0, 0);
+    sondExecuteAICACommand(0xa8, 0, 0);
     SOND_SetSystemOutputMode(SOND_GetSystemOutputMode());
 }
 #endif
@@ -111,7 +111,7 @@ void SOND_SetSystemOutputMode(int32_t mode) {
         command = 0x800a0U;
         value = 15;
     }
-    shenExecuteAICACommand(command, 0, 0);
+    sondExecuteAICACommand(command, 0, 0);
     SOND_ExecuteRawAicaCommand((value << 16) + 0x1ba0U);
 }
 
@@ -202,7 +202,7 @@ void SOND_ReleaseSceneBank(uint32_t bank) {
     if (g_soundTable[bank][0]) {
         SOND_StopEnvironmentBankSounds(((int32_t)(bank)));
         g_soundTable[bank][0] = 0;
-        shenExecuteAICACommand(0x1100a0, bank, 0);
+        sondExecuteAICACommand(0x1100a0, bank, 0);
         SOND_ReleaseBank(((int32_t)(bank)));
     }
 }
@@ -212,7 +212,7 @@ void SOND_StopEnvironmentBankSounds(int32_t bank) {
         int32_t index;
         for (index = 15; index >= 0; --index) {
             if (g_environmentAicaBanks[index].active == 1) {
-                shenExecuteAICACommand(0xa6, ((uint32_t)(index)), 0);
+                sondExecuteAICACommand(0xa6, ((uint32_t)(index)), 0);
                 g_environmentAicaBanks[index].active = 0;
             }
         }
@@ -225,7 +225,7 @@ void SOND_LoadBank(const char *directory, const char *filename, uint32_t bank) {
         uint32_t total;
         uint32_t largest;
         uint32_t fragmented;
-        shenExecuteAICACommand(0x1100a0, bank, 0);
+        sondExecuteAICACommand(0x1100a0, bank, 0);
         SOND_StopEnvironmentBankSounds(((int32_t)(bank)));
         SOND_ReleaseBank(((int32_t)(bank)));
 
@@ -302,11 +302,11 @@ void SOND_SetPaused(bool paused) {
     if (paused) {
         if (g_aicaFrameTimer < 1) {
             uint32_t bank;
-            shenExecuteAICACommand(0x400a0, 0, 0);
-            shenExecuteAICACommand(0x1100a0, 0, 0);
+            sondExecuteAICACommand(0x400a0, 0, 0);
+            sondExecuteAICACommand(0x1100a0, 0, 0);
             for (bank = 1; bank < 8; ++bank) {
-                shenExecuteAICACommand(0x2a0, bank, 0);
-                shenExecuteAICACommand(0x11a0, bank, -64);
+                sondExecuteAICACommand(0x2a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, -64);
             }
         }
         g_aicaFrameTimer = ((int32_t)(((uint32_t)(g_aicaFrameTimer)) + 1U));
@@ -315,8 +315,8 @@ void SOND_SetPaused(bool paused) {
         if (g_aicaFrameTimer < 1) {
             uint32_t bank;
             for (bank = 1; bank < 8; ++bank) {
-                shenExecuteAICACommand(0x11a0, bank, 0);
-                shenExecuteAICACommand(0x3a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, 0);
+                sondExecuteAICACommand(0x3a0, bank, 0);
             }
         }
     }
@@ -333,7 +333,7 @@ void SOND_StopCdAudio() {
     gdFsDaStop();
 }
 
-int32_t shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume) {
+int32_t sondExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume) {
     uint8_t low;
     if ((command & 0xf0U) == 0xb0U)
         return ExecuteAicaCommand2Ch(bank, 16, command, volume & 127);
@@ -347,7 +347,7 @@ int32_t shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume) 
 
 void ResetEnvironmentAicaBanks() {
     int32_t bank;
-    shenExecuteAICACommand(0x400a0, 0, 0);
+    sondExecuteAICACommand(0x400a0, 0, 0);
     for (bank = 0; bank < 16; ++bank)
         g_aicaNeedsBankCleanup[bank] = 0;
 }
@@ -361,7 +361,7 @@ int32_t ReserveEnvironmentAicaBank(uint32_t sound) {
         }
     }
     if (bank < 16) {
-        shenExecuteAICACommand(0xa5, ((uint32_t)(bank)), ((int32_t)(sound)));
+        sondExecuteAICACommand(0xa5, ((uint32_t)(bank)), ((int32_t)(sound)));
         return bank;
     }
     return -1;
@@ -369,7 +369,7 @@ int32_t ReserveEnvironmentAicaBank(uint32_t sound) {
 
 void ReleaseEnvironmentAicaBank(int32_t bank) {
     if (bank < 16) {
-        shenExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
+        sondExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
         g_aicaNeedsBankCleanup[bank] = 0;
     }
 }
@@ -404,13 +404,13 @@ void SOND_SetPaused(bool paused) {
     uint32_t bank;
     if (paused) {
         if (g_aicaFrameTimer < 1) {
-            shenExecuteAICACommand(0x1100a0, 0, 0);
+            sondExecuteAICACommand(0x1100a0, 0, 0);
             for (bank = 7; bank; --bank) {
-                shenExecuteAICACommand(0x2a0, bank, 0);
-                shenExecuteAICACommand(0x11a0, bank, -64);
+                sondExecuteAICACommand(0x2a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, -64);
             }
-            shenExecuteAICACommand(0x1300a0, 4, 0);
-            shenExecuteAICACommand(0x28a0, 4, 16);
+            sondExecuteAICACommand(0x1300a0, 4, 0);
+            sondExecuteAICACommand(0x28a0, 4, 16);
             SetEnvironmentAicaBanksActive(0);
         } else {
             CVWK_SetVolume(nullptr, -999);
@@ -421,10 +421,10 @@ void SOND_SetPaused(bool paused) {
         --g_aicaFrameTimer;
         if (g_aicaFrameTimer < 1) {
             for (bank = 7; bank; --bank) {
-                shenExecuteAICACommand(0x11a0, bank, 0);
-                shenExecuteAICACommand(0x3a0, bank, 0);
+                sondExecuteAICACommand(0x11a0, bank, 0);
+                sondExecuteAICACommand(0x3a0, bank, 0);
             }
-            shenExecuteAICACommand(0x29a0, 4, 16);
+            sondExecuteAICACommand(0x29a0, 4, 16);
             SetEnvironmentAicaBanksActive(1);
         } else if (g_aicaFrameTimer == 1) {
             CVWK_SetVolume(nullptr, 0);
@@ -438,14 +438,14 @@ static void SetCassetteBankVolumesMuted(int32_t muted) {
     for (bank = 7; bank; --bank) {
         if (muted) {
             g_cassetteSavedBankLevels[bank] = ((uint8_t)(SOND_QueryBankLevel(bank, 0x10a0)));
-            shenExecuteAICACommand(0x10a0, bank, 0);
+            sondExecuteAICACommand(0x10a0, bank, 0);
             if (bank <= 4)
-                shenExecuteAICACommand(0x28a0, bank, 16);
+                sondExecuteAICACommand(0x28a0, bank, 16);
             g_soundBankVolumesMuted = 1;
         } else {
-            shenExecuteAICACommand(0x10a0, bank, g_cassetteSavedBankLevels[bank]);
+            sondExecuteAICACommand(0x10a0, bank, g_cassetteSavedBankLevels[bank]);
             if (bank <= 4)
-                shenExecuteAICACommand(0x29a0, bank, 16);
+                sondExecuteAICACommand(0x29a0, bank, 16);
             g_soundBankVolumesMuted = 0;
         }
     }
@@ -455,9 +455,9 @@ void SOND_ApplyMuteToLoadedBank(int32_t bank) {
     if (g_soundBankVolumesMuted && bank && bank < 8) {
         int32_t index;
         for (index = 7; index >= bank; --index) {
-            shenExecuteAICACommand(0x10a0, ((uint32_t)(index)), 0);
+            sondExecuteAICACommand(0x10a0, ((uint32_t)(index)), 0);
             if (index < 5)
-                shenExecuteAICACommand(0x28a0, ((uint32_t)(index)), 16);
+                sondExecuteAICACommand(0x28a0, ((uint32_t)(index)), 16);
         }
     }
 }
@@ -477,11 +477,11 @@ void SOND_StopCdAudio() {
 
 #if !defined(SHENMUE_S1_SHC) || (!defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT))
 void SOND_ExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value) {
-    shenExecuteAICACommand(command, bank, value);
+    sondExecuteAICACommand(command, bank, value);
 }
 #endif
 
-void shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value) {
+void sondExecuteAICACommand(uint32_t command, uint32_t bank, int32_t value) {
     if ((command & 0xf0U) == 0xb0U) {
         ExecuteAicaCommand2Ch(bank, 16, command, value & 127);
         return;
@@ -552,11 +552,11 @@ void ResetAICA(CassetteSoundState *sound, uint32_t bank) {
 void ExecuteCassetteSND(const CassetteSoundState *sound) {
     int32_t channel;
     const uint32_t bank = ((uint32_t)(sound->bank));
-    shenExecuteAICACommand(0x1100a0, bank, 0);
+    sondExecuteAICACommand(0x1100a0, bank, 0);
     if (sound->command && sound->filename[0]) {
         SetAudioScene(((uint32_t)(g_sceneId)), bank, &sound->filename[0]);
-        shenExecuteAICACommand(sound->command, 0, 0);
-        shenExecuteAICACommand(0x4a0, bank, ((int32_t)(sound->volume)));
+        sondExecuteAICACommand(sound->command, 0, 0);
+        sondExecuteAICACommand(0x4a0, bank, ((int32_t)(sound->volume)));
     }
     ResumeCassetteAmbientBank();
     for (channel = 16; channel; --channel)
@@ -575,7 +575,7 @@ int32_t SOND_ConsumeAicaEvent() {
 
 void ResetEnvironmentAicaBanks() {
     int32_t bank;
-    shenExecuteAICACommand(0x400a0, 0, 0);
+    sondExecuteAICACommand(0x400a0, 0, 0);
     for (bank = 15; bank >= 0; --bank)
         g_environmentAicaBanks[bank].active = 0;
 }
@@ -590,14 +590,14 @@ int32_t ReserveEnvironmentAicaBank(uint32_t sound) {
     g_environmentAicaBanks[bank].releaseVolume = 0;
     g_environmentAicaBanks[bank].volume = 0;
     g_environmentAicaBanks[bank].pan = 0;
-    shenExecuteAICACommand(0xa5, ((uint32_t)(bank)), ((int32_t)(sound)));
+    sondExecuteAICACommand(0xa5, ((uint32_t)(bank)), ((int32_t)(sound)));
     g_environmentAicaBankSounds[bank] = ((int16_t)(sound));
     return bank;
 }
 
 void ReleaseEnvironmentAicaBank(int32_t bank) {
     if (bank <= 15) {
-        shenExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
+        sondExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
         g_environmentAicaBanks[bank].active = 0;
     }
 }
@@ -611,25 +611,25 @@ void SetEnvironmentAicaBanksActive(int32_t mode) {
                 int32_t value;
                 g_environmentAicaBanks[bank].active = 1;
                 if (mode > 1) {
-                    shenExecuteAICACommand(0xa5, ((uint32_t)(bank)), g_environmentAicaBankSounds[bank]);
+                    sondExecuteAICACommand(0xa5, ((uint32_t)(bank)), g_environmentAicaBankSounds[bank]);
                     g_environmentAicaBanks[bank].releaseVolume = 0;
                     field = &g_environmentAicaBanks[bank].volume;
                     value = *field;
                     *field = 0;
-                    shenExecuteAICACommand(0x10a5, ((uint32_t)(bank)), value);
+                    sondExecuteAICACommand(0x10a5, ((uint32_t)(bank)), value);
                     field = &g_environmentAicaBanks[bank].pan;
                     value = *field;
                     *field = 0;
-                    shenExecuteAICACommand(0x20a5, ((uint32_t)(bank)), value);
+                    sondExecuteAICACommand(0x20a5, ((uint32_t)(bank)), value);
                 }
                 field = &g_environmentAicaBanks[bank].releaseVolume;
                 value = *field;
                 *field = 0;
-                shenExecuteAICACommand(0xa6, ((uint32_t)(bank)), value);
+                sondExecuteAICACommand(0xa6, ((uint32_t)(bank)), value);
             } else {
                 int8_t *const field = &g_environmentAicaBanks[bank].releaseVolume;
                 const int8_t release = *field;
-                shenExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
+                sondExecuteAICACommand(0xa6, ((uint32_t)(bank)), 0);
                 g_environmentAicaBanks[bank].active = 2;
                 *field = release;
             }
@@ -663,17 +663,17 @@ void Execute3DSoundCommand(uint32_t command, uint32_t bank, const Vector3 *posit
 
     SOND_CalculatePan(&pan, cameraYaw, position, &listener);
     if (sustained) {
-        shenExecuteAICACommand(0x10a5U, bank, volume);
+        sondExecuteAICACommand(0x10a5U, bank, volume);
         if (volume) {
-            shenExecuteAICACommand(0x20a5U, bank, pan);
-            shenExecuteAICACommand(0xa6U, bank, ((int32_t)(releaseVolume)));
+            sondExecuteAICACommand(0x20a5U, bank, pan);
+            sondExecuteAICACommand(0xa6U, bank, ((int32_t)(releaseVolume)));
         }
     } else {
-        shenExecuteAICACommand(0x27b0U, bank, volume);
-        shenExecuteAICACommand(0x2ab0U, bank, pan);
-        shenExecuteAICACommand(command, 0, 0);
-        shenExecuteAICACommand(0x2ab0U, bank, 0);
-        shenExecuteAICACommand(0x27b0U, bank, 127);
+        sondExecuteAICACommand(0x27b0U, bank, volume);
+        sondExecuteAICACommand(0x2ab0U, bank, pan);
+        sondExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(0x2ab0U, bank, 0);
+        sondExecuteAICACommand(0x27b0U, bank, 127);
     }
 }
 #endif
@@ -778,13 +778,13 @@ void SNDD_Parse(void *chunk, int32_t scene, uint32_t entry) {
         } else if (command == SMC_PlayWithParameter) {
             uint32_t bank;
             const uint32_t sound = ((uint32_t)(*cursor++));
-            shenExecuteAICACommand(sound, 0, 0);
+            sondExecuteAICACommand(sound, 0, 0);
             bank = ((uint32_t)(*cursor++));
-            shenExecuteAICACommand(0x4a0U, bank, *cursor++);
+            sondExecuteAICACommand(0x4a0U, bank, *cursor++);
         } else if (command == SMC_Execute) {
             const uint32_t sound = ((uint32_t)(*cursor++));
             const uint32_t bank = ((uint32_t)(*cursor++));
-            shenExecuteAICACommand(sound, bank, *cursor++);
+            sondExecuteAICACommand(sound, bank, *cursor++);
         }
     }
 }
@@ -803,11 +803,11 @@ void SOND_InitializeMap() {
 #if SHENMUE_IS_S1
 void SOND_Init() {
     HLib_EnqueueTaskWithoutParameter(SOND_Callback, 3, 3);
-    shenExecuteAICACommand(0x300a0, 0, 0);
+    sondExecuteAICACommand(0x300a0, 0, 0);
     ResetEnvironmentAicaBanks();
     g_soundTaskState = -1;
     InitAMB1();
-    shenExecuteAICACommand(0x1200a0, 3, 0);
+    sondExecuteAICACommand(0x1200a0, 3, 0);
     g_cewpSoundState = 0;
     while (g_aicaFrameTimer > 0)
         SOND_SetPaused(false);
@@ -871,7 +871,7 @@ void SOND_RequestBankLoad(int32_t bank, const char *filename, uint32_t wordsPerF
 #if SHENMUE_IS_S1
     if (largest < bytes) {
         ADXF_Close(g_soundBankFile);
-        shenExecuteAICACommand(0x1100a0, ((uint32_t)(bank)), 0);
+        sondExecuteAICACommand(0x1100a0, ((uint32_t)(bank)), 0);
         SOND_StopEnvironmentBankSounds(bank);
         SOND_ReleaseBank(bank);
         largest &= 0xfffff800U;
@@ -888,7 +888,7 @@ void SOND_RequestBankLoad(int32_t bank, const char *filename, uint32_t wordsPerF
 #if SHENMUE_IS_S1
     g_soundBankReadCompleted = 0;
     g_soundBankReleaseCompleted = 0;
-    shenExecuteAICACommand(0x1100a0, ((uint32_t)(bank)), 0);
+    sondExecuteAICACommand(0x1100a0, ((uint32_t)(bank)), 0);
     SOND_StopEnvironmentBankSounds(bank);
     SOND_BeginBankRelease(bank);
 #else
@@ -938,7 +938,7 @@ void SOND_Callback(TaskData * unusedParameter0) {
 }
 
 void InitAMB1() {
-    shenExecuteAICACommand(0x1200a0, 1, 0);
+    sondExecuteAICACommand(0x1200a0, 1, 0);
     g_pAMB1 = HLib_AllocHeapMemBlock(0x280, TASK_AMB1);
     memset(g_pAMB1, 0, 0x280);
 }
@@ -966,7 +966,7 @@ bool SOND_CalculatePan(int32_t *pan, int32_t cameraYaw, const Vector3 *source, c
 }
 
 void InitAMB1() {
-    shenExecuteAICACommand(0x1200a0, 1, 0);
+    sondExecuteAICACommand(0x1200a0, 1, 0);
     g_activeAmbientSounds = nullptr;
     g_pAMB1 = HLib_AllocHeapMemBlock(sizeof(AmbientSoundEntry) * 16, SHEN_NAME_VALUE(TASK_AMB1));
     memset(g_pAMB1, 0, sizeof(AmbientSoundEntry) * 16);
@@ -1081,9 +1081,9 @@ void ProcessAmbientSoundEffects() {
         if (target == entry->currentVolume)
             continue;
         if (!target)
-            shenExecuteAICACommand(0x28a0, 1, ((int32_t)(channel)));
+            sondExecuteAICACommand(0x28a0, 1, ((int32_t)(channel)));
         else if (!entry->currentVolume)
-            shenExecuteAICACommand(0x29a0, 1, ((int32_t)(channel)));
+            sondExecuteAICACommand(0x29a0, 1, ((int32_t)(channel)));
         if (!target || ((((uint32_t)(target)) & 1U) != g_ambientSoundPhase)) {
             ExecuteAicaCommand2Ch(1, channel, 0x7b0, target);
             entry->currentVolume = target;
@@ -1113,7 +1113,7 @@ void SOND_ResetAmbientChannels() {
     g_activeAmbientSounds = entry;
     for (channel = 1; channel <= 16; ++channel) {
         ExecuteAicaCommand2Ch(1, ((uint32_t)(channel)), 0x7b0, 0);
-        shenExecuteAICACommand(0x28a0, 1, channel);
+        sondExecuteAICACommand(0x28a0, 1, channel);
         entry->currentVolume = 0;
         entry->currentPan = 0;
         entry->currentCrossfeed = 0;
@@ -1163,7 +1163,7 @@ void SOND_EmitVFSynchronizedReactionSound(Character *character) {
 void SuspendCassetteAmbientBank() {
     if (SOND_QueryBankPlaybackState(3)) {
         g_pendingAmbientBank3Volume = SOND_QueryBankLevel(3, 0x4a0);
-        shenExecuteAICACommand(0x1100a0, 3, 0);
+        sondExecuteAICACommand(0x1100a0, 3, 0);
     } else {
         g_pendingAmbientBank3Volume = 0;
     }
@@ -1172,8 +1172,8 @@ void SuspendCassetteAmbientBank() {
 void ResumeCassetteAmbientBank() {
     if (!g_pendingAmbientBank3Volume)
         return;
-    shenExecuteAICACommand(0x5ea8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 3, g_pendingAmbientBank3Volume);
+    sondExecuteAICACommand(0x5ea8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 3, g_pendingAmbientBank3Volume);
     if (g_cewpSoundState)
         SOND_ResetCewpChannels();
 }

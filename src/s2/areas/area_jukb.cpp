@@ -189,7 +189,7 @@ void AreaJUKBMain(unsigned int *parameter) {
         FTBL.EV_SetCharaControllerFlags(JUKB_PLAYER, 3, 0);
     } while (0);
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(2, 4, "JUKB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "JUKB", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0107");
     FTBL.EV_SetNewSceneIndex();
     FTBL.MapModelSlotCacheUtil(2);
@@ -1441,7 +1441,7 @@ void JUKBExitCallback(void *data) {
     FTBL.SetPlayerControlEnabled(1);
     FTBL.EV_FreeAuthorPak(0, "0107");
     CancelEventAbort(3);
-    FTBL.EV_ControlPackageResources(0, 6, "JBEV", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "JBEV", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
 #else
 

@@ -113,7 +113,7 @@ static void DrawCashSelector(void *param);
 #define PLAY_CASH_SOUND SOND_ExecuteAICACommand
 #else
 #define SET_OVERLAY_STATE(state) (g_cashOverlayState = (state))
-#define PLAY_CASH_SOUND shenExecuteAICACommand
+#define PLAY_CASH_SOUND sondExecuteAICACommand
 #endif
 
 void UI_ICMoCallback(TaskData *taskData) {
@@ -228,7 +228,7 @@ void UI_ICMoCallback(TaskData *taskData) {
         } else {
             g_cashOverlayState = 4;
             g_cashBalancePosition.retained16 = 1;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
             g_cashSelectorResult = 0;
         }
 #endif
@@ -264,7 +264,7 @@ static void UpdateCashBalance(void) {
             g_playerStats.segaCoins = ((uint32_t)(g_cashDisplayedBalance));
         else
             g_playerStats.cash = g_cashDisplayedBalance;
-        shenExecuteAICACommand(0xd00ab, 0, 0);
+        sondExecuteAICACommand(0xd00ab, 0, 0);
     }
     if (g_cashDisplayedBalance == g_cashBalanceTarget) {
         g_cashBalanceAnimating = 0;
@@ -416,13 +416,13 @@ static void UpdateCashSelector(void) {
         if (g_cashSelectorResult >= g_cashSelectorMaximum)
             g_cashSelectorResult = g_cashSelectorMaximum;
         g_cashBalancePosition.retained16 = 0;
-        shenExecuteAICACommand(0x500ab, 0, 0);
+        sondExecuteAICACommand(0x500ab, 0, 0);
     } else if (pressed & 0x8200U) {
         if (!g_cashSelectorResult)
             g_cashOverlayState = 4;
         else
             g_cashSelectorResult = 0;
-        shenExecuteAICACommand(0x400ab, 0, 0);
+        sondExecuteAICACommand(0x400ab, 0, 0);
         g_cashBalancePosition.retained16 = 1;
     }
     if ((pressed & 0x8200U) || (repeated & 0x4000U)) {
@@ -647,7 +647,7 @@ void UI_ICMoUpdateSelector() {
     CashOverlayWork *work = &(g_cashOverlayWork);
     if (input == 0 || input == 2 || input == 4 || input == 6) {
         if (work->selectorPosition.retained16 == 4) {
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             work->selectorPosition.retained16 = kCashDirectionSelections[input];
             work->selectorResult += g_cashSelectorDefaults[work->selectorPosition.retained16];
             if (work->selectorResult >= work->displayedBalance)
@@ -710,7 +710,7 @@ void UI_ICMoSelectorCallback() {
 
         break;
     case 2:
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         work->selectorState = 1;
         work->selectorResult = 0;
         for (rangeIndex = 0; rangeIndex < (int32_t)(sizeof(g_cashSelectorRows) / sizeof((g_cashSelectorRows)[0])); ++rangeIndex) {
@@ -725,7 +725,7 @@ void UI_ICMoSelectorCallback() {
         break;
     case 4:
         if (work->selectorPosition.retained16 == 4) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             work->selectorState = 5;
         }
         break;
@@ -752,7 +752,7 @@ void UI_ICMoCallback(TaskData *taskData) {
 
         break;
     case 2:
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         UI_ICMoReadCurrentBalance();
         work->state = 1;
         UI_ICONSetModalFlag(12, 1);
@@ -762,7 +762,7 @@ void UI_ICMoCallback(TaskData *taskData) {
         UI_ICMoUpdateBalance();
         break;
     case 4:
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         work->state = 5;
         break;
     case 5:

@@ -182,8 +182,8 @@ void KesaPrepareAuthor(int selection) {
     FTBL.npcLockUnlock(KESA_SHENHUA);
     FTBL.EV_ResetFreeTalkFlags();
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)kesaAuthors[selection].characterPackage, 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)kesaAuthors[selection].characterPackage, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KESA_RYO), 73, 0, 4);
     FTBL.EV_LoadCutsceneFromCurrentScene(kesaAuthors[selection].cutscene);
     FTBL.EV_FreeAuthorPak(1, kesaAuthors[kesaAuthorSelection].authorPackage);
@@ -211,7 +211,7 @@ void KesaFinishAuthor(void) {
         FTBL.SetScenarioCharacterDrawControl(0, 1, 0, 0.0f);
     }
     FTBL.npcLockUnlock(KESA_SHENHUA);
-    FTBL.EV_ControlPackageResources(0, 6, (void *)kesaAuthors[kesaAuthorSelection].characterPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, (void *)kesaAuthors[kesaAuthorSelection].characterPackage, 0, 0);
     if (kesaFireEffect0 != -1) {
         FTBL.SuspendParticleEffect(4, kesaFireEffect0);
         FTBL.FreeParticleEffect(4, kesaFireEffect0);

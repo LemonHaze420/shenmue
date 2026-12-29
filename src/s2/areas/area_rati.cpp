@@ -298,7 +298,7 @@ HLib::Task *EndRatiEvent()
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
     ReleaseRatiCharacters();
-    FTBL.EV_ControlPackageResources(0, 6, "RATI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "RATI", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0210");
     FTBL.EV_stepSetFlags(0x138, 0);
     RatiNullsub1(3);

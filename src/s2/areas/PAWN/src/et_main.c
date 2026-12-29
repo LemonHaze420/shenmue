@@ -190,11 +190,11 @@ void PawnInitialize(void *data)
         package = pawnPackage;
         fail = 0;
         if (package && package[0])
-            QueueAreaLoopPackage(FTBL.Filepath_Gen(7), package, ResolveAreaLoopParent);
+            QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), package, ResolveAreaLoopParent);
 #else
         package = PAWN_PACKAGE(work);
         if (package && package[0])
-            QueueAreaLoopPackage(FTBL.Filepath_Gen(0), package, ResolveAreaLoopParent);
+            QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), package, ResolveAreaLoopParent);
 #endif
         break;
     }
@@ -208,11 +208,11 @@ void PawnWaitPackage(void *data)
     shen_name names[2];
     if (work) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.EV_ControlPackageResources(2, 4, pawnPackage, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, pawnPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, pawnPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, pawnPackage, 0, 0);
 #else
-        FTBL.EV_ControlPackageResources(2, 4, PAWN_PACKAGE(work), 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, PAWN_PACKAGE(work), 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, PAWN_PACKAGE(work), 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, PAWN_PACKAGE(work), 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene(pawnCutscene);
 #endif
         names[0] = FindPawnOwner(work->shop);
@@ -281,10 +281,10 @@ void PawnDone(void *data)
 #endif
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         if (pawnPackage[0])
-            FTBL.EV_ControlPackageResources(0, 6, pawnPackage, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, pawnPackage, 0, 0);
 #else
         if (work && PAWN_PACKAGE(work)[0])
-            FTBL.EV_ControlPackageResources(0, 6, PAWN_PACKAGE(work), 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, PAWN_PACKAGE(work), 0, 0);
 #endif
         names[0] = owner;
         names[1] = 0;
@@ -1416,9 +1416,9 @@ void RestorePawnTransactionPose(PawnWork *work, shen_name shop)
     }
     if (camera) {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.EV_ControlPackageResources(2, 4, pawnPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, pawnPackage, 0, 0);
 #else
-        FTBL.EV_ControlPackageResources(2, 4, PAWN_PACKAGE(work), 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, PAWN_PACKAGE(work), 0, 0);
 #endif
         if (base)
             FTBL.EVS_LoopCamera(camera, base, base);
@@ -1460,7 +1460,7 @@ void PawnBeginSelect(void *data)
             break;
         }
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.InitiateCleanupForSceneChara(owner);
+        FTBL.EV_FREETALK_RESET(owner);
         if (FTBL.shenGetMinutesUntilNextFrameMinute() <= 0) {
             FTBL.HLib_SetCurrentTaskTo(PawnNotSelling);
             break;
@@ -1736,7 +1736,7 @@ void PawnSaleDialogue(void *data)
         }
         if (FTBL.EV_GetPlayerFlag(11, 1223)) {
             FTBL.EV_SetPlayerFlag(12, 1223, 0);
-            FTBL.AddThisToCashOrSegaCoins(FTBL.ConsumeItemSelection(), 2);
+            FTBL.AddThisToCashOrSegaCoins(FTBL.ConsumeItemSelection(), MONEY_CASH);
         }
         if (FTBL.IsScenarioBusy())
             break;
@@ -1890,7 +1890,7 @@ void PawnTalkCallback(void *data)
                     FTBL.camCtrlSetFovTransitionTo(1);
                     FTBL.camCtrlSetState(0);
                 }
-                FTBL.InitiateCleanupForSceneChara(work->character);
+                FTBL.EV_FREETALK_RESET(work->character);
             }
         } else {
             work->started = FTBL.StartScenarioFreeTalkRecord(work->character, -1);
@@ -1921,7 +1921,7 @@ void PawnTalkCallback(void *data)
                     FTBL.srchReset();
                     FTBL.camCtrlSetFovTransitionTo(1);
                     FTBL.camCtrlSetState(0);
-                    FTBL.InitiateCleanupForSceneChara(work->character);
+                    FTBL.EV_FREETALK_RESET(work->character);
                 }
             }
         } else {

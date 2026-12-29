@@ -169,7 +169,7 @@ E0139_INLINE void CleanupE0139(AreaImmediateAuthorTaskParameter *parent) {
         }
     }
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "0139A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0139A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, AREA_0139_CONVERSATION);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();

@@ -1181,14 +1181,14 @@ void InitializeYtqb(YtqbWork *work) {
     SaveEventDateTime();
     work->characters = Queue_EVT_AT_ReadChr(work->task, ytqbPlayerNames);
     work->npcs = 0;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"YTQB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0048", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"048E", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "YTQB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "YTQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"YTQB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0048", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"048E", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "YTQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "YTQB", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0048");
     FTBL.EV_FreeAuthorPak(1, "S2BV");
     FTBL.EV_SetNewSceneIndex();
@@ -1222,9 +1222,9 @@ void CleanupYtqb(YtqbWork *work) {
     EVT_AT_SetSample(0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "S2BV");
     FTBL.EV_FreeAuthorPak(0, "0048");
-    FTBL.EV_ControlPackageResources(0, 6, "YTQB", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "0048", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "048E", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YTQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0048", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "048E", 0, 0);
     ET_AT_KillWork(work->characters);
 }
 #endif

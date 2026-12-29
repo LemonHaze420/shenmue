@@ -362,7 +362,7 @@ void RestorePlayerControl(void) {
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SIN), 0, 0, 0);
     FTBL.SetHighModelXYZ(FTBL.ctrlGetCharaByName(SIN), 0, 1, 0);
 #endif
-    FTBL.InitiateCleanupForSceneChara(SIN);
+    FTBL.EV_FREETALK_RESET(SIN);
     FTBL.shenToggleAreaFlags(2);
     FTBL.SetPlayerControlEnabled(1);
 }

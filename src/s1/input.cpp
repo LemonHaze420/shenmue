@@ -920,40 +920,40 @@ std::uint32_t GetKeyStateDataForCurrentInputMode(std::int32_t argument) {
 InputMode GetCurrentInputType() {
     const bool inGame = g_isInGame != 0;
     const bool inGameExact = g_isInGame == 1;
-    if (UIElementRequested(60) || UIElementRequested(4) || UIElementRequested(28) || (UIElementRequested(55) && !inGame))
+    if (UIElementRequested(kUiPressStart) || UIElementRequested(kUiMainMenu) || UIElementRequested(28) || (UIElementRequested(kUiLoadSave) && !inGame))
         return InputMode::Menu;
-    if (UIElementRequested(30) || UIElementRequested(59) || UIElementRequested(27) || (UIElementRequested(56) && !inGame))
+    if (UIElementRequested(30) || UIElementRequested(kUiSplash) || UIElementRequested(kMainMenuWheelElement) || (UIElementRequested(kUiYesNoPrompt) && !inGame))
         return InputMode::Menu;
-    const bool element17 = UIElementRequested(17);
-    if (element17 && !inGame)
+    const bool optionsRequested = UIElementRequested(kUiSubMenuOptions);
+    if (optionsRequested && !inGame)
         return InputMode::Menu;
-    for (std::uint32_t element = 18; element <= 26; ++element) {
+    for (std::uint32_t element = kUiSubMenuOptionsAudio; element <= 26; ++element) {
         if (UIElementRequested(element) && !inGame)
             return InputMode::Menu;
     }
-    if ((UIElementRequested(31) || element17) && !inGame)
+    if ((UIElementRequested(31) || optionsRequested) && !inGame)
         return InputMode::Menu;
 
-    bool gameUi = UIElementRequested(6) || UIElementRequested(9) || UIElementRequested(10) || UIElementRequested(11) || UIElementRequested(13) ||
-        UIElementRequested(14) || UIElementRequested(15) || UIElementRequested(16) || UIElementRequested(3);
+    bool gameUi = UIElementRequested(kUiGameMenu) || UIElementRequested(kUiSubMenuItems) || UIElementRequested(kUiSubMenuCollection) || UIElementRequested(kUiSubMenuGacha) || UIElementRequested(13) ||
+        UIElementRequested(14) || UIElementRequested(kUiSubMenuScrolls) || UIElementRequested(kUiSubMenuMoves) || UIElementRequested(kUiGameTraining);
     for (std::uint32_t element = 44; element <= 49; ++element)
         gameUi = gameUi || UIElementRequested(element);
-    gameUi = gameUi || ((UIElementRequested(55) || UIElementRequested(56) || element17 || UIElementRequested(39) || UIElementRequested(31)) && inGameExact);
-    for (std::uint32_t element = 18; element <= 26; ++element)
+    gameUi = gameUi || ((UIElementRequested(kUiLoadSave) || UIElementRequested(kUiYesNoPrompt) || optionsRequested || UIElementRequested(kUiActionSelector) || UIElementRequested(31)) && inGameExact);
+    for (std::uint32_t element = kUiSubMenuOptionsAudio; element <= 26; ++element)
         gameUi = gameUi || (UIElementRequested(element) && inGameExact);
-    gameUi = gameUi || (UIElementRequested(76) && (g_uiElements[6].isVisible || g_uiElements[7].isVisible));
+    gameUi = gameUi || (UIElementRequested(kUiHelpNew) && (g_uiElements[kUiGameMenu].isVisible || g_uiElements[kUiGameMenuBackground].isVisible));
     if (gameUi)
         return InputMode::GameUi;
 
-    if (UIElementRequested(52) || UIElementTicked(52) || g_qteOverlayState != UIQteOverlayState::Idle)
-        return UIElementRequested(76) ? InputMode::Game : InputMode::Qte2;
-    if (g_uiElements[68].isVisible || UIElementRequested(68) || UIElementTicked(68))
+    if (UIElementRequested(kUiGameQte) || UIElementTicked(kUiGameQte) || g_qteOverlayState != UIQteOverlayState::Idle)
+        return UIElementRequested(kUiHelpNew) ? InputMode::Game : InputMode::Qte2;
+    if (g_uiElements[kQteMinigameUiElement].isVisible || UIElementRequested(kQteMinigameUiElement) || UIElementTicked(kQteMinigameUiElement))
         return InputMode::Qte;
     constexpr std::uint8_t kSparringBattle = 2;
-    if (UIElementRequested(35) || g_uiElements[35].isVisible || UIElementTicked(35) || UIElementRequested(36) || UIElementRequested(5) ||
+    if (UIElementRequested(kUiGameHudGauge) || g_uiElements[kUiGameHudGauge].isVisible || UIElementTicked(kUiGameHudGauge) || UIElementRequested(36) || UIElementRequested(kUiGameHudPractice) ||
         g_shenFightState == 4 || (g_bIsFighting && g_shenFightState2 == kSparringBattle))
         return InputMode::Fight;
-    if (UIElementRequested(79) || UIElementRequested(66))
+    if (UIElementRequested(79) || UIElementRequested(kUiGameHudRace))
         return InputMode::Vehicle;
     return InputMode::Game;
 }

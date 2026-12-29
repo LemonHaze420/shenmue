@@ -29,8 +29,8 @@ void AreaISTBMain(void)
     FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);
     Queue_EVT_AT_ReadChr(work->self, names);
     FTBL.shenSetTimeSimulationTo(0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ISTB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ISTB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.qteBattleUtil(0, 0, 0, 0, 0);
     FTBL.qteBattleUtil(2, 0, 0, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0519A000.smp");
@@ -282,7 +282,7 @@ void Exit_Callback(void *data)
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, "ISTB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ISTB", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     if (!work->selection)
         FTBL.EV_scenQueueLoad(g_actNumber, ISTB_EXIT_KRK2, 0);

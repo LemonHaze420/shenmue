@@ -295,9 +295,9 @@ void AnanStopLift(int confirming, int fixedCamera)
     FTBL.mtwkSetSpeed(motion, 1.0f, 0);
     FTBL.mtwkRequestMotion(motion, 0x67c5, 0);
     FTBL.EV_mtwkSetEnabled(motion, 1);
-    FTBL.SetMotionLayerLoopStartTime(motion, 170.0f, 0);
-    FTBL.SetMotionRegionEvalTime(motion, 170.0f, 0);
-    FTBL.SetMotionLayerEndFrame(motion, 200.0f, 0);
+    FTBL.mtwkSetLayerLoopStartTime(motion, 170.0f, 0);
+    FTBL.mtwkSetRegionEvalTime(motion, 170.0f, 0);
+    FTBL.mtwkSetLayerEndFrame(motion, 200.0f, 0);
     if (!fixedCamera) {
         switch (FTBL.shenGetRandomInt32(!confirming ? 5 : 3)) {
         case 0:
@@ -336,9 +336,9 @@ void AnanStopLift(int confirming, int fixedCamera)
     FTBL.mtwkSetSpeed(motion, 1.0f, 0);
     FTBL.mtwkRequestMotion(motion, 0x67c6, 0);
     FTBL.EV_mtwkSetEnabled(motion, 1);
-    FTBL.SetMotionLayerLoopStartTime(motion, 170.0f, 0);
-    FTBL.SetMotionRegionEvalTime(motion, 170.0f, 0);
-    FTBL.SetMotionLayerEndFrame(motion, 200.0f, 0);
+    FTBL.mtwkSetLayerLoopStartTime(motion, 170.0f, 0);
+    FTBL.mtwkSetRegionEvalTime(motion, 170.0f, 0);
+    FTBL.mtwkSetLayerEndFrame(motion, 200.0f, 0);
     if (!fixedCamera) {
         switch (FTBL.shenGetRandomInt32(!confirming ? 5 : 3)) {
         case 0:
@@ -472,9 +472,9 @@ void AnanSetLiftFrame(float tilt)
     if (fabs(frame) < ANAN_EPSILON)
         frame = 0;
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67ca, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
     for (index = 0; ananGamePlacement[index].character != ANAN_INVALID; index++) {
         if (ananGamePlacement[index].character == ANAN_MAN) {
             FTBL.EV_AT_SetPos(ananGamePlacement[index].character, ANAN_ALL_AXES, &ananGamePlacement[index].position);
@@ -501,9 +501,9 @@ void AnanSetLiftFrame(float tilt)
     if (fabs(frame) < ANAN_EPSILON)
         frame = 0;
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67cb, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(ANAN_MAN), frame, 0);
     for (index = 0; ananGamePlacement[index].character != ANAN_INVALID; index++) {
         if (ananGamePlacement[index].character == ANAN_MAN) {
             FTBL.EV_AT_SetPos(ananGamePlacement[index].character, ANAN_ALL_AXES, &ananGamePlacement[index].position);

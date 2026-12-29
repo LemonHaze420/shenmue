@@ -228,8 +228,8 @@ void Qdh1Main(std::uintptr_t argument)
     HLibTask *task;
     FTBL.SetPlayerControlEnabled(0);
     FTBL.SetLoadingBusy();
-    FTBL.EV_ControlPackageResources(2, 4, QDH_PACKAGE_NAME, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, QDH_PACKAGE_NAME, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, QDH_PACKAGE_NAME, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, QDH_PACKAGE_NAME, 0, 0);
     task = FTBL.HLib_EnqueueTaskWithParameter(QdhEventCallback, 4, 11, sizeof(QdhEventWork), TASK_EVNT);
     InitializeQdhEvent(task, entry);
 
@@ -612,7 +612,7 @@ void Qdh1EventCallback(void *data)
         }
 #endif
         FTBL.EV_FreeAuthorPak(0, "0289");
-        FTBL.EV_ControlPackageResources(0, 6, QDH_PACKAGE_NAME, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, QDH_PACKAGE_NAME, 0, 0);
         FTBL.scenFreeEvent(QDH_SCRIPT_NAME);
 
         FTBL.HLib_MarkCurrentTaskForCleanup();

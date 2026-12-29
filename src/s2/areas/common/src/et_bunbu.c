@@ -468,8 +468,8 @@ void ExecuteWarehouseScript(unsigned int *script)
             continue;
         case 0x80010034:
             if (!script[2])
-                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), WAREHOUSE_ARG(1), 0);
-            else if (!FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), WAREHOUSE_ARG(1), 0);
+            else if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
                 AdvanceWarehouseScript(script);
                 break;
             }
@@ -477,7 +477,7 @@ void ExecuteWarehouseScript(unsigned int *script)
             loop = 0;
             break;
         case 0x80010035:
-            FTBL.EV_ControlPackageResources(0, 6, (const void *)WAREHOUSE_ARG(1), 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, (const void *)WAREHOUSE_ARG(1), 0, 0);
             AdvanceWarehouseScript(script);
             break;
         case 0x80020036: {

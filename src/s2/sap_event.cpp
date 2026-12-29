@@ -187,7 +187,7 @@ void InitializeSapAuthorEvent(const char *authorBank, std::uintptr_t, const shen
 void SapPackageLoadCallback(void *taskData) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)sapEventData.packageName, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)sapEventData.packageName, 0))
         FTBL.HLib_SetCurrentTaskTo(SapPackageWaitCallback);
     else
         FTBL.DebugLogToFileRemoved("sap:PakWait(%d)\n", g_frameCounter);
@@ -207,7 +207,7 @@ void SapPackageWaitCallback(void *taskData) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 
     int i;
-    if ((sapEventData.pendingMask & 1) && !FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+    if ((sapEventData.pendingMask & 1) && !FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
         sapEventData.pendingMask &= ~1;
     for (i = 0; sapEventData.characters[i]; ++i) {
 #if defined(SHENMUE_SAP_BORROWED_NAMES)
@@ -256,7 +256,7 @@ void ReleaseSapAuthorEvent(void) {
 #else
     if (sapEventData.packageName[0])
 #endif
-        FTBL.EV_ControlPackageResources(0, 6, sapEventData.packageName, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, sapEventData.packageName, 0, 0);
     for (i = 0; sapEventData.characters[i]; ++i) {
         FTBL.npcFree(sapEventData.characters[i]);
         FTBL.npcLockUnlock(sapEventData.characters[i]);

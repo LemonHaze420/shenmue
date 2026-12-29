@@ -59,10 +59,10 @@ void QrdkInitializeCallback(void *data)
 
 void QrdkWaitPackageCallback(void *data)
 {
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)qrdkPackage, 0)) {
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, qrdkPackage, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, qrdkPackage, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)qrdkPackage, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qrdkPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, qrdkPackage, 0, 0);
         FTBL.HLib_SetCurrentTaskTo(QrdkLoadCharactersCallback);
     }
 }
@@ -127,8 +127,8 @@ void QrdkExitCallback(void *data)
             QrdkShowCharacter(qrdkCharacters[index]);
             FTBL.npcLockUnlock(qrdkCharacters[index]);
         }
-        if (FTBL.EV_ControlPackageResources(0, 5, qrdkPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qrdkPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qrdkPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qrdkPackage, 0, 0);
         FTBL.HLib_MarkCurrentTaskForCleanup();
         if (copy.parent)
             FTBL.HLib_ResolveDeferredCallback(copy.parent);
@@ -316,9 +316,9 @@ void QrdkGetDoorCallback(void *data)
             FTBL.doorPlayRigidMotion(work->door, doorMotion, 0.0f, 1.0f);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(QRDK_RYO), motion, 0);
             FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(QRDK_RYO), 0);
-            FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(QRDK_RYO), start, 0);
-            FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(QRDK_RYO), start, 0);
-            FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(QRDK_RYO), end, 0);
+            FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(QRDK_RYO), start, 0);
+            FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(QRDK_RYO), start, 0);
+            FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(QRDK_RYO), end, 0);
             switch (work->door) {
             case QRDK_R122:
                 FTBL.HLib_SetCurrentTaskTo(QrdkFoundCallback);

@@ -357,7 +357,7 @@ void __attribute__((section(".text.entry"))) Slt1Queue(const Slt1EnqueueParams *
         FTBL.EV_SetCharaControllerFlags(SHEN_NAME4('R', 'Y', 'O', '_'), 3, 0);
     } while (0);
     FTBL.EV_SetCharacterAlphaEnabled(SHEN_NAME4('R', 'Y', 'O', '_'), 0);
-    FTBL.EV_ControlPackageResources(2, 4, "SLT1", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SLT1", 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_FreeAuthorPak(1, "0112");
 #endif
@@ -1450,7 +1450,7 @@ void Slt1Exit(void *data) {
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, "SLT1", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SLT1", 0, 0);
     FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
 }

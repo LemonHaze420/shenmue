@@ -178,7 +178,7 @@ void YcpaEndChaseCallback(void *data) {
     EventDebugUnregister(3);
     FTBL.scenFreeEvent("YCPA.EV3");
     FTBL.EV_FreeAuthorPak(0, "0235");
-    FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YCPA", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #if !defined(YCPA_GAMEJAM_SUB)
     FTBL.npcSetCycleTimeLimitExpiry(SHEN_NAME4('c', 'y', 'l', 'f'), 20);
@@ -203,7 +203,7 @@ void YcpaEndChaseCallback(void *data) {
     }
 #endif
 #else
-    FTBL.EV_ControlPackageResources(0, 6, "YCPAMAIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YCPAMAIN", 0, 0);
     switch (ycpaSavedEvent) {
     case 9:
         timeLimit = 11;
@@ -597,10 +597,10 @@ void YcpaEndAdviceCallback(void *unused) {
     EventDebugUnregister(3);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.scenFreeEvent("YCPASUB.EV3");
-    FTBL.EV_ControlPackageResources(0, 6, "YCPASUB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YCPASUB", 0, 0);
 #else
     FTBL.scenFreeEvent("YCPA.EV3");
-    FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YCPA", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0235");
 #endif
     FTBL.EV_NPC_NewLoadSw_0(1);
@@ -672,7 +672,7 @@ void YcpaChangeAreaAfterAdvice(void *unused) {
     FTBL.HLib_MarkCurrentTaskForCleanup();
     EventDebugUnregister(3);
     FTBL.scenFreeEvent("YCPA.EV3");
-    FTBL.EV_ControlPackageResources(0, 6, "YCPA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "YCPA", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0235");
     FTBL.EV_NPC_NewLoadSw_0(1);
     if (FTBL.EV_GetShenmueFlag(0x3fd))

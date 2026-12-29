@@ -128,7 +128,7 @@ void QA22MainloopCallback(void *taskData) {
         return;
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY)
-    if (FTBL.EV_ControlPackageResources(0, 5, "KHIN", 0, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "KHIN", 0, 0))
         return;
 #else
     if (EV_pakUtils(PakCategory::Package, PakPackageOp::IsLoaded, reinterpret_cast<std::uintptr_t>("KHIN"), 0))
@@ -144,9 +144,9 @@ void QA22MainloopCallback(void *taskData) {
     EV_ResetFreeTalkFlags();
 #endif
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"KHIN", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"KHIN", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KHIN", 0, 0);
     FTBL.ExecuteCurrAreaMainFunc("KHIN.EV3", &authorParameter);
 #else
     const char *const directory = Filepath_Gen(FilepathGenMode::PackDirectory);

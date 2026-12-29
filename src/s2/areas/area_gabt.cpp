@@ -115,9 +115,9 @@ void QueueGabtAuthor(shen_name author) {
 void RunGabtEvent(int argument) {
     int entry = g_entryPoint;
     if (entry == 99) {
-        const char *directory = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, directory, (unsigned int)"GABT", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        const char *directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, (unsigned int)"GABT", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         QueueGabtMoleAttack(99);
     } else
         QueueGabtEvent(entry);
@@ -188,8 +188,8 @@ void PrepareGabtResources(GabtEventWork *work) {
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "GABT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "GABT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
     FTBL.CreateEventCharacter(3, 0, GABT_BASE);
     FTBL.CreateEventCharacter(3, 0, GABT_ATTACHMENT);
     FTBL.CreateEventCharacter(3, 0, GABT_PIVOT);
@@ -245,7 +245,7 @@ void RetireGabtEvent(GabtEventWork *work) {
         ++i;
     }
     FTBL.EV_FreeAuthorPak(0, "0232");
-    FTBL.EV_ControlPackageResources(0, 6, "GABT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "GABT", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.ActivateDefaultDoor(1, 0);
@@ -301,7 +301,7 @@ void GabtRootCallback(void *data) {
         work->state = 3;
         break;
     case 3:
-        FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
         FTBL.LoadBlurModelForCharacter_0(GABT_RYO, "RYO_B.MT7", 1.0f);
         FTBL.GetCharacterFaceCacheIndex(FTBL.ctrlGetCharaByName(GABT_RYO));
         FTBL.GetCharacterFaceCacheIndex(FTBL.ctrlGetCharaByName(GABT_GAI));
@@ -446,7 +446,7 @@ void GabtRootSequenceCallback(void *data) {
         case 103:
             FTBL.ReinitializeLights(0);
             FTBL.SetMapModelDataDefaultVertexShader();
-            FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
             FTBL.EV_lightLoad(SHEN_NAME4('l', '3', '0', '4'));
             FTBL.PushGlobalLightingProgram();
             ThrMakeChild(thr, GabtBattleSequenceCallback, SHEN_NAME4('B', 'S', 'B', 'T'), work, 0);
@@ -473,7 +473,7 @@ void GabtRootSequenceCallback(void *data) {
         case 109:
             FTBL.SetWeatherUpdateEnabledTo(0);
             FTBL.SetMapModelDataDefaultVertexShader();
-            FTBL.EV_ControlPackageResources(2, 2, "GABT", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "GABT", 0, 0);
             FTBL.EV_lightLoad(SHEN_NAME4('l', '3', '0', '4'));
             FTBL.PushGlobalLightingProgram();
             FTBL.SetLoadingBusy();

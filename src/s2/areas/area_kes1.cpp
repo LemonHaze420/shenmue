@@ -124,8 +124,8 @@ void AreaKES1Main(std::uint32_t) {
     CreateKES1Fire();
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.ExecuteCurrAreaMainFunc_Wrapper(2, (void *)-2);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"MPK01", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"MPK01", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.ExecuteCurrAreaMainFunc_Wrapper(2, (void *)-1);
     FTBL.EV_NPC_NewLoadSw_0(1);
 #else

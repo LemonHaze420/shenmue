@@ -76,7 +76,7 @@ void Bkw0Retire(Bkw0Work *work) {
     for (; work->motions[i]; ++i)
         FTBL.DeleteMotion(work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0068");
-    FTBL.EV_ControlPackageResources(0, 6, "BKW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BKW0", 0, 0);
     if (!work->selector) {
         FTBL.LoadCutsceneAndSoundProgramForArea();
         FTBL.EV_spmBeginSampleExecute(0);
@@ -154,8 +154,8 @@ void QueueBkw0Event(int selector) {
 }
 void Bkw0LoadResources(Bkw0Work *work) {
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "BKW0", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "BKW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "BKW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BKW0", 0, 0);
     FTBL.CreateEventCharacter(3, 0, BKW0_BASE);
     FTBL.EV_FreeAuthorPak(1, "0068");
     if (!work->selector) {
@@ -244,7 +244,7 @@ void Bkw0RootCallback(void *data) {
         FTBL.SetLoadingBusy();
         switch (work->selector) {
         case 0:
-            FTBL.EV_ControlPackageResources(2, 2, "BKW0", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BKW0", 0, 0);
             FTBL.LoadBlurModelForCharacter_0(BKW0_RYO, "RYO_B.MT7", 1);
             FTBL.LoadBlurModelForCharacter_0(BKW0_LKN, 0, 1);
             work->sequence = ThrCreate(Bkw0TrainingSequence, SHEN_NAME4('S', 'E', 'Q', 'P'), work);

@@ -52,9 +52,9 @@ void Setup0337(void)
     FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_SetNewSceneIndex();
 #if !defined(SHENMUE_EVENT_0337_PACKAGED)
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0337A", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "0337A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0337A", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "0337A", 0, 0);
 #endif
     FTBL.EV_FreeAuthorPak(1, "0337");
     FTBL.EV_SetWeatherInstruction(12, 0);
@@ -68,7 +68,7 @@ void Setup0337(void)
 void Cleanup0337(Area0337Parameter *parent)
 {
     EVT_UTL_FreeNPCChara(area0337Characters);
-    FTBL.EV_ControlPackageResources(0, 6, "0337A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0337A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0337");
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA_0337_RETURN) {

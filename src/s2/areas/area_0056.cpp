@@ -269,7 +269,7 @@ void CleanupE0056(E0056TaskParameter *parent)
 #endif
     FTBL.EV_FreeAuthorPak(0, "0056");
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(0, 6, "0056A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0056A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == AREA0056)
         FTBL.EV_scenQueueLoad(g_actNumber, AREA0056, g_entryPoint);

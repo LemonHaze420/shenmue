@@ -419,7 +419,7 @@ void RasterMemoLine(std::uint32_t line, std::string_view text) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
@@ -431,7 +431,7 @@ void RasterizeMemoLine(std::uint16_t *destination, const char *text, const char 
 #endif
 #define MEMO_AICA_COMMAND ExecuteAicaCommand
 #else
-#define MEMO_AICA_COMMAND shenExecuteAICACommand
+#define MEMO_AICA_COMMAND sondExecuteAICACommand
 #endif
 
 namespace {
@@ -1282,7 +1282,7 @@ void MEMO_Callback(void *) {
         if (loadState)
             EV_NPC_NewLoadSw(1);
         if (opened) {
-            g_uiElements[33].isVisible = GetUiFlag(2) != 0;
+            g_uiElements[static_cast<std::size_t>(UIElement::GameHudMoney)].isVisible = GetUiFlag(2) != 0;
             PrimeAicaEmulationForPause(1);
             PlayMemoAudio(-235);
             std::int32_t page = explicitPage;

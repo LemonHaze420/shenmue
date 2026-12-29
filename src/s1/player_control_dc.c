@@ -2094,8 +2094,8 @@ void CPCT_BeginSleepFade() {
     const ColourBlendPair fade = {{0, 0, 0, 0}, {255, 0, 0, 0}, 60};
     const MapControlData *const map = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
     RegisterFadeForTask(map->filmTask, &fade);
-    shenExecuteAICACommand(0xaa0, 1, 60);
-    shenExecuteAICACommand(0xaa0, 2, 60);
+    sondExecuteAICACommand(0xaa0, 1, 60);
+    sondExecuteAICACommand(0xaa0, 2, 60);
 }
 
 void CPCT_UpdateSleepSchedule(Character * unused, PlayerControlWork *control) {

@@ -482,7 +482,7 @@ std::int64_t ShenmueInit(GameConfig *config) {
     const float screenHeight = static_cast<float>(g_originalScreenHeight);
     const float screenWidth = static_cast<float>(g_originalScreenWidth);
     SetupDirectXWindow(0.0f, 0.0f, screenWidth, screenHeight);
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     Matrix4x4_SetupCameraProjectionMatrix(0x2aab, screenWidth / screenHeight, 0.1f, 60000.0f);
     SetActiveStack(MatrixStackType::DepthPrepass);
     SetupEffeTransform();

@@ -128,7 +128,7 @@ void InitializeRemainingOptionValues(EasyOptionState &state, std::uint32_t flags
 void ApplySoundMode(bool enabled) {
     void *const allocation = HLib_AllocMemBlock(0x4000, kBootRomAllocationToken);
     HLib_FreeTaskData(reinterpret_cast<HLib::TaskData *>(allocation), 0);
-    shenExecuteAICACommand(enabled ? 0x900a0U : 0x800a0U, 0, 0);
+    sondExecuteAICACommand(enabled ? 0x900a0U : 0x800a0U, 0, 0);
     SOND_ExecuteRawAicaCommand(static_cast<std::uint32_t>(((enabled ? 14 : 15) << 16) + 0x1ba0));
 }
 
@@ -250,7 +250,7 @@ bool ESOP_CloseOptionsMenu() {
     (void)CloseElement(kInformationBarElement);
     g_easyOptionState.state = kCleanup;
     ApplyOptionValues(g_easyOptionState);
-    shenExecuteAICACommand(0x900abU, 0, 0);
+    sondExecuteAICACommand(0x900abU, 0, 0);
     return true;
 }
 

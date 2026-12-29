@@ -1330,7 +1330,7 @@ bool UI_ICONAdvanceItemInfoPopup() {
         g_isPlayerGameStateActive = 6;
         icon.overlayMode = 7;
         icon.itemInfoPopupPhase = 1;
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         break;
     case 3:
         ++icon.itemInfoPopupFrames;
@@ -1614,7 +1614,7 @@ void HandleCassetteItemEvents() {
     const std::int16_t item = icon.sharedItemPreviewValue;
     if (icon.menuSelection == UIIconSystemMenuSelection::Items && item == -1) {
         icon.cassetteItemState = 0;
-        shenExecuteAICACommand(kUiRejectSound, 0, 0);
+        sondExecuteAICACommand(kUiRejectSound, 0, 0);
         return;
     }
     switch (icon.cassetteItemState) {
@@ -1654,7 +1654,7 @@ std::uint8_t UI_DecodeInputCode(std::uint16_t input, std::uint8_t allowedDirecti
 
 void UI_MoveInventorySelection(std::uint8_t input) {
     IconPresentationOwner &icon = g_iconPresentation;
-    shenExecuteAICACommand(0x200abU, 0, 0);
+    sondExecuteAICACommand(0x200abU, 0, 0);
     if (input == 0) {
         if (--icon.inventorySelectionPage < 0)
             icon.inventorySelectionPage = icon.inventoryPageCount;
@@ -1687,7 +1687,7 @@ void UI_ICISHandleInput() {
     icon.bufferedInitialPressMask = 0;
     const std::uint8_t input = UI_DecodeInputCode(pressed, 0x55);
     if (input == 9) {
-        shenExecuteAICACommand(0x100abU, 0, 0);
+        sondExecuteAICACommand(0x100abU, 0, 0);
         icon.menuState = UIIconSystemMenuState::CloseRequested;
         return;
     }
@@ -1705,7 +1705,7 @@ void UI_ICISHandleInput() {
     const std::int16_t item = g_playerStats.trialInventory[index].itemId;
     if (input == 8 && !(g_sceneId == 80 && (item == 34 || item == 39)) && !(g_playerStats.trialInventoryMetadata[index].values[1] & 2) && item != 0 &&
         item != 14 && item != 5) {
-        shenExecuteAICACommand(0x800abU, 0, 0);
+        sondExecuteAICACommand(0x800abU, 0, 0);
         return;
     }
     if (item == 0) {
@@ -1720,7 +1720,7 @@ void UI_ICISHandleInput() {
         icon.systemGameState = UIIconSystemGameState::Timex;
     } else if (input == 11 || (g_sceneId == 80 && (item == 34 || item == 39))) {
         if (!UI_ICLILoadSharedItemPreview(item)) {
-            shenExecuteAICACommand(0x800abU, 0, 0);
+            sondExecuteAICACommand(0x800abU, 0, 0);
             return;
         }
     } else {
@@ -1728,7 +1728,7 @@ void UI_ICISHandleInput() {
         icon.menuState = UIIconSystemMenuState::CloseRequested;
     }
     icon.iconFlags &= static_cast<std::uint16_t>(~0x20U);
-    shenExecuteAICACommand(0x500abU, 0, 0);
+    sondExecuteAICACommand(0x500abU, 0, 0);
 }
 #pragma endregion
 #endif
@@ -2070,7 +2070,7 @@ void UI_ICLIResetSharedItemMenu() {
         shenUpdateInputsInto(icon.itemLookPreviousInput);
     icon.sharedItemMenuState = 0;
     EnqueueEWZO(1, 0, 0);
-    shenExecuteAICACommand(kUiNavigateSound, 0, 0);
+    sondExecuteAICACommand(kUiNavigateSound, 0, 0);
     if (g_userResponse) {
         UIBaseRuntime &gameMenu = g_uiElements[kUiGameMenu];
         gameMenu.isHandledExternally = 0;
@@ -2394,7 +2394,7 @@ void ItemLook_Open() {
     if (!LoadItem()) {
         icon.sharedItemMenuState = 0;
         DestroySharedItemsMenuIfTrueResponse();
-        shenExecuteAICACommand(kUiRejectSound, 0, 0);
+        sondExecuteAICACommand(kUiRejectSound, 0, 0);
         icon.cassetteItemState = 0;
         return;
     }
@@ -2651,7 +2651,7 @@ void PlayCassette() {
     g_cassettePlayRequested = 0;
     const CassetteTapeState &tape = g_playerStats.cassetteTapes[static_cast<std::size_t>(g_icmcCassetteSelectedIndex + g_cassetteBaseIndex)];
     if (tape.id == 0xffU) {
-        shenExecuteAICACommand(kUiRejectSound, 0, 0);
+        sondExecuteAICACommand(kUiRejectSound, 0, 0);
         return;
     }
     if (!AccessBatteryLife(1, 1, 0) && !g_cassettePlayFlag) {
@@ -2671,7 +2671,7 @@ void PlayCassette() {
     std::snprintf(filename.data(), filename.size(), "%s.snd", cassette.streamName);
     const std::array<const char *, 8> banks{nullptr, nullptr, filename.data()};
     SND_LoadSND(banks);
-    shenExecuteAICACommand(cassette.soundCommand, 0, 0);
+    sondExecuteAICACommand(cassette.soundCommand, 0, 0);
     g_cassetteIndex = static_cast<std::int8_t>(tape.id);
     g_cassettePlaying = 1;
 #if SHENMUE_ENHANCEMENT_S1_CASSETTES_ANYWHERE

@@ -677,7 +677,7 @@ std::int32_t cvsHasValidConverseData(const ConversationBuffer *buffer) UI_NOEXCE
 #endif
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 std::int32_t camCtrlGetPerspectiveWrapper();
 void PrepareDrawWithMode(const LegacyIconSprite &sprite);
@@ -2167,7 +2167,7 @@ static bool UpdateMoneyCash() {
         else
             g_nativePlayerStats.segaCoins = moneyIconDisplay;
     }
-    shenExecuteAICACommand(0xd00ab, 0, 0);
+    sondExecuteAICACommand(0xd00ab, 0, 0);
 #endif
     return complete;
 }
@@ -2384,9 +2384,9 @@ static void UpdateMoneySelection() {
             moneyIconAmount = 0;
     }
     if (invalid)
-        shenExecuteAICACommand(0x800ab, 0, 0);
+        sondExecuteAICACommand(0x800ab, 0, 0);
     if (previous != moneyIconAmount)
-        shenExecuteAICACommand(0x500ab, 0, 0);
+        sondExecuteAICACommand(0x500ab, 0, 0);
     RequestHelpIconSelection(hints);
 #endif
 }

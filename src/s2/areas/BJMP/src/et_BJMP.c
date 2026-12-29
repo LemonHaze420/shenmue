@@ -18,15 +18,15 @@ void AreaBJMPMain(void)
     EVT_AT_SetPos(BJMP_DUMMY, BJMP_INVALID, 215.3f, 111.0f, 197.0f, 0);
     EVT_AT_SetAngY(BJMP_DUMMY, BJMP_INVALID, 270.0f, 0);
     Queue_EVT_AT_ReadChr(work->self, names);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)bjmpPackage, 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)bjmpPackage, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     BJMP_SET_GRAVITY(BJMP_RYO, 0);
     EventDebugRegister(BJMP_DEBUG_ID, DebugExit_Callback, work, 2000000000);
     FTBL.qteBattleUtil(0, 0, 0, 0, 0);
     FTBL.qteBattleUtil(2, 0, 0, 0, 0);
     FTBL.SetRenderClockAndCompassTo(1);
     FTBL.SetLoadingBusy();
-    FTBL.EV_ControlPackageResources(2, 4, bjmpPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bjmpPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene(bjmpCutscene);
     FTBL.EV_FreeAuthorPak(1, bjmpAuthorPak);
 }
@@ -272,7 +272,7 @@ void Exit_Callback(void *data)
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
     FTBL.SetScenarioCharacterKillMode(BJMP_DUMMY, 1);
-    FTBL.EV_ControlPackageResources(0, 6, bjmpPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, bjmpPackage, 0, 0);
     FTBL.SetPlayerControlEnabled(1);
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     FTBL.EV_scenQueueLoad(g_actNumber, BJMP_EXIT_AREA, 0);

@@ -219,8 +219,8 @@ void QdmrDoneCallback(void *data)
         return;
     FTBL.SetScreenFilmFade(32, 255, 0, 0, 0, 0, 0, 0, 0);
     FTBL.EV_EventSetUpHelpIcon_0(0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, qdmrPackage, 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, qdmrPackage, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrPackage, 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrPackage, 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("QFIX");
     FTBL.EV_LoadAudio("QFIX", 0);
     FTBL.EV_spmBeginSampleExecute(0);
@@ -243,7 +243,7 @@ void QdmrInitialize(void *data)
         }
         FTBL.HLib_SetCurrentTaskTo(QdmrInitialize2);
         FTBL.HLib_SetupTimedTask(work->task, -1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -310,7 +310,7 @@ int QdmrYuanAuthorCompletion(int phase, int value, HLibTask *parent)
 {
     QdmrWork *work;
     if (phase == 0) {
-        FTBL.EV_ControlPackageResources(2, 2, qdmrYuanPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qdmrYuanPackage, 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene(qdmrYuanCutscene);
         FTBL.EV_LoadAudio(qdmrYuanCutscene, 0);
         FTBL.EV_spmBeginSampleExecute(0);
@@ -379,7 +379,7 @@ void QdmrStartInitialAuthor(void *data)
             break;
         FTBL.qronRepositionPlayerForFloor(18);
         FTBL.EV_FreeAuthorPak(1, qdmrConversation);
-        FTBL.EV_ControlPackageResources(2, 2, qdmrPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qdmrPackage, 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene(qdmrCutscene);
         FTBL.EV_LoadAudio(qdmrCutscene, 1);
         FTBL.EV_spmBeginSampleExecute(0);
@@ -603,7 +603,7 @@ void QdmrStartTransition(void *data)
         work->flags |= 4;
         FTBL.HLib_SetCurrentTaskTo(QdmrMoveToTransition);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrTransitionPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrTransitionPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -671,7 +671,7 @@ void QdmrEndTransition(void *data)
         SetQdmrPlayerHandState(QDMR_PLAYER, 0);
         work->flags &= ~2;
         QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-        FTBL.EV_ControlPackageResources(0, 6, qdmrTransitionPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrTransitionPackage, 0, 0);
         FTBL.EV_FreeAuthorPak(0, qdmrConversation);
         work->timerRequests |= 0x40000000;
         work->timer = 10800;
@@ -908,7 +908,7 @@ void QdmrWaitNormalRoom(void *data)
             break;
         FTBL.HLib_SetCurrentTaskTo(QdmrNormalRoomPresentation);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrNormalPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrNormalPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -1041,8 +1041,8 @@ void QdmrEndNormalRoom(void *data)
         FTBL.doorLoopRigidMotion(work->door, 7234, -1.0f, 1.0f);
         FTBL.ReleaseDoor(work->door, QDMR_PLAYER);
         MarkQdmrRoomVisited(work->door, work->roomFlags);
-        if (FTBL.EV_ControlPackageResources(0, 5, qdmrNormalPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qdmrNormalPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrNormalPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrNormalPackage, 0, 0);
         rotation.x = 0;
         rotation.y = work->savedYaw;
         rotation.z = 0;
@@ -1069,7 +1069,7 @@ void QdmrOpenFirstRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrFirstConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitFirstRoomPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrFirstPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrFirstPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -1229,8 +1229,8 @@ void QdmrFirstRoomFight(void *data)
         MarkQdmrRoomVisited(work->door, work->roomFlags);
         if (FTBL.GetBtlStatus(FTBL.ctrlGetCharaByName(QDMR_PLAYER)) == 3) {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrFirstPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrFirstPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrFirstPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrFirstPackage, 0, 0);
             rotation.x = 0;
             rotation.z = 0;
             GetQdmrDoorPlacement(work->door, &origin, &rotation.y);
@@ -1249,8 +1249,8 @@ void QdmrFirstRoomFight(void *data)
             FTBL.camCtrlSetState(0);
         } else {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrFirstPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrFirstPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrFirstPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrFirstPackage, 0, 0);
             work->battleRetries++;
             FTBL.HLib_SetCurrentTaskTo(QdmrBeginRetry);
         }
@@ -1272,7 +1272,7 @@ void QdmrOpenSecondRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrSecondConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitSecondRoomPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrSecondPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrSecondPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -1433,8 +1433,8 @@ void QdmrSecondRoomFight(void *data)
         MarkQdmrRoomVisited(work->door, work->roomFlags);
         if (FTBL.GetBtlStatus(FTBL.ctrlGetCharaByName(QDMR_PLAYER)) == 3) {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrSecondPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrSecondPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrSecondPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrSecondPackage, 0, 0);
             rotation.x = 0;
             rotation.z = 0;
             GetQdmrDoorPlacement(work->door, &origin, &rotation.y);
@@ -1453,8 +1453,8 @@ void QdmrSecondRoomFight(void *data)
             FTBL.camCtrlSetState(0);
         } else {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrSecondPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrSecondPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrSecondPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrSecondPackage, 0, 0);
             work->battleRetries++;
             FTBL.HLib_SetCurrentTaskTo(QdmrBeginRetry);
         }
@@ -1476,7 +1476,7 @@ void QdmrOpenThirdRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrThirdConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitThirdRoomPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrThirdPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrThirdPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -1638,8 +1638,8 @@ void QdmrThirdRoomFight(void *data)
         MarkQdmrRoomVisited(work->door, work->roomFlags);
         if (FTBL.GetBtlStatus(FTBL.ctrlGetCharaByName(QDMR_PLAYER)) == 3) {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrThirdPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrThirdPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrThirdPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrThirdPackage, 0, 0);
             rotation.x = 0;
             rotation.z = 0;
             GetQdmrDoorPlacement(work->door, &origin, &rotation.y);
@@ -1658,8 +1658,8 @@ void QdmrThirdRoomFight(void *data)
             FTBL.camCtrlSetState(0);
         } else {
             QueueAreaLoopMotion(QDMR_PLAYER, 0xf002, 0, -1, 0.0f, -1.0f, 1.0f, 0.0f, 0, 2);
-            if (FTBL.EV_ControlPackageResources(0, 5, qdmrThirdPackage, 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, qdmrThirdPackage, 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrThirdPackage, 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrThirdPackage, 0, 0);
             work->battleRetries++;
             FTBL.HLib_SetCurrentTaskTo(QdmrBeginRetry);
         }
@@ -1679,7 +1679,7 @@ void QdmrRepeatFirstRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrNormalConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitFirstRepeatPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrNormalPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrNormalPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -1854,8 +1854,8 @@ void QdmrEndFirstRepeat(void *data)
         FTBL.doorLoopRigidMotion(work->door, 7234, -1.0f, 1.0f);
         FTBL.ReleaseDoor(work->door, QDMR_PLAYER);
         MarkQdmrRoomVisited(work->door, work->roomFlags);
-        if (FTBL.EV_ControlPackageResources(0, 5, qdmrNormalPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qdmrNormalPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrNormalPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrNormalPackage, 0, 0);
         rotation.x = 0;
         rotation.y = work->savedYaw;
         rotation.z = 0;
@@ -1880,7 +1880,7 @@ void QdmrRepeatSecondRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrNormalConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitSecondRepeatPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrNormalPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrNormalPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -2055,8 +2055,8 @@ void QdmrEndSecondRepeat(void *data)
         FTBL.doorLoopRigidMotion(work->door, 7234, -1.0f, 1.0f);
         FTBL.ReleaseDoor(work->door, QDMR_PLAYER);
         MarkQdmrRoomVisited(work->door, work->roomFlags);
-        if (FTBL.EV_ControlPackageResources(0, 5, qdmrNormalPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qdmrNormalPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrNormalPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrNormalPackage, 0, 0);
         rotation.x = 0;
         rotation.y = work->savedYaw;
         rotation.z = 0;
@@ -2081,7 +2081,7 @@ void QdmrRepeatThirdRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrNormalConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitThirdRepeatPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrNormalPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrNormalPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -2256,8 +2256,8 @@ void QdmrEndThirdRepeat(void *data)
         FTBL.doorLoopRigidMotion(work->door, 7234, -1.0f, 1.0f);
         FTBL.ReleaseDoor(work->door, QDMR_PLAYER);
         MarkQdmrRoomVisited(work->door, work->roomFlags);
-        if (FTBL.EV_ControlPackageResources(0, 5, qdmrNormalPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qdmrNormalPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrNormalPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrNormalPackage, 0, 0);
         rotation.x = 0;
         rotation.y = work->savedYaw;
         rotation.z = 0;
@@ -2284,7 +2284,7 @@ void QdmrOpenBingoRoom(void *data)
         FTBL.EV_FreeAuthorPak(1, qdmrConversation);
         FTBL.HLib_SetCurrentTaskTo(QdmrWaitBingoPackage);
         FTBL.HLib_SetupTaskDelay(-1);
-        QueueAreaLoopPackage(FTBL.Filepath_Gen(0), qdmrBingoPackage, ResolveAreaLoopParent);
+        QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), qdmrBingoPackage, ResolveAreaLoopParent);
         break;
     }
 }
@@ -2409,7 +2409,7 @@ void QdmrEndBingoOpening(void *data)
         FTBL.camCtrlUtil(15, 0);
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlSetState(0);
-        FTBL.EV_ControlPackageResources(2, 2, qdmrPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qdmrPackage, 0, 0);
         SetQdmrRoomProps(1);
         FTBL.flddSetPointFlagOnGrid(QDMR_QFIX, 0);
         FTBL.flddSetPointFlagOnGrid(QDMR_QFBA, 1);
@@ -2451,7 +2451,7 @@ void QdmrBingoFight(void *data)
             work->flags |= 1;
             break;
         }
-        FTBL.EV_ControlPackageResources(2, 2, qdmrPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qdmrPackage, 0, 0);
         SetQdmrRoomProps(0);
         FTBL.flddSetPointFlagOnGrid(QDMR_QFIX, 1);
         FTBL.flddSetPointFlagOnGrid(QDMR_QFBA, 0);
@@ -2504,8 +2504,8 @@ void QdmrBingoLose(void *data)
     if (FTBL.LeaveDoorSubscene(0)) {
         FTBL.ST_LoadTitleFade();
         RestoreAreaLoopCharacters(qdmrBingoNpcs, 0);
-        if (FTBL.EV_ControlPackageResources(0, 5, qdmrBingoPackage, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, qdmrBingoPackage, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrBingoPackage, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrBingoPackage, 0, 0);
         if (work) {
             work->battleRetries++;
             QdmrOpenBingoRoom(work);
@@ -2519,8 +2519,8 @@ void QdmrBingoWin(void *data)
 {
     QdmrWork *work = (QdmrWork *)data;
     RestoreAreaLoopCharacters(qdmrBingoNpcs, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, qdmrBingoPackage, 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, qdmrBingoPackage, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, qdmrBingoPackage, 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qdmrBingoPackage, 0, 0);
     FTBL.EV_FreeAuthorPak(0, qdmrConversation);
     SetAreaLoopCharacterControl(QDMR_PLAYER, 0);
     SetQdmrPlayerHandState(QDMR_PLAYER, 0);

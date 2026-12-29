@@ -7,17 +7,17 @@ void LoadLostActors(StreetWatchWork *work) {
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.EV_ResetFreeTalkFlags();
     work->audience = QueueStreetFightAudience(30, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QLBT", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QLBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QLBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QLBT", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QLBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QLBT", 0, 0);
     work->characters = Queue_EVT_AT_ReadChr(work->task, lostActors);
 }
 void UnloadLostActors(StreetWatchWork *work) {
     FTBL.SetPlayerControlEnabled(0);
     ET_AT_KillWork(work->characters);
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(0, 6, "QLBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QLBT", 0, 0);
     ReleaseStreetFightAudience(work->audience);
     FTBL.HLib_DestroyTaskInternal(work->task);
 }

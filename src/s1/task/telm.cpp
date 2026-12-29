@@ -127,14 +127,14 @@ bool SettleTelmDial(std::int32_t &yaw, std::int32_t angle, std::int32_t &velocit
 void UpdateRingCadence(TelephoneWork &phone) {
     if (phone.ringAudioPhase) {
         if (phone.ringAudioTimer == 1.0f) {
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             phone.audioResetLatched = 1;
         } else if (phone.ringAudioTimer > 18.0f) {
             phone.ringAudioPhase = 0;
             phone.ringAudioTimer = 0.0f;
         }
     } else if (phone.ringAudioTimer == 1.0f) {
-        shenExecuteAICACommand(0x705abU, 0, 0);
+        sondExecuteAICACommand(0x705abU, 0, 0);
         phone.audioResetLatched = 0;
     } else if (phone.ringAudioTimer > 15.0f) {
         phone.ringAudioPhase = 1;
@@ -202,13 +202,13 @@ void HandMot_ReadSequenceFCV(TelephoneWork &phone, TelmHandSequence &sequence) {
             for (std::size_t row = 0; kHandCueTable[row] != -1; row += 4) {
                 if (!sequence.firstCuePlayed && kHandCueTable[row] == sequence.sequenceId &&
                     kHandCueTable[row + 1] <= static_cast<std::int32_t>(sequence.frame)) {
-                    shenExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 2]), 0, 0);
+                    sondExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 2]), 0, 0);
                     phone.audioResetLatched = kHandCueTable[row + 2] == 0x605ab;
                     sequence.firstCuePlayed = 1;
                 }
                 if (!sequence.secondCuePlayed && kHandCueTable[row] == sequence.sequenceId &&
                     kHandCueTable[row + 3] <= static_cast<std::int32_t>(sequence.frame)) {
-                    shenExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 4]), 0, 0);
+                    sondExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 4]), 0, 0);
                     phone.audioResetLatched = kHandCueTable[row + 4] == 0x605ab;
                     sequence.secondCuePlayed = 1;
                 }
@@ -218,7 +218,7 @@ void HandMot_ReadSequenceFCV(TelephoneWork &phone, TelmHandSequence &sequence) {
         if (sequence.cuesEnabled) {
             for (std::size_t row = 0; kHandCueTable[row] != -1; row += 4) {
                 if (!sequence.secondCuePlayed && kHandCueTable[row] == sequence.sequenceId && kHandCueTable[row + 3] == 0) {
-                    shenExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 4]), 0, 0);
+                    sondExecuteAICACommand(static_cast<std::uint32_t>(kHandCueTable[row + 4]), 0, 0);
                     phone.audioResetLatched = kHandCueTable[row + 4] == 0x605ab;
                     sequence.secondCuePlayed = 1;
                 }
@@ -540,7 +540,7 @@ void telmMain(Character *, TelephoneWork &phone) {
         return;
     }
     if (!ranLastFrame && phone.audioResetLatched) {
-        shenExecuteAICACommand(0x605abU, 0, 0);
+        sondExecuteAICACommand(0x605abU, 0, 0);
         phone.audioResetLatched = 1;
     }
 
@@ -597,7 +597,7 @@ void telmMain(Character *, TelephoneWork &phone) {
                 shenChainToTargetFor(phone, point, phone.dialFollowPosition, phone.dialCurrentYaw);
                 TELM_StartHandSequence(
                     phone.cameraSequence, phone.cameraNode, &cameraOffscreen, &point, 30.0f, nullptr, 0.0f, 582, 0.0f, 0.0f, 0.5f, 30.0f, 30.0f, 1, 1);
-                shenExecuteAICACommand(0x705abU, 0, 0);
+                sondExecuteAICACommand(0x705abU, 0, 0);
                 phone.audioResetLatched = 0;
             } else {
                 Character *const camera = phone.cameraNode;
@@ -611,7 +611,7 @@ void telmMain(Character *, TelephoneWork &phone) {
                     phone.cameraSequence, camera, &cameraOffscreen, &point, 30.0f, &aim, kSeqFramesPerSecond, 587, 0.0f, 24.0f, 0.5f, 30.0f, 30.0f, 0, 1);
                 authInitAndStartSequence(phone, phone.dialAuthStartPosition, phone.dialAuthEndPosition, 1.25f);
             }
-            shenExecuteAICACommand(0x6abU, 0, 0);
+            sondExecuteAICACommand(0x6abU, 0, 0);
             phone.audioResetLatched = 0;
             state = 2;
             if (stateFrame >= 43 && phone.ownerNode)
@@ -640,7 +640,7 @@ void telmMain(Character *, TelephoneWork &phone) {
                 state = 18;
             } else {
                 state = 12;
-                shenExecuteAICACommand(0x605abU, 0, 0);
+                sondExecuteAICACommand(0x605abU, 0, 0);
                 phone.audioResetLatched = 1;
             }
         }
@@ -659,9 +659,9 @@ void telmMain(Character *, TelephoneWork &phone) {
                 phone.cameraSequence, phone.cameraNode, &from, &cameraOffscreen, 30.0f, nullptr, 0.0f, 582, 0.0f, 0.0f, 0.5f, 30.0f, 30.0f, 0, 1);
             phone.currentPeerNode = nullptr;
             phone.currentPeerMode = -1;
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             phone.audioResetLatched = 0;
-            shenExecuteAICACommand(0x106abU, 0, 0);
+            sondExecuteAICACommand(0x106abU, 0, 0);
             state = 4;
             phone.audioResetLatched = 0;
         }
@@ -690,7 +690,7 @@ void telmMain(Character *, TelephoneWork &phone) {
         if (phone.previousState == 8 && stateFrame < 38)
             UpdateRingCadence(phone);
         if (!cameraMoving && !phone.cameraSequence.state) {
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             phone.audioResetLatched = 0;
             const Vector3 *authStart = &phone.callAuthStartPosition;
             const Vector3 *authEnd = &phone.callAuthEndPosition;
@@ -722,9 +722,9 @@ void telmMain(Character *, TelephoneWork &phone) {
             authInitAndStartSequence(phone, *authStart, *authEnd, 1.25f);
         }
         if (stateFrame == 38) {
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             phone.audioResetLatched = 0;
-            shenExecuteAICACommand(0x106abU, 0, 0);
+            sondExecuteAICACommand(0x106abU, 0, 0);
             phone.audioResetLatched = 0;
             shenGetNodeByChildIdx(phone.hmdl, 0)->position.y = phone.receiverBaseY;
             std::memset(phone.dialedDigits, 0, sizeof(phone.dialedDigits));
@@ -741,7 +741,7 @@ void telmMain(Character *, TelephoneWork &phone) {
     case 7:
         if (!cameraMoving && !phone.cameraSequence.state) {
             phone.receiverAnimTimer = 100.0f;
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             phone.audioResetLatched = 1;
             state = 12;
         }
@@ -755,7 +755,7 @@ void telmMain(Character *, TelephoneWork &phone) {
         UpdateRingCadence(phone);
         if ((TelmPressed(phone) & 0x200U) != 0 || static_cast<double>(stateFrame) > 60.0) {
             if (phone.phoneVariant == 2) {
-                shenExecuteAICACommand(0x705abU, 0, 0);
+                sondExecuteAICACommand(0x705abU, 0, 0);
                 phone.audioResetLatched = 0;
             }
             authInitAndStartSequence(phone, phone.dialAuthStartPosition, phone.dialAuthEndPosition, 1.25f);
@@ -846,7 +846,7 @@ void telmMain(Character *, TelephoneWork &phone) {
             phone.stateTimer = 0;
             phone.ringAudioPhase = 1;
             phone.ringAudioTimer = 0.0f;
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             phone.audioResetLatched = 0;
             state = 8;
         }
@@ -862,7 +862,7 @@ void telmMain(Character *, TelephoneWork &phone) {
         if (!phone.cameraSequence.state) {
             shenChainToTargetFor(phone, point, phone.digitPopupPosition, phone.dialCurrentYaw);
             TELM_StartHandSequence(phone.cameraSequence, phone.cameraNode, nullptr, &point, 7.0f, nullptr, 0.0f, -587, 1.0f, 8.0f, 1.0f, 10.0f, 10.0f, 0, 0);
-            shenExecuteAICACommand(0x705abU, 0, 0);
+            sondExecuteAICACommand(0x705abU, 0, 0);
             phone.audioResetLatched = 0;
             state = 14;
         }
@@ -873,7 +873,7 @@ void telmMain(Character *, TelephoneWork &phone) {
             if (!cameraMoving) {
                 phone.dialTargetYawVelocity = 2548;
                 phone.dialYawVelocity = 2548;
-                shenExecuteAICACommand(0x5abU, 0, 0);
+                sondExecuteAICACommand(0x5abU, 0, 0);
                 phone.audioResetLatched = 0;
             }
         } else {
@@ -884,7 +884,7 @@ void telmMain(Character *, TelephoneWork &phone) {
                 shenChainToTargetFor(phone, point, phone.numberDisplayPosition, static_cast<std::int16_t>(angle));
                 TELM_StartHandSequence(
                     phone.cameraSequence, phone.cameraNode, nullptr, &point, 15.0f, nullptr, 0.0f, 587, 15.0f, 23.0f, 1.2f, 0.0f, 0.0f, 0, 0);
-                shenExecuteAICACommand(0x105abU, 0, 0);
+                sondExecuteAICACommand(0x105abU, 0, 0);
                 state = 15;
                 phone.audioResetLatched = 0;
             }
@@ -903,7 +903,7 @@ void telmMain(Character *, TelephoneWork &phone) {
             phone.dialTargetDigitDelta = 0;
             phone.dialDigitIndex = 5;
             phone.dialCurrentYaw = 21845;
-            shenExecuteAICACommand(0x205abU, 0, 0);
+            sondExecuteAICACommand(0x205abU, 0, 0);
             phone.audioResetLatched = 0;
             state = 16;
         }
@@ -912,7 +912,7 @@ void telmMain(Character *, TelephoneWork &phone) {
     case 16: {
         if (SettleTelmDial(phone.dialTargetYaw, TelmDialAngle(phone.dialTargetDigitDelta), phone.dialTargetYawVelocity)) {
             phone.selectionIdleTimer = 0;
-            shenExecuteAICACommand(0x305abU, 0, 0);
+            sondExecuteAICACommand(0x305abU, 0, 0);
             phone.audioResetLatched = 0;
 #if SHENMUE_LOCAL_BATTLE_ENABLED || (SHENMUE_ENHANCEMENT_STEAM_S1_MP && SHENMUE_IS_S1 && SHENMUE_IS_PC)
             bool multiplayerCall = false;
@@ -1008,9 +1008,9 @@ void telmMain(Character *, TelephoneWork &phone) {
             const Vector3i aim{phone.savedCameraRot.x, cameraRotation.y, cameraRotation.z};
             TELM_StartHandSequence(phone.cameraSequence, camera, &from, &point, 30.0f, &aim, kSeqFramesPerSecond, 582, 0.0f, 0.0f, 0.5f, 30.0f, 30.0f, 1, 1);
             state = 12;
-            shenExecuteAICACommand(0x206abU, 0, 0);
+            sondExecuteAICACommand(0x206abU, 0, 0);
             phone.audioResetLatched = 0;
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             phone.audioResetLatched = 1;
             authInitAndStartSequence(phone, phone.callAuthStartPosition, phone.callAuthEndPosition, 1.25f);
             if (!phone.coinChargeApplied) {
@@ -1027,7 +1027,7 @@ void telmMain(Character *, TelephoneWork &phone) {
             phone.dialDigitIndex = 5;
             phone.dialCurrentYaw = 21845;
             state = 18;
-            shenExecuteAICACommand(0x306abU, 0, 0);
+            sondExecuteAICACommand(0x306abU, 0, 0);
             phone.audioResetLatched = 0;
         }
         handFollow = 0;
@@ -1324,7 +1324,7 @@ void TELM_Callback(Character *character, void *payload) {
         const bool resumed = phone.pauseCountdown == 11;
         phone.padInput = pad ? reinterpret_cast<InputSlot *>(&pad->enabled) : nullptr;
         if (resumed && phone.audioResetLatched && !g_notebookHelpOverrideActive) {
-            shenExecuteAICACommand(0x605abU, 0, 0);
+            sondExecuteAICACommand(0x605abU, 0, 0);
             phone.audioResetLatched = 1;
         }
         telmMain(character, phone);

@@ -4,8 +4,8 @@
 const char ananCreateTaskError[] = "error!! can't create task!! in ANAN.EV2\n";
 
 #define ANAN_FREE_PACKAGE(name) \
-    if (FTBL.EV_ControlPackageResources(0, 5, name, 0, 0)) \
-        FTBL.EV_ControlPackageResources(0, 6, name, 0, 0)
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, name, 0, 0)) \
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, name, 0, 0)
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void AnanFinish(void *data)
@@ -253,9 +253,9 @@ void AnanLoadBoard(void *data)
     int state;
     if (!pak)
         return;
-    if (!FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANBORD", 0))
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANBORD", 0))
         return;
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     origin = ananBoardOrigin;
     rotation = ananBoardRotation;
     position = ananFirstEntryPlacement[2].position;
@@ -285,9 +285,9 @@ void AnanInitialize(void *data)
         work->lifecycle |= 0x100;
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANAN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "ANAN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANAN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANAN", 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene("0020E000.smp");
         FTBL.EV_LoadAudio("0020E000", 0);
         FTBL.EV_FreeAuthorPak(1, "0020");
@@ -311,9 +311,9 @@ void AnanInitialize(void *data)
         center = ananBoardOrigin;
         FTBL.npcSetAreaName(ANAN_NPC_REGION, &center, 5.5f, 1);
         work->lifecycle |= 0x400;
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANAN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "ANAN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANAN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANAN", 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene("0020E000.smp");
         FTBL.EV_LoadAudio("0020E000", 0);
         FTBL.EV_spmBeginSampleExecute(0);
@@ -397,9 +397,9 @@ void AnanBeginEntry(void *data)
                 FTBL.EV_AT_SetPos(placements[index].character, ANAN_ALL_AXES, &placements[index].position);
                 FTBL.EV_AT_SetAngY_0(placements[index].character, ANAN_ALL_AXES, &placements[index].rotation, 0);
             }
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANSTRT", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "ANANSTRT", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANSTRT", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANSTRT", 0, 0);
             FTBL.HLib_SetCurrentTaskTo(AnanBeginFirstChoice);
             FTBL.EV_NPC_NewLoadSw_0(1);
             center = ananBoardOrigin;
@@ -443,9 +443,9 @@ void AnanBeginEntry(void *data)
                 FTBL.EV_AT_SetPos(placements[index].character, ANAN_ALL_AXES, &placements[index].position);
                 FTBL.EV_AT_SetAngY_0(placements[index].character, ANAN_ALL_AXES, &placements[index].rotation, 0);
             }
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANSTRT", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "ANANSTRT", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANSTRT", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANSTRT", 0, 0);
             FTBL.HLib_SetCurrentTaskTo(AnanBeginFirstChoice);
             FTBL.EV_NPC_NewLoadSw_0(1);
             work->targets[0] = ANAN_INVALID;
@@ -558,8 +558,8 @@ void AnanWaitFirstChoice(void *data)
             FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c4, 0);
             FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
-            FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
-            FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
+            FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
+            FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
             FTBL.HLib_SetCurrentTaskTo(AnanExplain);
             FTBL.HLib_SetupTaskDelay(-1);
             QueueAnanVoice("0020A002", 1, 0, 80, 0);
@@ -605,8 +605,8 @@ void AnanWaitFirstChoice(void *data)
             FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c5, 0);
             FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
-            FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
-            FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
+            FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
+            FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 40.0f, 0);
             FTBL.HLib_SetCurrentTaskTo(AnanExplain);
             FTBL.HLib_SetupTaskDelay(-1);
             QueueAnanVoice("0020A002", 1, 0, 80, 0);
@@ -661,8 +661,8 @@ void AnanExplain(void *data)
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_RYO), 1.2f, 0);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c5, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(ANAN_MAN), 71, 0, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.2f, 0);
         FTBL.SetScreenFilmFade(32, 255, 0, 0, 0, 0, 0, 0, 0);
@@ -706,8 +706,8 @@ void AnanExplain(void *data)
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_RYO), 1.2f, 0);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c6, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 220.0f, 0);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(ANAN_MAN), 71, 0, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.2f, 0);
         FTBL.SetScreenFilmFade(32, 255, 0, 0, 0, 0, 0, 0, 0);
@@ -740,8 +740,8 @@ void AnanBeginAngry(void *data)
         }
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c3, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(ANAN_MAN), 9, 2);
         FTBL.HLib_SetCurrentTaskTo(AnanPlayAngryAuthor);
@@ -764,8 +764,8 @@ void AnanBeginAngry(void *data)
         }
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), 0x67c4, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), 180.0f, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(ANAN_MAN), 9, 2);
         FTBL.HLib_SetCurrentTaskTo(AnanPlayAngryAuthor);
@@ -793,9 +793,9 @@ void AnanPlayAngryAuthor(void *data)
             } else {
                 FTBL.EV_NPC_NewLoadSw_0(0);
                 FTBL.EV_ResetFreeTalkFlags();
-                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANANGR", 0);
-                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-                FTBL.EV_ControlPackageResources(2, 2, "ANANANGR", 0, 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANANGR", 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+                FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANANGR", 0, 0);
                 FTBL.HLib_SetCurrentTaskTo(AnanFinishAuthor);
                 FTBL.EV_NPC_NewLoadSw_0(1);
                 work->targets[0] = ANAN_INVALID;
@@ -838,8 +838,8 @@ void AnanBeginTimeOver(void *data)
         }
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), motion, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(ANAN_MAN), 9, 2);
         FTBL.HLib_SetCurrentTaskTo(AnanPlayTimeOverAuthor);
@@ -871,8 +871,8 @@ void AnanBeginTimeOver(void *data)
         }
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(ANAN_MAN), 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ANAN_MAN), motion, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ANAN_MAN), time, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ANAN_MAN), 1.0f, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(ANAN_MAN), 9, 2);
         FTBL.HLib_SetCurrentTaskTo(AnanPlayTimeOverAuthor);
@@ -921,9 +921,9 @@ void AnanPlayTimeOverAuthor(void *data)
                 next = AnanFinishTimeOver;
                 finishBeforeUnload = 1;
             }
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)package, 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, package, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)package, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, package, 0, 0);
             FTBL.HLib_SetCurrentTaskTo(next);
             FTBL.EV_NPC_NewLoadSw_0(1);
             work->targets[0] = ANAN_INVALID;
@@ -1007,9 +1007,9 @@ void AnanSuccess(void *data)
             work->entry |= 0x80000000U;
             FTBL.EV_NPC_NewLoadSw_0(0);
             FTBL.EV_ResetFreeTalkFlags();
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANSCC", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "ANANSCC", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANSCC", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANSCC", 0, 0);
             FTBL.HLib_SetCurrentTaskTo(AnanFinishAuthor);
             FTBL.EV_NPC_NewLoadSw_0(1);
             work->targets[0] = ANAN_INVALID;
@@ -1069,9 +1069,9 @@ void AnanFailure(void *data)
             }
             FTBL.EV_NPC_NewLoadSw_0(0);
             FTBL.EV_ResetFreeTalkFlags();
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)package, 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, package, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)package, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, package, 0, 0);
             FTBL.HLib_SetCurrentTaskTo(next);
             FTBL.EV_NPC_NewLoadSw_0(1);
             work->targets[0] = ANAN_INVALID;
@@ -1179,9 +1179,9 @@ void AnanWaitRetry(void *data)
             } else {
                 FTBL.EV_NPC_NewLoadSw_0(0);
                 FTBL.EV_ResetFreeTalkFlags();
-                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANFIR2", 0);
-                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-                FTBL.EV_ControlPackageResources(2, 2, "ANANFIR2", 0, 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANFIR2", 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+                FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANFIR2", 0, 0);
                 FTBL.HLib_SetCurrentTaskTo(AnanFinishFailure);
                 FTBL.EV_NPC_NewLoadSw_0(1);
                 work->targets[0] = ANAN_INVALID;
@@ -1233,9 +1233,9 @@ void AnanWaitRetry(void *data)
             } else {
                 FTBL.EV_NPC_NewLoadSw_0(0);
                 FTBL.EV_ResetFreeTalkFlags();
-                FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ANANFIR2", 0);
-                FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-                FTBL.EV_ControlPackageResources(2, 2, "ANANFIR2", 0, 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ANANFIR2", 0);
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+                FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ANANFIR2", 0, 0);
                 FTBL.HLib_SetCurrentTaskTo(AnanFinishFailure);
                 FTBL.EV_NPC_NewLoadSw_0(1);
                 work->targets[0] = ANAN_INVALID;
@@ -1742,7 +1742,7 @@ void QueueAnanCamera(const char *package, int camera, shen_name base, int delay)
     int length, index;
     if (delay <= 0) {
         if (package && *package)
-            FTBL.EV_ControlPackageResources(2, 4, package, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, package, 0, 0);
         if (base)
             FTBL.EVS_LoopCamera(camera, base, base);
         else
@@ -1777,7 +1777,7 @@ void AnanCamera(void *data)
         if (--work->delay <= 0) {
             package = work->package;
             if (package && *package)
-                FTBL.EV_ControlPackageResources(2, 4, package, 0, 0);
+                FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, package, 0, 0);
             if (work->base)
                 FTBL.EVS_LoopCamera(work->camera, work->base, work->base);
             else

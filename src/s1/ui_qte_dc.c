@@ -204,7 +204,7 @@ void UI_ICMCMainCallback(TaskData *taskData) {
 
     case 2:
         if (flags & 1U)
-            shenExecuteAICACommand(0x700ab, 0, 0);
+            sondExecuteAICACommand(0x700ab, 0, 0);
         UI_ICONCaptureInput(2);
         work->state = 1;
         UI_ICONSetSubmenuMode(11);
@@ -313,17 +313,17 @@ void UI_QteReadInput() {
     if (mask) {
         work->result = ((int16_t)(mask));
         if (count >= 2 || ((g_qteOverlayWork.result & 0xf00U) && ((int8_t)(g_qteOverlayWork.result)))) {
-            (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0x900ab, 0, 0) : shenExecuteAICACommand(0xa00ab, 0, 0);
+            (work->flags & 8U) && (work->flags & 1U) ? sondExecuteAICACommand(0x900ab, 0, 0) : sondExecuteAICACommand(0xa00ab, 0, 0);
             work->result = 0;
             UpdateAveragedRuntimeStatPageSlot(1, work->elapsed);
         } else {
             if (work->result == (int16_t)work->expectedStatus) {
                 work->result |= 0x2000;
-                (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0xa00ab, 0, 0) : shenExecuteAICACommand(0x900ab, 0, 0);
+                (work->flags & 8U) && (work->flags & 1U) ? sondExecuteAICACommand(0xa00ab, 0, 0) : sondExecuteAICACommand(0x900ab, 0, 0);
                 UpdateAveragedRuntimeStatPageSlot(0, work->elapsed);
             } else {
                 work->result = 0;
-                (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0x900ab, 0, 0) : shenExecuteAICACommand(0xa00ab, 0, 0);
+                (work->flags & 8U) && (work->flags & 1U) ? sondExecuteAICACommand(0x900ab, 0, 0) : sondExecuteAICACommand(0xa00ab, 0, 0);
                 UpdateAveragedRuntimeStatPageSlot(1, work->elapsed);
             }
         }
@@ -335,7 +335,7 @@ void UI_QteReadInput() {
             g_qtePreviousResult = work->result;
             work->state = 4;
             work->timeoutFrames = 0;
-            (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0x900ab, 0, 0) : shenExecuteAICACommand(0xa00ab, 0, 0);
+            (work->flags & 8U) && (work->flags & 1U) ? sondExecuteAICACommand(0x900ab, 0, 0) : sondExecuteAICACommand(0xa00ab, 0, 0);
             UpdateAveragedRuntimeStatPageSlot(1, work->elapsed);
             g_qteRequested = 1;
         }
@@ -377,17 +377,17 @@ void UI_QteReadInput() {
     if (mask) {
         work->result = ((int16_t)(mask));
         if (count >= 2 || ((mask & 0xf00U) && ((int8_t)(mask)))) {
-            shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
+            sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
             work->result = 0;
             work->flags &= 0xefU;
         } else if (mask == work->expectedStatus) {
             work->result = ((int16_t)(mask | 0x2000U));
-            shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0xa00ab : 0x900ab, 0, 0);
+            sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0xa00ab : 0x900ab, 0, 0);
             if (work->flags & 4U)
                 work->flags |= 0x10U;
         } else {
             work->result = 0;
-            shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
+            sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
             work->flags &= 0xefU;
         }
         work->state = 4;
@@ -399,7 +399,7 @@ void UI_QteReadInput() {
             g_qtePreviousResult = work->result;
             work->state = 4;
             work->timeoutFrames = 0;
-            shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
+            sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
             work->flags &= 0xefU;
             g_qteRequested = 1;
         }
@@ -433,7 +433,7 @@ void UI_QteReadDirectionInput() {
 #endif
     if (expected & mask) {
         work->result = ((int16_t)(mask | 0x2000U));
-        (work->flags & 8) && (work->flags & 1U) ? shenExecuteAICACommand(0xa00ab, 0, 0) : shenExecuteAICACommand(0x900ab, 0, 0);
+        (work->flags & 8) && (work->flags & 1U) ? sondExecuteAICACommand(0xa00ab, 0, 0) : sondExecuteAICACommand(0x900ab, 0, 0);
         work->state = 4;
         UpdateAveragedRuntimeStatPageSlot(0, work->elapsed);
     } else if (work->timeoutFrames != 0x80) {
@@ -442,7 +442,7 @@ void UI_QteReadDirectionInput() {
             g_qtePreviousResult = work->result;
             work->state = 4;
             work->timeoutFrames = 0;
-            (work->flags & 8U) && (work->flags & 1U) ? shenExecuteAICACommand(0x900ab, 0, 0) : shenExecuteAICACommand(0xa00ab, 0, 0);
+            (work->flags & 8U) && (work->flags & 1U) ? sondExecuteAICACommand(0x900ab, 0, 0) : sondExecuteAICACommand(0xa00ab, 0, 0);
             UpdateAveragedRuntimeStatPageSlot(1, work->elapsed);
             g_qteRequested = 1;
         }
@@ -469,7 +469,7 @@ void UI_QteReadDirectionInput() {
     }
     if (work->expectedStatus & mask) {
         work->result = ((int16_t)(mask | 0x2000U));
-        shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0xa00ab : 0x900ab, 0, 0);
+        sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0xa00ab : 0x900ab, 0, 0);
         work->state = 4;
     } else if (work->timeoutFrames != 0x80) {
         work->elapsed = ((int16_t)(((uint16_t)(work->elapsed)) + 1U));
@@ -478,7 +478,7 @@ void UI_QteReadDirectionInput() {
             g_qtePreviousResult = work->result;
             work->state = 4;
             work->timeoutFrames = 0;
-            shenExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
+            sondExecuteAICACommand((work->flags & 8U) && (work->flags & 1U) ? 0x900ab : 0xa00ab, 0, 0);
             g_qteRequested = 1;
         }
     }
@@ -526,7 +526,7 @@ void UI_QteUpdateBlink() {
             g_qteAnimation = 0;
         }
         if (g_qteAnimation == 1 && (g_qteOverlayWork.flags & 1U))
-            shenExecuteAICACommand(0x700ab, 0, 0);
+            sondExecuteAICACommand(0x700ab, 0, 0);
     } else {
 #if SHENMUE_IS_S1
         if (++g_qteAnimation >= g_qteFlashOffFrames) {

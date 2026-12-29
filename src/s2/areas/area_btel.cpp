@@ -40,11 +40,11 @@ Vector3i btelExitRotation = {0, 50112, 0};
 void PreparePackage(void)
 {
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"BTEL", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"BTEL", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0309A000");
-    FTBL.EV_ControlPackageResources(2, 4, "BTEL", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "BTEL", 0, 0);
     FTBL.EV_LoadAudio("0309A000", 0);
     FTBL.EV_spmBeginSampleExecute(0);
 }
@@ -65,7 +65,7 @@ void Exit(BtelBattleWork *work)
     FTBL.EV_DisableCharacterDisplay(BTEL_PROP_B);
     ET_AT_KillWork(work->characters);
     EventDebugUnregister(BTEL_DEBUG_ID);
-    FTBL.EV_ControlPackageResources(0, 6, "BTEL", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BTEL", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);

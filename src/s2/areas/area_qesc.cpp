@@ -77,11 +77,11 @@ void InitializeQescEscape(QescEventWork *work)
     work->characters = Queue_EVT_AT_ReadChr(work->task, qescCharacters);
     work->motion = FTBL.ReadMotiFromDirectory(g_actNumber, g_currentMap, "ZAKO.MOT");
     ResetQescEscapeState(&work->state);
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, directory, (int)"QESC", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QESC", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QESC", 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, (int)"QESC", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QESC", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QESC", 0, 0);
     if (g_currentMap == AREA_QESC) {
         FTBL.SetWeatherUpdateEnabledTo(0);
         FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
@@ -93,7 +93,7 @@ void InitializeQescEscape(QescEventWork *work)
 void ReleaseQescEscape(QescEventWork *work)
 {
     FTBL.DeleteMotion(work->motion);
-    FTBL.EV_ControlPackageResources(0, 6, "QESC", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QESC", 0, 0);
     ET_AT_KillWork(work->characters);
 }
 #endif

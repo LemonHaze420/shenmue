@@ -279,7 +279,7 @@ void Cleanup(AreaAuthorTaskParameter *parent)
     EVT_AT_SetPos(RYO_CHARACTER, INVALID_CHARACTER, 107.8f, 100, 204.5f, 0);
     EVT_AT_SetAng(RYO_CHARACTER, INVALID_CHARACTER, 0, 90, 0, 0);
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "0029A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0029A", 0, 0);
 #else
     EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("0029A"), 0);
 #endif

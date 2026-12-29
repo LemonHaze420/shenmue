@@ -308,7 +308,7 @@ void Cleanup0549(Area0549TaskParameter *parent)
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         FTBL.EV_scenQueueLoad(-1, 0, 0);
 #else
-        FTBL.shenQueueChangeModuleAndScene(4, 0, 0, 0);
+        FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, 0, 0, 0);
 #endif
     }
 }

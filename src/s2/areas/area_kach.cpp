@@ -360,8 +360,8 @@ void KachPlayVoiceNow(int speaker, const char *suffix, int delay) {
 #if !defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_KACH_PART == 0
 #if defined(SHENMUE_EVENT_OVERLAY)
 void KachInitializeCallback(void *data) {
-    FTBL.EV_ControlPackageResources(2, 4, "KACH", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "KACH", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KACH", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KACH", 0, 0);
     FTBL.EV_EventSetUpHelpIcon_0(118, 0);
     FTBL.CheckHelpIcon(1, 0, 0);
     FTBL.EV_SetNewSceneIndex();
@@ -1263,7 +1263,7 @@ void KachWinCallback(void *data) {
             EVT_AT_SetMot(kachMachine.dealer, *animation, 0, 0.7f, 0x40000000U, 0);
         }
         EVT_AT_SetFaceLooks(kachMachine.dealer, 10, 16, 1.0f, 0);
-        FTBL.AddThisToCashOrSegaCoins(4 * kachMachine.bet, 2);
+        FTBL.AddThisToCashOrSegaCoins(4 * kachMachine.bet, MONEY_CASH);
         switch ((int)FTBL.shenGetRandomInt32(3)) {
         case 0:
             KachAppendVoice(1, "027");
@@ -1417,7 +1417,7 @@ void KachCleanupCallback(void *data) {
     EventDebugUnregister(3);
     EVT_AT_SetMot(KACH_RYO, 0xf002, 0, 1.0f, 0x40000000U, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
-    FTBL.EV_ControlPackageResources(0, 6, "KACH", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KACH", 0, 0);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
 }
 #else

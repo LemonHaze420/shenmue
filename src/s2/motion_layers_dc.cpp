@@ -41,7 +41,7 @@ enum MotionRegionFlag {
     MRF_Mirrored = 0x40U,
     MRF_Reinitialize = 0x80U,
     MRF_Independent = 0x100U,
-    MRF_FollowLowerBody = 0x200U,
+    MRF_FollowRoot = 0x200U,
     MRF_ReturnToLowerBody = 0x400U,
     MRF_BlendToLowerBody = 0x800U,
     MRF_Unknown1000 = 0x1000U,
@@ -233,7 +233,7 @@ void mtwkProcessLayers(MotionWork *work) {
 #else
             if (work->overrideBlendTime > 0.0f) {
                 if (region != 0) {
-                    if ((work->regionFlags[region] & MRF_FollowLowerBody) && !(work->regionFlags[region] & MRF_Independent))
+                    if ((work->regionFlags[region] & MRF_FollowRoot) && !(work->regionFlags[region] & MRF_Independent))
                         SetOverrideBlendTime(work->overrideBlendTime);
                 } else {
                     SetOverrideBlendTime(work->overrideBlendTime);
@@ -255,7 +255,7 @@ void mtwkProcessLayers(MotionWork *work) {
             work->currentMotionId[region] = work->queuedMotionId[region];
             work->queuedMotionId[region] = 0;
             if (region != 0) {
-                if (!(work->regionFlags[region] & MRF_FollowLowerBody) || (work->regionFlags[region] & MRF_Independent))
+                if (!(work->regionFlags[region] & MRF_FollowRoot) || (work->regionFlags[region] & MRF_Independent))
                     work->regionFlags[region] |= MRF_Independent;
             } else {
                 reinterpret_cast<MotionWorkBindings *>(work)->rig.lowerBody.pelvisTransform.rows[3].x = 0.0f;
@@ -305,7 +305,7 @@ void mtwkProcessLayers(MotionWork *work) {
                 g_motionLayerEvaluated[region] = 1;
         }
         std::uint16_t clear = work->regionFlags[region];
-        clear &= ~MRF_FollowLowerBody;
+        clear &= ~MRF_FollowRoot;
         clear &= ~MRF_ReturnToLowerBody;
         clear &= ~MRF_LeadFoot;
         clear &= ~MRF_Reinitialize;

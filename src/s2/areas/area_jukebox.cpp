@@ -21,18 +21,18 @@ void EVT_JB_InitWk_Callback(void *data)
     if (FTBL.GetNpcNewLoadState() != 1)
         return;
 #if defined(SHENMUE_EVENT_OVERLAY) && SHENMUE_JUKEBOX_REVISION <= 10
-    if (!FTBL.EV_ControlPackageResources(0, 5, "JUKB", 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (EventPackageArgument)"JUKB", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "JUKB", 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "JUKB", 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (EventPackageArgument)"JUKB", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "JUKB", 0, 0);
     }
 #elif defined(SHENMUE_EVENT_OVERLAY)
-    if (FTBL.EV_ControlPackageResources(0, 5, "JUKB", 0, 0))
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "JUKB", 0, 0))
         return;
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.EV_ResetFreeTalkFlags();
-    if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (EventPackageArgument)"JUKB", 0)) {
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (EventPackageArgument)"JUKB", 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #else
     if (EV_pakUtils(PakCategory::Package, PakPackageOp::IsLoaded, reinterpret_cast<std::uintptr_t>("JUKB"), 0))
         return;

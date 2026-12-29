@@ -1644,7 +1644,7 @@ void WZOG_Callback(TaskData *unused0) {
         if (g_trainingFocusRequest) {
             int32_t index;
             UI_SetDefaultHelp(33, 0);
-            shenExecuteAICACommand(0x1976abU, 0, 0);
+            sondExecuteAICACommand(0x1976abU, 0, 0);
             g_trainingMenuPreviousInput = shenUpdateInputsInto(g_trainingMenuInput);
             navSetControlMode(2);
             SetNewAuthorGameState(17);
@@ -1674,12 +1674,12 @@ void WZOG_Callback(TaskData *unused0) {
         break;
     case 2:
         if (pressed & 0x200U) {
-            shenExecuteAICACommand(0x2776abU, 0, 0);
+            sondExecuteAICACommand(0x2776abU, 0, 0);
             finished = 2;
         } else if (pressed & 0x400U) {
             g_trainingPreviousHelp = ((uint8_t)(UI_GetDefaultHelp(1)));
             UI_SetDefaultHelp(14, 0);
-            shenExecuteAICACommand(kTrainingCategorySounds[category], 0, 0);
+            sondExecuteAICACommand(kTrainingCategorySounds[category], 0, 0);
             control->state = 3;
             background->halfScreenX = g_trainingCategorySprites[category].halfScreenX;
             background->halfScreenY = g_trainingCategorySprites[category].halfScreenY;
@@ -1703,28 +1703,28 @@ void WZOG_Callback(TaskData *unused0) {
                 break;
             }
             if ((repeated & 0x1000U) && control->category) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->category = 0;
                 control->entries = nullptr;
                 control->inputLatched = 1;
                 UI_SetDefaultHelp(33, 0);
             }
             if ((repeated & 0x2000U) && control->category != 3) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->category = 3;
                 control->entries = kMovesMenuThrow;
                 control->inputLatched = 1;
                 UI_SetDefaultHelp(36, 0);
             }
             if ((repeated & 0x4000U) && control->category != 1) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->category = 1;
                 control->entries = kMovesMenuHand;
                 control->inputLatched = 1;
                 UI_SetDefaultHelp(34, 0);
             }
             if ((repeated & 0x8000U) && control->category != 2) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->category = 2;
                 control->entries = kMovesMenuLeg;
                 control->inputLatched = 1;
@@ -1783,13 +1783,13 @@ void WZOG_Callback(TaskData *unused0) {
         break;
     case 6:
         if (pressed & 0x400U) {
-            shenExecuteAICACommand(kTrainingCategorySounds[category], 0, 0);
+            sondExecuteAICACommand(kTrainingCategorySounds[category], 0, 0);
             control->state = 7;
             control->pulseFrames = 1;
         } else if (pressed & 0x200U) {
             int16_t index;
             UI_SetDefaultHelp(((int8_t)(g_trainingPreviousHelp)), 0);
-            shenExecuteAICACommand(0x2776abU, 0, 0);
+            sondExecuteAICACommand(0x2776abU, 0, 0);
             control->x = 320.0f;
             control->state = 4;
             control->speed = (control->x + kTrainingCategoryX[((int8_t)(control->category))] - background->halfScreenX) / transitionFrames;
@@ -1806,11 +1806,11 @@ void WZOG_Callback(TaskData *unused0) {
         } else {
             bool changed = false;
             if ((repeated & 0x4000U) && control->selection) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->selection = 0;
                 changed = true;
             } else if ((repeated & 0x8000U) && control->selection != 1) {
-                shenExecuteAICACommand(0x1a76abU, 0, 0);
+                sondExecuteAICACommand(0x1a76abU, 0, 0);
                 control->selection = 1;
                 changed = true;
             }
@@ -1861,7 +1861,7 @@ void WZOG_Callback(TaskData *unused0) {
             const int32_t selected = ((int8_t)(control->selections[category]));
             if (1.0f > g_movesListProgress[selected]) {
                 int8_t index;
-                shenExecuteAICACommand(0x1876abU, 0, 0);
+                sondExecuteAICACommand(0x1876abU, 0, 0);
                 control->focusFlags[((int8_t)(control->category))] |= 0x40U;
                 control->timer = 90;
                 control->state = 9;
@@ -1873,7 +1873,7 @@ void WZOG_Callback(TaskData *unused0) {
                 }
             }
         } else if (pressed & 0x200U) {
-            shenExecuteAICACommand(0x2776abU, 0, 0);
+            sondExecuteAICACommand(0x2776abU, 0, 0);
             control->state = 6;
             WZOG_RebuildTrainingMenu();
         } else if (repeated & 0x3000U) {
@@ -1908,14 +1908,14 @@ void WZOG_Callback(TaskData *unused0) {
         } else if (repeated & 0x4000U) {
             int16_t selected = control->selections[category] & 0x3fU;
             if (((int8_t)(selected)) < ((int8_t)(control->counts[category])) - 1) {
-                shenExecuteAICACommand(0x1b76abU, 0, 0);
+                sondExecuteAICACommand(0x1b76abU, 0, 0);
                 ++selected;
             }
             control->selections[((int8_t)(control->category))] = ((uint8_t)(selected));
         } else if (repeated & 0x8000U) {
             int16_t selected = control->selections[category] & 0x3fU;
             if (((int8_t)(selected)) > 0) {
-                shenExecuteAICACommand(0x1b76abU, 0, 0);
+                sondExecuteAICACommand(0x1b76abU, 0, 0);
                 --selected;
             }
             control->selections[((int8_t)(control->category))] = ((uint8_t)(selected));

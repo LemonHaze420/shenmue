@@ -104,7 +104,7 @@ enum MotionRegionFlag {
     MRF_Mirrored = 0x40U,
     MRF_Reinitialize = 0x80U,
     MRF_Independent = 0x100U,
-    MRF_FollowLowerBody = 0x200U,
+    MRF_FollowRoot = 0x200U,
     MRF_ReturnToLowerBody = 0x400U,
     MRF_BlendToLowerBody = 0x800U,
     MRF_Unknown1000 = 0x1000U,

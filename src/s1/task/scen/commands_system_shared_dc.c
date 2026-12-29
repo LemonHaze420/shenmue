@@ -2383,7 +2383,7 @@ void Script_SetScrollU(ScenarioContext *context, void *rawParams) {
 void Script_executeAicaCommand(ScenarioContext *context, void *rawParams) {
     if (!rawParams)
         return;
-    shenExecuteAICACommand(*((const uint32_t *)(rawParams)), ((const uint32_t *)(rawParams))[1], ((const int32_t *)(rawParams))[2]);
+    sondExecuteAICACommand(*((const uint32_t *)(rawParams)), ((const uint32_t *)(rawParams))[1], ((const int32_t *)(rawParams))[2]);
 }
 #endif
 
@@ -2401,12 +2401,12 @@ void Script_Ambient1SoundUtils(ScenarioContext *context, void *rawParams) {
         int32_t current;
     case 0:
         ExecuteAicaCommand(1, 0x9a0, 25);
-        shenExecuteAICACommand(channel, 0, 0);
+        sondExecuteAICACommand(channel, 0, 0);
         SOND_ResetAmbientChannels();
         break;
     case 1:
         ExecuteAicaCommand(1, 0x9a0, 50);
-        shenExecuteAICACommand(channel, 0, 0);
+        sondExecuteAICACommand(channel, 0, 0);
         SOND_ResetCewpChannels();
         break;
     case 2:
@@ -2421,7 +2421,7 @@ void Script_Ambient1SoundUtils(ScenarioContext *context, void *rawParams) {
         break;
     }
 #else
-    shenExecuteAICACommand(((const uint32_t *)(rawParams))[1], 0, 0);
+    sondExecuteAICACommand(((const uint32_t *)(rawParams))[1], 0, 0);
     SOND_ResetAmbientChannels();
 #endif
 #endif

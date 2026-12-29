@@ -10,10 +10,10 @@ void ANBDMain(void)
     Vector3i rotation;
     Vector3 origin;
     Vector3 position;
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    directory = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, directory, (int)"ANANBORD", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    directory = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, directory, (int)"ANANBORD", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     position = ANBD_BOARD_LOCAL_POSITION;
     origin = ANBD_BOARD_ORIGIN;
     rotation = ANBD_BOARD_ROTATION;

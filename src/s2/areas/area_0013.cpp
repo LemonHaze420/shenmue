@@ -242,7 +242,7 @@ void CleanupE0013(AreaImmediateAuthorTaskParameter *parent) {
     EVT_UTL_FreeNPCChara(AREA_0013_CHARACTERS);
 #endif
     FTBL.EV_FreeAuthorPak(0, "0013");
-    FTBL.EV_ControlPackageResources(0, 6, "0013A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0013A", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.DebugLogToFileRemoved("NPC_AREA1 : FREE\n");
 #endif
@@ -279,7 +279,7 @@ void CleanupE0013(AreaImmediateAuthorTaskParameter *parent) {
         FTBL.EV_ResetFreeTalkFlags();
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.ForceLoadNpc(AREA_0013_WON);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.CheckWarmStartNpcRoute(AREA_0013_WON);
         FTBL.EV_NPC_NewLoadSw_0(1);
 #if defined(SHENMUE_EVENT_OVERLAY)

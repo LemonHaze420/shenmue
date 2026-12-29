@@ -239,7 +239,7 @@ void CRTIResumeChaseCallback(void *)
             if (crtiMode == 1 || crtiMode == 3)
                 FTBL.EV_SetPlayerFlag(12, 1267, 0);
 #endif
-            FTBL.InitiateCleanupForSceneChara(crtiCharacter);
+            FTBL.EV_FREETALK_RESET(crtiCharacter);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
             FTBL.SetScenarioFollowCharacter(crtiCharacter);
 #endif
@@ -284,7 +284,7 @@ void AreaCRTIMain(std::uintptr_t argument)
 #if defined(SHENMUE_EVENT_OVERLAY)
     int zero = 0;
     SHENMUE_EVENT_BOUNDARY();
-    FTBL.EV_ControlPackageResources(0, 6, "CRTI", 0, zero);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CRTI", 0, zero);
 #else
     const std::int32_t mode = static_cast<std::int32_t>(argument);
     EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("CRTI"), 0);
@@ -463,7 +463,7 @@ void AreaCRTIMain(std::uintptr_t argument)
 #if defined(SHENMUE_EVENT_OVERLAY)
         FTBL.DebugLogToFileRemoved("チェイスリトライ\n");
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-        FTBL.EV_ControlPackageResources(0, 6, "CRTI", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CRTI", 0, 0);
 #endif
 #else
         EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("CRTI"), 0);

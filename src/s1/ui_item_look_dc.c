@@ -200,7 +200,7 @@ void UI_ICLIMainCallback(TaskData *unused0) {
             return;
         }
         work->state = 0;
-        shenExecuteAICACommand(0x800ab, 0, 0);
+        sondExecuteAICACommand(0x800ab, 0, 0);
         SetIconDeferredAction(0);
         return;
     }
@@ -260,12 +260,12 @@ static void UpdateSharedItemLookInput() {
                 g_sharedItemLookState.state = 4;
                 CVRS_BankUtility(0, "E1060");
             } else {
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                sondExecuteAICACommand(0x500ab, 0, 0);
                 UI_ICLIResetSharedItemMenu();
                 shenPrepareCassetteUI();
             }
         } else {
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             UI_ICLIResetSharedItemMenu();
             SetIconDeferredAction(2);
         }
@@ -279,7 +279,7 @@ static void UpdateSharedItemLookInput() {
         slide = &g_sharedItemLookState.model->position.x;
     }
     if ((pressed & 0x200U) || (g_sharedItemLookState.scriptOpened && (pressed & 4U))) {
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
         UI_ICLIResetSharedItemMenu();
         return;
     }
@@ -495,7 +495,7 @@ void UI_UpdateItemLookInput() {
     const uint16_t held = g_iconInputCache[0];
     Mt5Object *model;
     if (g_iconInputCache[1] & 0x200U) {
-        shenExecuteAICACommand(0x100abU, 0, 0);
+        sondExecuteAICACommand(0x100abU, 0, 0);
         UI_CloseItemLook();
         UI_SICNSetState(15, 1);
         return;
@@ -569,7 +569,7 @@ void UI_ICLIMainCallback(TaskData *unused0) {
         if (largest < 0x28000U || !UI_LoadItemLookModel(&g_itemLookWork, ((uint16_t)(item)))) {
             g_itemLookWork.state = 0;
             g_iconDeferredAction = 0;
-            shenExecuteAICACommand(0x800abU, 0, 0);
+            sondExecuteAICACommand(0x800abU, 0, 0);
             g_iconMenuBufferedInput = 0;
             break;
         }

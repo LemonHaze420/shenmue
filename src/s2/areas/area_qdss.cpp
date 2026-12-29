@@ -52,8 +52,8 @@ void PrepareShrineOwner()
     }
     SHENMUE_EVENT_BOUNDARY();
     FTBL.SetPlayerGameFlags(2, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QDSS", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QDSS", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QDSS", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QDSS", 0, 0);
     {
         Vector3 position = {171.5f, 136, 64.8f};
         Vector3i rotation = {0, 49152, 0};

@@ -92,9 +92,9 @@ int Wb88PlayReplay(int index) {
     }
     FTBL.EV_EnableCharacterDisplay(RYO);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(RYO), wb88Shots[index].animation, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(RYO), wb88Shots[index].begin, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(RYO), wb88Shots[index].begin, 0);
     if (index < 4) {
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(RYO), wb88Shots[index].end, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(RYO), wb88Shots[index].end, 0);
         Wb88GoodVoice(index);
     } else {
         Queue_EVT_AT_CtrlHandUp_1(RYO, 0, wb88HandPoseCommands[0], 40, 70);

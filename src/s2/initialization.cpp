@@ -462,7 +462,7 @@ bool Initialization(int argc, char **argv) {
     SetPPFXEnabled(0);
     MatrixStack_InitTransformMatrixStack(transformMatrices.data(), 48);
     SetupLegacyScreenMatrix(0.0f, 0.0f, static_cast<float>(d3t::g_originalScreenWidth), static_cast<float>(d3t::g_originalScreenHeight));
-    SetActiveStack(MatrixStackType::Transparent);
+    SetActiveStack(MatrixStackType::Projection);
     SetActiveStack(MatrixStackType::DepthPrepass);
     SetupStack();
     Matrix4x4::SetPrePassToTempTransform();

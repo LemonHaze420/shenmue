@@ -138,7 +138,7 @@ std::uint32_t GetUiFlag(std::uint8_t mode) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #else
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #endif
 
 // @verified - d
@@ -153,7 +153,7 @@ void AddHelpIconMenuFlags(std::uint16_t flags, std::uint8_t) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
         ExecuteAicaCommand(0xaab, 0, 0);
 #else
-        shenExecuteAICACommand(0xaab, 0, 0);
+        sondExecuteAICACommand(0xaab, 0, 0);
 #endif
     if (GetPersistentHelpIconFlags(0))
         CheckHelpIcon(flags, 0, CheckHelpIconOp_Add);

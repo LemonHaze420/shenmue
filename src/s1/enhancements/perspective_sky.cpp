@@ -239,8 +239,8 @@ bool ReadPerspectiveSkyCamera(SkyMatrix &projection, SkyMatrix &view) {
             for (unsigned column = 0; column < 4; ++column)
                 output[row * 4 + column] = matrix.rows[column][row];
     };
-    read(MatrixStackType::Transparent, projection);
-    read(MatrixStackType::PostRender, view);
+    read(MatrixStackType::Projection, projection);
+    read(MatrixStackType::ViewMatrix, view);
     return projection[0] != 0 && projection[5] != 0;
 }
 

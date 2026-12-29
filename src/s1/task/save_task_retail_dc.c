@@ -228,23 +228,23 @@ int32_t SAVE_UpdateConfirmation(int32_t showPrompt) {
     }
     if (g_saveTaskData->inputState->pressedPriority & 0x4000U) {
         if (!g_saveTaskData->transitionByte)
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
         g_saveTaskData->transitionByte = 1;
         return 0;
     }
     if (g_saveTaskData->inputState->pressedPriority & 0x8000U) {
         if (g_saveTaskData->transitionByte)
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
         g_saveTaskData->transitionByte = 0;
         return 0;
     }
     if (g_saveTaskData->inputState->pressedPriority & 0x400U) {
         const int32_t command = g_saveTaskData->transitionByte ? 0x500ab : 0x100ab;
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(command, 0, 0);
         return 1;
     } else if (g_saveTaskData->inputState->pressedPriority & 0x200U) {
         g_saveTaskData->transitionByte = 0;
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
         return 1;
     }
     return 0;
@@ -804,7 +804,7 @@ void SAVE_UpdateDisplayModuleStateMachine(SaveTaskData *task) {
     }
     row += data->stateIndex;
     if (!data->stateFrame && (*row)[kRowEntrySound])
-        shenExecuteAICACommand(0x1100ab, 0, 0);
+        sondExecuteAICACommand(0x1100ab, 0, 0);
     skip = (*row)[kRowSkipCycles];
     SetDiscTrayProcessing(skip);
     SetSoftResetProcessing(skip);
@@ -878,34 +878,34 @@ void SAVE_UpdateDisplayModuleStateMachine(SaveTaskData *task) {
         break;
     case 4:
         if (data->inputState->pressedPriority & 0x200U) {
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
             next = (*row)[kRowCancel];
         }
         break;
     case 5:
         if (data->inputState->pressedPriority & 0x400U) {
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             next = (*row)[kRowAccept];
         }
         break;
     case 1:
         if (data->inputState->pressedPriority & 0x1000U) {
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            sondExecuteAICACommand(0x200ab, 0, 0);
             if (--data->flowActive < 1)
                 data->flowActive = 3;
         } else if (data->inputState->pressedPriority & 0x2000U) {
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            sondExecuteAICACommand(0x200ab, 0, 0);
             if (++data->flowActive > 3)
                 data->flowActive = 1;
         }
         if (data->inputState->pressedPriority & 0x400U) {
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             if (g_activeSaveFile->slots[data->flowActive].saveCount)
                 next = (*row)[kRowAccept];
             else
                 next = (*row)[kRowAccept] + 1;
         } else if (data->inputState->pressedPriority & 0x200U) {
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
             next = (*row)[kRowCancel];
         }
         break;

@@ -266,14 +266,14 @@ E0201_INLINE void CleanupE0201(E0201TaskParameter *parent) {
     FTBL.npcSetAreaName(AREA_0201_ANP1, 0, 0.0f, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == AREA_0201_AREA)
-        FTBL.EV_ControlPackageResources(0, 6, "0201A", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0201A", 0, 0);
     else {
         if (parent->selection == 1) {
-            if (FTBL.EV_ControlPackageResources(0, 5, "0201A2", 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, "0201A2", 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "0201A2", 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0201A2", 0, 0);
         } else {
-            if (FTBL.EV_ControlPackageResources(0, 5, "0201A1", 0, 0))
-                FTBL.EV_ControlPackageResources(0, 6, "0201A1", 0, 0);
+            if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "0201A1", 0, 0))
+                FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0201A1", 0, 0);
         }
     }
 #else

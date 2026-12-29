@@ -100,7 +100,7 @@ void FINDBeginSignSearchCallback(void *)
 #else
     scenCvsCtrlFree(nullptr);
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "FINDCHAW", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FINDCHAW", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.GetCharaPosition(FIND_PLAYER, -1, &position, 0x40000000);
     target = &findPlacements[findPlacement].position;
@@ -229,7 +229,7 @@ void FINDFinishChoiceCallback(void *)
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (!FTBL.cvsHasValidConverseData(0)) {
         FTBL.SetScenarioCharacterKillMode(FIND_BASE, 1);
-        FTBL.EV_ControlPackageResources(0, 6, "FINDCHAW", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "FINDCHAW", 0, 0);
         FTBL.EV_FreeAuthorPak(0, "0038");
         if (findAccepted) {
             FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
@@ -248,7 +248,7 @@ void FINDFinishChoiceCallback(void *)
     if (FTBL.cvsHasValidConverseData(nullptr))
         return;
     SetCharaKill(FIND_BASE, 1);
-    FTBL.EV_ControlPackageResources(0, 6, "FINDCHAW", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "FINDCHAW", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0038");
     if (findAccepted) {
         FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);
@@ -275,8 +275,8 @@ void FINDEnterChawanCallback(void *)
     if (!FTBL.filmCheckFadeTrackColour()) {
         FTBL.EV_EnableCharacterDisplay(FIND_PLAYER);
         FTBL.HLib_DestroyCurrentTask();
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"CHAWAN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"CHAWAN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.ExecuteCurrAreaMainFunc("CHAW.EV3", (void *)(findPlacement + 22));
     }
 #else

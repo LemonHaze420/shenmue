@@ -128,8 +128,8 @@ void __attribute__((section(".text.entry"))) AreaKAMIMain(const int *argument) {
         kami.request.nextState = 6;
     else
         kami.request.nextState = 4;
-    FTBL.EV_ControlPackageResources(2, 2, "KAMI", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "KAMI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KAMI", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KAMI", 0, 0);
     FTBL.HLib_SetupTimedTask(kami.self, 0);
     Queue_EVT_UTL_LoadNPCChara_3(characters, kami.self);
 }
@@ -265,7 +265,7 @@ void KAMIStateCallback(void *data) {
         FTBL.SetHighModelAndFaceFlagsForChara(FTBL.ctrlGetCharaByName(KAMI_BARBER), 1, 1, 1.0f);
         FTBL.AttachScenarioCharacter(KAMI_RAZOR, KAMI_BARBER, 14, &razorPosition, &razorRotation);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KAMI_BARBER), 0x1003, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(KAMI_BARBER), 80.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(KAMI_BARBER), 80.0f, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(KAMI_BARBER), 2.0f, 0);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 71, 0, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KAMI_BARBER), 13, 0);
@@ -698,7 +698,7 @@ void KAMIRestoreSuccessfulGameplay() {
     FTBL.camCtrlSetState(0);
     FTBL.camCtrlSetFovTransitionTo(1);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KAMI", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.HLib_DestroyTaskInternal(kami.self);
 #endif
@@ -739,7 +739,7 @@ void KAMICompleteSuccessfulGameplay(void) {
     FTBL.FinishLoading();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(KAMI_PLAYER), 1);
-    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KAMI", 0, 0);
     FTBL.HLib_DestroyTaskInternal(kami.self);
 }
 #endif
@@ -787,7 +787,7 @@ void KAMIRestoreFailedGameplay() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.CheckIsArgEquZero(1, 0);
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "KAMI", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KAMI", 0, 0);
     FTBL.EnterDoorSubscene(0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.ExecuteCleanupFuncForAreaWithCachedScene_0(0, 1);

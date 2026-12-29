@@ -53,10 +53,10 @@ void EnqueueEWZO(uint8_t mode, uint16_t animationSetId, uint16_t moveId) {
             ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->windTask, popupMode == 2 ? "has been learned." : "has been mastered.", 256, 0xffffU, ((int16_t)(0xb000U)), 0)));
         LoadFont("DC_KANJI.FON");
         if (popupMode == 2) {
-            shenExecuteAICACommand(0xaab, 0, 0);
+            sondExecuteAICACommand(0xaab, 0, 0);
             g_wzogPopupSoundFrames = -1;
         } else {
-            shenExecuteAICACommand(0x208ab, 0, 0);
+            sondExecuteAICACommand(0x208ab, 0, 0);
             g_wzogPopupSoundFrames = 18;
         }
     } else {
@@ -77,9 +77,9 @@ void EWZO_Callback(TaskData *unused) {
     ScreenSpaceParams *sprite;
     if (g_wzogPopupSoundFrames >= 0) {
         if (--g_wzogPopupSoundFrames == 13)
-            shenExecuteAICACommand(0x208ab, 0, 0);
+            sondExecuteAICACommand(0x208ab, 0, 0);
         if (g_wzogPopupSoundFrames < 0)
-            shenExecuteAICACommand(0x208ab, 0, 0);
+            sondExecuteAICACommand(0x208ab, 0, 0);
     }
     DrawMiddleOfScreenStretchedAdjusted(0x7f002d15U, 0.0f);
     sprite = &(g_wzogPopupTextSprite);
@@ -134,7 +134,7 @@ std::array<char, 256> g_movePopupMoveNameText{};
 std::array<char, 256> g_movePopupResultText{};
 extern void *g_pFont;
 extern int32_t g_busy_reset;
-int32_t shenExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
+int32_t sondExecuteAICACommand(uint32_t command, uint32_t bank, int32_t volume);
 
 namespace {
 
@@ -570,10 +570,10 @@ void EnqueueEWZO(uint8_t mode, uint16_t animationSetId, uint16_t moveId) {
     }
 
     if (mode == 2) {
-        shenExecuteAICACommand(0x0aabU, 0, 0);
+        sondExecuteAICACommand(0x0aabU, 0, 0);
         g_movePopupSfxTimer = -1;
     } else {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
         g_movePopupSfxTimer = 18;
     }
 }
@@ -584,10 +584,10 @@ void EWZO_Callback(TaskData *) {
 
     --g_movePopupSfxTimer;
     if (g_movePopupSfxTimer == 13) {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
     }
     if (g_movePopupSfxTimer < 0) {
-        shenExecuteAICACommand(0x208abU, 0, 0);
+        sondExecuteAICACommand(0x208abU, 0, 0);
     }
 }
 

@@ -885,7 +885,7 @@ FightingMotionWorkPrefix *const attacker =
             actor->currentHp = floor;
         if (actor->currentHp == floor) {
             if (actor->character == game->playerCharacter || actor->game->state != 3)
-                shenExecuteAICACommand(0xc77abU, 0, 0);
+                sondExecuteAICACommand(0xc77abU, 0, 0);
             else
                 ++g_vfHitObjectHandled;
             ++attacker->knockoutCount;

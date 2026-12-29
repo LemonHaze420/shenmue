@@ -40,7 +40,7 @@ namespace shenmue::s1 {
 void HLTaskFunc_InternalInit();
 std::int64_t krepEnqueue(std::uint32_t index);
 HLib::Task *FILM_Init(std::uint16_t nextFunctionIndex);
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t argument, std::int32_t parameter);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t argument, std::int32_t parameter);
 extern std::int32_t g_actNumber;
 void *LoadGzippedSpriteIntoHeapMem(const char *filename, std::int32_t allocationToken, std::uint32_t *decompressedSize);
 
@@ -158,11 +158,11 @@ void SetIntroSceneInfoCallback(HLib::TaskData *) {
     g_sceneId = 1;
     g_areaId = SHEN_NAME(OP02);
     g_entryPoint = 1;
-    UIBaseRuntime &pressStart = g_uiElements[0x3c];
+    UIBaseRuntime &pressStart = g_uiElements[kUiPressStart];
     if ((g_currUIState == -1 || g_currUIState == 0x3c) && (!pressStart.isVisible || !pressStart.destroy || pressStart.destroy() == 1 || g_busy_reset == 1)) {
         pressStart.isVisible = 0;
     }
-    shenExecuteAICACommand(0x1200a0, 2, 0);
+    sondExecuteAICACommand(0x1200a0, 2, 0);
     HLib_UpdateTaskQueue(SystemModule::Map);
 }
 
@@ -335,7 +335,7 @@ void HLTaskFunc_InternalWeatherInit(std::int32_t mode) {
     if (bootRomScratch) {
         HLib_FreeTaskData(reinterpret_cast<HLib::TaskData *>(bootRomScratch), 0);
     }
-    shenExecuteAICACommand(soundEnabled ? 0x900a0U : 0x800a0U, 0, 0);
+    sondExecuteAICACommand(soundEnabled ? 0x900a0U : 0x800a0U, 0, 0);
     SOND_ExecuteRawAicaCommand(static_cast<std::uint32_t>(((soundEnabled ? 14 : 15) << 16) + 0x1ba0));
 
     std::uint32_t flags = S1SettingsFlags_Get();
@@ -381,7 +381,7 @@ std::int64_t LoadIntro() {
     HLTaskFunc_InternalInit();
     HLTaskFunc_InternalWeatherInit(1);
     g_isOnMainMenu = 0;
-    shenExecuteAICACommand(0x1200a0U, 2, 0);
+    sondExecuteAICACommand(0x1200a0U, 2, 0);
     return HLib_UpdateTaskQueue(SystemModule::Map);
 }
 
@@ -410,7 +410,7 @@ void HLTaskFunc_Reinitialize(HLib::TaskData *) {
     if (g_saveDisplayModuleState != SAVE_DISPLAY_MODULE_NONE)
         return;
     HLTaskFunc_InternalInit();
-    shenExecuteAICACommand(0x1200a0U, 2, 0);
+    sondExecuteAICACommand(0x1200a0U, 2, 0);
     HLTaskFunc_InternalWeatherInit(0);
     HLib_UpdateTaskQueue(SystemModule::Map);
 }
@@ -431,7 +431,7 @@ std::int64_t LoadSceneFromID(std::int32_t sceneId, std::uint32_t areaId, std::ui
     g_isOnMainMenu = 0;
     if (block) {
         HLTaskFunc_InternalInit();
-        shenExecuteAICACommand(0x1200a0U, 2, 0);
+        sondExecuteAICACommand(0x1200a0U, 2, 0);
         HLTaskFunc_InternalWeatherInit(0);
         HLib_UpdateTaskQueue(SystemModule::Map);
     } else {
@@ -524,7 +524,7 @@ void DISP_Module(HLib::TaskData *taskData) {
     HLTaskFunc_InternalInit();
     for (std::int32_t index = 0; index < 0x600; ++index)
         InitPVRTaskData(index);
-    shenExecuteAICACommand(0x100a0, 0, 0);
+    sondExecuteAICACommand(0x100a0, 0, 0);
     const std::uint16_t first = g_inputState.slots[1].held;
     const std::uint16_t second = g_inputState.slots[2].held;
     if ((first & 0x5000U) == 0x5000U && (second & 0xa000U) == 0xa000U && (first & 0x400U) && (second & 0x200U) && !(first & 0x200U) && !(second & 0x400U)) {
@@ -550,7 +550,7 @@ void DISP_Module(HLib::TaskData *taskData) {
         HLib_FreeTaskData(reinterpret_cast<HLib::TaskData *>(g_Scene.entries[index]), SHEN_NAME(PAKM));
         FreeSceneSpace(index);
     }
-    shenExecuteAICACommand(0x100a0, 0, 0);
+    sondExecuteAICACommand(0x100a0, 0, 0);
     HLib::Task *const displayTask = HLib_EnqueueTaskWithoutParameter(DISP_Callback, 8, 0, SHEN_NAME(DISP));
     if (displayTask && !displayTask->task_data_ptr) {
         auto *const display = static_cast<DisplayTaskData *>(HLib_AllocHeapMemBlock(sizeof(DisplayTaskData), SHEN_NAME(TASK)));

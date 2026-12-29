@@ -139,7 +139,7 @@ static uint32_t vfFramePlaySound(FightingMotionWorkPrefix *actor) {
         const uint32_t *const commands = kVfFrameSoundCommands[index];
         command = commands[actor->fightStyleIndex != 0];
         if (command)
-            shenExecuteAICACommand(command, 0, 0);
+            sondExecuteAICACommand(command, 0, 0);
     }
     return vfAdvanceMotionFrameEvent(actor, 4);
 }
@@ -268,7 +268,7 @@ static uint32_t vfFrameSkip31(FightingMotionWorkPrefix *actor) {
 }
 
 static uint32_t vfFrameExecuteSoundCommand(FightingMotionWorkPrefix *actor) {
-    shenExecuteAICACommand(vfReadFrameEventWord(4), 0, 0);
+    sondExecuteAICACommand(vfReadFrameEventWord(4), 0, 0);
     return vfAdvanceMotionFrameEvent(actor, 8);
 }
 
@@ -1294,14 +1294,14 @@ void vfUpdateHitReactionFollowThrough(FightingMotionWorkPrefix *actor) {
         if ((actor->motionFlags & 1U) == 0) {
             actor->currentAnimationEndFrame = actor->knockbackAnimationEndFrame;
             actor->u21.motionTransitionFrame = actor->currentAnimationEndFrame;
-            shenExecuteAICACommand(0x2776abU, 0, 0);
+            sondExecuteAICACommand(0x2776abU, 0, 0);
         }
         actor->u7.u.hitPhase = 4;
         break;
     case 3:
         if (actor->currentAnimationEndFrame < actor->knockbackAnimationEndFrame)
             return;
-        shenExecuteAICACommand(0x2776abU, 0, 0);
+        sondExecuteAICACommand(0x2776abU, 0, 0);
         actor->u7.u.hitPhase = 4;
         break;
     case 4:
@@ -1652,7 +1652,7 @@ void vfUpdateSimpleHitReaction(FightingMotionWorkPrefix *actor) {
             actor->knockbackAcceleration = actor->timeScale;
             if ((actor->fightStyleIndex >= 1 && actor->fightStyleIndex <= 4) || actor->fightStyleIndex == 16) {
                 const uint32_t command = kVfHitReactionVoices[((uint32_t)(RandomInt())) & 7U];
-                shenExecuteAICACommand(command, 0, 0);
+                sondExecuteAICACommand(command, 0, 0);
             }
             vfApplyHitReactionAndRealign(actor);
         }
@@ -2129,7 +2129,7 @@ void vfUpdatePairedHitReactionState(FightingMotionWorkPrefix *actor) {
                 vfHandleImpactSfxAndDefeat(actor, ((int16_t)(damage)));
                 if (actor->fightStyleIndex != 0 && actor->currentHp == 0) {
                     const uint32_t command = kVfHitReactionVoices[((uint32_t)(RandomInt())) & 7U];
-                    shenExecuteAICACommand(command, 0, 0);
+                    sondExecuteAICACommand(command, 0, 0);
                 }
             }
             if ((actor->u10.hitStateFlags2 & 0x4000U) == 0) {

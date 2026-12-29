@@ -114,7 +114,7 @@ void ChawCleanup(ChawEventWork *work, int restoreMedia) {
     FTBL.EV_SetPlayerFlag(12, 0x3fd, 0);
     FTBL.SetRenderClockAndCompassTo(0);
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "CHAWAN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CHAWAN", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     EventDebugUnregister(3);

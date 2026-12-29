@@ -79,7 +79,7 @@ void SetNewWindowDimensions(std::uint32_t width, std::uint32_t height);
 extern std::int32_t (*g_getAspectRatioModeFunction)();
 
 
-UIBaseRuntime &LoadScreen = g_uiElements[0x4e];
+UIBaseRuntime &LoadScreen = g_uiElements[kLoadScreenElement];
 std::int32_t g_currUIState = -1;
 std::int32_t g_waitingForNextTick = 1;
 std::int32_t g_NumFramesProcessed = 0;
@@ -406,25 +406,25 @@ void Matrix4x4_Create(CameraConstantBlock &block) {
         }
         return output;
     };
-    SetActiveStack(MatrixStackType::PostRender);
+    SetActiveStack(MatrixStackType::ViewMatrix);
     *g_matrixStack.top.stack = workTransformMatrix;
-    block.postRender = transpose(*g_matrixStack.top.stack);
-    SetActiveStack(MatrixStackType::Transparent);
+    block.view = transpose(*g_matrixStack.top.stack);
+    SetActiveStack(MatrixStackType::Projection);
     *g_matrixStack.top.stack = workTransformMatrix;
-    block.transparent = transpose(*g_matrixStack.top.stack);
+    block.projection = transpose(*g_matrixStack.top.stack);
     Matrix4x4 matrix{};
-    Matrix4x4::invertMatrix(&block.transparent, &matrix);
-    block.inverseTransparent = matrix;
+    Matrix4x4::invertMatrix(&block.projection, &matrix);
+    block.inverseProjection = matrix;
     for (std::size_t row = 0; row < 4; ++row) {
         for (std::size_t column = 0; column < 4; ++column) {
-            matrix.rows[row][column] = block.transparent.rows[row].x * block.postRender.rows[0][column] +
-                block.transparent.rows[row].y * block.postRender.rows[1][column] + block.transparent.rows[row].z * block.postRender.rows[2][column] +
-                block.transparent.rows[row].w * block.postRender.rows[3][column];
+            matrix.rows[row][column] = block.projection.rows[row].x * block.view.rows[0][column] +
+                block.projection.rows[row].y * block.view.rows[1][column] + block.projection.rows[row].z * block.view.rows[2][column] +
+                block.projection.rows[row].w * block.view.rows[3][column];
         }
     }
-    block.transparentPostRender = matrix;
-    block.inversePostRender = *matrix_stack::createTransformedMatrix(&block.postRender, &matrix);
-    const Matrix4x4 &inverse = block.inversePostRender;
+    block.viewProjection = matrix;
+    block.inverseView = *matrix_stack::createTransformedMatrix(&block.view, &matrix);
+    const Matrix4x4 &inverse = block.inverseView;
     const float w = inverse.rows[3].y * 0.0f + inverse.rows[3].x * 0.0f + inverse.rows[3].z * 0.0f + inverse.rows[3].w;
     const float reciprocal = 1.0f / w;
     block.projectedOrigin = {
@@ -475,7 +475,7 @@ void InitGameBuffers() {
     RefreshDirtyRenderLayerMaterialEntities(layer, context, g_simpleShaderFileHandle);
     CameraConstantBlock camera{};
     Matrix4x4_Create(camera);
-    PrepareTiledSceneLightingAndShadowBuffers(context, camera.transparentPostRender);
+    PrepareTiledSceneLightingAndShadowBuffers(context, camera.viewProjection);
     UploadModernRendererDebugConstants(context);
     BindSceneFallbackTextureAndHighSamplers(context);
     if (void *const mapped = MapTempConstantBufferForWriteDiscard(context, 3, 0, sizeof(camera))) {
@@ -489,7 +489,7 @@ void InitGameBuffers() {
         .cameraPosition = {camera.projectedOrigin.x, camera.projectedOrigin.y, camera.projectedOrigin.z},
         .fogDisabled = 1,
         .disableAspectCulling = 1};
-    ExtractAndNormalizeSixFrustumPlanes(g_modernFrustumPlanes, camera.transparentPostRender);
+    ExtractAndNormalizeSixFrustumPlanes(g_modernFrustumPlanes, camera.viewProjection);
     RenderLayerGeometryContext *const geometry = BuildRenderLayerGeometryContext(layer, context);
     if (geometry) {
         ModernScenePass opaque = pass;

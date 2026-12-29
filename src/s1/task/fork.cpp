@@ -35,7 +35,7 @@ namespace shenmue::s1 {
 
 std::int32_t ExecuteAICACommand_Wrapper(std::uint32_t volume);
 void ReleaseEnvironmentAicaBank(std::uint32_t bank);
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 std::int32_t COLS_GetSelectedCollisionRecordValue();
 extern std::int32_t g_debugForceShowAllItems;
 extern std::array<std::uint32_t, 3> g_uiRegisteredCallbackRequests;
@@ -318,9 +318,9 @@ void flmwSetHelperActorVisibility(ScenarioContext *context, const ForkliftWork *
 }
 
 void shenSendAICAParamCommands(const ForkliftWork *fork, std::int16_t channelVolume, std::int16_t bankVolume) {
-    shenExecuteAICACommand(0x10a0U, 4, channelVolume);
-    shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), bankVolume);
-    shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), bankVolume);
+    sondExecuteAICACommand(0x10a0U, 4, channelVolume);
+    sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), bankVolume);
+    sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), bankVolume);
 }
 
 
@@ -499,7 +499,7 @@ void flmwUpdateObstacleAndFollowerCollision(ScenarioContext *context, Character 
         if (!g_flmwRollbackActive) {
             const auto throttle = static_cast<double>(fork->throttleDelta);
             if ((throttle > 0.04 || -0.02 > throttle) && fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x1004a9U, 0, 0);
+                sondExecuteAICACommand(0x1004a9U, 0, 0);
             fork->moveYawFixed16 = SumEntityYaw(character);
             fork->driveSpeed = fork->driveSpeed * 0.5f;
             g_flmwRollbackActive = 1;
@@ -566,7 +566,7 @@ void flmwApplyForkliftSpacingAssist(ScenarioContext *context, Character *charact
             character->entity.node.position = center.center;
         if (!g_flmwSpacingAssistActive) {
             if (fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0xb04a9U, 0, 0);
+                sondExecuteAICACommand(0xb04a9U, 0, 0);
             g_flmwSpacingAssistActive = 1;
         }
     } else if (fork->ownerCharacter.name == kAkira) {
@@ -747,7 +747,7 @@ bool forkCheckRyoAgainstFollowerLoads(ScenarioContext *context, ForkliftWork *fo
         const float dz = carried.z - loadPosition.z;
         if (static_cast<double>(std::sqrt(dx * dx + dz * dz)) > 0.6) {
             if (fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x704a9U, 0, 0);
+                sondExecuteAICACommand(0x704a9U, 0, 0);
             overlapped = true;
         }
     }
@@ -766,7 +766,7 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
     const auto reverseTrigger = static_cast<std::uint8_t>((input.triggers >> 8) & (fork->inputMask >> 16));
     if ((buttons & 0xff3fU) == kButtonUp && (pressed & 0xff3fU) == kButtonUp) {
         if (fork->ownerCharacter.name == kAkira)
-            shenExecuteAICACommand(fork->engineEnabledFrames ? 0x504a9U : 0x904a9U, 0, 0);
+            sondExecuteAICACommand(fork->engineEnabledFrames ? 0x504a9U : 0x904a9U, 0, 0);
         g_flmwForwardInputPressed = 1;
     }
     if (pressed & kButtonB)
@@ -919,7 +919,7 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
     if ((pressed & kButtonA) && fork->forkHeightMoveState == FORK_MOVE_IDLE) {
         if (fork->loadActionBlockState) {
             if (fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x804a9U, 0, 0);
+                sondExecuteAICACommand(0x804a9U, 0, 0);
             if (fork->loadActionBlockState == LOAD_ACTION_HARD_BLOCK) {
                 fork->driveSpeed = 0.0f;
                 return FORK_UPDATE_LOAD_HARD_BLOCKED;
@@ -974,9 +974,9 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
             }
             if (fork->forkHeightMoveState == FORK_MOVE_RAISE_TARGET) {
                 if (fork->ownerCharacter.name == kAkira)
-                    shenExecuteAICACommand(0x1304a9U, 0, 0);
+                    sondExecuteAICACommand(0x1304a9U, 0, 0);
             } else if (fork->forkHeightMoveState != FORK_MOVE_IDLE && fork->ownerCharacter.name == kAkira) {
-                shenExecuteAICACommand(0x1104a9U, 0, 0);
+                sondExecuteAICACommand(0x1104a9U, 0, 0);
             }
         }
     }
@@ -989,7 +989,7 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
             fork->forkHeight = target;
             fork->forkHeightMoveState = FORK_MOVE_IDLE;
             if (fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x604a9U, 0, 0);
+                sondExecuteAICACommand(0x604a9U, 0, 0);
         }
     } else if (fork->forkHeightMoveState == FORK_MOVE_LOWER_TARGET) {
         const float target = fork->targetForkHeight;
@@ -999,13 +999,13 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
             fork->forkHeight = target;
             fork->forkHeightMoveState = FORK_MOVE_IDLE;
             if (fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x404a9U, 0, 0);
+                sondExecuteAICACommand(0x404a9U, 0, 0);
             if (fork->hasAttachedLoad == 1) {
                 const auto height = static_cast<double>(fork->forkHeight);
                 if (height <= 0.010999999776482583) {
                     forkliftDetach(fork);
                     if (fork->ownerCharacter.name == kAkira)
-                        shenExecuteAICACommand(0xa04a9U, 0, 0);
+                        sondExecuteAICACommand(0xa04a9U, 0, 0);
                 } else if (height - 0.01 <= 1.5 && height + 0.01 >= 1.5) {
                     const Vector3 carried = fork->carriedLoad ? GetPositionForEntity(fork->carriedLoad->entity.node) : Vector3{};
                     for (std::size_t index = 0; fork->followerLoadIds[index].name != kNoFollowerId; ++index) {
@@ -1018,7 +1018,7 @@ std::int16_t flmwUpdateDriveLiftAndCarryState(ScenarioContext *context, Characte
                         if (0.8 > static_cast<double>(std::sqrt(dx * dx + dz * dz)) && carried.y > loadPosition.y) {
                             forkliftDetach(fork);
                             if (fork->ownerCharacter.name == kAkira)
-                                shenExecuteAICACommand(0xa04a9U, 0, 0);
+                                sondExecuteAICACommand(0xa04a9U, 0, 0);
                             break;
                         }
                     }
@@ -1108,11 +1108,11 @@ void flmwUpdateMotionAndHelperActors(ScenarioContext *context, Character *charac
         if (fork->throttleDelta >= 0.0f) {
             if (fork->activeDriveAudioBank != DRIVE_AUDIO_FORWARD_BANK) {
                 if (fork->ownerCharacter.name == kAkira)
-                    shenExecuteAICACommand(0xe04a9U, 0, 0);
-                shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 0);
+                    sondExecuteAICACommand(0xe04a9U, 0, 0);
+                sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 0);
             }
             if (forwardVolume != static_cast<std::int8_t>(fork->forwardBankVolumeCache)) {
-                shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), forwardVolume);
+                sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), forwardVolume);
                 fork->forwardBankVolumeCache = static_cast<std::uint8_t>(forwardVolume);
             }
             fork->activeDriveAudioBank = DRIVE_AUDIO_FORWARD_BANK;
@@ -1120,11 +1120,11 @@ void flmwUpdateMotionAndHelperActors(ScenarioContext *context, Character *charac
         } else {
             if (fork->activeDriveAudioBank == DRIVE_AUDIO_FORWARD_BANK) {
                 if (fork->ownerCharacter.name == kAkira)
-                    shenExecuteAICACommand(0xd04a9U, 0, 0);
-                shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 0);
+                    sondExecuteAICACommand(0xd04a9U, 0, 0);
+                sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 0);
             }
             if (reverseVolume != static_cast<std::int8_t>(fork->reverseBankVolumeCache)) {
-                shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), reverseVolume);
+                sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), reverseVolume);
                 fork->reverseBankVolumeCache = static_cast<std::uint8_t>(reverseVolume);
             }
             fork->activeDriveAudioBank = DRIVE_AUDIO_REVERSE_BANK;
@@ -1148,14 +1148,14 @@ void flmwHandleInteractionState(ScenarioContext *context, Character *character) 
             UI_ICLISetSharedItemPreview(48);
             flmwSetActorVisibility(context, fork->helperActorId0.name, 0);
             flmwSetActorVisibility(context, fork->helperActorId1.name, 0);
-            shenExecuteAICACommand(0x10a0U, 4, 0);
+            sondExecuteAICACommand(0x10a0U, 4, 0);
         }
         if (!UI_ICLISharedItemMenuIsActive()) {
             fork->interactionState = INTERACTION_ACTIVE;
             SetNewAuthorGameState(0);
             flmwSetActorVisibility(context, fork->helperActorId0.name, 1);
             flmwSetActorVisibility(context, fork->helperActorId1.name, 1);
-            shenExecuteAICACommand(0x10a0U, 4, 127);
+            sondExecuteAICACommand(0x10a0U, 4, 127);
         }
     }
     if ((Shenmue_nPauseState & 2) == 0 && fork->interactionState) {
@@ -1170,9 +1170,9 @@ void flmwHandleInteractionState(ScenarioContext *context, Character *character) 
                 fork->interactionPendingState = INTERACT_PENDING_ACTION_RETURN;
                 flmwSetActorVisibility(context, fork->helperActorId0.name, 0);
                 flmwSetActorVisibility(context, fork->helperActorId1.name, 0);
-                shenExecuteAICACommand(0x10a0U, 4, 0);
-                shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 63);
-                shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 63);
+                sondExecuteAICACommand(0x10a0U, 4, 0);
+                sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 63);
+                sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 63);
                 break;
             }
         }
@@ -1181,9 +1181,9 @@ void flmwHandleInteractionState(ScenarioContext *context, Character *character) 
             fork->interactionPendingState = INTERACT_PENDING_CANCEL_RETURN;
             flmwSetActorVisibility(context, fork->helperActorId0.name, 0);
             flmwSetActorVisibility(context, fork->helperActorId1.name, 0);
-            shenExecuteAICACommand(0x10a0U, 4, 0);
-            shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 63);
-            shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 63);
+            sondExecuteAICACommand(0x10a0U, 4, 0);
+            sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 63);
+            sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 63);
         }
         if (fork->interactionPendingState) {
             const bool returned =
@@ -1230,7 +1230,7 @@ void flmwUpdateForkliftProximityState(ScenarioContext *context) {
             fork->sideMode = static_cast<std::uint8_t>(index ? fork->sideMode + 1 : 30);
             const auto throttle = static_cast<double>(fork->throttleDelta);
             if ((throttle > 0.04 || -0.02 > throttle) && fork->ownerCharacter.name == kAkira)
-                shenExecuteAICACommand(0x1004a9U, 0, 0);
+                sondExecuteAICACommand(0x1004a9U, 0, 0);
             if (name == kPlayerForklift) {
                 playerBlocked = true;
             } else {
@@ -2299,8 +2299,8 @@ void Script_flmwTriggerInteraction(ScenarioContext *context, void *rawParams) {
     g_CameraInterpolationTimer = 30;
     fork->forwardSoundBankId = static_cast<std::int16_t>(ExecuteAICACommand_Wrapper(1026));
     fork->reverseSoundBankId = static_cast<std::int16_t>(ExecuteAICACommand_Wrapper(1025));
-    shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 116);
-    shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 116);
+    sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 116);
+    sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 116);
     fork->interactionPendingState = INTERACT_PENDING_NONE;
     fork->suppressActionHotkeys = 0;
 }
@@ -2376,7 +2376,7 @@ void Script_ForkliftUtils(ScenarioContext *context, void *rawParams) {
         if (params->argument0 == 0) {
             g_flmwGlobalAicaBankId = static_cast<std::int16_t>(ExecuteAICACommand_Wrapper(0x402));
             if (g_flmwGlobalAicaBankId >= 0)
-                shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(g_flmwGlobalAicaBankId), 127);
+                sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(g_flmwGlobalAicaBankId), 127);
         } else if (params->argument0 == 1) {
             if (g_flmwGlobalAicaBankId >= 0)
                 ReleaseEnvironmentAicaBank(static_cast<std::uint32_t>(g_flmwGlobalAicaBankId));
@@ -2385,10 +2385,10 @@ void Script_ForkliftUtils(ScenarioContext *context, void *rawParams) {
             PlaySoundAtDistance(context);
         } else if (params->argument0 == 3) {
             if (g_flmwGlobalAicaBankId >= 0)
-                shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(g_flmwGlobalAicaBankId), params->argument1);
+                sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(g_flmwGlobalAicaBankId), params->argument1);
         } else if (params->argument0 == 4 && fork->forwardSoundBankId >= 0 && fork->reverseSoundBankId >= 0) {
-            shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 4);
-            shenExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 0);
+            sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), 4);
+            sondExecuteAICACommand(kEnvReleaseVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), 0);
         }
         return;
     case FORK_CMD_CALC_START_LINE_CROSSING_TIME:
@@ -2486,15 +2486,15 @@ void Script_ForkliftUtils(ScenarioContext *context, void *rawParams) {
         }
         fork->engineEnabledFrames = static_cast<std::uint8_t>(params->argument0);
         const std::int32_t volume = fork->engineEnabledFrames ? 20 : 0;
-        shenExecuteAICACommand(0x40a5U, static_cast<std::uint32_t>(fork->forwardSoundBankId), volume);
-        shenExecuteAICACommand(0x40a5U, static_cast<std::uint32_t>(fork->reverseSoundBankId), volume);
+        sondExecuteAICACommand(0x40a5U, static_cast<std::uint32_t>(fork->forwardSoundBankId), volume);
+        sondExecuteAICACommand(0x40a5U, static_cast<std::uint32_t>(fork->reverseSoundBankId), volume);
         return;
     }
     case FORK_CMD_SET_ENGINE_AUDIO_VOLUME:
         if (fork->forwardSoundBankId >= 0)
-            shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), params->argument0);
+            sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->forwardSoundBankId), params->argument0);
         if (fork->reverseSoundBankId >= 0)
-            shenExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), params->argument0);
+            sondExecuteAICACommand(kEnvSetVolume, static_cast<std::uint32_t>(fork->reverseSoundBankId), params->argument0);
         return;
     case FORK_CMD_GET_THROTTLE_DELTA:
         SetResult(context, std::bit_cast<std::uint32_t>(fork->throttleDelta));

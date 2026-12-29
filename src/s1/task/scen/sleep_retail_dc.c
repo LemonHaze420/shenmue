@@ -161,9 +161,9 @@ void UpdateTimedTransitionSchedulerInternal() {
             if (!CVWK_IsSlotActive(nullptr)) {
                 g_activeTimedTransition->state = ENUM_VALUE(TimedTransitionState, StartFadeOut);
                 SetFilmFade(((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)))->filmTask, 1, 30);
-                shenExecuteAICACommand(0xaa0, 1, 30);
-                shenExecuteAICACommand(0xaa0, 2, 30);
-                shenExecuteAICACommand(0xaa0, 3, 30);
+                sondExecuteAICACommand(0xaa0, 1, 30);
+                sondExecuteAICACommand(0xaa0, 2, 30);
+                sondExecuteAICACommand(0xaa0, 3, 30);
             }
             break;
         case ENUM_VALUE(TimedTransitionState, StartFadeOut):

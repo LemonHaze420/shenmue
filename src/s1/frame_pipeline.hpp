@@ -17,11 +17,11 @@ namespace shenmue::s1 {
 
 
 struct CameraConstantBlock {
-    Matrix4x4 postRender;
-    Matrix4x4 transparent;
-    Matrix4x4 inverseTransparent;
-    Matrix4x4 transparentPostRender;
-    Matrix4x4 inversePostRender;
+    Matrix4x4 view;
+    Matrix4x4 projection;
+    Matrix4x4 inverseProjection;
+    Matrix4x4 viewProjection;
+    Matrix4x4 inverseView;
     Matrix4x4 postEffectTransform;
     Matrix4x4 previousPostEffectTransform;
     Matrix4x4 reserved_1c0;

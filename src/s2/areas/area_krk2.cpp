@@ -4,7 +4,7 @@
 
 void AreaMain(unsigned int startParameters)
 {
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
     FTBL.HLib_EnqueueTaskWithoutParameter(eKRH2_ET_WAVE_KRK2_Callback, 3, 2, KRK2_EVENT_TASK);
     FTBL.BeginSecondarySampleExecution(0);
     FTBL.EV_LoadAudio("0519E000.sbt", 0);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "s1/ui_elements.hpp"
 #include "d3t/ui_definition.hpp"
 #include "d3t/ui_view.hpp"
 #include "d3t/ui_runtime.hpp"
@@ -19,20 +20,6 @@ struct nk_draw_null_texture;
 struct nk_panel;
 
 namespace shenmue::s1 {
-
-constexpr std::int32_t kUiNotebookPages = 1;
-constexpr std::int32_t kUiScreenFade = 2;
-constexpr std::int32_t kUiGameMenu = 6;
-constexpr std::int32_t kUiGameMenuBackground = 7;
-constexpr std::int32_t kUiSharedItems = 8;
-constexpr std::int32_t kUiSubMenuCassettes = 12;
-constexpr std::int32_t kUiGameHudGauge = 35;
-constexpr std::int32_t kUiActionSelector = 39;
-constexpr std::int32_t kUiHelpNew = 76;
-
-
-
-
 
 struct CreditsCell {
     std::uint32_t kind;
@@ -274,8 +261,6 @@ extern std::int32_t g_iIsInGame;
 extern std::int32_t g_isInGame;
 void UpdateInGameStatus();
 
-constexpr std::int32_t kUiLoadSave = 0x37;
-
 struct UIPanelDefinition;
 struct UIObjectDefinition;
 
@@ -398,11 +383,7 @@ inline constexpr std::array<const char *, 8> kSeventyManLabelIds{"Label_BodyCoun
     "Label_ScoreTable1", "Label_ScoreTable2", "Label_ScoreTable3", "Label_ScoreTable4"};
 inline constexpr std::array<std::array<std::uint8_t, 6>, 5> kSeventyManPanelVisibility{
     {{0, 0, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0}, {0, 0, 0, 0, 1, 0}, {0, 0, 0, 0, 0, 1}, {1, 1, 0, 0, 0, 0}}};
-// Game QTE in the 80-entry element table: ICQu enables it only while the QTE prompt is in its shown flash phase.
-inline constexpr std::int32_t kUiGameQte = 52;
 
-
-inline constexpr std::int32_t kUi70ManBattle = 64;
 inline constexpr std::array<const char *, 8> k70mbStringIds{"UI70MBDEF0", "UI70MBLOSS", "UI70MBWIN1", "UI70MBWIN2", "UI70MBWIN3",
     "UI70MBWIN4", // @text UI70MBDEF0 EN: "Defeated" | JA: "人抜き" ; UI70MBLOSS EN: "You did not rank in the leaderboard" | JA: "ランキングにエントリーできませんでした" ; UI70MBWIN1 EN: "Your rank is 1st" | JA: "１位をゲット" ; UI70MBWIN2 EN: "Your rank is 2nd" | JA: "２位をゲット" ; UI70MBWIN3 EN: "Your rank is 3rd" | JA: "３位をゲット" ; UI70MBWIN4 EN: "Your rank is 4th" | JA: "４位をゲット"
     "UI70MBWIN5",

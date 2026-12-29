@@ -1005,7 +1005,7 @@ void SCEN_Callback(HLib::TaskData *taskData) {
 
     SEQ_ParseFrame(scenario->scenarioConstants);
     SEQ_Cleanup();
-    g_uiElements[0x3a].isActive = 1;
+    g_uiElements[kUiSubtitles].isActive = 1;
 
 #endif
 }

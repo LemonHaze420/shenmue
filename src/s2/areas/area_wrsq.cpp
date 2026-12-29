@@ -32,10 +32,10 @@ void QueueWrsq(void *data)
 
 int InitializeWrsq(WrsqWork *work)
 {
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WRSQ", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "WRSQ", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "WRSQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WRSQ", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "WRSQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WRSQ", 0, 0);
     FTBL.CreateEventCharacter(3, 0, WRSQ_BASE);
     FTBL.EV_FreeAuthorPak(1, "0045");
     EVT_AT_SetPos(WRSQ_BASE, WRSQ_INVALID, 181.3f, 102.25f, 196.6f, 0);
@@ -88,7 +88,7 @@ void WrsqEndCallback(void *data)
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     FTBL.FinishLoading();
     FTBL.EV_FreeAuthorPak(0, "0045");
-    FTBL.EV_ControlPackageResources(0, 6, "WRSQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WRSQ", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.EV_NPC_NewLoadSw_0(1);

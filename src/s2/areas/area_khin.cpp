@@ -71,10 +71,10 @@ void RunKhinEvent(KhinInput *input) {
         FTBL.EV_SetCharaControllerFlags(player, 3, 0);
     }
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.EV_ControlPackageResources(2, 4, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KHIN", 0, 0);
     EventDebugRegister(3, KhinPurchaseExitCallback, work, 2000000000);
 #else
-    FTBL.EV_ControlPackageResources(2, 4, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KHIN", 0, 0);
     if (!FTBL.EV_GetPlayerFlag(11, 1014)) {
         FTBL.EV_FreeAuthorPak(1, "0185");
         FTBL.EV_FreeAuthorPak(1, "0112");
@@ -552,7 +552,7 @@ void KhinPurchaseExitCallback(void *data) {
     FTBL.camCtrlSetState(0);
     FTBL.SetPlayerControlEnabled(1);
     FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
-    FTBL.EV_ControlPackageResources(0, 6, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KHIN", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
 }
 #else
@@ -660,7 +660,7 @@ void KhinSlotExitCallback(void *data) {
         (*(void (**)(int))((char *)&FTBL + controlOffset))(1);
     }
     FTBL.HLib_ResolveDeferredCallback(work->caller);
-    FTBL.EV_ControlPackageResources(0, 6, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KHIN", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
 #endif
     switch (khinSelector) {
@@ -711,7 +711,7 @@ void KhinSlotExitCallback(void *data) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.SetPlayerControlEnabled(1);
     FTBL.HLib_ResolveDeferredCallback(work->caller);
-    FTBL.EV_ControlPackageResources(0, 6, "KHIN", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KHIN", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.DebugLogToFileRemoved("KHIN_PA_END\n");
 #endif
@@ -802,13 +802,13 @@ void KhinReturnToMenuCallback(void *data) {
         EVT_AT_SetMot(KHIN_RYO, 0xf003, 0, 1, 0x80000000, 0);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
         switch (FTBL.GetGameLanguage()) {
-        case 1:
+        case GAME_LANGUAGE_GERMAN:
             FTBL.dbgPrintEventMessage("Zur\245\305ck zum Men\245\305?");
             break;
-        case 2:
+        case GAME_LANGUAGE_FRENCH:
             FTBL.dbgPrintEventMessage("Retourner au menu?");
             break;
-        case 3:
+        case GAME_LANGUAGE_SPANISH:
             FTBL.dbgPrintEventMessage("\245\256Quieres volver a men\245\340?");
             break;
         default:
@@ -853,7 +853,7 @@ void KhinReturnToMenuCallback(void *data) {
         FTBL.camCtrlSetState(0);
         FTBL.SetPlayerControlEnabled(1);
         FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
-        FTBL.EV_ControlPackageResources(0, 6, "KHIN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KHIN", 0, 0);
         FTBL.EV_HLKillOtherHierarchyTask(work->task);
         if (leave)
             FTBL.EV_scenQueueLoad(g_actNumber, KHIN_OMAK, 1);

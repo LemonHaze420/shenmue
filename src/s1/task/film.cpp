@@ -143,9 +143,9 @@ std::int32_t ctrlSetCurrentFilmFade() {
         data->delta[component] = (data->target[component] - data->current[component]) / 30;
 
     SetMainCallbackToInitForCleanup(filmTask);
-    shenExecuteAICACommand(2720, 1, 30);
-    shenExecuteAICACommand(2720, 2, 30);
-    return shenExecuteAICACommand(2720, 3, 30);
+    sondExecuteAICACommand(2720, 1, 30);
+    sondExecuteAICACommand(2720, 2, 30);
+    return sondExecuteAICACommand(2720, 3, 30);
 }
 
 bool FILM_Callback_0(void *interpolationData) {

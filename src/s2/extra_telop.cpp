@@ -135,7 +135,7 @@ char g_extraTelopText[24];
 
 const char *g_extraTelopDisplayedText = 0;
 
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void DrawMainIconOverlay(std::uint32_t colour, float depth);
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 void ExecuteAicaCommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);

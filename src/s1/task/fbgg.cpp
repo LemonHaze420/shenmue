@@ -45,7 +45,7 @@ constexpr std::int32_t kRiderMotionActive = 60;
 constexpr std::uint32_t kAicaEnvSetVolume = 0x10a5U;
 
 
-constexpr FBGGRowHeightRange g_fbggRowHeightRanges[5] = {
+constexpr FBGGSegmentHeightRange g_fbggSegmentHeightRanges[5] = {
     {.baseHeight = 0.0f, .start = 8, .end = 16},
     {.baseHeight = 0.0f, .start = 63, .end = 75},
     {.baseHeight = 0.0f, .start = 136, .end = 141},
@@ -58,7 +58,7 @@ constexpr float g_fbggSpeedTierThresholds[3][2] = {{0.74000001f, 0.27000001f}, {
 
 float g_fbggLeanAngle = 0.0f;
 Mt5RuntimeNode *g_fbggBikeModel = nullptr;
-const FBGGRowSample *g_fbggRows = nullptr;
+const FBGGRoadCrossSection *g_fbggRoadSections = nullptr;
 Vector3 g_fbggSmoothedPosition{};
 Vector3i g_fbggSmoothedEuler{};
 
@@ -78,35 +78,35 @@ std::int32_t AddFixed16(std::int32_t angle, std::int32_t delta) {
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(angle) + static_cast<std::uint32_t>(delta));
 }
 
-void GetPrevCurrNextSample(std::int32_t row, Vector3 &currentLeft, Vector3 &currentRight, Vector3 &nextLeft, Vector3 &nextRight) {
-    const FBGGRowSample *const rows = g_fbggRows;
-    currentLeft = rows[row].left;
-    currentRight = rows[row].right;
+void GetSegmentBoundaries(std::int32_t segmentIndex, Vector3 &currentLeft, Vector3 &currentRight, Vector3 &nextLeft, Vector3 &nextRight) {
+    const FBGGRoadCrossSection *const roadSections = g_fbggRoadSections;
+    currentLeft = roadSections[segmentIndex].left;
+    currentRight = roadSections[segmentIndex].right;
     if (currentLeft.x > kMissingSample) {
-        const FBGGRowSample *previous = rows + row - 1;
+        const FBGGRoadCrossSection *previous = roadSections + segmentIndex - 1;
         while (previous->left.x > kMissingSample)
             --previous;
         currentLeft.x = previous->left.x;
         currentLeft.z = previous->left.z;
     }
     if (currentRight.x > kMissingSample) {
-        const FBGGRowSample *previous = rows + row - 1;
+        const FBGGRoadCrossSection *previous = roadSections + segmentIndex - 1;
         while (previous->right.x > kMissingSample)
             --previous;
         currentRight.x = previous->right.x;
         currentRight.z = previous->right.z;
     }
-    nextLeft = rows[row + 1].left;
-    nextRight = rows[row + 1].right;
+    nextLeft = roadSections[segmentIndex + 1].left;
+    nextRight = roadSections[segmentIndex + 1].right;
 }
 
 
-void GetRowCentreline(std::int32_t row, float &startX, float &startZ, float &endSumX, float &endSumZ) {
+void GetSegmentCentreline(std::int32_t segmentIndex, float &startX, float &startZ, float &endSumX, float &endSumZ) {
     Vector3 currentLeft{};
     Vector3 currentRight{};
     Vector3 nextLeft{};
     Vector3 nextRight{};
-    GetPrevCurrNextSample(row, currentLeft, currentRight, nextLeft, nextRight);
+    GetSegmentBoundaries(segmentIndex, currentLeft, currentRight, nextLeft, nextRight);
     startX = (currentRight.x + currentLeft.x) * 0.5f;
     startZ = (currentRight.z + currentLeft.z) * 0.5f;
     if (nextLeft.x > kMissingSample) {
@@ -125,28 +125,28 @@ float CrossXZ(const Vector3 &point, const Vector3 &start, const Vector3 &end) {
     return (point.x - start.x) * (end.z - start.z) - (point.z - start.z) * (end.x - start.x);
 }
 
-void KeepFarthestEdge(std::int32_t row, float cross, const Vector3 &start, const Vector3 &end, std::int32_t &bestRow, float &bestMetric) {
+void TrackNearestEdge(std::int32_t segmentIndex, float cross, const Vector3 &start, const Vector3 &end, std::int32_t &bestSegment, float &bestSignedDistance) {
     const float dx = end.x - start.x;
     const float dz = end.z - start.z;
-    const float metric = cross / std::sqrt(dx * dx + dz * dz);
-    if (metric > bestMetric) {
-        bestMetric = metric;
-        bestRow = row;
+    const float signedEdgeDistance = cross / std::sqrt(dx * dx + dz * dz);
+    if (signedEdgeDistance > bestSignedDistance) {
+        bestSignedDistance = signedEdgeDistance;
+        bestSegment = segmentIndex;
     }
 }
 
-std::int32_t CheckPointInRowQuad_KeepFarthest(std::int32_t row, const Vector3 &point, std::int32_t &bestRow, float &bestMetric) {
+std::int32_t TestSegmentAndTrackNearestEdge(std::int32_t segmentIndex, const Vector3 &point, std::int32_t &bestSegment, float &bestSignedDistance) {
     Vector3 currentLeft{};
     Vector3 currentRight{};
     Vector3 nextLeft{};
     Vector3 nextRight{};
-    GetPrevCurrNextSample(row, currentLeft, currentRight, nextLeft, nextRight);
+    GetSegmentBoundaries(segmentIndex, currentLeft, currentRight, nextLeft, nextRight);
     if (nextLeft.x > kMissingSample) {
         if (CrossXZ(point, currentLeft, currentRight) < 0.0f || CrossXZ(point, nextRight, currentLeft) < 0.0f)
             return 0;
         const float cross = CrossXZ(point, currentRight, nextRight);
         if (cross < 0.0f) {
-            KeepFarthestEdge(row, cross, currentRight, nextRight, bestRow, bestMetric);
+            TrackNearestEdge(segmentIndex, cross, currentRight, nextRight, bestSegment, bestSignedDistance);
             return 0;
         }
         return 1;
@@ -156,7 +156,7 @@ std::int32_t CheckPointInRowQuad_KeepFarthest(std::int32_t row, const Vector3 &p
             return 0;
         const float cross = CrossXZ(point, nextLeft, currentLeft);
         if (cross < 0.0f) {
-            KeepFarthestEdge(row, cross, nextLeft, currentLeft, bestRow, bestMetric);
+            TrackNearestEdge(segmentIndex, cross, nextLeft, currentLeft, bestSegment, bestSignedDistance);
             return 0;
         }
         return 1;
@@ -165,43 +165,43 @@ std::int32_t CheckPointInRowQuad_KeepFarthest(std::int32_t row, const Vector3 &p
         return 0;
     float cross = CrossXZ(point, currentRight, nextRight);
     if (cross < 0.0f) {
-        KeepFarthestEdge(row, cross, currentRight, nextRight, bestRow, bestMetric);
+        TrackNearestEdge(segmentIndex, cross, currentRight, nextRight, bestSegment, bestSignedDistance);
         return 0;
     }
     cross = CrossXZ(point, nextLeft, currentLeft);
     if (cross < 0.0f) {
-        KeepFarthestEdge(row, cross, nextLeft, currentLeft, bestRow, bestMetric);
+        TrackNearestEdge(segmentIndex, cross, nextLeft, currentLeft, bestSegment, bestSignedDistance);
         return 0;
     }
     return 1;
 }
 
 
-std::int32_t FindRowContainingPoint(std::int32_t row, const Vector3 &point, std::int32_t &bestRow, float &bestMetric) {
-    bestRow = -1;
-    bestMetric = -99999.0f;
-    if (static_cast<std::uint32_t>(row) > 273U) {
-        for (row = 0; row < 274; ++row) {
-            if (CheckPointInRowQuad_KeepFarthest(row, point, bestRow, bestMetric))
-                return row;
+std::int32_t FindSegmentContainingPoint(std::int32_t segmentIndex, const Vector3 &point, std::int32_t &bestSegment, float &bestSignedDistance) {
+    bestSegment = -1;
+    bestSignedDistance = -99999.0f;
+    if (static_cast<std::uint32_t>(segmentIndex) > 273U) {
+        for (segmentIndex = 0; segmentIndex < 274; ++segmentIndex) {
+            if (TestSegmentAndTrackNearestEdge(segmentIndex, point, bestSegment, bestSignedDistance))
+                return segmentIndex;
         }
         return -1;
     }
-    if (CheckPointInRowQuad_KeepFarthest(row, point, bestRow, bestMetric))
-        return row;
-    std::int32_t lower = row;
-    while (lower > 0 || row < 273) {
+    if (TestSegmentAndTrackNearestEdge(segmentIndex, point, bestSegment, bestSignedDistance))
+        return segmentIndex;
+    std::int32_t lower = segmentIndex;
+    while (lower > 0 || segmentIndex < 273) {
         if (--lower >= 0) {
-            if (CheckPointInRowQuad_KeepFarthest(lower, point, bestRow, bestMetric))
+            if (TestSegmentAndTrackNearestEdge(lower, point, bestSegment, bestSignedDistance))
                 return lower;
         } else {
             lower = 0;
         }
-        if (++row < 274) {
-            if (CheckPointInRowQuad_KeepFarthest(row, point, bestRow, bestMetric))
-                return row;
+        if (++segmentIndex < 274) {
+            if (TestSegmentAndTrackNearestEdge(segmentIndex, point, bestSegment, bestSignedDistance))
+                return segmentIndex;
         } else {
-            row = 273;
+            segmentIndex = 273;
         }
     }
     return -1;
@@ -211,12 +211,12 @@ float TransformParam2D(float dz, float dx, float nextDz, float nextDx, float poi
     return ((dz * pointX - dx * pointZ) / (dz * pointZ + dx * pointX)) / ((dz * nextDx - dx * nextDz) / (dz * nextDz + dx * nextDx));
 }
 
-float ProjectPointOntoSegmentPairXZ(std::int32_t row, const Vector3 &point) {
+float ProjectPointOntoSegmentPairXZ(std::int32_t segmentIndex, const Vector3 &point) {
     Vector3 currentLeft{};
     Vector3 currentRight{};
     Vector3 nextLeft{};
     Vector3 nextRight{};
-    GetPrevCurrNextSample(row, currentLeft, currentRight, nextLeft, nextRight);
+    GetSegmentBoundaries(segmentIndex, currentLeft, currentRight, nextLeft, nextRight);
     const float dz = currentRight.z - currentLeft.z;
     const float dx = currentRight.x - currentLeft.x;
     if (nextLeft.x > kMissingSample) {
@@ -248,13 +248,13 @@ float ProjectPointOntoSegmentPairXZ(std::int32_t row, const Vector3 &point) {
     return TransformParam2D(dz, dx, nextDz, nextDx, point.z - intersectionZ, point.x - intersectionX);
 }
 
-// Tangent of the ride heading against the row centreline.
-float GetRowRelativeHeadingTangent(std::int32_t row) {
+// Tangent of the ride heading against the segmentIndex centreline.
+float GetSegmentRelativeHeadingTangent(std::int32_t segmentIndex) {
     float startX = 0.0f;
     float startZ = 0.0f;
     float endSumX = 0.0f;
     float endSumZ = 0.0f;
-    GetRowCentreline(row, startX, startZ, endSumX, endSumZ);
+    GetSegmentCentreline(segmentIndex, startX, startZ, endSumX, endSumZ);
     const float dx = endSumX * 0.5f - startX;
     const float dz = endSumZ * 0.5f - startZ;
     const float sine = sin_fixed16(static_cast<std::int16_t>(g_fbggRideHeading));
@@ -262,44 +262,44 @@ float GetRowRelativeHeadingTangent(std::int32_t row) {
     return (dx * cosine - dz * sine) / (-(dz * cosine) - dx * sine);
 }
 
-float GetRowSegmentLengthFromSamples(std::int32_t row) {
+float GetSegmentLength(std::int32_t segmentIndex) {
     float startX = 0.0f;
     float startZ = 0.0f;
     float endSumX = 0.0f;
     float endSumZ = 0.0f;
-    GetRowCentreline(row, startX, startZ, endSumX, endSumZ);
+    GetSegmentCentreline(segmentIndex, startX, startZ, endSumX, endSumZ);
     const float dx = endSumX * 0.5f - startX;
     const float dz = endSumZ * 0.5f - startZ;
     return std::sqrt(dx * dx + dz * dz);
 }
 
-std::int32_t GetRowHeadingAngle(std::int32_t row) {
+std::int32_t GetSegmentHeadingAngle(std::int32_t segmentIndex) {
     float startX = 0.0f;
     float startZ = 0.0f;
     float endSumX = 0.0f;
     float endSumZ = 0.0f;
-    GetRowCentreline(row, startX, startZ, endSumX, endSumZ);
+    GetSegmentCentreline(segmentIndex, startX, startZ, endSumX, endSumZ);
     return atan2_fixed16(-(endSumX * 0.5f - startX), -(endSumZ * 0.5f - startZ));
 }
 
-float RowCentreHeight(std::int32_t row) {
-    return (g_fbggRows[row].right.y + g_fbggRows[row].left.y) * 0.5f;
+float RoadCentreHeight(std::int32_t segmentIndex) {
+    return (g_fbggRoadSections[segmentIndex].right.y + g_fbggRoadSections[segmentIndex].left.y) * 0.5f;
 }
 
 
-float EvalRowHeightCubic(float t, float (&heights)[4], std::int32_t row, std::int32_t start, std::int32_t end) {
+float EvalRoadHeightCubic(float t, float (&heights)[4], std::int32_t segmentIndex, std::int32_t start, std::int32_t end) {
     const float t2 = t * t;
     const float t3 = t2 * t;
     float c0 = 0.0f;
     float c1 = 0.0f;
     float c2 = 0.0f;
     float c3 = 0.0f;
-    if (row == start) {
+    if (segmentIndex == start) {
         heights[3] = 0.0f;
         c0 = static_cast<float>(static_cast<double>(t3 * 1.5f) - static_cast<double>(t2) * 2.5 + 1.0);
         c1 = t2 * 3.0f - (t3 + t3);
         c2 = t3 * 0.5f - t2 * 0.5f;
-    } else if (row == end) {
+    } else if (segmentIndex == end) {
         heights[0] = 0.0f;
         c1 = (t2 - t3 * 0.5f) - t * 0.5f;
         c2 = ((t3 + t3) - t2 * 3.0f) + 1.0f;
@@ -314,18 +314,18 @@ float EvalRowHeightCubic(float t, float (&heights)[4], std::int32_t row, std::in
 }
 
 
-float EvalRowHeightCubicSlope(float t, const float (&heights)[4], std::int32_t row, std::int32_t start, std::int32_t end) {
+float EvalRoadHeightCubicSlope(float t, const float (&heights)[4], std::int32_t segmentIndex, std::int32_t start, std::int32_t end) {
     const float threeTSquared = t * 3.0f * t;
     const float twoT = t + t;
     float c0 = 0.0f;
     float c1 = 0.0f;
     float c2 = 0.0f;
     float c3 = 0.0f;
-    if (row == start) {
+    if (segmentIndex == start) {
         c0 = static_cast<float>(static_cast<double>(threeTSquared * 1.5f) - static_cast<double>(twoT) * 2.5);
         c1 = twoT * 3.0f - (threeTSquared + threeTSquared);
         c2 = threeTSquared * 0.5f - twoT * 0.5f;
-    } else if (row == end) {
+    } else if (segmentIndex == end) {
         c1 = (twoT - threeTSquared * 0.5f) - 0.5f;
         c2 = (threeTSquared + threeTSquared) - twoT * 3.0f;
         c3 = (twoT * 2.0f - threeTSquared * 1.5f) + 0.5f;
@@ -338,97 +338,97 @@ float EvalRowHeightCubicSlope(float t, const float (&heights)[4], std::int32_t r
     return ((c1 * heights[1] + c0 * heights[0]) + c2 * heights[2]) + c3 * heights[3];
 }
 
-const FBGGRowHeightRange *FindRowHeightRange(std::int32_t row) {
-    const FBGGRowHeightRange *range = g_fbggRowHeightRanges;
-    if (row < 8)
+const FBGGSegmentHeightRange *FindSegmentHeightRange(std::int32_t segmentIndex) {
+    const FBGGSegmentHeightRange *range = g_fbggSegmentHeightRanges;
+    if (segmentIndex < 8)
         return nullptr;
-    while (row > range->end) {
+    while (segmentIndex > range->end) {
         ++range;
-        if (row < range->start)
+        if (segmentIndex < range->start)
             return nullptr;
     }
     return range;
 }
 
-void GatherRowCentreHeights(std::int32_t row, const FBGGRowHeightRange &range, float (&heights)[4]) {
-    if (row == range.start) {
-        heights[0] = RowCentreHeight(row);
-        heights[1] = RowCentreHeight(row + 1);
-        heights[2] = RowCentreHeight(row + 2);
-    } else if (row == range.end) {
-        heights[1] = RowCentreHeight(row - 1);
-        heights[2] = RowCentreHeight(row);
-        heights[3] = RowCentreHeight(row + 1);
+void GatherRoadCentreHeights(std::int32_t segmentIndex, const FBGGSegmentHeightRange &range, float (&heights)[4]) {
+    if (segmentIndex == range.start) {
+        heights[0] = RoadCentreHeight(segmentIndex);
+        heights[1] = RoadCentreHeight(segmentIndex + 1);
+        heights[2] = RoadCentreHeight(segmentIndex + 2);
+    } else if (segmentIndex == range.end) {
+        heights[1] = RoadCentreHeight(segmentIndex - 1);
+        heights[2] = RoadCentreHeight(segmentIndex);
+        heights[3] = RoadCentreHeight(segmentIndex + 1);
     } else {
-        heights[0] = RowCentreHeight(row - 1);
-        heights[1] = RowCentreHeight(row);
-        heights[2] = RowCentreHeight(row + 1);
-        heights[3] = RowCentreHeight(row + 2);
+        heights[0] = RoadCentreHeight(segmentIndex - 1);
+        heights[1] = RoadCentreHeight(segmentIndex);
+        heights[2] = RoadCentreHeight(segmentIndex + 1);
+        heights[3] = RoadCentreHeight(segmentIndex + 2);
     }
 }
 
-void SampleRowHeightChain(std::int32_t row, float t, Vector3 &output) {
-    const FBGGRowHeightRange *range = g_fbggRowHeightRanges;
-    if (row >= 8) {
-        while (row > range->end) {
+void SampleRoadHeight(std::int32_t segmentIndex, float t, Vector3 &output) {
+    const FBGGSegmentHeightRange *range = g_fbggSegmentHeightRanges;
+    if (segmentIndex >= 8) {
+        while (segmentIndex > range->end) {
             ++range;
-            if (row < range->start) {
+            if (segmentIndex < range->start) {
                 output.y = range->baseHeight;
                 return;
             }
         }
         float heights[4]{};
-        GatherRowCentreHeights(row, *range, heights);
-        output.y = EvalRowHeightCubic(t, heights, row, range->start, range->end);
+        GatherRoadCentreHeights(segmentIndex, *range, heights);
+        output.y = EvalRoadHeightCubic(t, heights, segmentIndex, range->start, range->end);
         return;
     }
     output.y = range->baseHeight;
 }
 
-float GetRowPitchFromHeights(std::int32_t row, float t) {
-    const FBGGRowHeightRange *const range = FindRowHeightRange(row);
+float GetSegmentPitchFromHeights(std::int32_t segmentIndex, float t) {
+    const FBGGSegmentHeightRange *const range = FindSegmentHeightRange(segmentIndex);
     if (!range)
         return 0.0f;
     float heights[4]{};
-    GatherRowCentreHeights(row, *range, heights);
-    const FBGGRowSample &current = g_fbggRows[row];
-    const FBGGRowSample &next = g_fbggRows[row + 1];
+    GatherRoadCentreHeights(segmentIndex, *range, heights);
+    const FBGGRoadCrossSection &current = g_fbggRoadSections[segmentIndex];
+    const FBGGRoadCrossSection &next = g_fbggRoadSections[segmentIndex + 1];
     const float dx = (next.right.x + next.left.x) * 0.5f - (current.right.x + current.left.x) * 0.5f;
     const float dz = (next.right.z + next.left.z) * 0.5f - (current.right.z + current.left.z) * 0.5f;
-    const float slope = EvalRowHeightCubicSlope(t, heights, row, range->start, range->end);
+    const float slope = EvalRoadHeightCubicSlope(t, heights, segmentIndex, range->start, range->end);
     return std::atan2(slope, std::sqrt(dx * dx + dz * dz));
 }
 
-std::int32_t ComputeRowFollowerPitch(const Vector3 &position, float frontOffset, float rearOffset, std::int32_t row, float t, float tangent) {
-    const float rowPitch = GetRowPitchFromHeights(row, t);
+std::int32_t ComputeMotorcyclePitch(const Vector3 &position, float frontOffset, float rearOffset, std::int32_t segmentIndex, float t, float tangent) {
+    const float segmentPitch = GetSegmentPitchFromHeights(segmentIndex, t);
     Matrix4x4::SetActiveTransformToPrePass();
     Matrix4x4::preTranslate(position.x, position.y, position.z);
     const std::int32_t tangentAngle = RadiansToFixed16(tangent);
     Matrix4x4::RotateAroundY_Wrapper(static_cast<std::uint16_t>(g_fbggRideHeading - tangentAngle));
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::uint16_t>(RadiansToFixed16(rowPitch)));
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::uint16_t>(RadiansToFixed16(segmentPitch)));
     Matrix4x4::RotateAroundY_Wrapper(static_cast<std::uint16_t>(tangentAngle));
     Vector3 front{};
     Vector3 rear{};
     Matrix4x4::TransformPoint({0.0f, 0.0f, frontOffset}, front);
     Matrix4x4::TransformPoint({0.0f, 0.0f, rearOffset}, rear);
     Matrix4x4::Pop(1);
-    std::int32_t bestRow = -1;
-    float bestMetric = 0.0f;
-    std::int32_t frontRow = FindRowContainingPoint(row, front, bestRow, bestMetric);
-    if (frontRow == -1)
-        frontRow = bestRow;
-    std::int32_t rearRow = FindRowContainingPoint(row, rear, bestRow, bestMetric);
-    if (rearRow == -1)
-        rearRow = bestRow;
-    const float rearT = ProjectPointOntoSegmentPairXZ(rearRow, rear);
-    const float frontT = ProjectPointOntoSegmentPairXZ(frontRow, front);
-    SampleRowHeightChain(frontRow, frontT, front);
-    SampleRowHeightChain(rearRow, rearT, rear);
+    std::int32_t bestSegment = -1;
+    float bestSignedDistance = 0.0f;
+    std::int32_t frontSegment = FindSegmentContainingPoint(segmentIndex, front, bestSegment, bestSignedDistance);
+    if (frontSegment == -1)
+        frontSegment = bestSegment;
+    std::int32_t rearSegment = FindSegmentContainingPoint(segmentIndex, rear, bestSegment, bestSignedDistance);
+    if (rearSegment == -1)
+        rearSegment = bestSegment;
+    const float rearT = ProjectPointOntoSegmentPairXZ(rearSegment, rear);
+    const float frontT = ProjectPointOntoSegmentPairXZ(frontSegment, front);
+    SampleRoadHeight(frontSegment, frontT, front);
+    SampleRoadHeight(rearSegment, rearT, rear);
     return atan2_fixed16(front.y - rear.y, rearOffset - frontOffset);
 }
 
-void AdvanceRowPointForward(std::int32_t row, float t, Vector3 &output) {
-    float length = GetRowSegmentLengthFromSamples(row);
+void AdvanceAlongSegment(std::int32_t segmentIndex, float t, Vector3 &output) {
+    float length = GetSegmentLength(segmentIndex);
     const float remaining = (1.0f - t) * length;
     float startX = 0.0f;
     float startZ = 0.0f;
@@ -437,15 +437,15 @@ void AdvanceRowPointForward(std::int32_t row, float t, Vector3 &output) {
     float along = 0.0f;
     if (80.0f > remaining) {
         float needed = 80.0f - remaining;
-        std::int32_t next = row + 1;
+        std::int32_t next = segmentIndex + 1;
         std::int32_t steps = 1;
         for (;;) {
             if (next > 273) {
-                GetRowCentreline(273, startX, startZ, endSumX, endSumZ);
+                GetSegmentCentreline(273, startX, startZ, endSumX, endSumZ);
                 along = needed / length + 1.0f;
                 break;
             }
-            length = GetRowSegmentLengthFromSamples(next);
+            length = GetSegmentLength(next);
             if (needed > length) {
                 ++steps;
                 needed -= length;
@@ -453,12 +453,12 @@ void AdvanceRowPointForward(std::int32_t row, float t, Vector3 &output) {
                 if (steps < 273)
                     continue;
             }
-            GetRowCentreline(row + steps, startX, startZ, endSumX, endSumZ);
+            GetSegmentCentreline(segmentIndex + steps, startX, startZ, endSumX, endSumZ);
             along = needed / length;
             break;
         }
     } else {
-        GetRowCentreline(row, startX, startZ, endSumX, endSumZ);
+        GetSegmentCentreline(segmentIndex, startX, startZ, endSumX, endSumZ);
         along = 80.0f / length + t;
     }
     output.x = along * (endSumX * 0.5f - startX) + startX;
@@ -466,15 +466,15 @@ void AdvanceRowPointForward(std::int32_t row, float t, Vector3 &output) {
 }
 
 
-bool CornerCrossesRowEdge(const Vector3 &corner, const Vector3 &outerStart, const Vector3 &edgeStart, const Vector3 &edgeEnd, const Vector3 &outerEnd) {
+bool CornerCrossesSegmentEdge(const Vector3 &corner, const Vector3 &outerStart, const Vector3 &edgeStart, const Vector3 &edgeEnd, const Vector3 &outerEnd) {
     return !(0.0f > CrossXZ(corner, outerStart, edgeStart)) && !(0.0f > CrossXZ(corner, edgeStart, edgeEnd)) && !(0.0f > CrossXZ(corner, edgeEnd, outerEnd));
 }
 
-Vector3 OuterRowPoint(const Vector3 &edge, const Vector3 &opposite) {
+Vector3 OuterSegmentPoint(const Vector3 &edge, const Vector3 &opposite) {
     return {edge.x - (opposite.x - edge.x), 0.0f, edge.z - (opposite.z - edge.z)};
 }
 
-bool SnapPointToRowQuad(std::int32_t row, Vector3 &candidate, const Vector3 &previous, std::int32_t previousHeading, std::int32_t steer, std::int32_t &side) {
+bool SnapPointToSegment(std::int32_t segmentIndex, Vector3 &candidate, const Vector3 &previous, std::int32_t previousHeading, std::int32_t steer, std::int32_t &side) {
     const std::int32_t heading = g_fbggRideHeading;
     Matrix4x4::SetActiveTransformToPrePass();
     Matrix4x4::preTranslate(previous.x, previous.y, previous.z);
@@ -491,22 +491,22 @@ bool SnapPointToRowQuad(std::int32_t row, Vector3 &candidate, const Vector3 &pre
     Matrix4x4::Pop(1);
     const float forwardX = -sin_fixed16(static_cast<std::int16_t>(heading));
     const float forwardZ = -CosineFixed16(heading);
-    const FBGGRowSample *const rows = g_fbggRows;
-    for (std::int32_t segment = row - 1; segment <= row + 1; ++segment) {
-        if ((segment == row - 1 && row == 0) || (segment == row + 1 && row == 273))
+    const FBGGRoadCrossSection *const roadSections = g_fbggRoadSections;
+    for (std::int32_t segment = segmentIndex - 1; segment <= segmentIndex + 1; ++segment) {
+        if ((segment == segmentIndex - 1 && segmentIndex == 0) || (segment == segmentIndex + 1 && segmentIndex == 273))
             continue;
-        const FBGGRowSample &start = rows[segment];
-        const FBGGRowSample &end = rows[segment + 1];
+        const FBGGRoadCrossSection &start = roadSections[segment];
+        const FBGGRoadCrossSection &end = roadSections[segment + 1];
         bool hit = false;
         std::int32_t hitSide = 0;
         std::int32_t hitCorner = 0;
         const std::int32_t leftCorner = (end.left.z - start.left.z) * forwardZ + (end.left.x - start.left.x) * forwardX > 0.0f ? 0 : 1;
-        if (CornerCrossesRowEdge(corners[leftCorner], OuterRowPoint(start.left, start.right), start.left, end.left, OuterRowPoint(end.left, end.right))) {
+        if (CornerCrossesSegmentEdge(corners[leftCorner], OuterSegmentPoint(start.left, start.right), start.left, end.left, OuterSegmentPoint(end.left, end.right))) {
             hit = true;
             hitCorner = leftCorner;
         }
         const std::int32_t rightCorner = (end.right.x - start.right.x) * forwardX + (end.right.z - start.right.z) * forwardZ > 0.0f ? 1 : 0;
-        if (CornerCrossesRowEdge(corners[rightCorner], OuterRowPoint(end.right, end.left), end.right, start.right, OuterRowPoint(start.right, start.left))) {
+        if (CornerCrossesSegmentEdge(corners[rightCorner], OuterSegmentPoint(end.right, end.left), end.right, start.right, OuterSegmentPoint(start.right, start.left))) {
             hit = true;
             hitSide = 1;
             hitCorner = rightCorner;
@@ -537,41 +537,41 @@ bool SnapPointToRowQuad(std::int32_t row, Vector3 &candidate, const Vector3 &pre
     return false;
 }
 
-void UpdateRowAttachmentTarget(FBGGWork &work, const Vector3 &position, std::int32_t row, std::int32_t side) {
+void UpdateMotorcycleAttachmentTarget(FBGGWork &work, const Vector3 &position, std::int32_t segmentIndex, std::int32_t side) {
     const std::int32_t heading = g_fbggRideHeading;
     const float sine = sin_fixed16(static_cast<std::int16_t>(heading));
     const float reach = g_fbggGauge + 1.153f;
     const float cosine = CosineFixed16(heading);
     const Vector3 probe{position.x - reach * sine, 0.0f, position.z - cosine * reach};
-    std::int32_t bestRow = -1;
-    float bestMetric = 0.0f;
-    row = FindRowContainingPoint(row, probe, bestRow, bestMetric);
-    if (row == -1)
-        row = bestRow;
-    const float t = ProjectPointOntoSegmentPairXZ(row, probe);
+    std::int32_t bestSegment = -1;
+    float bestSignedDistance = 0.0f;
+    segmentIndex = FindSegmentContainingPoint(segmentIndex, probe, bestSegment, bestSignedDistance);
+    if (segmentIndex == -1)
+        segmentIndex = bestSegment;
+    const float t = ProjectPointOntoSegmentPairXZ(segmentIndex, probe);
     Vector3 currentLeft{};
     Vector3 currentRight{};
     Vector3 nextLeft{};
     Vector3 nextRight{};
-    GetPrevCurrNextSample(row, currentLeft, currentRight, nextLeft, nextRight);
+    GetSegmentBoundaries(segmentIndex, currentLeft, currentRight, nextLeft, nextRight);
     const Vector3 &edgeStart = side ? currentRight : currentLeft;
     const Vector3 &edgeEnd = side ? nextRight : nextLeft;
     work.roadEdgeContactPosition.z = (edgeEnd.z - edgeStart.z) * t + edgeStart.z;
     work.roadEdgeContactPosition.x = (edgeEnd.x - edgeStart.x) * t + edgeStart.x;
-    SampleRowHeightChain(row, t, work.roadEdgeContactPosition);
+    SampleRoadHeight(segmentIndex, t, work.roadEdgeContactPosition);
     work.roadEdgeContactPosition.y += 0.80000001f;
 }
 
 
-void UpdateRowFollowerPose(FBGGWork &work) {
+void UpdateMotorcyclePose(FBGGWork &work) {
     Character *const bike = g_pTempFBGGChara;
     const Vector3 bikePosition = bike ? bike->entity.node.position : Vector3{};
-    const auto linearHeight = [](std::int32_t row, float t) {
+    const auto linearHeight = [](std::int32_t segmentIndex, float t) {
         Vector3 currentLeft{};
         Vector3 currentRight{};
         Vector3 nextLeft{};
         Vector3 nextRight{};
-        GetPrevCurrNextSample(row, currentLeft, currentRight, nextLeft, nextRight);
+        GetSegmentBoundaries(segmentIndex, currentLeft, currentRight, nextLeft, nextRight);
         return ((((nextRight.y + nextLeft.y) - currentLeft.y) - currentRight.y) * 0.5f) * t + (currentRight.y + currentLeft.y) * 0.5f;
     };
     Matrix4x4::SetActiveTransformToPrePass();
@@ -580,20 +580,20 @@ void UpdateRowFollowerPose(FBGGWork &work) {
     Vector3 probe{};
     Matrix4x4::TransformPoint({0.0f, 0.0f, -6.0f}, probe);
 
-    std::int32_t bestRow = -1;
-    float bestMetric = 0.0f;
-    std::int32_t row = FindRowContainingPoint(-1, probe, bestRow, bestMetric);
-    if (row == -1)
-        row = bestRow;
-    const float t = ProjectPointOntoSegmentPairXZ(row, probe);
-    const float baseHeight = linearHeight(row, t);
-    const std::int32_t rowHeading = GetRowHeadingAngle(row);
-    const std::int32_t rowPitch = RadiansToFixed16(GetRowPitchFromHeights(row, t));
+    std::int32_t bestSegment = -1;
+    float bestSignedDistance = 0.0f;
+    std::int32_t segmentIndex = FindSegmentContainingPoint(-1, probe, bestSegment, bestSignedDistance);
+    if (segmentIndex == -1)
+        segmentIndex = bestSegment;
+    const float t = ProjectPointOntoSegmentPairXZ(segmentIndex, probe);
+    const float baseHeight = linearHeight(segmentIndex, t);
+    const std::int32_t segmentHeading = GetSegmentHeadingAngle(segmentIndex);
+    const std::int32_t segmentPitch = RadiansToFixed16(GetSegmentPitchFromHeights(segmentIndex, t));
     workTransformMatrix = transformMatrix_prePass;
-    const float headingCosine = CosineFixed16(rowHeading);
-    const float headingSine = sin_fixed16(static_cast<std::int16_t>(rowHeading));
+    const float headingCosine = CosineFixed16(segmentHeading);
+    const float headingSine = sin_fixed16(static_cast<std::int16_t>(segmentHeading));
     Matrix4x4::RotateAroundY(headingSine, headingCosine);
-    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::uint16_t>(rowPitch));
+    Matrix4x4::RotateAroundX_Wrapper(static_cast<std::uint16_t>(segmentPitch));
     Vector3 step{};
     Matrix4x4::TransformPoint({0.0f, 0.0f, -5.0f}, step);
     const Vector3 five{step.x + probe.x, step.y, step.z + probe.z};
@@ -601,14 +601,14 @@ void UpdateRowFollowerPose(FBGGWork &work) {
 
     std::int32_t tenBest = -1;
     std::int32_t fiveBest = -1;
-    std::int32_t tenRow = FindRowContainingPoint(-1, ten, tenBest, bestMetric);
-    std::int32_t fiveRow = FindRowContainingPoint(row, five, fiveBest, bestMetric);
-    if (tenRow == -1)
-        tenRow = tenBest;
-    if (fiveRow == -1)
-        fiveRow = fiveBest;
-    const float tenHeight = linearHeight(tenRow, ProjectPointOntoSegmentPairXZ(tenRow, ten));
-    const float fiveHeight = linearHeight(fiveRow, ProjectPointOntoSegmentPairXZ(fiveRow, five));
+    std::int32_t tenSegment = FindSegmentContainingPoint(-1, ten, tenBest, bestSignedDistance);
+    std::int32_t fiveSegment = FindSegmentContainingPoint(segmentIndex, five, fiveBest, bestSignedDistance);
+    if (tenSegment == -1)
+        tenSegment = tenBest;
+    if (fiveSegment == -1)
+        fiveSegment = fiveBest;
+    const float tenHeight = linearHeight(tenSegment, ProjectPointOntoSegmentPairXZ(tenSegment, ten));
+    const float fiveHeight = linearHeight(fiveSegment, ProjectPointOntoSegmentPairXZ(fiveSegment, five));
     const bool useTen = tenHeight - baseHeight > (fiveHeight - baseHeight) + (fiveHeight - baseHeight);
     const Vector3 &target = useTen ? ten : five;
     const float targetHeight = useTen ? tenHeight : fiveHeight;
@@ -618,7 +618,7 @@ void UpdateRowFollowerPose(FBGGWork &work) {
     workTransformMatrix = transformMatrix_prePass;
     Matrix4x4::RotateAroundY(headingSine, headingCosine);
     Matrix4x4::RotateAroundX_Wrapper(static_cast<std::uint16_t>(pitch));
-    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::uint16_t>(g_fbggRideHeading - rowHeading));
+    Matrix4x4::RotateAroundY_Wrapper(static_cast<std::uint16_t>(g_fbggRideHeading - segmentHeading));
     work.lienProxyRotation = CHAR_EulerAnglesFromMatrix(workTransformMatrix);
     work.lienProxyPosition = {probe.x, baseHeight + 0.15000001f, probe.z};
     Matrix4x4::Pop(1);
@@ -701,7 +701,7 @@ float ComputeLeanAngleFromTurnDemand(float demand) {
     return static_cast<float>(static_cast<double>(static_cast<float>(angle)) / kRadiansToFixed16);
 }
 
-void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *motion, FBGGWork *work, const InputSlot *input) {
+void MOTN_UpdateMotorcycleController(Character *rider, MotionInformationWork *motion, FBGGWork *work, const InputSlot *input) {
     Character *const bike = g_pTempFBGGChara;
     float lateral = 0.0f;
     std::int32_t heading = 0;
@@ -724,7 +724,7 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
         gauge = 0.37099999f;
         g_fbggRideHeading = 0;
         g_fbggLeanAngle = 0.0f;
-        work->rowIndex = 0;
+        work->roadSegmentIndex = 0;
         work->steeringAngle = 0.0f;
         work->driftAccumulator = 0;
         work->weaveAccumulator = 0;
@@ -737,22 +737,22 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
         gauge = g_fbggGauge;
     }
     float steeringAngle = work->steeringAngle;
-    std::int32_t row = work->rowIndex;
+    std::int32_t segmentIndex = work->roadSegmentIndex;
     const float velocity = work->steeringVelocity;
     const float previousTarget = work->previousSteeringTarget;
     std::int32_t drift = work->driftAccumulator;
     std::int32_t weave = work->weaveAccumulator;
-    g_fbggRows = work->rows;
+    g_fbggRoadSections = work->roadSections;
     g_turnYawOffsetActive = 1;
     const std::int32_t previousHeading = heading;
     g_turnYawOffsetFromAccum = heading;
     g_ctrlLookAtEnabled = 0;
     const Vector3 startPosition = bike ? bike->entity.node.position : Vector3{};
-    std::int32_t bestRow = -1;
-    float bestMetric = 0.0f;
-    row = FindRowContainingPoint(row, startPosition, bestRow, bestMetric);
-    float rowT = ProjectPointOntoSegmentPairXZ(row != -1 ? row : bestRow, startPosition);
-    float tangent = GetRowRelativeHeadingTangent(row);
+    std::int32_t bestSegment = -1;
+    float bestSignedDistance = 0.0f;
+    segmentIndex = FindSegmentContainingPoint(segmentIndex, startPosition, bestSegment, bestSignedDistance);
+    float segmentFraction = ProjectPointOntoSegmentPairXZ(segmentIndex != -1 ? segmentIndex : bestSegment, startPosition);
+    float tangent = GetSegmentRelativeHeadingTangent(segmentIndex);
 
     if ((input->held & 0x80U) != 0) {
         gauge += (0.0040000002f / (static_cast<float>(work->speedTier) * 0.5f + 1.0f)) * 0.80000001f;
@@ -769,11 +769,11 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
     std::int32_t brakeVolume = 0;
     if ((input->held & 0x40U) != 0) {
         g_fbggGauge = gauge + -0.0099999998f;
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->brakeSoundBank, 127);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->brakeSoundBank, 127);
         brakeCommand = 0xa6U;
         brakeVolume = static_cast<std::uint8_t>(input->triggers >> 8) >> 1;
     }
-    shenExecuteAICACommand(brakeCommand, work->brakeSoundBank, brakeVolume);
+    sondExecuteAICACommand(brakeCommand, work->brakeSoundBank, brakeVolume);
     if (LampComponentPayload *const lamp = LAMP_GetWork(g_pTempFBGGChara))
         lamp->glowLevel = static_cast<std::uint8_t>(g_inputState.slots[0].triggers >> 8);
     gauge = g_fbggGauge;
@@ -787,7 +787,7 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
         g_fbggGauge = gauge;
     }
     if ((input->pressedPriority & 0x80U) != 0 && 0.74000001f > gauge) {
-        shenExecuteAICACommand(0x304a9U, 0, 0);
+        sondExecuteAICACommand(0x304a9U, 0, 0);
         gauge = g_fbggGauge;
     }
 
@@ -842,21 +842,21 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
 
     bool lateralActive = true;
     if (0.92592502f > gauge) {
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 0);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 0);
         drift = drift > 16 ? drift - 16 : drift < -16 ? drift + 16 : 0;
     } else if (!(0.62831855f > std::fabs(steeringAngle)) && !(0.0f > target * steeringAngle) && (input->held & 0x80U) != 0) {
         const float intensity =
             ((gauge - 0.92592502f) / 0.57407498f * 0.69999999f + 0.30000001f) * (static_cast<float>(drift) * 0.00390625f * 0.80000001f + 0.2f) * 127.0f;
         const std::int32_t driftPitch = static_cast<std::int32_t>(std::fabs(static_cast<double>(intensity)));
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 127);
-        shenExecuteAICACommand(0xa6U, work->driftSoundBank, driftPitch);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 127);
+        sondExecuteAICACommand(0xa6U, work->driftSoundBank, driftPitch);
         const std::int32_t triggerStep = static_cast<std::uint8_t>(input->triggers) >> 5;
         if (0.0f > steeringAngle && drift > -249)
             drift -= drift > 0 ? 16 : triggerStep;
         else if (steeringAngle > 0.0f && drift < 249)
             drift += drift < 0 ? 16 : triggerStep;
     } else {
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 0);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->driftSoundBank, 0);
         const std::int32_t decay = 0.62831855f > std::fabs(steeringAngle) ? 16 : 2;
         if (drift > 0)
             drift = drift - decay < 0 ? 0 : drift - decay;
@@ -976,26 +976,26 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
     work->roadEdgeContact = 0;
     bool snapped = false;
     std::int32_t side = 0;
-    if (!stalled && row != -1) {
+    if (!stalled && segmentIndex != -1) {
         const Vector3 previousPosition = bike ? bike->entity.node.position : Vector3{};
-        snapped = SnapPointToRowQuad(row, position, previousPosition, previousHeading, steer, side);
+        snapped = SnapPointToSegment(segmentIndex, position, previousPosition, previousHeading, steer, side);
     }
     if (snapped) {
         if (gauge > 0.37037f)
             g_fbggGauge = gauge - work->gaugeDecay;
-        if (row < 142 || (row == 142 && 0.8 > static_cast<double>(rowT))) {
-            shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 127);
-            shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 0);
-            shenExecuteAICACommand(0xa6U, work->edgeScrapeSoundBank, static_cast<std::int32_t>((g_fbggGauge - 0.37f) * 112.389f));
+        if (segmentIndex < 142 || (segmentIndex == 142 && 0.8 > static_cast<double>(segmentFraction))) {
+            sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 127);
+            sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 0);
+            sondExecuteAICACommand(0xa6U, work->edgeScrapeSoundBank, static_cast<std::int32_t>((g_fbggGauge - 0.37f) * 112.389f));
         } else {
-            shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 0);
-            shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 127);
-            shenExecuteAICACommand(0xa6U, work->edgeScrapeLateSoundBank, static_cast<std::int32_t>((g_fbggGauge - 0.37f) * 56.637001f + 64.0f));
+            sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 0);
+            sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 127);
+            sondExecuteAICACommand(0xa6U, work->edgeScrapeLateSoundBank, static_cast<std::int32_t>((g_fbggGauge - 0.37f) * 56.637001f + 64.0f));
         }
         if (std::fabs(clampedTangent) > 0.1f)
             g_fbggRideHeading = AddFixed16(g_fbggRideHeading, -AtanToFixed16(clampedTangent * 0.2f));
         work->roadEdgeContact = 1;
-        UpdateRowAttachmentTarget(*work, position, row, side);
+        UpdateMotorcycleAttachmentTarget(*work, position, segmentIndex, side);
         if (work->roadEdgeContactDebounce == 0) {
             ++g_playerStats.pages.motorcycleRoadEdgeHitCount;
             ++work->roadEdgeContactDebounce;
@@ -1003,8 +1003,8 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
             ++work->roadEdgeContactDebounce;
         }
     } else {
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 0);
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 0);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeSoundBank, 0);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->edgeScrapeLateSoundBank, 0);
         if (--work->roadEdgeContactDebounce <= 0)
             work->roadEdgeContactDebounce = 0;
     }
@@ -1017,12 +1017,12 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
         g_fbggSmoothedPosition.z = g_fbggSmoothedPosition.z + (position.z - g_fbggSmoothedPosition.z) * smoothing;
         position = g_fbggSmoothedPosition;
     }
-    row = FindRowContainingPoint(row, position, bestRow, bestMetric);
-    rowT = ProjectPointOntoSegmentPairXZ(row, position);
-    SampleRowHeightChain(row, rowT, position);
+    segmentIndex = FindSegmentContainingPoint(segmentIndex, position, bestSegment, bestSignedDistance);
+    segmentFraction = ProjectPointOntoSegmentPairXZ(segmentIndex, position);
+    SampleRoadHeight(segmentIndex, segmentFraction, position);
     position.y += 0.050000001f;
     g_motnCameraFollowAngle = RadiansToFixed16(turnAngle);
-    Vector3i euler{ComputeRowFollowerPitch(position, -1.153f, 0.62650001f, row, rowT, clampedTangent), g_fbggRideHeading, steer};
+    Vector3i euler{ComputeMotorcyclePitch(position, -1.153f, 0.62650001f, segmentIndex, segmentFraction, clampedTangent), g_fbggRideHeading, steer};
     if (frameMode >= 0) {
         const auto smooth = [smoothing](std::int32_t current, std::int32_t angle) {
             const std::int32_t step = static_cast<std::int32_t>(static_cast<float>(static_cast<std::int16_t>(angle) - current) * smoothing);
@@ -1080,7 +1080,7 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
     }
     motion->motionFlags &= ~2U;
     motion->pendingAnimId = animation;
-    AdvanceRowPointForward(row, rowT, position);
+    AdvanceAlongSegment(segmentIndex, segmentFraction, position);
     position.y = (rider ? rider->entity.node.position.y : 0.0f) - 20.0f;
     MOTM_SetTarget(rider, 6, &position, 0x40000000U);
     const Vector3 pedalTranslation{steerSine * 1.08000004f, -0.039999999f, -0.2f};
@@ -1095,20 +1095,20 @@ void MOTN_UpdateRowFollowerController(Character *rider, MotionInformationWork *m
         work->speedTier = work->speedTier + 1 > 2 ? 2 : work->speedTier + 1;
     const std::int32_t enginePitch = static_cast<std::int32_t>(bobGauge * 127.0f / g_fbggSpeedTierThresholds[work->speedTier][0]);
     std::int32_t engineEffect = 63;
-    if (row < 142 || (row == 142 && 0.8 > static_cast<double>(rowT))) {
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->engineSoundBank, 127);
+    if (segmentIndex < 142 || (segmentIndex == 142 && 0.8 > static_cast<double>(segmentFraction))) {
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->engineSoundBank, 127);
         engineEffect = -64;
     } else {
-        shenExecuteAICACommand(kAicaEnvSetVolume, work->engineSoundBank, 110);
+        sondExecuteAICACommand(kAicaEnvSetVolume, work->engineSoundBank, 110);
     }
-    shenExecuteAICACommand(0x40a5U, work->engineSoundBank, engineEffect);
-    shenExecuteAICACommand(0xa6U, work->engineSoundBank, enginePitch);
-    UpdateRowFollowerPose(*work);
+    sondExecuteAICACommand(0x40a5U, work->engineSoundBank, engineEffect);
+    sondExecuteAICACommand(0xa6U, work->engineSoundBank, enginePitch);
+    UpdateMotorcyclePose(*work);
     ++g_vehicleRideFrameCount;
     work->previousSteeringTarget = target;
     work->steeringAngle = steeringAngle;
     work->steeringVelocity = newVelocity;
-    work->rowIndex = row;
+    work->roadSegmentIndex = segmentIndex;
     work->driftAccumulator = drift;
     work->weaveAccumulator = clampedWeave;
     if (g_entryPoint != 2U)
@@ -1174,12 +1174,12 @@ void LoadAndSetupFBGG(Character *character) {
     if (!model || FBGG_CaptureModelNodePositions(model, *work))
         return;
     work->previousSteeringInput = 0x80;
-    work->rows = static_cast<const FBGGRowSample *>(ReadFile("scene/03/FBGG", "COLI.BIN", SHEN_NAME(COLI)));
+    work->roadSections = static_cast<const FBGGRoadCrossSection *>(ReadFile("scene/03/FBGG", "COLI.BIN", SHEN_NAME(COLI)));
     work->initializeRequested = 0;
     work->exitRequested = 0;
     work->gaugeDecayTier = 0;
     work->gaugeDecay = 0.050000001f;
-    work->rowIndex = 0;
+    work->roadSegmentIndex = 0;
     work->steeringAngle = 0.0f;
     work->steeringVelocity = 0.0f;
     work->previousSteeringTarget = 0.0f;
@@ -1187,8 +1187,8 @@ void LoadAndSetupFBGG(Character *character) {
     work->weaveAccumulator = 0;
     work->roadEdgeContactDebounce = 0;
     SND_LoadSND(sounds);
-    shenExecuteAICACommand(0x4ea8U, 0, 0);
-    shenExecuteAICACommand(0x04a0U, 2, 110);
+    sondExecuteAICACommand(0x4ea8U, 0, 0);
+    sondExecuteAICACommand(0x04a0U, 2, 110);
     work->engineSoundBank = ExecuteAICACommand_Wrapper(0x103U);
     work->brakeSoundBank = ExecuteAICACommand_Wrapper(0x105U);
     work->driftSoundBank = ExecuteAICACommand_Wrapper(0x104U);
@@ -1228,7 +1228,7 @@ void ryoUpdateFollower(Character *rider, const InputSlot *input) {
             return;
         }
         g_cameraOverrideFlipDirectionActive = 1;
-        MOTN_UpdateRowFollowerController(rider, motion, work, input);
+        MOTN_UpdateMotorcycleController(rider, motion, work, input);
         return;
     }
     motion->motionFlags &= ~2U;

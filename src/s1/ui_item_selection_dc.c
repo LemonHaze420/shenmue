@@ -46,7 +46,7 @@ bool UI_MoveSystemInventorySelection(register InventoryGridState *grid, register
                 g_iconDeferredAction = 8;
                 UI_ICONSetModalFlag(5, 0);
             } else {
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                sondExecuteAICACommand(0x800ab, 0, 0);
                 UI_ICONSetModalFlag(5, 1);
             }
             break;
@@ -54,7 +54,7 @@ bool UI_MoveSystemInventorySelection(register InventoryGridState *grid, register
         case 3:
             g_iconSystemMenuState = systemStates[choice];
             g_iconDeferredAction = 8;
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             break;
         case 6:
         case 7:
@@ -64,26 +64,26 @@ bool UI_MoveSystemInventorySelection(register InventoryGridState *grid, register
             if (CollectionGrid_Open(1)) {
                 g_iconSystemMenuState = 1;
                 g_iconDeferredAction = 8;
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                sondExecuteAICACommand(0x500ab, 0, 0);
             } else {
                 UI_ICONSetModalFlag(5, 1);
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                sondExecuteAICACommand(0x800ab, 0, 0);
             }
             break;
         case 1:
             ESOP_RequestOpen(0);
             g_iconSystemMenuState = 6;
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             g_iconDeferredAction = 8;
             break;
         case 4:
             if (CollectionGrid_Open(0)) {
                 g_iconSystemMenuState = 1;
                 g_iconDeferredAction = 8;
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                sondExecuteAICACommand(0x500ab, 0, 0);
             } else {
                 UI_ICONSetModalFlag(5, 1);
-                shenExecuteAICACommand(0x800ab, 0, 0);
+                sondExecuteAICACommand(0x800ab, 0, 0);
             }
             break;
         case 8: {
@@ -289,7 +289,7 @@ uint8_t UI_SelectUtilityItem(int16_t slot) {
 }
 
 void UI_MoveInventorySelection(uint8_t input) {
-    shenExecuteAICACommand(0x200abU, 0, 0);
+    sondExecuteAICACommand(0x200abU, 0, 0);
     if (input == 0) {
         g_inventorySelectionPage = ((int8_t)(g_inventorySelectionPage - 1));
         if (g_inventorySelectionPage < 0)
@@ -325,7 +325,7 @@ void UI_ICISHandleInput() {
     const int16_t item = g_playerStats.trialInventory[g_inventorySelectedItem].itemId;
     const uint8_t input = UI_DecodeInputCode(g_iconMenuBufferedInput | g_iconInputCache[1], 0x55);
     if (input == 9) {
-        shenExecuteAICACommand(0x100abU, 0, 0);
+        sondExecuteAICACommand(0x100abU, 0, 0);
         g_iconItemMenuPhase = 6;
     } else if (g_inventoryOwnedEntryCount > 0) {
         switch (input) {
@@ -338,18 +338,18 @@ void UI_ICISHandleInput() {
         case 8:
             if (g_sceneId == 80 && (item == 34 || item == 39)) {
                 g_iconDeferredAction = 4;
-                shenExecuteAICACommand(0x500abU, 0, 0);
+                sondExecuteAICACommand(0x500abU, 0, 0);
             } else if ((g_playerStats.trialInventoryMetadata[g_inventorySelectedItem].values[1] & 2) || item == 14 || item == 0 || item == 5) {
-                shenExecuteAICACommand(0x500abU, 0, 0);
+                sondExecuteAICACommand(0x500abU, 0, 0);
                 g_iconDeferredAction = 2;
             } else {
-                shenExecuteAICACommand(0x800abU, 0, 0);
+                sondExecuteAICACommand(0x800abU, 0, 0);
             }
             g_iconMenuBufferedInput = 0;
             break;
         case 11:
             g_iconDeferredAction = 4;
-            shenExecuteAICACommand(0x500abU, 0, 0);
+            sondExecuteAICACommand(0x500abU, 0, 0);
             g_iconMenuBufferedInput = 0;
             break;
         }

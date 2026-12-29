@@ -137,10 +137,10 @@ void AreaOKJOMain(std::uintptr_t) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 void OKJOStartAuthor(void) {
     if (currentScene->releasePackage)
-        FTBL.EV_ControlPackageResources(0, 6, currentScene->releasePackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, currentScene->releasePackage, 0, 0);
     if (currentScene->loadPackage) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)currentScene->loadPackage, 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)currentScene->loadPackage, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
     if (currentScene->audio)
         FTBL.EV_LoadCutsceneFromCurrentScene(currentScene->audio);
@@ -292,7 +292,7 @@ void OKJOWaitDisplayCallback(void *data) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 void OKJOReleaseScene(void) {
     OKJOReleaseCharacters();
-    FTBL.EV_ControlPackageResources(0, 6, currentScene->releasePackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, currentScene->releasePackage, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0214");
     FTBL.EV_FreeAuthorPak(0, "0215");
     FTBL.EV_FreeAuthorPak(0, "0216");

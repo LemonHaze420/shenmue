@@ -231,7 +231,7 @@ void setSplashState(std::int32_t state) {
 }
 
 std::uint32_t LoadPressStart() {
-    UIBaseRuntime &pressStart = g_uiElements[0x3c];
+    UIBaseRuntime &pressStart = g_uiElements[kUiPressStart];
     if (!pressStart.setup) {
         pressStart.setup = 1;
         pressStart.someFlag3 = 1;
@@ -248,7 +248,7 @@ std::uint32_t LoadPressStart() {
 }
 
 std::uint32_t LoadMainMenu() {
-    UIBaseRuntime &mainMenu = g_uiElements[4];
+    UIBaseRuntime &mainMenu = g_uiElements[kUiMainMenu];
     if (!mainMenu.setup) {
         mainMenu.setup = 1;
         mainMenu.someFlag3 = 1;
@@ -596,8 +596,8 @@ std::int64_t MainMenuWheelInput() {
         if (g_currUIState == -1 || g_currUIState == 4)
             d3t::ResetElementByIdx(4);
         if (g_currUIState == -1 || g_currUIState == 0x3c)
-            UI_ActivateElement(g_uiElements[0x3c]);
-        UIBaseRuntime &mainMenu = g_uiElements[4];
+            UI_ActivateElement(g_uiElements[kUiPressStart]);
+        UIBaseRuntime &mainMenu = g_uiElements[kUiMainMenu];
         mainMenu.isHandledExternally = 1;
         if (mainMenu.elementDraw)
             mainMenu.elementDraw();
@@ -608,7 +608,7 @@ std::int64_t MainMenuWheelInput() {
         if (!hud.isVisible || !hud.destroy || hud.destroy() == 1 || g_busy_reset == 1)
             hud.isVisible = 0;
         if (g_currUIState == -1 || g_currUIState == 0x3c)
-            UI_ActivateElement(g_uiElements[0x3c]);
+            UI_ActivateElement(g_uiElements[kUiPressStart]);
         PlayMainMenuAcceptSound();
         g_returnToPressStart = 1;
         input.pressedPriority = 0;
@@ -774,7 +774,7 @@ std::int64_t MainMenuSelected() {
     g_mainMenuContentPanel = UI_FindWindowById("MainMenu::ContentPanel");
     for (std::size_t page = 0; page < g_mainMenuPageWindows.size(); ++page)
         g_mainMenuPageWindows[page] = UI_FindWindowById(kMainMenuPageWindowIds[page]);
-    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[4].config.uiHandleIndex);
+    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[kUiMainMenu].config.uiHandleIndex);
     const std::int32_t title = UI_FindViewImageWidget(slot, "Image_Main_Menu_Title");
     g_mainMenuTitleImage = static_cast<std::uint32_t>(title) < g_uiImageWidgets.size() ? &g_uiImageWidgets[static_cast<std::size_t>(title)] : nullptr;
     g_switchAccountButtonIcon = UI_GetWindow(UI_FindViewWindow(slot, "SwitchAccountButtonIcon"));
@@ -831,7 +831,7 @@ std::int64_t MainMenuTick() {
         if (page && !page->layout.parentId[0] && g_mainMenuContentPanel)
             std::snprintf(page->layout.parentId.data(), page->layout.parentId.size(), "%s", g_mainMenuContentPanel->id.data());
     }
-    const UIBaseRuntime &element = g_uiElements[4];
+    const UIBaseRuntime &element = g_uiElements[kUiMainMenu];
     const std::uint32_t slot = static_cast<std::uint32_t>(element.config.uiHandleIndex);
     g_currActiveUIIndex = element.index;
     if (slot <= 75U)
@@ -936,7 +936,7 @@ void PressStart_StartIntro() {
         if (g_pressStartFadeSlots[window] == -1)
             g_pressStartFadeSlots[window] = UIAnimAllocSlot();
     }
-    if (g_uiElements[0x3c].config.init == 3) {
+    if (g_uiElements[kUiPressStart].config.init == 3) {
         constexpr std::array<float, 4> kDelays{0.0f, 0.5f, 1.5f, 1.5f};
         for (std::size_t window = 0; window < kDelays.size(); ++window) {
             if (g_pressStartFadeSlots[window] == -1)
@@ -1015,7 +1015,7 @@ void PressStart_SelectLogo() {
 std::int64_t PressStartSelected() {
     if (validateActiveRenderHandle())
         Shenmue_DispatchRenderPipeline();
-    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[0x3c].config.uiHandleIndex);
+    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[kUiPressStart].config.uiHandleIndex);
     for (std::size_t image = 0; image < g_pressStartLogoImages.size(); ++image)
         g_pressStartLogoImages[image] = UI_FindViewImage(slot, kPressStartLogoImages[image]);
     for (std::size_t window = 0; window < g_pressStartWindows.size(); ++window) {
@@ -1128,7 +1128,7 @@ std::int64_t PressStartTick() {
         if (box)
             box->alpha = step != 0 ? 1.0f : 0.0f;
     }
-    const UIBaseRuntime &element = g_uiElements[0x3c];
+    const UIBaseRuntime &element = g_uiElements[kUiPressStart];
     const std::uint32_t slot = static_cast<std::uint32_t>(element.config.uiHandleIndex);
     g_currActiveUIIndex = element.index;
     if (slot <= 0x4bU)
@@ -1143,7 +1143,7 @@ std::int64_t PressStartTick() {
     if (--g_pressStartIdleFrames < 0) {
         g_bIsNewGame = 1;
         g_pressStartIdleFrames = 600;
-        UIBaseRuntime &pressStart = g_uiElements[0x3c];
+        UIBaseRuntime &pressStart = g_uiElements[kUiPressStart];
         if ((g_currUIState == -1 || g_currUIState == 0x3c) && (!pressStart.isVisible || !pressStart.destroy || pressStart.destroy() == 1 || g_busy_reset == 1))
             pressStart.isVisible = 0;
     }
@@ -1175,7 +1175,7 @@ std::int64_t PressStartDestroy() {
 }
 
 std::int64_t Splash() {
-    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[0x3b].config.uiHandleIndex);
+    const std::uint32_t slot = static_cast<std::uint32_t>(g_uiElements[kUiSplash].config.uiHandleIndex);
     g_splashPanel = UI_GetWindow(UI_FindViewWindow(slot, "Splash::Panel"));
     return 1;
 }
@@ -1361,7 +1361,7 @@ std::int64_t ProcessGlobalGameState() {
         break;
     }
     SetupUISplashWidget(screen, std::fmax(0.0f, std::fmin(1.0f, opacity)));
-    const UIBaseRuntime &element = g_uiElements[0x3b];
+    const UIBaseRuntime &element = g_uiElements[kUiSplash];
     const std::uint32_t slot = static_cast<std::uint32_t>(element.config.uiHandleIndex);
     g_currActiveUIIndex = element.index;
     if (slot <= 75U)
@@ -1793,7 +1793,7 @@ bool AskToKeepOrRevert() {
     if (gameMenu.isVisible && gameMenu.destroy && gameMenu.destroy() != 1 && g_busy_reset != 1)
         return false;
     gameMenu.isVisible = 0;
-    shenExecuteAICACommand(0x100abU, 0, 0);
+    sondExecuteAICACommand(0x100abU, 0, 0);
     g_iconPresentation.menuState = UIIconSystemMenuState::CloseRequested;
     return true;
 }
@@ -3670,7 +3670,7 @@ void ReturnToTitleScreen() {
 }
 
 std::int64_t LoadSplash() {
-    UIBaseRuntime &splash = g_uiElements[0x3b];
+    UIBaseRuntime &splash = g_uiElements[kUiSplash];
     if (!splash.setup) {
         splash.setup = 1;
         splash.someFlag3 = 0;

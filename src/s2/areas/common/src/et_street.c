@@ -1462,14 +1462,14 @@ int PlayStreetFightVictoryAppearance(void)
     EVT_AT_SetPos(SHEN_NAME4('C', 'H', 'N', '_'), 0xffffffffU, streetFightChenPosition.x, streetFightChenPosition.y, streetFightChenPosition.z, 0);
     EVT_AT_SetAngY(SHEN_NAME4('C', 'H', 'N', '_'), 0xffffffffU, streetFightChenAngle, 0);
     EVT_AT_SetMot(SHEN_NAME4('C', 'H', 'N', '_'), 9666, 0.0f, 1.0f, 0x40000000, 0);
-    FTBL.EV_ControlPackageResources(2, 4, STREET_FIGHT_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, STREET_FIGHT_PACKAGE, 0, 0);
     EVT_AT_SetCam(9901, SHEN_NAME4('C', 'H', 'N', '_'), SHEN_NAME4('C', 'H', 'N', '_'), 0, 0, 0);
     return 60;
 }
 
 int PlayStreetFightKakuInvitation(void)
 {
-    FTBL.EV_ControlPackageResources(2, 4, STREET_FIGHT_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, STREET_FIGHT_PACKAGE, 0, 0);
     EVT_AT_SetCam(9902, SHEN_NAME4('R', 'Y', 'O', '_'), SHEN_NAME4('R', 'Y', 'O', '_'), 0, 0, 0);
     QueueEventMessage("カク「陽が落ちてから龍影街に来な…", 0, 90);
     QueueEventMessage("涼「龍影街…」", 90, 60);
@@ -2131,13 +2131,13 @@ void StreetFightHighModelCallback(void *data)
 void ShowStreetFightRetryMessage(void)
 {
     switch (FTBL.GetGameLanguage()) {
-    case 1:
+    case GAME_LANGUAGE_GERMAN:
         FTBL.dbgPrintEventMessage("Erneut versuchen?\n");
         break;
-    case 2:
+    case GAME_LANGUAGE_FRENCH:
         FTBL.dbgPrintEventMessage("R\245\341essayez?\n");
         break;
-    case 3:
+    case GAME_LANGUAGE_SPANISH:
         FTBL.dbgPrintEventMessage("\245\256Quieres volver a intentarlo?\n");
         break;
     default:

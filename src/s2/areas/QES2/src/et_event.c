@@ -72,8 +72,8 @@ void Qes2Enqueue(void *data) {
 int Qes2Initialize(Qes2EventWork *work) {
     Vector3 attachPosition = {.202f, .1f, -.044f};
     Vector3i attachRotation = {3731, 56251, 35862};
-    FTBL.EV_ControlPackageResources(2, 4, "QES2", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QES2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QES2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QES2", 0, 0);
     FTBL.CreateEventCharacter(3, 0, QES_BASE);
     FTBL.CreateEventCharacter(3, 0, QES_DUMMY);
     SaveSkSound();
@@ -161,7 +161,7 @@ void Qes2Cleanup(void *data) {
     EVT_AT_SetMot(QES_RYO, 0xf003, 0, 1, 0x40000000U, 0);
     RestoreSkSound();
     FTBL.EV_spmBeginSampleExecute(0);
-    FTBL.EV_ControlPackageResources(0, 6, "QES2", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES2", 0, 0);
     FTBL.scenFreeEvent("QES2.EV3");
     EventDebugUnregister(3);
     FTBL.EV_NPC_NewLoadSw_0(1);

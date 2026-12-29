@@ -112,7 +112,7 @@ void TELM_StartHandSequence(TelmHandSequence *sequence, Character *target, const
 #if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1
 #define TELM_PLAY_CUE SOND_ExecuteAICACommand
 #else
-#define TELM_PLAY_CUE shenExecuteAICACommand
+#define TELM_PLAY_CUE sondExecuteAICACommand
 #endif
 
 void TELM_UpdateHandSequence(TelephoneWork *work, TelmHandSequence *sequence) {

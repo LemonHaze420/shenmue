@@ -277,27 +277,27 @@ void Select194EPackage(std::int32_t selection)
 #endif
 {
 #if defined(SHENMUE_EVENT_OVERLAY)
-    if (FTBL.EV_ControlPackageResources(0, 5, "AKS1", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "AKS1", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "WN00", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "WN00", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "WNX9", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "WNX9", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "WTA0", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "WTA0", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "AKS1", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AKS1", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WN00", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WN00", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WNX9", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WNX9", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "WTA0", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WTA0", 0, 0);
     FTBL.SetMapModelDataDefaultVertexShader();
     switch (selection) {
     case 0:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"WN00", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"WN00", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene("0194E000");
         FTBL.ReinitializeLights(1);
         FTBL.SetLightFlagForIndex(0, 2);
         FTBL.SetLightEntryIndex(0, 1);
         break;
     case 1:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"WNX9", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"WNX9", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene("WNX9");
         FTBL.EV_lightLoad(SHEN_NAME4('0', '0', '0', '1'));
 #else
@@ -329,8 +329,8 @@ void Select194EPackage(std::int32_t selection)
 #if defined(SHENMUE_EVENT_OVERLAY)
         break;
     case 2:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"WTA0", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"WTA0", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_lightLoad(LIGHT_DEFAULT_DEFINITION);
 #else
     } else if (selection == 2) {
@@ -341,8 +341,8 @@ void Select194EPackage(std::int32_t selection)
         FTBL.EV_LoadCutsceneFromCurrentScene("WTA0");
         break;
     case 3:
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"AKS1", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"AKS1", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_LoadCutsceneFromCurrentScene("AKS1");
         FTBL.ReinitializeLights(1);
         FTBL.SetLightFlagForIndex(0, 2);
@@ -405,18 +405,18 @@ void Cleanup194E(Area194EParameter *parent)
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == AREA) {
         EVT_UTL_FreeNPCChara(characters);
-        FTBL.EV_ControlPackageResources(0, 6, "0194E", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0194E", 0, 0);
     } else {
         EVT_UTL_FreeNPCChara(variants[parent->selection]);
         switch (parent->selection) {
         case 0:
-            FTBL.EV_ControlPackageResources(0, 6, "0194E1", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0194E1", 0, 0);
             break;
         case 1:
-            FTBL.EV_ControlPackageResources(0, 6, "0194E2", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0194E2", 0, 0);
             break;
         case 2:
-            FTBL.EV_ControlPackageResources(0, 6, "0194E3", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0194E3", 0, 0);
             break;
 #else
     using enum CameraState;

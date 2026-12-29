@@ -134,7 +134,7 @@ void __attribute__((section(".text.entry"))) QueueSlot(int *argument) {
     FTBL.GetScenarioCharacterEulerAngles(slotAuthors[work->machineIndex], &rotation, 0x40000000);
     FTBL.EV_AT_SetPos(SLOT_NAME, 0x78000000, &position);
     FTBL.EV_AT_SetAngY_0(SLOT_NAME, 0x78000000, &rotation, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "SLOT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SLOT", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SLOT_PLAYER);
 }
 #endif
@@ -1824,7 +1824,7 @@ void SlotCleanup(SlotRootWork *work) {
         FTBL.scenSetTaskFlags(6);
         FTBL.HLib_DestroyTask(work->task);
     }
-    FTBL.EV_ControlPackageResources(0, 6, "SLOT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SLOT", 0, 0);
 }
 #else
 // @verified - p
@@ -1923,7 +1923,7 @@ void SlotAuthor(void *data) {
             if (cash) {
                 drum->credits = 5 * cash;
                 work->coins = 5 * cash;
-                FTBL.AddThisToCashOrSegaCoins(5 * cash, 0);
+                FTBL.AddThisToCashOrSegaCoins(5 * cash, MONEY_SEGA_COINS);
                 EVT_AT_StartMoneyCount(-cash, 130);
                 work->authorState = 8;
             } else
@@ -2226,7 +2226,7 @@ void SlotRetry(void *data) {
             int cash = FTBL.GetNumBet();
             drum->credits = 5 * cash;
             work->coins = 5 * cash;
-            FTBL.AddThisToCashOrSegaCoins(5 * cash, 0);
+            FTBL.AddThisToCashOrSegaCoins(5 * cash, MONEY_SEGA_COINS);
             EVT_AT_StartMoneyCount(-cash, 130);
             work->authorState = 4;
         }

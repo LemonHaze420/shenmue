@@ -274,11 +274,11 @@ void ArmwInitializeResources(ArmwWork *work)
     else
         FTBL.EV_FreeAuthorPak(1, "0008");
     ArmwSetVoicePrefixes(work->referee, work->opponent);
-    path = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMW", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "ARMW", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "ARMW", 0, 0);
+    path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMW", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "ARMW", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ARMW", 0, 0);
     FTBL.EV_LoadCutsceneFromCurrentScene("0008A000");
     FTBL.CreateEventCharacter(3, 0, ARMW_BASE);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -299,18 +299,18 @@ void ArmwInitializeResources(ArmwWork *work)
     if (FTBL.EV_GetShenmueFlag(2) && !armwLocation) {
         for (i = 0; i < 6; i++)
             FTBL.EV_SetPlayerFlag(16, armwFlagIds[i], 0);
-        path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMWAUTH", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMWAUTH", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         armwHandMotion = (int)FTBL.LoadHandPoseBank(g_actNumber, g_currentMap, "HMOT_0008E");
 #endif
         Queue_EVT_UTL_LoadNPCChara_3(armwTutorialCharacters, work->self);
     } else {
-        path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMWCOMN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "ARMWCOMN", 0, 0);
+        path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMWCOMN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ARMWCOMN", 0, 0);
         armwHandMotion = (int)FTBL.LoadHandPoseBank(g_actNumber, g_currentMap, "HMOT_0008E");
         ArmwLoadRefereePackage(armwRefereeVariant);
         ArmwLoadOpponentPackage(armwOpponentVariant);
@@ -324,9 +324,9 @@ void ArmwInitializeResources(ArmwWork *work)
 void ArmwLoadRefereePackage(int variant)
 {
     const char *names[2] = {"ARMWSAMM", "ARMWLLYM"};
-    const char *path = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, path, (int)names[variant], 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    const char *path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)names[variant], 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 }
 
 void ArmwFreeRefereePackages(void)
@@ -334,8 +334,8 @@ void ArmwFreeRefereePackages(void)
     const char *names[2] = {"ARMWSAMM", "ARMWLLYM"};
     int i;
     for (i = 0; i < 2; i++)
-        if (FTBL.EV_ControlPackageResources(0, 5, names[i], 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, names[i], 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, names[i], 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, names[i], 0, 0);
 }
 
 void ArmwLoadOpponentPackage(int variant)
@@ -352,11 +352,11 @@ void ArmwLoadOpponentPackage(int variant)
 #else
     for (i = 0; i < 4; i++)
 #endif
-        if (FTBL.EV_ControlPackageResources(0, 5, names[i], 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, names[i], 0, 0);
-    path = FTBL.Filepath_Gen(0);
-    FTBL.EV_ControlPackageResources(0, 0, path, (int)names[variant], 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, names[i], 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, names[i], 0, 0);
+    path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)names[variant], 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 }
 
 void ArmwFreeOpponentPackages(void)
@@ -368,8 +368,8 @@ void ArmwFreeOpponentPackages(void)
 #else
     for (i = 0; i < 4; i++)
 #endif
-        if (FTBL.EV_ControlPackageResources(0, 5, names[i], 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, names[i], 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, names[i], 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, names[i], 0, 0);
 }
 
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
@@ -453,12 +453,12 @@ void ArmwEndCallback(void *data)
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.CheckHelpIcon(0, 0, 0);
 #endif
-    if (FTBL.EV_ControlPackageResources(0, 5, "ARMW", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "ARMW", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "ARMWCOMN", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "ARMWCOMN", 0, 0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "ARMWAUTH", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "ARMWAUTH", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "ARMW", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARMW", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "ARMWCOMN", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARMWCOMN", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "ARMWAUTH", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARMWAUTH", 0, 0);
     ArmwFreeRefereePackages();
     ArmwFreeOpponentPackages();
     if (g_currentMap == ARMW_AR02)
@@ -1765,14 +1765,14 @@ int ArmwTutorial(ArmwWork *work)
         if (armwHandMotion != -1)
             FTBL.ReleaseHandPoseBank((void *)armwHandMotion);
 #endif
-        if (FTBL.EV_ControlPackageResources(0, 5, "ARMWAUTH", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "ARMWAUTH", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "ARMWAUTH", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ARMWAUTH", 0, 0);
         FTBL.EV_NPC_NewLoadSw_0(0);
         FTBL.EV_ResetFreeTalkFlags();
-        path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMWCOMN", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "ARMWCOMN", 0, 0);
+        path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMWCOMN", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ARMWCOMN", 0, 0);
         armwHandMotion = (int)FTBL.LoadHandPoseBank(g_actNumber, g_currentMap, "HMOT_0008E");
         ArmwLoadRefereePackage(armwRefereeVariant);
         ArmwLoadOpponentPackage(armwOpponentVariant);
@@ -1798,9 +1798,9 @@ int ArmwTutorialResult(ArmwWork *work)
         ArmwResetAuthFlags();
         ArmwFreeRefereePackages();
         ArmwFreeOpponentPackages();
-        path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMWAUTH", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMWAUTH", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
         EVT_AT_CharaDisp(work->opponent, 0, 1);
         FTBL.SetPlayerGameFlags(4, 1);
@@ -1841,9 +1841,9 @@ int ArmwTutorialResult(ArmwWork *work)
         ArmwResetAuthFlags();
         ArmwFreeRefereePackages();
         ArmwFreeOpponentPackages();
-        path = FTBL.Filepath_Gen(0);
-        FTBL.EV_ControlPackageResources(0, 0, path, (int)"ARMWAUTH", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        path = FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, path, (int)"ARMWAUTH", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.EV_NPC_NewLoadSw_0(1);
         EVT_AT_CharaDisp(work->opponent, 0, 1);
         EVT_AT_CharaDisp(work->referee, 0, 0);

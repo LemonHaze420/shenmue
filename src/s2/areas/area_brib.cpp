@@ -46,7 +46,7 @@ void BribRenGetPackage(void *data)
     FTBL.HLib_SetupTaskDelay(-1);
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.PrepareNpcAllFromArray();
-    QueueAreaLoopPackage(FTBL.Filepath_Gen(0), bribPackage, ResolveAreaLoopParent);
+    QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), bribPackage, ResolveAreaLoopParent);
 }
 
 void BribRenStart(void *data)
@@ -55,8 +55,8 @@ void BribRenStart(void *data)
     Vector3i rotation;
     int i;
     FTBL.EV_NPC_NewLoadSw_0(1);
-    FTBL.EV_ControlPackageResources(2, 2, bribPackage, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, bribPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, bribPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bribPackage, 0, 0);
     if (!data)
         return;
     FTBL.HLib_SetCurrentTaskTo(BribRenLoop);
@@ -213,8 +213,8 @@ void BribRenLoop(void *data)
         SetAreaLoopCharacterControl(BRIB_GREN, 0);
         FTBL.EV_DisableCharacterDisplay(BRIB_GREN);
         SetAreaLoopCharacterControl(BRIB_RYO, 0);
-        FTBL.InitiateCleanupForSceneChara(BRIB_KUK);
-        FTBL.InitiateCleanupForSceneChara(BRIB_REN);
+        FTBL.EV_FREETALK_RESET(BRIB_KUK);
+        FTBL.EV_FREETALK_RESET(BRIB_REN);
         retained[0] = BRIB_KUK;
         retained[1] = BRIB_REN;
         retained[2] = 0;
@@ -228,8 +228,8 @@ void BribRenLoop(void *data)
         FTBL.HLib_SetupTimedTask(work->parent, 1);
         FTBL.HLib_MarkCurrentTaskForCleanup();
         FTBL.scenFreeEvent("BRIB.EV3");
-        if (FTBL.EV_ControlPackageResources(0, 5, "BRIB", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "BRIB", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "BRIB", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BRIB", 0, 0);
         FTBL.SetPlayerControlEnabled(1);
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.EV_SetPlayerFlag(12, 1869, 1);
@@ -270,14 +270,14 @@ void BribSenseGetPackage(void *data)
     FTBL.HLib_SetupTaskDelay(-1);
     FTBL.EV_NPC_NewLoadSw_0(0);
     FTBL.PrepareNpcAllFromArray();
-    QueueAreaLoopPackage(FTBL.Filepath_Gen(0), bribPackage, ResolveAreaLoopParent);
+    QueueAreaLoopPackage(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), bribPackage, ResolveAreaLoopParent);
 }
 
 void BribSenseStart(void *data)
 {
     FTBL.EV_NPC_NewLoadSw_0(1);
-    FTBL.EV_ControlPackageResources(2, 2, bribPackage, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, bribPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, bribPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bribPackage, 0, 0);
     FTBL.HLib_SetCurrentTaskTo(BribSenseLoop);
     if (data) {
         SetAreaLoopCharacterControl(BRIB_RYO, 1);
@@ -301,15 +301,15 @@ void BribSenseLoop(void *data)
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(BRIB_REN), 0xf003, 0);
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(BRIB_RYO), 17, 0);
         SetAreaLoopCharacterControl(BRIB_RYO, 0);
-        FTBL.InitiateCleanupForSceneChara(BRIB_KUK);
-        FTBL.InitiateCleanupForSceneChara(BRIB_REN);
+        FTBL.EV_FREETALK_RESET(BRIB_KUK);
+        FTBL.EV_FREETALK_RESET(BRIB_REN);
         RestoreAreaLoopCharacters(bribSenseCharacters, 0);
         FTBL.HLib_ResolveDeferredCallback(work->parent);
         FTBL.HLib_SetupTimedTask(work->parent, 1);
         FTBL.HLib_MarkCurrentTaskForCleanup();
         FTBL.scenFreeEvent("BRIB.EV3");
-        if (FTBL.EV_ControlPackageResources(0, 5, "BRIB", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "BRIB", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "BRIB", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BRIB", 0, 0);
         FTBL.SetPlayerControlEnabled(1);
         FTBL.EV_NPC_NewLoadSw_0(1);
         break;

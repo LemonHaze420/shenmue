@@ -196,7 +196,7 @@ E0077_LOCAL E0077_INLINE void CleanupE0077(AreaAuthorTaskParameter *parent) {
         }
 #endif
     FTBL.EV_FreeAuthorPak(0, AREA_0077_CONVERSATION);
-    FTBL.EV_ControlPackageResources(0, 6, "0077A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0077A", 0, 0);
 #if !defined(SHENMUE_EVENT_OVERLAY)
     EV_CleanupMapControlTask();
 #endif

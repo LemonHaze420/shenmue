@@ -326,9 +326,9 @@ void MdtpInitializeFlagsCallback(void *data)
         MaintainMdtpMotion(0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(MDTP_PLAYER), MDTP_MOTION, 0);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(MDTP_PLAYER), 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(MDTP_PLAYER), 114.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(MDTP_PLAYER), 114.0f, 0);
         QueueAreaLoopCamera(work->package, 3000, MDTP_BASE, 0, 0);
         EventDebugGetState(MDTP_DEBUG_ID, 1);
         EventDebugCheck(MDTP_DEBUG_ID, 4);
@@ -1148,7 +1148,7 @@ int QueueMdtpPackage(char *package, int recorder)
     HLibTask *task;
     MdtpPackageWork *work;
     if (package && package[0]) {
-        if (FTBL.EV_ControlPackageResources(0, 5, package, 0, 0)) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, package, 0, 0)) {
             PlaceMdtpRecorder(recorder);
             result = 1;
         } else {
@@ -1194,8 +1194,8 @@ void MdtpPackageCallback(void *data)
 {
     MdtpPackageWork *work = (MdtpPackageWork *)data;
     if (work) {
-        if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)work->package, 0)) {
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)work->package, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             PlaceMdtpRecorder(work->recorder);
             if (work->npcState == 1)
                 FTBL.EV_NPC_NewLoadSw_0(1);
@@ -1345,11 +1345,11 @@ MdtpTape *LoadMdtpTape(char *package, int index)
     MdtpTape *tape = 0;
     int length, i;
     do {
-        if (!FTBL.EV_ControlPackageResources(0, 5, package, 0, 0)) {
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, package, 0, 0)) {
             FTBL.DebugLogToFileRemoved("pakfile %s is not load on memory!!\n", package);
             break;
         }
-        FTBL.EV_ControlPackageResources(2, 2, package, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, package, 0, 0);
         length = 0;
         for (i = 0; mdtpTapePrefix[i]; i++)
             name[length++] = mdtpTapePrefix[i];
@@ -1383,9 +1383,9 @@ void MaintainMdtpMotion(int restart)
         FTBL.SetMotionFrameTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 32, 0);
     } else
         FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(MDTP_PLAYER), 17, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(MDTP_PLAYER), 114.0f, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(MDTP_PLAYER), 0.0f, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(MDTP_PLAYER), 114.0f, 0);
     position.x = 0.004f;
     position.y = -0.154f;
     position.z = 1.126f;

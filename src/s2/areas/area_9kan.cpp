@@ -67,8 +67,8 @@ void Area9KANMain(std::uintptr_t argument)
     Vector3 origin;
     Vector3i rotation;
     FTBL.SetPlayerControlEnabled(0);
-    FTBL.EV_ControlPackageResources(2, 4, "9KAN", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "9KAN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "9KAN", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "9KAN", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0237");
     task = FTBL.HLib_EnqueueTaskWithParameter((HLibTaskCallback)NineKanLoop, 4, 11, sizeof(NineKanWork), NINE_KAN_TASK);
     work = FTBL.HLib_GetTaskParameter(task);
@@ -704,7 +704,7 @@ void NineKanLoop(void *data)
             EVT_UTL_FreeNPCChara(&nineKanRepeatCharacters[0]);
             FTBL.CheckWarmStartNpcRoute(nineKanRepeatCharacters[0]);
             FTBL.ForceLoadNpc(nineKanRepeatCharacters[0]);
-            FTBL.EV_ControlPackageResources(0, 7, (void *)0x0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, (void *)0x0, 0, 0);
             EnableAuthoredCharacterFlagsAndDisplay(nineKanRepeatCharacters[0]);
             FTBL.srchSetLookMode();
             FTBL.SetDisplayFlagForProp(0x3431454d, 0);
@@ -889,7 +889,7 @@ void NineKanLoop(void *data)
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&work->date);
         FTBL.Queue_ST_LoadTitleFadeIn(0x5941444e);
         FTBL.EV_stepSetFlags(0x143, 0);
-        FTBL.EV_ControlPackageResources(0, 6, "9KAN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "9KAN", 0, 0);
         FTBL.scenFreeEvent("9KAN.EV3");
         FTBL.EV_scenQueueLoad(g_actNumber, 0x30343230, 0);
         FTBL.HLib_MarkCurrentTaskForCleanup();

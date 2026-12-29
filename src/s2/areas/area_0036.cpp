@@ -378,7 +378,7 @@ void CleanupE0036(E0036TaskParameter *parent)
 #if defined(SHENMUE_EVENT_OVERLAY)
     FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
     EVT_UTL_FreeNPCChara(characters);
-    FTBL.EV_ControlPackageResources(0, 6, "0036A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0036A", 0, 0);
 #else
     SetCurrentDateTimeTo(time);
     for (const shen_name *character = AREA_0036_CHARACTERS; character->name != AREA_AUTHOR_INVALID.name; ++character)

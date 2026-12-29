@@ -131,8 +131,8 @@ EventReadCharactersWork *QueueQes1Escape() {
 
 #if defined(SHENMUE_EVENT_OVERLAY)
 int Qes1Initialize(Qes1EventWork *work) {
-    FTBL.EV_ControlPackageResources(2, 4, "QES1", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QES1", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QES1", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QES1", 0, 0);
     SaveSkSound();
     FTBL.EV_LoadCutsceneFromCurrentScene("0291A000");
     FTBL.EV_LoadAudio("0291A000", 0);
@@ -276,8 +276,8 @@ void Qes1Cleanup(void *data) {
     FTBL.SetScenarioCharacterKillMode(SHEN_NAME4('D', 'U', 'M', '_'), 1);
     RestoreSkSound();
     FTBL.EV_spmBeginSampleExecute(0);
-    if (FTBL.EV_ControlPackageResources(0, 5, "QES1", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "QES1", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES1", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES1", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.EV_NPC_NewLoadSw_0(1);
     EVT_AT_SetPos(QES_RYO, QES_INVALID, 252, qesFloorHeight, 140.4f, 0);
@@ -483,8 +483,8 @@ int Qes1ResetActors(Qes1EventWork *work) {
     EVT_UTL_FreeNPCChara(qes1PairCharacters);
     EVT_UTL_FreeNPCChara(qes1Pursuers);
     EVT_UTL_RestoreDateTime();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"QES1AUTH", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"QES1AUTH", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     work->phase = 2;
     return 0;
 }
@@ -523,8 +523,8 @@ int Qes1Intro(Qes1EventWork *work) {
         work->subphase++;
         break;
     case 1:
-        if (FTBL.EV_ControlPackageResources(0, 5, "QES1AUTH", 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, "QES1AUTH", 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QES1AUTH", 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QES1AUTH", 0, 0);
         Queue_EVT_UTL_LoadNPCChara_3(qes1KickCharacters, 0);
         EVT_AT_CharaDisp(QES_YUA, 0, 1);
         EVT_AT_CharaDisp(QES_CHAINSAW, 0, 1);

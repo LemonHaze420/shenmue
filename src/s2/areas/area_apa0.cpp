@@ -64,7 +64,7 @@ void AreaAPA0Main(int *source) {
     work->farDistance.value = 0;
     FTBL.CreateEventCharacter(3, 0, APA0_TARGET);
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(2, 4, "APA0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "APA0", 0, 0);
 }
 #endif
 
@@ -103,7 +103,7 @@ void Reload(ApartmentWork *work) {
     FTBL.UpdateMotionWorkWithPosition(FTBL.scenFindMotionwork(APA0_RYO), 0, 0);
     FTBL.camCtrlSetState(0);
     FTBL.SetPlayerControlEnabled(1);
-    FTBL.EV_ControlPackageResources(0, 6, "APA0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "APA0", 0, 0);
     FTBL.scenFreeEvent("APA0.EV3");
     if (work->farDistance.value != 0)
         FTBL.camCtrlSetFarDistance(work->farDistance.value);
@@ -651,7 +651,7 @@ void SayNext_Callback(void *data) {
     EVT_AT_SetVoice("0022A001", 30);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(APA0_RYO), 0xf019, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(APA0_RYO), 59, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(APA0_RYO), 59, 0);
 #else
     EVT_AT_SetMot(APA0_RYO, 0xf019, 59, 1, 0x40000000U, 0);
     EVT_AT_SetCam(130, 0xffffffffU, 0xffffffffU, 0, 0, 60);

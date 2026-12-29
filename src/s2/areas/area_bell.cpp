@@ -28,9 +28,9 @@ void BellMain(const unsigned int *argument) {
         FTBL.EV_FreeAuthorPak(1, bellAuthorPak);
         FTBL.EV_FreeAuthorPak(1, bellYangAuthorPak);
         FTBL.EV_SetCanDoAreaJumpTo(0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)bellPackage, 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-        FTBL.EV_ControlPackageResources(2, 4, bellPackage, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)bellPackage, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, bellPackage, 0, 0);
         FTBL.EV_setHoldStatesFlags(0);
     }
     bellWork->command = *argument;
@@ -483,7 +483,7 @@ void BellExitCallback(void *data) {
     FTBL.EVS_LoopCamera(0, 0, 0);
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
-    FTBL.EV_ControlPackageResources(0, 6, bellPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, bellPackage, 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.EV_scenQueueLoad(g_actNumber, BELL_RETURN_SCENE, 51);
 }

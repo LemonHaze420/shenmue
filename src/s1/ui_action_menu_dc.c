@@ -98,7 +98,7 @@ void UI_ICSpReadInput() {
     const uint8_t code = UI_DecodeInputCode(g_iconInputCache[1], 0x44);
     if (code == 6 || code == 2) {
         uint16_t selected;
-        shenExecuteAICACommand(code == 6 ? 0x500abU : 0x400abU, 0, 0);
+        sondExecuteAICACommand(code == 6 ? 0x500abU : 0x400abU, 0, 0);
         selected = code == 6 ? 0 : 1;
         g_actionMenuPosition.retained16 = selected;
         g_actionMenuSprites[selected].depthOrScale = kActionMenuSelectionDepths[selected] + 1.0f;
@@ -145,7 +145,7 @@ void UI_ICSpMainCallback(TaskData *taskData) {
             UI_SetDefaultHelp(40, 0);
         break;
     case 2:
-        shenExecuteAICACommand(0x400abU, 0, 0);
+        sondExecuteAICACommand(0x400abU, 0, 0);
         g_actionMenuWork.state = 1;
         g_iconOverlayMode = 8;
         UI_ICONSetModalFlag(8, 1);
@@ -158,7 +158,7 @@ void UI_ICSpMainCallback(TaskData *taskData) {
         break;
     case 4:
         if (g_actionMenuPosition.retained16 == 4) {
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             g_actionMenuWork.state = 5;
         }
         break;
@@ -249,7 +249,7 @@ static void BuildSelectorLabel(int8_t index) {
     label->pvrSurfaceIndex = (int16_t)WIND_CreateCenteredTextSurface(map->windTask, text, width, 0xffff, 0xf000, encoding);
     label->scaledWidth = width;
     if (label->pvrSurfaceIndex == -1)
-        shenExecuteAICACommand(0x20aab, 0, 0);
+        sondExecuteAICACommand(0x20aab, 0, 0);
 }
 #else
 static void BuildSelectorLabels() {
@@ -270,7 +270,7 @@ static void BuildSelectorLabels() {
         label->pvrSurfaceIndex = ((int16_t)(WIND_CreateCenteredTextSurface(map->windTask, text, 256, 0xffff, -4096, 0)));
         label->scaledWidth = 256;
         if (label->pvrSurfaceIndex == -1)
-            shenExecuteAICACommand(0x20aab, 0, 0);
+            sondExecuteAICACommand(0x20aab, 0, 0);
     }
 }
 #endif
@@ -290,12 +290,12 @@ static void ReadSelectorInput() {
         if (SelectorChoice(index) == -1) {
             code = 13;
         } else {
-            shenExecuteAICACommand(0x500ab, 0, 0);
+            sondExecuteAICACommand(0x500ab, 0, 0);
             g_helpSelectorState = 4;
             HighlightSelectorChoice(index);
         }
     } else if (code == 9 && (g_helpSelectorMode == 2 || g_helpSelectorMode == 5)) {
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
         g_helpSelectorState = 4;
         g_helpSelectorSelected = -1;
     }
@@ -310,11 +310,11 @@ static void ReadSelectorInput() {
         if (g_helpSelectorFrames <= g_helpSelectorElapsed) {
             g_helpSelectorState = 4;
             if ((uint16_t)g_helpSelectorInitialSelection == 0xffffU) {
-                shenExecuteAICACommand(0x100ab, 0, 0);
+                sondExecuteAICACommand(0x100ab, 0, 0);
                 g_helpSelectorSelected = -1;
             } else {
                 uint8_t index;
-                shenExecuteAICACommand(0x500ab, 0, 0);
+                sondExecuteAICACommand(0x500ab, 0, 0);
                 for (index = 0; index < 4; ++index) {
                     if (SelectorChoice(index) == g_helpSelectorInitialSelection) {
                         HighlightSelectorChoice(index);
@@ -391,7 +391,7 @@ static void UpdateSelector(TaskData *taskData) {
     switch (g_helpSelectorState) {
     case 0:
         if (g_helpSelectorRequested) {
-            shenExecuteAICACommand(0x400ab, 0, 0);
+            sondExecuteAICACommand(0x400ab, 0, 0);
             g_helpSelectorState = 1;
             UI_ICONCaptureInput(4);
             BuildSelectorLabels();
@@ -434,7 +434,7 @@ static void UpdateSelector(TaskData *taskData) {
         break;
     case 4:
         if (g_quickChoicePosition.retained16 == 4) {
-            shenExecuteAICACommand(0x400ab, 0, 0);
+            sondExecuteAICACommand(0x400ab, 0, 0);
             g_helpSelectorState = 5;
         }
         break;

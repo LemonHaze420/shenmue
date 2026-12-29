@@ -61,7 +61,7 @@ void SetupKshtConversationPose(void) {
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KSHT_RYO), 71, 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_RYO), 13, 0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KSHT_RYO), POSE(1).motion, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(KSHT_RYO), POSE(1).time, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(KSHT_RYO), POSE(1).time, 0);
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(KSHT_RYO), 1, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_RYO), 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_RYO), 3, 2);
@@ -84,7 +84,7 @@ void SetupKshtConversationPose(void) {
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(KSHT_SIN), 71, 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_SIN), 13, 0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(KSHT_SIN), POSE(2).motion, 0);
-    FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(KSHT_SIN), POSE(2).time, 0);
+    FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(KSHT_SIN), POSE(2).time, 0);
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(KSHT_SIN), 1, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_SIN), 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(KSHT_SIN), 3, 2);

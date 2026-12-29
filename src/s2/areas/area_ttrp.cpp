@@ -93,7 +93,7 @@ void TtrpWaitSecondAuthorCallback(void *taskData) {
 void TtrpEndCallback(void *taskData) {
 #if defined(SHENMUE_EVENT_OVERLAY)
     FreeTtrpCharacters();
-    FTBL.EV_ControlPackageResources(0, 6, "TTRP", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TTRP", 0, 0);
 #else
     for (const shen_name *character = TTRP_CHARACTERS + 1; character->name != TTRP_INVALID.name; ++character) {
         if (!DoesScenarioCharacterExist(*character))

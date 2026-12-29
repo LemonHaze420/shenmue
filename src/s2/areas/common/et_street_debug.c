@@ -60,12 +60,12 @@ void LoadDebugResources(StreetFightEventWork *work)
 {
     work->motions[0] = 0;
     FTBL.EV_FreeAuthorPak(1, STREET_FIGHT_DEBUG_SCENE);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ENMY", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)STREET_FIGHT_PACKAGE, 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, STREET_FIGHT_PACKAGE, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, STREET_FIGHT_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ENMY", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)STREET_FIGHT_PACKAGE, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, STREET_FIGHT_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, STREET_FIGHT_PACKAGE, 0, 0);
     FTBL.CreateEventCharacter(3, 0, STREET_FIGHT_DEBUG_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene(STREET_FIGHT_DEBUG_CUTSCENE);
@@ -97,8 +97,8 @@ void CleanupDebug(StreetFightEventWork *work)
         FTBL.DeleteMotion((void *)work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, STREET_FIGHT_DEBUG_SCENE);
     if (!(parameters->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, STREET_FIGHT_PACKAGE, 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "ENMY", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, STREET_FIGHT_PACKAGE, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ENMY", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
@@ -692,7 +692,7 @@ int StreetFightDefeatConversation(void *data)
     EVT_AT_SetPos(fighter, STREET_FIGHT_DEBUG_BASE, -0.988f, 0.0f, -1.2f, 1);
     EVT_AT_SetAngY(fighter, STREET_FIGHT_DEBUG_BASE, 17.0f, 1);
     EVT_AT_SetMot(fighter, 6898, 0.0f, 1.0f, 0x40000000, 0);
-    FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(fighter), 1.0f, 0);
+    FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(fighter), 1.0f, 0);
     EVT_AT_SetMot(fighter, 6898, 1.0f, 1.0f, 0x40000000, 60);
     EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 5);
     EVT_AT_SetVoice("0100B077", 35);

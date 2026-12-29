@@ -150,8 +150,8 @@ void ConfigureEnvironment0009(void)
     }
 #else
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"0009A", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"0009A", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #endif
     FTBL.EV_LoadCutsceneFromCurrentScene("0009A010");
     FTBL.EV_FreeAuthorPak(1, "0009");
@@ -164,7 +164,7 @@ void Cleanup0009(AreaAuthorTaskParameter *parent)
     FTBL.shenSetTimeSimulationTo(1);
 #endif
     FTBL.EV_FreeAuthorPak(0, "0009");
-    FTBL.EV_ControlPackageResources(0, 6, "0009A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0009A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
 #if !defined(SHENMUE_EVENT_0009_PACKAGED)
     FTBL.SetScenarioFollowCharacter(0);

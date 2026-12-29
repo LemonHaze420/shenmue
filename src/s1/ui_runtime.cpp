@@ -22,7 +22,7 @@ extern std::int32_t g_bIsNewGame;
 
 extern std::int32_t g_busy_reset;
 
-std::int32_t shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
+std::int32_t sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t volume);
 
 extern std::int32_t g_actNumber;
 
@@ -44,7 +44,7 @@ std::uint16_t g_currentHelpIconState = 0;
 
 std::array<UIBaseRuntime, 80> g_uiElements{};
 
-UIBaseRuntime *const g_cinemaBars = &g_uiElements[73];
+UIBaseRuntime *const g_cinemaBars = &g_uiElements[kUiCinemaBars];
 
 std::int32_t g_currentSplashScreenIndex = 0;
 
@@ -1744,10 +1744,10 @@ void DrawNuklear() {
     g_currentUIViewportRect = firstRange.rect;
     g_currentUIViewportDepth = firstRange.depthRange;
 
-    if (g_uiElements[0x3c].config.isEnabled && g_frontendLaunchTarget != FrontendLaunchTarget::None &&
+    if (g_uiElements[kUiPressStart].config.isEnabled && g_frontendLaunchTarget != FrontendLaunchTarget::None &&
         g_frontendAutomationStage == FrontendAutomationStage::PressStart)
         QueueFrontendAutomationInput(0x400U);
-    if (g_uiElements[4].config.isEnabled)
+    if (g_uiElements[kUiMainMenu].config.isEnabled)
         FrontendAutomation_MainMenuTick();
     if (g_uiElements[kMainMenuWheelElement].config.isEnabled)
         FrontendAutomation_MainMenuWheelTick();
@@ -3123,7 +3123,7 @@ const char *UI_Elements_Init() {
     }
     // The Load Screen element is frame_pipeline's LoadScreen, which the render dispatch shows and closes; element 0x4E's record takes the
     // same callbacks.
-    for (UIBaseRuntime *const loadScreen : {&LoadScreen, &g_uiElements[0x4e]}) {
+    for (UIBaseRuntime *const loadScreen : {&LoadScreen, &g_uiElements[kLoadScreenElement]}) {
         loadScreen->name = "Load Screen";
         loadScreen->index = 0x4e;
         loadScreen->parseDefinitionFromFile = [] { return LoadPresentationDefinition(0x4e, "/ui/loadscreen/LoadScreen.ui"); };
@@ -3165,14 +3165,14 @@ const char *UI_Elements_Init() {
     g_cinemaBars->unknown80 = CinemaBars_IsShowing;
     g_cinemaBars->name = "Cinema bars";
     g_currentFilmColour = 0;
-    g_uiElements[4].name = "Main Menu";
-    g_uiElements[4].parseDefinitionFromFile = LoadMainMenu;
-    g_uiElements[4].isSelected = MainMenuSelected;
-    g_uiElements[4].isPressed = MainMenuInput;
-    g_uiElements[4].tick = MainMenuTick;
-    g_uiElements[4].render = MainMenuRender;
-    g_uiElements[4].destroy = MainMenuDestroy;
-    g_uiElements[4].reset = MainMenuReset;
+    g_uiElements[kUiMainMenu].name = "Main Menu";
+    g_uiElements[kUiMainMenu].parseDefinitionFromFile = LoadMainMenu;
+    g_uiElements[kUiMainMenu].isSelected = MainMenuSelected;
+    g_uiElements[kUiMainMenu].isPressed = MainMenuInput;
+    g_uiElements[kUiMainMenu].tick = MainMenuTick;
+    g_uiElements[kUiMainMenu].render = MainMenuRender;
+    g_uiElements[kUiMainMenu].destroy = MainMenuDestroy;
+    g_uiElements[kUiMainMenu].reset = MainMenuReset;
     g_uiElements[kMainMenuWheelElement].name = "Main Menu Wheel";
     g_uiElements[kMainMenuWheelElement].parseDefinitionFromFile = LoadMainMenuWheel;
     g_uiElements[kMainMenuWheelElement].isSelected = MainMenuWheelSelected;
@@ -3458,21 +3458,21 @@ const char *UI_Elements_Init() {
     raceHud.render = RaceHud_Render;
     raceHud.destroy = UI_NullsubReturn1;
     raceHud.reset = UI_ScriptNoOpReset;
-    g_uiElements[0x3b].name = "Splash";
-    g_uiElements[0x3b].parseDefinitionFromFile = [] { return static_cast<std::uint32_t>(LoadSplash()); };
-    g_uiElements[0x3b].isSelected = Splash;
-    g_uiElements[0x3b].isPressed = GetInput;
-    g_uiElements[0x3b].tick = ProcessGlobalGameState;
-    g_uiElements[0x3b].render = InitLoadingSplash;
-    g_uiElements[0x3b].destroy = InitShaders;
-    g_uiElements[0x3b].reset = ResetSplash;
-    g_uiElements[0x3c].name = "Press Start";
-    g_uiElements[0x3c].parseDefinitionFromFile = LoadPressStart;
-    g_uiElements[0x3c].isSelected = PressStartSelected;
-    g_uiElements[0x3c].isPressed = PressStartInput;
-    g_uiElements[0x3c].tick = PressStartTick;
-    g_uiElements[0x3c].render = PressStartRender;
-    g_uiElements[0x3c].destroy = PressStartDestroy;
+    g_uiElements[kUiSplash].name = "Splash";
+    g_uiElements[kUiSplash].parseDefinitionFromFile = [] { return static_cast<std::uint32_t>(LoadSplash()); };
+    g_uiElements[kUiSplash].isSelected = Splash;
+    g_uiElements[kUiSplash].isPressed = GetInput;
+    g_uiElements[kUiSplash].tick = ProcessGlobalGameState;
+    g_uiElements[kUiSplash].render = InitLoadingSplash;
+    g_uiElements[kUiSplash].destroy = InitShaders;
+    g_uiElements[kUiSplash].reset = ResetSplash;
+    g_uiElements[kUiPressStart].name = "Press Start";
+    g_uiElements[kUiPressStart].parseDefinitionFromFile = LoadPressStart;
+    g_uiElements[kUiPressStart].isSelected = PressStartSelected;
+    g_uiElements[kUiPressStart].isPressed = PressStartInput;
+    g_uiElements[kUiPressStart].tick = PressStartTick;
+    g_uiElements[kUiPressStart].render = PressStartRender;
+    g_uiElements[kUiPressStart].destroy = PressStartDestroy;
     UIBaseRuntime &subtitles = g_uiElements[kSubtitleUiStorageIndex];
     subtitles.parseDefinitionFromFile = Subtitles_LoadUI;
     subtitles.render = Subtitles_Render;
@@ -3547,8 +3547,8 @@ namespace shenmue::s1 {
 
 bool UI_IsFrontendCaptureReady() noexcept {
     static std::uint16_t readyFrames = 0;
-    const UIBaseRuntime &pressStart = g_uiElements[0x3c];
-    const UIBaseRuntime &mainMenu = g_uiElements[4];
+    const UIBaseRuntime &pressStart = g_uiElements[kUiPressStart];
+    const UIBaseRuntime &mainMenu = g_uiElements[kUiMainMenu];
     const UIBaseRuntime &wheel = g_uiElements[kMainMenuWheelElement];
     // New Game and Continue are ready once gameplay is: both leave the main menu through the DISP pick.
     if (g_frontendLaunchTarget == FrontendLaunchTarget::NewGame || g_frontendLaunchTarget == FrontendLaunchTarget::Continue) {

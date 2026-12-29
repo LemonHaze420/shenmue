@@ -184,9 +184,9 @@ void BeginQdsaAuthor(HLib::Task *parent, std::int32_t selector)
     work->actors = 0;
     work->props = 0;
     work->selector = selector;
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"QDSA", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QDSA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"QDSA", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QDSA", 0, 0);
     switch (work->selector) {
     case 0:
         work->actors = entranceActors;
@@ -339,7 +339,7 @@ int RunQdsaEntrance(QdsaAuthorWork *work) {
     case 3:
         FTBL.ExecuteCleanupFuncForAreaWithCachedScene();
         RestoreQdsaCharacters(work);
-        FTBL.EV_ControlPackageResources(0, 6, "QDSA", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QDSA", 0, 0);
         return 1;
     }
     return 0;
@@ -382,7 +382,7 @@ int RunQdsaPassage(QdsaAuthorWork *work) {
     case 3:
         FTBL.EV_FreeAuthorPak(0, "0248");
         RestoreQdsaCharacters(work);
-        FTBL.EV_ControlPackageResources(0, 6, "QDSA", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QDSA", 0, 0);
         return 1;
     }
     return 0;

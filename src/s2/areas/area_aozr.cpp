@@ -272,9 +272,9 @@ void AozrPlayMotion(AozrMotion *motion)
         if (flags & 1)
             FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(name), 69, 0, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(name), motion->speed, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(name), motion->start, 0);
-        FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(name), motion->start, 0);
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(name), motion->end, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(name), motion->start, 0);
+        FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(name), motion->start, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(name), motion->end, 0);
     }
 }
 
@@ -305,7 +305,7 @@ void AozrSetCamera(AozrCamera *camera, AozrScriptWork *work)
 {
     if (camera) {
         if (work && work->name[0])
-            FTBL.EV_ControlPackageResources(2, 4, work->name, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, work->name, 0, 0);
         if (camera->target)
             FTBL.EVS_LoopCamera(camera->camera, camera->target, camera->target);
         else
@@ -403,8 +403,8 @@ void AozrDoneCallback(void *data)
             FTBL.EV_FreeAuthorPak(0, work->board->authorBank);
             work->flags &= ~8;
         }
-        if (work->package[0] && FTBL.EV_ControlPackageResources(0, 5, work->package, 0, 0))
-            FTBL.EV_ControlPackageResources(0, 6, work->package, 0, 0);
+        if (work->package[0] && FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, work->package, 0, 0))
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, work->package, 0, 0);
         FTBL.camCtrlSetFovTransitionTo(1);
         FTBL.camCtrlSetState(0);
         finish = 1;
@@ -451,9 +451,9 @@ void AozrWaitPackageCallback(void *data)
     AozrShopWork *work = (AozrShopWork *)data;
     int fail = 0;
     if (work) {
-        if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)work->package, 0)) {
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, work->package, 0, 0);
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)work->package, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, work->package, 0, 0);
             work->board = (const AozrBoard *)FTBL.LoadCurrentPakBinary("main.bin");
             if (!work->board)
                 fail = 1;
@@ -551,7 +551,7 @@ void AozrStartSaleCallback(void *data)
                 rotation.y += 0x8000;
                 FTBL.EV_AT_SetAngY_0(AOZR_RYO, 0x78000000, &rotation, 0);
                 if (work->package[0])
-                    FTBL.EV_ControlPackageResources(2, 4, work->package, 0, 0);
+                    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, work->package, 0, 0);
                 FTBL.EVS_LoopCamera(1000, work->seller, work->seller);
             }
             FTBL.dbgPrintEventMessage("おっ、兄ちゃん。見てってくれよ");
@@ -814,7 +814,7 @@ void AozrDeliverCallback(void *data)
         switch (work->elapsed) {
         case 0:
             cell = AOZR_SELECTED_CELL(work);
-            FTBL.AddThisToCashOrSegaCoins(-cell->price, 2);
+            FTBL.AddThisToCashOrSegaCoins(-cell->price, MONEY_CASH);
             FTBL.HLib_SetupTaskDelay(20);
             work->elapsed = 1;
             break;

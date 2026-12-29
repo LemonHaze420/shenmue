@@ -316,10 +316,10 @@ void InitializeQkqbResources(QKQBEventWork *work)
         qkqbCharacterNames[index + 2] = qkqbEnemyNames[*work->entry];
     work->characters = Queue_EVT_AT_ReadChr(work->task, qkqbCharacterNames);
     work->motion = FTBL.ReadMotiFromDirectory(g_actNumber, g_currentMap, "ZAKO.MOT");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QKQB", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "QKQB", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "QKQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QKQB", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QKQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QKQB", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0299");
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0299E000");
@@ -341,7 +341,7 @@ void CleanupQkqbResources(QKQBEventWork *work)
     FTBL.LoadCutsceneAndSoundProgramForArea();
     EVT_AT_SetSample(0, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0299");
-    FTBL.EV_ControlPackageResources(0, 6, "QKQB", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QKQB", 0, 0);
     FTBL.DeleteMotion(work->motion);
     ET_AT_KillWork(work->characters);
     EVT_AT_MenCtrl(30, 255, 0, 0, 0, 0, 0, 0, 0, 0);

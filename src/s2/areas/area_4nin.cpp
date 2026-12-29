@@ -410,8 +410,8 @@ void UpdateMain(void *data) {
             FTBL.EV_SetPlayerFlag(12, 1006, 1);
             FTBL.npcResetDateTimeIfNeeded();
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(SHEN_NAME4('R', 'Y', 'O', '_')), 0xf003, 0);
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"PREAUTH", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"PREAUTH", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
             FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SHEN_NAME4('R', 'E', 'N', '_')));
             FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SHEN_NAME4('S', 'A', 'M', '_')));
             FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SHEN_NAME4('L', 'L', 'Y', '_')));
@@ -489,7 +489,7 @@ void UpdateMain(void *data) {
             FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('a', '0', '1', '4'));
             FTBL.EV_ToggleCharacterFlag(SHEN_NAME4('a', '0', '1', '4'));
             FTBL.EV_FreeAuthorPak(0, "0061");
-            FTBL.EV_ControlPackageResources(0, 6, "PREAUTH", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "PREAUTH", 0, 0);
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SHEN_NAME4('R', 'E', 'N', '_')));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SHEN_NAME4('S', 'A', 'M', '_')));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SHEN_NAME4('L', 'L', 'Y', '_')));
@@ -578,7 +578,7 @@ void UpdateMain(void *data) {
         break;
     case SHEN_NAME4('E', 'X', 'I', 'T'):
         FTBL.EV_SetPlayerFlag(12, 1006, 0);
-        FTBL.EV_ControlPackageResources(0, 6, "CHASE4", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "CHASE4", 0, 0);
         FTBL.HLib_DestroyCurrentTask();
         break;
     }
@@ -1490,7 +1490,7 @@ void UpdateClj(void *data) {
         FaceTarget(SHEN_NAME4('C', 'L', 'J', '_'), (Vector3 *)&cljPoints[cljChase.cursor]);
         FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 66, 0, 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 0x11c9, 0);
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 15.0f, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 15.0f, 0);
         cljChase.state = SHEN_NAME4('R', 'U', 'N', ' ');
         break;
     case SHEN_NAME4('R', 'U', 'N', ' '):
@@ -1658,8 +1658,8 @@ void SetupCoolJAuthor(void) {
     FTBL.EV_LoadAudio("0062A000", 0);
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.EV_FreeAuthorPak(1, "0062");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"0062A", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"0062A", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SHEN_NAME4('C', 'L', 'J', '_')));
     do {
         FTBL.EV_SetCharaControllerFlags(SHEN_NAME4('R', 'Y', 'O', '_'), 2, 0);
@@ -1710,7 +1710,7 @@ void UpdateCoolJAuthor(void *data) {
         if (!FTBL.filmCheckFadeTrackColour()) {
             SetupCoolJAuthor();
             FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('R', 'Y', 'O', '_'));
-            FTBL.EV_ControlPackageResources(2, 4, "CHASE4", 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "CHASE4", 0, 0);
             FTBL.EVS_LoopCamera(4, 0x594d5544, 0x594d5544);
             FTBL.EV_AT_SetPos(SHEN_NAME4('C', 'L', 'J', '_'), 0x38000000, &cljSleepPosition);
             FTBL.EV_AT_SetAngY_0(SHEN_NAME4('C', 'L', 'J', '_'), 0x38000000, &cljSleepRotation, 0);
@@ -1737,7 +1737,7 @@ void UpdateCoolJAuthor(void *data) {
             FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(SHEN_NAME4('C', 'L', 'J', '_')), 0xf003, 0);
             FTBL.camCtrlSetState(0);
             FTBL.SetScenarioCharacterKillMode(0x594d5544, 1);
-            FTBL.EV_ControlPackageResources(0, 6, "0062A", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0062A", 0, 0);
             FTBL.EV_FreeAuthorPak(0, "0062");
             FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('a', '0', '1', '4'));
             FTBL.EV_DisableCharacterDisplay(SHEN_NAME4('C', 'L', 'J', '_'));
@@ -2083,8 +2083,8 @@ void SamExtra(void) {
         FTBL.EV_AT_SetPos(SHEN_NAME4('S', 'A', 'M', '_'), 0x38000000, &samFencePosition);
         FTBL.EV_AT_SetAngY_0(SHEN_NAME4('S', 'A', 'M', '_'), 0x38000000, &samFenceRotation, 0);
         FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 0x11c6, 0);
-        FTBL.SetMotionLayerLoopStartTime(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 30.0f, 0);
-        FTBL.SetMotionLayerEndFrame(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 377.0f, 0);
+        FTBL.mtwkSetLayerLoopStartTime(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 30.0f, 0);
+        FTBL.mtwkSetLayerEndFrame(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 377.0f, 0);
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 1.0f, 0);
         FTBL.mtwkSetRequestedRootMode(FTBL.scenFindMotionwork(SHEN_NAME4('S', 'A', 'M', '_')), 0);
         samChase.phase = 2;

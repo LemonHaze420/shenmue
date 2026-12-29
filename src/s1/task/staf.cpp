@@ -212,8 +212,8 @@ void Module_STAF(HLib::TaskData *) {
     g_staffTask = staffTask;
 
     sondLoadSndFromDirIntoBank(g_actNumber, 2, "rim004.snd");
-    shenExecuteAICACommand(0x9a8, 0, 0);
-    shenExecuteAICACommand(0x4a0, 2, 98);
+    sondExecuteAICACommand(0x9a8, 0, 0);
+    sondExecuteAICACommand(0x4a0, 2, 98);
     krepEnqueue(0);
     SAVE_Init(1);
 }

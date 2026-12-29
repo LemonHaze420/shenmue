@@ -196,10 +196,10 @@ void QueueRockyAreaFallEvent(void) {
     HLibTask *task;
     FTBL.EV_FreeAuthorPak(1, "0540");
     FTBL.EV_FreeAuthorPak(1, "0100");
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), (int)"FALL", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "FALL", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "FALL", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), (int)"FALL", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FALL", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "FALL", 0, 0);
     FTBL.LoadBlurModelForCharacter_0(ryo, "RYO_B.MT7", 1.0f);
     task = FTBL.HLib_EnqueueTaskWithoutParameter(RockyFallCallback, 4, 11, SHEN_NAME4('_', '_', 'k', 'f'));
     memset(state, 0, sizeof(*state));
@@ -389,7 +389,7 @@ void RockyFallCallback(void *data) {
         FTBL.EV_AT_SetAngY_0(ryo, 0x78000000, &state->targetRotation, 0);
         FTBL.AT_SetLocalBaseChara(dummy, 0xffffffff);
         EVT_AT_SetMot(ryo, state->configuration->fail, 0.0f, 0.6f, 0x40000000, 0);
-        FTBL.EV_ControlPackageResources(2, 4, "FALL", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FALL", 0, 0);
         EVT_AT_SetCam(state->configuration->failureCamera, dummy, dummy, 0, 0, 1);
         EVT_AT_SetVoice("0100A080", delay + 20);
         QueueFallVoice("0540B018", delay + 70);

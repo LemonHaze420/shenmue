@@ -131,7 +131,7 @@ void __attribute__((section(".text.entry"))) AreaBOK2Main(void *parameter) {
     if (!itemId) {
         Restore();
         MoveBokXYZ(ryo, 335.85f, 126.97f, BOK2_EXIT_Z, 0x8000);
-        FTBL.EV_ControlPackageResources(0, 6, "BOK2", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BOK2", 0, 0);
     } else {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
         Vector3 offset = {.214f, -.038f, -.043f};
@@ -194,7 +194,7 @@ void Initialize_Callback(void *parameter) {
 void Setup_Callback(void *parameter) {
 #if defined(SHENMUE_EVENT_OVERLAY)
     Vector3 position;
-    FTBL.EV_ControlPackageResources(2, 2, "BOK2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BOK2", 0, 0);
     FTBL.EVS_LoopCamera(1000, -1, -1);
     FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
     MoveBokXYZ(ryo, 330.8f, 126.97f, 266.38f, 41870);
@@ -234,7 +234,7 @@ void Setup_Callback(void *parameter) {
 void Prepare_Callback(void *parameter) {
 #if defined(SHENMUE_EVENT_OVERLAY)
 
-    FTBL.EV_ControlPackageResources(2, 2, "BOK2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BOK2", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EVS_LoopCamera(1001, localBase, localBase);
 #endif
@@ -291,15 +291,15 @@ void ItemWait_Callback(void *parameter) {
 
 void Start_Callback(void *parameter) {
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(2, 2, "BOK2", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "BOK2", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EVS_LoopCamera(1002, localBase, localBase);
     MoveBokXYZ(ryo, 0, 0, .8f, 0);
     MoveBokXYZ(npc, 0, 0, -.8f, 0x8000);
     RequestBokMotion(npc, 0x2b81);
     RequestBokMotion(ryo, 0x2b84);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(npc), 28, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ryo), 80, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(npc), 28, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ryo), 80, 0);
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ryo), 1, 0);
     QueueEventMessage("ありがとうございます。", 60, 80);
     FTBL.HLib_SetCurrentTaskTo(Walk3_Callback);
@@ -308,11 +308,11 @@ void Start_Callback(void *parameter) {
     MoveBokXYZ(ryo, 0, 0, .8f, 0);
     MoveBokXYZ(npc, 0, 0, -.8f, 0x8000);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(npc), 0x18ab, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(npc), 28, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(npc), 28, 0);
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(npc), 71, 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(npc), 17, 0);
     FTBL.mtwkRequestMotion(FTBL.scenFindMotionwork(ryo), 0x18ac, 0);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(ryo), 80, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(ryo), 80, 0);
     FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(ryo), 1, 0);
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(ryo), 71, 0, 0);
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(ryo), 17, 0);
@@ -480,7 +480,7 @@ void End_Callback(void *parameter) {
         EV_FreeAuthorPak(0, sapEventData.authorBank);
 #endif
     FTBL.HLib_DestroyCurrentTask();
-    FTBL.EV_ControlPackageResources(0, 6, "BOK2", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "BOK2", 0, 0);
 }
 
 void Restore() {

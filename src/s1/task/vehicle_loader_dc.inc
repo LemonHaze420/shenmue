@@ -22,7 +22,7 @@ void LoadAndSetupFBGG(Character *character) {
     if (mode)
         return;
     work->previousSteeringInput = 0x80;
-    work->rows = ((const FBGGRowSample *)(ReadFile("scene/03/FBGG", "COLI.BIN", SHEN_NAME4('C', 'O', 'L', 'I'))));
+    work->roadSections = ((const FBGGRoadCrossSection *)(ReadFile("scene/03/FBGG", "COLI.BIN", SHEN_NAME4('C', 'O', 'L', 'I'))));
     work->initializeRequested = 0;
     work->exitRequested = 0;
     work->gaugeDecayTier = 0;
@@ -31,7 +31,7 @@ void LoadAndSetupFBGG(Character *character) {
 #else
     work->gaugeDecay = FollowerScalar(0.05f, 0x3d4cccccU);
 #endif
-    work->rowIndex = 0;
+    work->roadSegmentIndex = 0;
     work->steeringAngle = 0.0f;
     work->steeringVelocity = 0.0f;
     work->previousSteeringTarget = 0.0f;
@@ -52,8 +52,8 @@ void LoadAndSetupFBGG(Character *character) {
     g_pTempFBGGChara = character;
     FBGG_EnterFollowerControl();
 #else
-    shenExecuteAICACommand(0x4ea8U, 0, 0);
-    shenExecuteAICACommand(0x04a0U, 2, 110);
+    sondExecuteAICACommand(0x4ea8U, 0, 0);
+    sondExecuteAICACommand(0x04a0U, 2, 110);
     work->engineSoundBank = ExecuteAICACommand_Wrapper(0x103U);
     work->brakeSoundBank = ExecuteAICACommand_Wrapper(0x105U);
     work->driftSoundBank = ExecuteAICACommand_Wrapper(0x104U);

@@ -233,7 +233,7 @@ void LoopCallback(void *data) {
 #endif
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
-    FTBL.EV_ControlPackageResources(0, 6, "0014A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0014A", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (g_currentMap == SHEN_NAME4('A', 'R', '0', '2')) {
 #else
@@ -309,7 +309,7 @@ E0014_INLINE void Cleanup(AreaImmediateAuthorTaskParameter *parent) {
     EventDateTime time;
     EVT_AT_SetPos(RYO_CHARACTER, INVALID_CHARACTER, 255.88f, 100.2f, 350.5f, 0);
     EVT_AT_SetAng(RYO_CHARACTER, INVALID_CHARACTER, 0.0f, 24.85f, 0.0f, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "0014A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0014A", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0014");
     FTBL.SetPlayerGameFlags(4, 1);
 #else

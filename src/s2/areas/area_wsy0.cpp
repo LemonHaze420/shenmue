@@ -453,7 +453,7 @@ void QueueMoveRyo()
         }
         if (FTBL.EV_GetShenmueFlag(0x48a)) {
             FTBL.EV_stepSetFlags(0x48a, 0);
-            FTBL.InitiateCleanupForSceneChara(TNZ);
+            FTBL.EV_FREETALK_RESET(TNZ);
             FTBL.DebugLogToFileRemoved("EV_FREETALK_RESET\n");
         }
     }
@@ -509,7 +509,7 @@ void MoveRyoCallback(void *)
     FTBL.mtwkSetExtraFlag(FTBL.scenFindMotionwork(RYO), 17, 0);
     FTBL.SetMotionRegionFlag(FTBL.scenFindMotionwork(RYO), 71, 0, 0);
     FTBL.SetScreenFilmFade(20, 255, 0, 0, 0, 0, 0, 0, 0);
-    FTBL.InitiateCleanupForSceneChara(TNZ);
+    FTBL.EV_FREETALK_RESET(TNZ);
     FTBL.SetPlayerGameFlags(30, 0);
     FTBL.HLib_SetCurrentTaskTo(MoveCompleteCallback);
     FTBL.HLib_SetupTaskDelay(20);
@@ -776,7 +776,7 @@ void BeginSwitch(void) {
     }
     FTBL.ApplyScenarioTranslationAndRotation(&location, &rotation, &position);
     RequestCharacterMotion(RYO, 0x2d03);
-    FTBL.SetMotionRegionEvalTime(FTBL.scenFindMotionwork(RYO), 60, 0);
+    FTBL.mtwkSetRegionEvalTime(FTBL.scenFindMotionwork(RYO), 60, 0);
     PlaceCharacter(RYO, &position, rotation.y);
     FTBL.EV_DisableCharacterDisplay(RYO);
     FTBL.HLib_EnqueueTaskWithoutParameter(SwitchBeginCallback, 4, 13, WSYS);

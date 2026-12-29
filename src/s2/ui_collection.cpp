@@ -1600,7 +1600,7 @@ void RegisterCollectionAndPhotos() {
         collectionMapLanguageElements[language] = &element;
         element.isSelected = PumpCollectionMapLanguage;
     }
-    auto &viewer = g_uiElements[24];
+    auto &viewer = g_uiElements[static_cast<std::size_t>(UIElement::SnapshotViewer)];
     viewer.name = "Snapshot Viewer";
     viewer.parseDefinitionFromFile = LoadCollectionViewer;
     viewer.isSelected = BindCollectionViewer;
@@ -1611,7 +1611,7 @@ void RegisterCollectionAndPhotos() {
     viewer.destroy = DestroyCollectionViewer;
     viewer.fieldAc = 1;
     viewer.unknown98 = CollectionSnapshotViewerHints;
-    auto &present = g_uiElements[25];
+    auto &present = g_uiElements[static_cast<std::size_t>(UIElement::SecretViewer)];
     present.name = "Secret Viewer";
     present.parseDefinitionFromFile = LoadCollectionPresentViewer;
     present.isSelected = BindCollectionPresentViewer;

@@ -332,13 +332,13 @@ void flmwHandleInteractionState(register ScenarioContext *context, Character *ch
             work->interactionState = 0;
             UI_ICLISetSharedItemPreview(48);
             SetForkliftHelperVisibility(context, work, 0);
-            shenExecuteAICACommand(0x10a0, 4, 0);
+            sondExecuteAICACommand(0x10a0, 4, 0);
         }
         if (!UI_ICLISharedItemMenuIsActive()) {
             work->interactionState = 1;
             SetNewAuthorGameState(0);
             SetForkliftHelperVisibility(context, work, 1);
-            shenExecuteAICACommand(0x10a0, 4, 127);
+            sondExecuteAICACommand(0x10a0, 4, 127);
         }
     }
     if (!PAUS_GetMenuPauseState() && work->interactionState) {
@@ -607,7 +607,7 @@ int32_t forkCheckRyoAgainstFollowerLoads(ScenarioContext *context, Character *ch
 
 void flmwSendPlayerSoundCommand(ForkliftWork *work, uint32_t command) {
     if (work->ownerCharacter == kForkliftPlayerId)
-        shenExecuteAICACommand(command, 0, 0);
+        sondExecuteAICACommand(command, 0, 0);
 }
 
 void flmwHandleInteractionState(ScenarioContext *context, Character *character) {
@@ -1623,10 +1623,10 @@ void flmwUpdateMotionAndHelpers(ScenarioContext *context, Character *character) 
         if (throttle >= 0.0f) {
             if (work->activeDriveAudioBank) {
                 PlayForkliftContactSound(work, 0xe04a9);
-                shenExecuteAICACommand(0xa6, work->reverseSoundBankId, 0);
+                sondExecuteAICACommand(0xa6, work->reverseSoundBankId, 0);
             }
             if (forward != ((int8_t)(work->forwardBankVolumeCache))) {
-                shenExecuteAICACommand(0xa6, work->forwardSoundBankId, forward);
+                sondExecuteAICACommand(0xa6, work->forwardSoundBankId, forward);
                 work->forwardBankVolumeCache = ((uint8_t)(forward));
             }
             work->activeDriveAudioBank = 0;
@@ -1634,10 +1634,10 @@ void flmwUpdateMotionAndHelpers(ScenarioContext *context, Character *character) 
         } else {
             if (!work->activeDriveAudioBank) {
                 PlayForkliftContactSound(work, 0xd04a9);
-                shenExecuteAICACommand(0xa6, work->forwardSoundBankId, 0);
+                sondExecuteAICACommand(0xa6, work->forwardSoundBankId, 0);
             }
             if (reverse != ((int8_t)(work->reverseBankVolumeCache))) {
-                shenExecuteAICACommand(0xa6, work->reverseSoundBankId, reverse);
+                sondExecuteAICACommand(0xa6, work->reverseSoundBankId, reverse);
                 work->reverseBankVolumeCache = ((uint8_t)(reverse));
             }
             work->activeDriveAudioBank = 1;

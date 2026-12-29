@@ -255,7 +255,7 @@ void BgsmTriple(void *data) {
     EVT_AT_SetSound(1225, 10);
     EVT_AT_SetSound(1226, 40);
     EVT_AT_SetSound(347, 50);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 30, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 30, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);
@@ -289,7 +289,7 @@ void BgsmSpecificTriple(void *data) {
     EVT_AT_SetSound(1225, 40);
     EVT_AT_SetSound(346, 40);
     EVT_AT_SetFaceLooks(work->opponent, 2, 16, 1, 0);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 200, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 200, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);
@@ -321,7 +321,7 @@ void BgsmSequence(void *data) {
         BgsmAppendVoice(1, "037");
     EVT_AT_SetSound(1225, 20);
     EVT_AT_SetFaceLooks(work->opponent, 10, 16, 1, 0);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 8, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 8, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);
@@ -350,7 +350,7 @@ void BgsmMiddle(void *data) {
     else
         BgsmAppendVoice(1, "068");
     EVT_AT_SetFaceLooks(work->opponent, 10, 16, 1, 0);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 4, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 4, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);
@@ -381,7 +381,7 @@ void BgsmSpecificPair(void *data) {
     EVT_AT_SetFaceLooks(work->opponent, 10, 16, 1, 0);
     EVT_AT_SetSound(1226, 10);
     EVT_AT_SetSound(1225, 20);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 12, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 12, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);
@@ -425,7 +425,7 @@ void BgsmNormalWin(void *data) {
         break;
     }
     EVT_AT_SetSound(1225, 10);
-    FTBL.AddThisToCashOrSegaCoins(work->wager * 2, 2);
+    FTBL.AddThisToCashOrSegaCoins(work->wager * 2, MONEY_CASH);
     FTBL.HLib_SetCurrentTaskTo(BgsmWin);
     BgsmCheckTime();
     BgsmQueueVoices(work->self, 8, 0, 0);

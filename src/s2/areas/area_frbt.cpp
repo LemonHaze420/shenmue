@@ -234,10 +234,10 @@ void FrbtInitializeResources(void)
 {
     FTBL.CreateEventCharacter(3, 0, FRBT_BASE);
     FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(FRBT_RYO));
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), "FRBT", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "FRBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "FRBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), "FRBT", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "FRBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FRBT", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0052");
     FTBL.EV_FreeAuthorPak(1, "S2BV");
     if (g_currentMap == FRBT_AB00) {
@@ -333,8 +333,8 @@ void FrbtEndCallback(void *data)
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_spmBeginSampleExecute(0);
     FTBL.flddSetPointFlagOnGrid(FRBT_DEFAULT_GRID, 1);
-    if (FTBL.EV_ControlPackageResources(0, 5, "FRBT", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "FRBT", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "FRBT", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "FRBT", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.scenFreeEvent("FRBT.EV3");
@@ -1133,10 +1133,10 @@ void FrbtSelectVariant(void)
 void FrbtLoadResources(void)
 {
     FTBL.CreateEventCharacter(3, 0, FRBT_BASE);
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(7), "FRBT", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "FRBT", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "FRBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_PACK_DIRECTORY), "FRBT", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "FRBT", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "FRBT", 0, 0);
     FTBL.EV_spmBeginSampleExecute(1);
     if (g_currentMap == FRBT_AB00) {
         FTBL.EV_LoadCutsceneFromCurrentScene("0052E010");
@@ -1209,8 +1209,8 @@ void FrbtExitCallback(void *data)
         FTBL.SetPlayerControlEnabled(0);
     FTBL.EV_spmBeginSampleExecute(1);
     FTBL.LoadCutsceneAndSoundProgramForArea();
-    if (FTBL.EV_ControlPackageResources(0, 5, "FRBT", 0, 0))
-        FTBL.EV_ControlPackageResources(0, 6, "FRBT", 0, 0);
+    if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "FRBT", 0, 0))
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "FRBT", 0, 0);
     FTBL.EV_NPC_NewLoadSw_0(1);
     if (frbtActive)
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
@@ -1493,21 +1493,21 @@ void FrbtTrapCallback(void *data)
         FTBL.EV_LoadCutsceneFromCurrentScene("0138A000");
         FTBL.EV_LoadAudio("0138A000", 0);
         FTBL.EV_FreeAuthorPak(1, "0138");
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TRAP1", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TRAP1", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         QueueSkAuthorStart(work->task, FRBT_TRAP1_AUTHOR, 0, 0, 0);
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
         work->stage++;
         break;
     case 2:
-        FTBL.EV_ControlPackageResources(0, 6, "TRAP1", 0, 0);
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), "TRAP2", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TRAP1", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "TRAP2", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         QueueSkAuthorStart(work->task, FRBT_TRAP2_AUTHOR, 0, 0, 0);
         work->stage++;
         break;
     case 3:
-        FTBL.EV_ControlPackageResources(0, 6, "TRAP2", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "TRAP2", 0, 0);
         FTBL.EV_FreeAuthorPak(0, "0138");
         work->stage = 0;
         FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);

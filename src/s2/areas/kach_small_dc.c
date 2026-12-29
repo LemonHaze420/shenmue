@@ -65,7 +65,7 @@ void KachSmallInitialize(void *data) {
         kachSmallWork.phase = 2;
     case 1:
         FTBL.DebugLogToFileRemoved(".");
-        if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0))
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0))
             return;
         kachSmallWork.phase++;
         break;
@@ -81,8 +81,8 @@ void KachSmallInitialize(void *data) {
         break;
     case 4:
         FTBL.DebugLogToFileRemoved("\nINIT\n");
-        FTBL.EV_ControlPackageResources(2, 4, "KACH", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "KACH", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "KACH", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "KACH", 0, 0);
         FTBL.EV_SetNewSceneIndex();
         FTBL.EV_LoadCutsceneFromCurrentScene("0292A000");
         FTBL.EV_LoadAudio("0292A000", 0);
@@ -375,7 +375,7 @@ void KachSmallThrow(void *data) {
 void KachSmallWin(void *data) {
     if (kachSmallWork.phase == 0) {
         const char *reactions[3];
-        FTBL.AddThisToCashOrSegaCoins(kachSmallWork.bet << 2, 2);
+        FTBL.AddThisToCashOrSegaCoins(kachSmallWork.bet << 2, MONEY_CASH);
         reactions[0] = "やられちまった。";
         reactions[1] = "あちゃちゃちゃちゃ。";
         reactions[2] = "まいった、＆こいつはやられたぜ。";
@@ -478,7 +478,7 @@ void KachSmallExit(void *data) {
     FTBL.EV_refreshPadControlData(1, 1);
     CancelEventAbort(3);
     FTBL.EV_HLKillOtherHierarchyTask(kachMainTask);
-    FTBL.EV_ControlPackageResources(0, 6, "KACH", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "KACH", 0, 0);
     FTBL.SetPlayerControlEnabled(1);
 }
 void KachSmallResetBall(void) {

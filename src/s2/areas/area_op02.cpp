@@ -266,7 +266,7 @@ void OP02Prepare(void)
 #endif
     op02WaveTask = FTBL.HLib_EnqueueTaskWithoutParameter(OP02WaveCallback, 3, 2, OP02_WAVE_TASK);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
 #endif
 }
 
@@ -286,9 +286,9 @@ void OP02Release(Op02EventWork *work)
     FTBL.EV_authSceneCtrl(-10);
 #endif
     if (work->mode == 3)
-        FTBL.shenQueueChangeModuleAndScene(4, 1, OP02_AREA, 0);
+        FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, 1, OP02_AREA, 0);
     else
-        FTBL.shenQueueChangeModuleAndScene(4, 1, OP02_AREA, 49);
+        FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, 1, OP02_AREA, 49);
 }
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

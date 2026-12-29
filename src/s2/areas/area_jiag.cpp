@@ -115,7 +115,7 @@ void AreaJIAGMain(std::uintptr_t)
 #endif
 {
     JIAGPrepareEvent();
-    FTBL.EV_ControlPackageResources(2, 4, "JIAGEYA", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "JIAGEYA", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY)
     eventTask = FTBL.HLib_EnqueueTaskWithoutParameter(JIAGPlayPreAuthorCallback, 4, 11, SHEN_NAME4('m', 'a', 'i', 'n'));
     EVT_UTL_SaveDateTime();
@@ -581,7 +581,7 @@ void JIAGReleaseEvent()
         }
     }
 #endif
-    FTBL.EV_ControlPackageResources(0, 6, "JIAGEYA", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "JIAGEYA", 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0030");
 #if defined(SHENMUE_EVENT_OVERLAY)
     if (battleWon)

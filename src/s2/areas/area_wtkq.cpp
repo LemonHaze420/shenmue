@@ -33,10 +33,10 @@ int WtkqInitialize(WtkqWork *work)
     EventDateTime date;
     int slot;
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WTKQ", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "WTKQ", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "WTKQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WTKQ", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "WTKQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WTKQ", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0146");
     FTBL.EV_LoadCutsceneFromCurrentScene("0146A000");
     FTBL.qteBattleUtil(8, 0, 6, 16, 0);
@@ -114,7 +114,7 @@ void WtkqEndCallback(void *data)
     ET_AT_KillWork(work->characters);
     EventDebugUnregister(WTKQ_DEBUG_ID);
     FTBL.EV_FreeAuthorPak(0, "0146");
-    FTBL.EV_ControlPackageResources(0, 6, "WTKQ", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WTKQ", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.scenFreeEvent("WTKQ.EV3");
     FTBL.EnterDoorSubscene(0);

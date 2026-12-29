@@ -3,7 +3,7 @@
 
 void AreaMain(unsigned int startParameters)
 {
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
     FTBL.HLib_EnqueueTaskWithoutParameter(AreaKRK4WaveCallback, 3, 2, TASK_KRK4_WAVE);
 }
 

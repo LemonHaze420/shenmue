@@ -600,7 +600,7 @@ void vfclBreakStageObject(VFStageObject *object) {
     object->mode = 1;
     object->frameIndex = object->definition->startFrame;
     if (object->definition->reactionSoundCommand)
-        shenExecuteAICACommand(object->definition->reactionSoundCommand, 0, 0);
+        sondExecuteAICACommand(object->definition->reactionSoundCommand, 0, 0);
     if ((object->flags & 1U) != 0)
         vfSetStageObjectHit(object->index, nullptr);
     CHAR_SetMotionFlags(object->secondaryCharacter, 3, 1);
@@ -1257,7 +1257,7 @@ const VFStageObjectDefinition *const definition = object->definition;
 hit:
     vfclProcessStageHit(object, actor, ((uint8_t)(definition->hitReactionGuardType)), definition->hitParameter, definition->hitGuardStrength);
     if (definition->hitReactionSoundCommand)
-        shenExecuteAICACommand(definition->hitReactionSoundCommand, 0, 0);
+        sondExecuteAICACommand(definition->hitReactionSoundCommand, 0, 0);
 
 }
 }
@@ -1282,7 +1282,7 @@ void vfclResolveStageObjectMotion(VFStageObject *object, VFMADataPrefix *game, V
         object->flags &= ~0x10U;
     } else {
         if (-0.13066666f > object->velocity.y && object->definition->landingSoundCommand)
-            shenExecuteAICACommand(object->definition->landingSoundCommand, 0, 0);
+            sondExecuteAICACommand(object->definition->landingSoundCommand, 0, 0);
         object->flags = (object->flags | 0x18U) & ~2U;
     }
 }

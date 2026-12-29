@@ -31,12 +31,12 @@ void QueueNormal(StreetFightStartParameters *start) {
     work = InitializeNormal(task);
     work->startParameters = start;
     FTBL.EV_FreeAuthorPak(1, "0100");
-    if (!FTBL.EV_ControlPackageResources(0, 5, "ABSF", 0, 0)) {
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"ABSF", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "ABSF", 0, 0)) {
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"ABSF", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     }
-    FTBL.EV_ControlPackageResources(2, 4, "ABSF", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "ABSF", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "ABSF", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "ABSF", 0, 0);
     FTBL.CreateEventCharacter(3, 0, STREET_FIGHT_BASE);
     FTBL.EV_SetNewSceneIndex();
     FTBL.EV_LoadCutsceneFromCurrentScene("0100E000");
@@ -141,7 +141,7 @@ void CleanupNormalCallback(void *data) {
     FTBL.camCtrlSetFarDistance(work->previousFarClip);
     FTBL.EV_FreeAuthorPak(0, "0100");
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "ABSF", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ABSF", 0, 0);
     FTBL.SetPluralControlFor(FTBL.ctrlGetCharaByName(STREET_FIGHT_RYO), 0);
     if (!IsStreetFightBestOfThree())
         FTBL.LoadCutsceneAndSoundProgramForArea();

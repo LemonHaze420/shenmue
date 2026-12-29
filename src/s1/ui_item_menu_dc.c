@@ -80,7 +80,7 @@ void UI_ICISApplyDeferredAction() {
     if (grid->menuSelection == 8) {
         if ((item = ((int16_t)(UI_GetSelectedInventoryIndex()))) == -1) {
             g_iconDeferredAction = 0;
-            shenExecuteAICACommand(0x800ab, 0, 0);
+            sondExecuteAICACommand(0x800ab, 0, 0);
             return;
         }
     }
@@ -88,7 +88,7 @@ void UI_ICISApplyDeferredAction() {
     switch (action) {
     case 4:
         Load3DCassetteModelForInventory(item, false);
-        shenExecuteAICACommand(0x500ab, 0, 0);
+        sondExecuteAICACommand(0x500ab, 0, 0);
         break;
     case 2:
         grid->pendingAction = item << 16 | action;
@@ -267,7 +267,7 @@ void UI_ICISMainCallback(TaskData *task) {
                         UI_ICONSetModalFlag(5, 0);
                     }
                 } else {
-                    shenExecuteAICACommand(0x400ab, 0, 0);
+                    sondExecuteAICACommand(0x400ab, 0, 0);
                 }
             }
 
@@ -342,13 +342,13 @@ void UI_ICISHandleInput() {
     if (g_iconDeferredAction)
         input = 0;
     if (input & 0x200U) {
-        shenExecuteAICACommand(0x100ab, 0, 0);
+        sondExecuteAICACommand(0x100ab, 0, 0);
         g_iconItemMenuPhase = 6;
     } else {
         if (grid->menuSelection != 8)
             g_iconMenuFollowupInput = 0;
         if (UI_MoveSystemInventorySelection(&(*grid), input)) {
-            shenExecuteAICACommand(0x200ab, 0, 0);
+            sondExecuteAICACommand(0x200ab, 0, 0);
             UI_RefreshSystemMenuCaption();
         }
     }
@@ -401,19 +401,19 @@ void UI_ICSSMainCallback(TaskData *unused) {
         if (((uint8_t)(ProcessNotebookStates()))) {
             g_iconSavedSicnState &= 0xfdffU;
             g_iconSystemMenuState = 8;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         }
         break;
     case 0:
         if (((uint8_t)(TMEX_Callback(nullptr)))) {
             g_iconSystemMenuState = 8;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         }
         break;
     case 1:
         if (((int8_t)(CollectionGrid_Tick()))) {
             g_iconSystemMenuState = 8;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         }
         break;
     case 2:
@@ -425,13 +425,13 @@ void UI_ICSSMainCallback(TaskData *unused) {
     case 5:
         if (((uint8_t)(HandleMovesScreenUi()))) {
             g_iconSystemMenuState = 8;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         }
         break;
     case 6:
         if (!((uint8_t)(ESOP_IsActive()))) {
             g_iconSystemMenuState = 8;
-            shenExecuteAICACommand(0x100ab, 0, 0);
+            sondExecuteAICACommand(0x100ab, 0, 0);
         }
         break;
     case 7:
@@ -577,7 +577,7 @@ const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskData
                 UI_ICISHandleInput();
             } else {
                 UI_SetDefaultHelp(18, 0);
-                shenExecuteAICACommand(0x400abU, 0, 0);
+                sondExecuteAICACommand(0x400abU, 0, 0);
                 UI_SICNEnqueue(15, 1);
                 UI_SICNSetState(15, 1);
             }

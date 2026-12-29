@@ -229,7 +229,7 @@ void WsyeCompleteAuthorCallback(void *)
     FTBL.DebugLogToFileRemoved("__ 方来旅社最初のオーサ終了 __\n");
 #endif
     FTBL.EV_FreeAuthorPak(0, "0015");
-    FTBL.EV_ControlPackageResources(0, 6, "WSYE", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WSYE", 0, 0);
 #if defined(SHENMUE_EVENT_OVERLAY) && defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_LoadCutsceneFromCurrentScene("WSY0");
 #endif

@@ -147,8 +147,8 @@ void KrctMainLoop(void *data) {
         FTBL.EV_stepSetFlags(308, 0);
         krct.authorSelection = 0;
         krct.state = 6;
-        FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"MAKI", 0);
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"MAKI", 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         FTBL.SetRenderClockAndCompassTo(0);
         FTBL.FinishLoading();
         FTBL.ExecuteCurrAreaMainFunc_Wrapper(3, &krct.authorSelection);
@@ -191,16 +191,16 @@ void KrctMainLoop(void *data) {
         FTBL.DebugLogToFileRemoved("0509-01A\n");
         break;
     case 10:
-        if (FTBL.EV_ControlPackageResources(0, 5, "SHASHIN", 0, 0) != 0) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "SHASHIN", 0, 0) != 0) {
             return;
         }
-        if (FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0) != 0) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0) != 0) {
             return;
         }
-        if (FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (unsigned int)"SHASHIN", 0) != (void *)1) {
+        if (FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (unsigned int)"SHASHIN", 0) != (void *)1) {
             return;
         }
-        FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         krct.authorSelection = 6;
         krct.state = 34;
         FTBL.EV_stepSetFlags(420, 0);
@@ -219,7 +219,7 @@ void KrctMainLoop(void *data) {
         break;
     case 34:
         krct.state = 32;
-        FTBL.EV_ControlPackageResources(0, 6, "SHASHIN", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SHASHIN", 0, 0);
         break;
     case 11:
         krct.authorSelection = 3;
@@ -373,7 +373,7 @@ void KrctMainLoop(void *data) {
         FTBL.camCtrlSetState(0);
         krct.state = 27;
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);
-        FTBL.InitiateCleanupForSceneChara(KRCT_SHENHUA);
+        FTBL.EV_FREETALK_RESET(KRCT_SHENHUA);
         FTBL.SetRenderClockAndCompassTo(0);
         FTBL.HLib_SetupTaskDelay(30);
         break;
@@ -426,7 +426,7 @@ void KrctMainLoop(void *data) {
         FTBL.EV_SetCharaControllerFlags(chara, 3, 1);
         SHENMUE_EVENT_BOUNDARY();
         FTBL.PTYCUtils(KRCT_SHENHUA, 3, 0);
-        FTBL.InitiateCleanupForSceneChara(KRCT_SHENHUA);
+        FTBL.EV_FREETALK_RESET(KRCT_SHENHUA);
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.SetPlayerControlEnabled(1);
         FTBL.SetScreenFilmFade(30, 255, 0, 0, 0, 0, 0, 0, 0);

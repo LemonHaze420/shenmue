@@ -32,7 +32,7 @@ void AreaKRK6Main(std::uint32_t)
 #if defined(SHENMUE_EVENT_OVERLAY)
     EventDateTime date;
     float distance[64], first[64], second[64];
-    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(0), "W_COND.BIN");
+    FTBL.WSCN_LoadWeatherData(FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), "W_COND.BIN");
     FTBL.UpdateWeatherForMinute(0, 0, 0, 0.0f);
     FTBL.UpdateWeatherForMinute(1, 0, 0, 0.0f);
     FTBL.HLib_EnqueueTaskWithoutParameter(KRK6MainLoopCallback, 4, 0xb, TASK_EVNT);

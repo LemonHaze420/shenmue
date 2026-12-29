@@ -303,7 +303,7 @@ void WoncCompleteAuthorCallback(void) {
     RestoreWoncCharacters();
     FTBL.camCtrlSetFovTransitionTo(1);
     FTBL.camCtrlSetState(0);
-    FTBL.EV_ControlPackageResources(0, 6, woncCurrentAuthor->package, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, woncCurrentAuthor->package, 0, 0);
     FTBL.EV_FreeAuthorPak(0, woncCurrentAuthor->authorBank);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.LoadCutsceneAndSoundProgramForArea();

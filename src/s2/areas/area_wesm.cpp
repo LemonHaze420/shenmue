@@ -71,7 +71,7 @@ void LoadWESMNpcs(void)
     FTBL.EV_ResetFreeTalkFlags();
     FTBL.CheckWarmStartNpcRoute(WESM_BREATHER);
     FTBL.ForceLoadNpc(WESM_BREATHER);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     InitializeWESMFireBreather();
     FTBL.EV_NPC_NewLoadSw_0(1);
     firePhase = 0;

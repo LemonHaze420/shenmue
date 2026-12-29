@@ -119,7 +119,7 @@ void CleanupNormalCallback(void *data) {
         FTBL.DeleteMotion((void *)work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0100");
     if (!(start->flags & 1))
-        FTBL.EV_ControlPackageResources(0, 6, "QSFC", 0, 0);
+        FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QSFC", 0, 0);
     if (!IsStreetFightBestOfThree())
         FTBL.LoadCutsceneAndSoundProgramForArea();
     else
@@ -152,14 +152,14 @@ void MainCallback(void *data) {
     switch (work->state) {
     case 0:
         FTBL.EV_EventSetUpHelpIcon_0(GetHelpIconForArea(g_currentMap), 0);
-        if (!FTBL.EV_ControlPackageResources(0, 5, "QSFC", 0, 0)) {
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"QSFC", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+        if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOADED, "QSFC", 0, 0)) {
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"QSFC", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
         }
         FTBL.EV_FreeAuthorPak(1, "0100");
         work->characterReadTask = Queue_EVT_AT_ReadChr(work->task, sfkmCharacters);
-        FTBL.EV_ControlPackageResources(2, 4, "QSFC", 0, 0);
-        FTBL.EV_ControlPackageResources(2, 2, "QSFC", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QSFC", 0, 0);
+        FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "QSFC", 0, 0);
         FTBL.CreateEventCharacter(3, 0, STREET_FIGHT_BASE);
         FTBL.EV_SetNewSceneIndex();
         FTBL.EV_LoadCutsceneFromCurrentScene("0100E000");

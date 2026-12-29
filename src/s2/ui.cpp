@@ -4894,7 +4894,7 @@ void PublishHudHints(const std::uint32_t *input, bool overrideHints) {
 // @verified - p
 void HandleUIStates() {
     const std::uint32_t *hints = nullptr;
-    if (IsAnyItemSelectActive() || IsSharedItemsWidgetOwnedBy(0) || g_uiElements[1].isVisible) {
+    if (IsAnyItemSelectActive() || IsSharedItemsWidgetOwnedBy(0) || g_uiElements[static_cast<std::size_t>(UIElement::NotebookPages)].isVisible) {
         if (sharedItemsWidget.active)
             g_uiFixedMenuHintIds[2] = 58;
         hints = reinterpret_cast<const std::uint32_t *>(CopyHudHintIds(g_uiFixedMenuHintIds));

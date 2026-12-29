@@ -39,10 +39,10 @@ void QueueBattle_Callback(void *argument)
 int SetupAktmBattle(AktmBattleWork *work)
 {
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AKTM", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "AKTM", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "AKTM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AKTM", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "AKTM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "AKTM", 0, 0);
     aktmMotion = FTBL.ReadMotiFromDirectory(g_actNumber, g_currentMap, "ZAKO.MOT");
     FTBL.EV_FreeAuthorPak(1, "0053");
     FTBL.EV_FreeAuthorPak(1, "0138");
@@ -60,10 +60,10 @@ int SetupAktmBattle(AktmBattleWork *work)
 {
     FTBL.CheckIsArgEquZero(1, 1);
     FTBL.EV_SetNewSceneIndex();
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"AKTM", 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, "AKTM", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "AKTM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AKTM", 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "AKTM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "AKTM", 0, 0);
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_LoadCutsceneFromCurrentScene("0053A000");
     FTBL.EV_LoadAudio("0138A000", 0);
@@ -112,7 +112,7 @@ void End_Callback(void *data)
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     EventDebugUnregister(AKTM_DEBUG_ID);
     FTBL.EV_FreeAuthorPak(0, "0053");
-    FTBL.EV_ControlPackageResources(0, 6, "AKTM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "AKTM", 0, 0);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.EV_NPC_NewLoadSw_0(1);
     FTBL.EV_scenQueueLoad(g_actNumber, AKTM_ABLB, 0);

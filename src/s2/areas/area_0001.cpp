@@ -170,7 +170,7 @@ void Update0001Prompt(void *taskData)
         Cleanup0001Characters();
 #endif
         FTBL.HLib_DestroyCurrentTask();
-        FTBL.shenQueueChangeModuleAndScene(4, g_actNumber, g_currentMap, 0);
+        FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, g_actNumber, g_currentMap, 0);
     }
     if (FTBL.EVT_GetControllerInput(0, 1) == 0x800) {
         FTBL.Loop3DSoundEffect(1015);
@@ -178,7 +178,7 @@ void Update0001Prompt(void *taskData)
         FTBL.EV_authSceneCtrl(-4);
         Cleanup0001Characters();
         FTBL.HLib_DestroyCurrentTask();
-        FTBL.shenQueueChangeModuleAndScene(4, g_actNumber, g_currentMap, 49);
+        FTBL.shenQueueChangeModuleAndScene(SYSTEM_MODULE_TITLE, g_actNumber, g_currentMap, 49);
     }
 }
 
@@ -297,15 +297,15 @@ void Setup0001(void)
     FTBL.EV_authSceneCtrl(-8);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 1:
+    case GAME_LANGUAGE_GERMAN:
         FTBL.DebugLogToFileRemoved("=========== GERMANY ===========\n");
         FTBL.EV_SetupImageModule(AREA_0001_PRESS_MODEL, "GERMAN");
         break;
-    case 2:
+    case GAME_LANGUAGE_FRENCH:
         FTBL.DebugLogToFileRemoved("=========== FRENCH ===========\n");
         FTBL.EV_SetupImageModule(AREA_0001_PRESS_MODEL, "FRENCH");
         break;
-    case 3:
+    case GAME_LANGUAGE_SPANISH:
         FTBL.DebugLogToFileRemoved("=========== SPANISH ===========\n");
         FTBL.EV_SetupImageModule(AREA_0001_PRESS_MODEL, "SPANISH");
         break;
@@ -389,9 +389,9 @@ void Present0001PromptCharacters(void)
     FTBL.SetScenarioCharacterTransparency(AREA_0001_A090, 0.5f);
 #if defined(SHENMUE_TARGET_S2_DC_EU)
     switch (FTBL.GetGameLanguage()) {
-    case 1:
-    case 2:
-    case 3:
+    case GAME_LANGUAGE_GERMAN:
+    case GAME_LANGUAGE_FRENCH:
+    case GAME_LANGUAGE_SPANISH:
         scale.x = 1.0f;
         scale.y = 0.6f;
         scale.z = 1.0f;

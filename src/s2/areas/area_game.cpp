@@ -238,7 +238,7 @@ void GameEnqueueCallback(void *data) {
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     SHENMUE_EVENT_BOUNDARY();
 #endif
-    FTBL.EV_ControlPackageResources(2, 4, "GAME", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "GAME", 0, 0);
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
     FTBL.EV_LoadCutsceneFromCurrentScene("0118E000.smp");
     FTBL.EV_FreeAuthorPak(1, "0147");
@@ -1266,7 +1266,7 @@ void GameExitCallback(void *data) {
     FTBL.HLib_ResolveDeferredCallback(work->parent);
 #endif
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
-    FTBL.EV_ControlPackageResources(0, 6, "GAME", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "GAME", 0, 0);
     if (!(pendingAchievement | pendingPrize)) {
         FTBL.EV_NPC_NewLoadSw_0(1);
         FTBL.SetPlayerControlEnabled(1);

@@ -14,7 +14,7 @@
     .IMPORT _kVfReactionAnimationBanks
     .IMPORT _kVfReactionVariants
     .IMPORT _kVfSpecialReactionAnimations
-    .IMPORT _shenExecuteAICACommand
+    .IMPORT _sondExecuteAICACommand
     .IMPORT _vfAssignVoiceFor
     .IMPORT _vfDisableHitStageObject
     .IMPORT _vfGetGuardLevelDifference
@@ -5497,7 +5497,7 @@ LcontactLiteral317:
 LcontactLiteral318:
     .DATA.L H'40000
 LcontactLiteral319:
-    .DATA.L _shenExecuteAICACommand
+    .DATA.L _sondExecuteAICACommand
 LcontactLiteral320:
     .DATA.L H'476AB
 LcontactLiteral321:

@@ -39,10 +39,10 @@ void QfebMain(unsigned char entry) {
         work->phase = 0;
         break;
     }
-    FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)qfebPackage, 0);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, qfebPackage, 0, 0);
-    FTBL.EV_ControlPackageResources(2, 4, qfebPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)qfebPackage, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, qfebPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, qfebPackage, 0, 0);
     FTBL.EV_SetNewSceneIndex();
     FTBL.FinishLoading();
     FTBL.SetRenderClockAndCompassTo(1);
@@ -867,7 +867,7 @@ void FinishQfebDefeat(QfebEventWork *work) {
     FTBL.SetScenarioCharacterKillMode(QFEB_BASE, 1);
     ET_AT_KillWork(work->characters);
     FTBL.GetNpcBatchCountOverride(work->npcBatchOverride);
-    FTBL.EV_ControlPackageResources(0, 6, qfebPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qfebPackage, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "S2BV");
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
@@ -908,7 +908,7 @@ void FinishQfebEscape(QfebEventWork *work) {
     SHENMUE_EVENT_BOUNDARY();
     ET_AT_KillWork(work->characters);
     FTBL.GetNpcBatchCountOverride(work->npcBatchOverride);
-    FTBL.EV_ControlPackageResources(0, 6, qfebPackage, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, qfebPackage, 0, 0);
     FTBL.EV_FreeAuthorPak(0, "0302");
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
     FTBL.camCtrlSetNpcRadius(25.0f);

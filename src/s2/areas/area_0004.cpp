@@ -20,7 +20,7 @@ void e0004_EVT_Auth_Main(void)
     event->state = 1;
     event->debugSelection = 0;
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    openingArchive = FTBL.EV_ControlPackageResources(1, 0, FTBL.Filepath_Gen(0), (int)"AUTH.afs", 0);
+    openingArchive = FTBL.EV_pakUtils(PAK_PARTITION, PAK_MOUNT, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"AUTH.afs", 0);
 #else
     FTBL.InitializeShipSpray();
     FTBL.HIKI_Enqueue();
@@ -192,28 +192,28 @@ void e0004_EVT_Auth_Loop_0004A000_Callback(void *taskData)
         switch (child->parent->debugSelection) {
         case 3:
             FTBL.DebugLogToFileRemoved("PakLoad : OP02_PKF, OP02_PKS\n");
-            FTBL.EV_ControlPackageResources(0, 12, openingArchive, 0, 1);
-            FTBL.EV_ControlPackageResources(0, 8, openingArchive, 2, 3);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, openingArchive, 0, 1);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, openingArchive, 2, 3);
             FTBL.HLib_SetCurrentTaskTo(WaitForOpeningPackage);
             break;
         case 5:
             FTBL.SetObjectFlagByIndex(0, 0);
             FTBL.DebugLogToFileRemoved("PakLoad : OP03_PKF, OP03_PKS\n");
-            FTBL.EV_ControlPackageResources(0, 12, openingArchive, 2, 3);
-            FTBL.EV_ControlPackageResources(0, 8, openingArchive, 4, 5);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, openingArchive, 2, 3);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, openingArchive, 4, 5);
             FTBL.HLib_SetCurrentTaskTo(WaitForOpeningPackage);
             break;
         case 6:
             FTBL.DebugLogToFileRemoved("PakLoad : OP04_PKF, OP04_PKS\n");
-            FTBL.EV_ControlPackageResources(0, 12, openingArchive, 4, 5);
-            FTBL.EV_ControlPackageResources(0, 8, openingArchive, 6, 7);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, openingArchive, 4, 5);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, openingArchive, 6, 7);
             FTBL.HLib_SetCurrentTaskTo(WaitForOpeningPackage);
             break;
         case 8:
             FTBL.SetObjectFlagByIndex(0, 1);
             FTBL.DebugLogToFileRemoved("PakLoad : OP05_PKF, OP05_PKS\n");
-            FTBL.EV_ControlPackageResources(0, 12, openingArchive, 6, 7);
-            FTBL.EV_ControlPackageResources(0, 8, openingArchive, 8, 9);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE_AFS, openingArchive, 6, 7);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, openingArchive, 8, 9);
             FTBL.HLib_SetCurrentTaskTo(WaitForOpeningPackage);
             break;
         default:
@@ -332,7 +332,7 @@ void e0004_EVT_Auth_Loop_0004A000_Callback(void *taskData)
 void WaitForOpeningPackage(void *taskData)
 {
     Area0004LoopWork *child = (Area0004LoopWork *)taskData;
-    if (!FTBL.EV_ControlPackageResources(0, 2, 0, 0, 0)) {
+    if (!FTBL.EV_pakUtils(PAK_PACKAGE, PAK_IS_LOAD_PENDING, 0, 0, 0)) {
         child->parent->debugSelection++;
         FTBL.camCtrlSetFarDistance(80.0f);
         PrepareOpeningAuthorCharacters((short)child->parent->debugSelection);
@@ -410,8 +410,8 @@ void InitializeOpeningEnvironment(void)
     FTBL.UpdateWeather();
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     FTBL.DebugLogToFileRemoved("PakLoad : OP01_PKF, OP01_PKS\n");
-    FTBL.EV_ControlPackageResources(0, 8, openingArchive, 0, 1);
-    FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD_AFS, openingArchive, 0, 1);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
 #else
     FTBL.EV_SetPlayerFlag(12, 123, 1);
     FTBL.camCtrlSetFarDistance(400.0f);

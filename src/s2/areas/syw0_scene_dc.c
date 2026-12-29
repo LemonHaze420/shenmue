@@ -25,8 +25,8 @@ void Syw0LoadResources(Syw0Work *work) {
     if (FTBL.IsFightActive())
         FTBL.check_dead_status(1);
     work->motions[0] = 0;
-    FTBL.EV_ControlPackageResources(2, 4, "SYW0", 0, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "SYW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "SYW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "SYW0", 0, 0);
     FTBL.CreateEventCharacter(3, 0, SYW0_BASE);
     FTBL.EV_FreeAuthorPak(1, "0064");
     FTBL.EV_SetNewSceneIndex();
@@ -57,7 +57,7 @@ void Syw0SetupCharacters(Syw0Work *work) {
     FTBL.AT_SetLocalBaseChara(SYW0_SYE, SYW0_BASE);
     FTBL.AT_SetLocalBaseChara(SYW0_KNK, SYW0_BASE);
     EVT_AT_SetMot(SYW0_RYO, 306, 0, 1, 0x40000000, 0);
-    FTBL.EV_ControlPackageResources(2, 2, "SYW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "SYW0", 0, 0);
     FTBL.LoadBlurModelForCharacter_0(SYW0_RYO, "RYO_B.MT7", 1);
     FTBL.LoadBlurModelForCharacter_0(SYW0_SYE, "SYE_B.MT7", 1);
     FTBL.LoadBlurModelForCharacter_0(SYW0_KNK, "KNK_B.MT7", 1);
@@ -103,8 +103,8 @@ void Syw0Cleanup(Syw0Work *work) {
     for (i = 0; work->motions[i]; ++i)
         FTBL.DeleteMotion(work->motions[i]);
     FTBL.EV_FreeAuthorPak(0, "0064");
-    FTBL.EV_ControlPackageResources(0, 6, "SYW0", 0, 0);
-    FTBL.EV_ControlPackageResources(0, 6, "WB00", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "SYW0", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WB00", 0, 0);
     FTBL.shenSetTimeSimulationTo(1);
     FTBL.LoadCutsceneAndSoundProgramForArea();
     FTBL.SetRenderClockAndCompassTo(0);
@@ -215,9 +215,9 @@ void Syw0TrainingSequence(void *data) {
             if (!control->lcdSequence)
                 control->lcdSequence = ThrMakeChild(thr, TrainingLcdSequence, SHEN_NAME4('D', 'L', 'C', 'D'), work, 1);
             Syw0CreateSmoke();
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WB00", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "WB00", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WB00", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WB00", 0, 0);
             FTBL.SetObjectFlagByIndex(2, 0);
             FTBL.SetObjectFlagByIndex(5, 0);
             FTBL.PushGlobalLightingProgram();
@@ -245,16 +245,16 @@ void Syw0TrainingSequence(void *data) {
             ThrWaitAuthor(thr, 103, 0);
             break;
         case 103:
-            FTBL.EV_ControlPackageResources(0, 6, "WB00", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WB00", 0, 0);
             Syw0RestoreTrainingCharacters();
             FTBL.EV_SetCinemaBarVisibility(1, 1);
             ThrWaitFrames(thr, 104, 1, 32);
             break;
         case 104:
             FTBL.UpdateWeatherForMinute(1, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WBK1", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "WBK1", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WBK1", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WBK1", 0, 0);
             FTBL.PushGlobalLightingProgram();
             Syw0PrepareAuthorCharacters(work);
             Syw0QueueAuthor(SHEN_NAME4('A', 'U', '_', '6'));
@@ -262,16 +262,16 @@ void Syw0TrainingSequence(void *data) {
             break;
         case 105:
             FTBL.UpdateWeatherForMinute(1, 1, 0, 0);
-            FTBL.EV_ControlPackageResources(0, 6, "WBK1", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "WBK1", 0, 0);
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SYW0_RYO));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SYW0_SYE));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SYW0_KNK));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SYW0_KSY));
             FTBL.hndlSetFlags(FTBL.ctrlGetCharaByName(SYW0_KSM));
             FTBL.EV_SetCinemaBarVisibility(1, 1);
-            FTBL.EV_ControlPackageResources(0, 0, FTBL.Filepath_Gen(0), (int)"WB00", 0);
-            FTBL.EV_ControlPackageResources(0, 7, 0, 0, 0);
-            FTBL.EV_ControlPackageResources(2, 2, "WB00", 0, 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_LOAD, FTBL.Filepath_Gen(FILEPATH_SCENE_DIRECTORY), (int)"WB00", 0);
+            FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
+            FTBL.EV_pakUtils(PAK_TASK, PAK_LOAD_NAMED, "WB00", 0, 0);
             FTBL.SetObjectFlagByIndex(2, 0);
             FTBL.SetObjectFlagByIndex(5, 0);
             FTBL.PushGlobalLightingProgram();

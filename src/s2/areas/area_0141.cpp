@@ -370,7 +370,7 @@ void CleanupE0141(AreaImmediateAuthorTaskParameter *parent)
 #endif
     FTBL.EV_authSceneCtrl(-10);
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(0, 6, "0141A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0141A", 0, 0);
 #else
     EV_pakUtils(PakCategory::Package, PakPackageOp::Free, reinterpret_cast<std::uintptr_t>("0141A"), 0);
 #endif

@@ -350,7 +350,7 @@ bool LoadGaugeTextures() {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
  // namespace
 
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static MemoModelDrawContext itemLookDraw = {};
 #else
@@ -358,7 +358,7 @@ static MemoMatrixDrawContext itemLookDraw = {};
 #endif
 std::uint8_t helpGetCurrentIconIdx(std::int32_t slot);
 void *SafeTryLoadFile(const char *directory, const char *filename, shen_name allocationName, std::uint32_t requiredHeapBytes);
-void shenExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
+void sondExecuteAICACommand(std::uint32_t command, std::uint32_t bank, std::int32_t value);
 void DrawReflectorBoardContext(void *parameter);
 void ReleaseNamedTexture_Wrapper(std::int32_t index);
 std::uint32_t GetUiFlag(std::uint8_t mode);

@@ -374,7 +374,7 @@ void UI_ICMoCallback(HLib::TaskData *) {
         Vector4 &position = cash.selectorMessagePosition;
         switch (cash.state) {
         case UICashOverlayState::OpenRequested:
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             cash.currencyIcon.pvrSurfaceIndex = cash.useCash ? (cash.selectorAmountType == 3 ? 45 : 43) : 45;
             cash.currencyIcon.scaledWidth = cash.useCash ? 80 : 40;
             cash.value = cash.useCash ? g_playerStats.cash : static_cast<std::int32_t>(g_playerStats.segaCoins);
@@ -397,7 +397,7 @@ void UI_ICMoCallback(HLib::TaskData *) {
             UI_ICMoUpdateBalance();
             break;
         case UICashOverlayState::CloseRequested:
-            shenExecuteAICACommand(0x400abU, 0, 0);
+            sondExecuteAICACommand(0x400abU, 0, 0);
             cash.state = UICashOverlayState::WaitCloseAnimation;
             break;
         case UICashOverlayState::WaitCloseAnimation: {
@@ -496,7 +496,7 @@ void UI_ICMoCallback(HLib::TaskData *) {
                 cash.state = UICashOverlayState::CloseRequested;
             }
             if (previousValue == value && ((code == 2 && value <= 0) || ((code == 6 || code == 0) && value >= cash.maximumValue)))
-                shenExecuteAICACommand(kUiRejectSound, 0, 0);
+                sondExecuteAICACommand(kUiRejectSound, 0, 0);
         } else if (cash.elapsedFrames >= 45) {
             cash.elapsedFrames = 45;
             if (cash.balanceAnimating) {
@@ -513,7 +513,7 @@ void UI_ICMoCallback(HLib::TaskData *) {
                     g_playerStats.cash = cash.value;
                 else
                     g_playerStats.segaCoins = static_cast<std::uint32_t>(cash.value);
-                shenExecuteAICACommand(0xd00abU, 0, 0);
+                sondExecuteAICACommand(0xd00abU, 0, 0);
                 GameMessage_SetContent(cash.useCash ? UIGameMessageContentType::Money : UIGameMessageContentType::Token, cash.value, "0");
             }
             if (cash.value == cash.targetBalance) {

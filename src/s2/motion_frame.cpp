@@ -42,7 +42,7 @@ enum MotionRegionFlag {
     MRF_Mirrored = 0x40U,
     MRF_Reinitialize = 0x80U,
     MRF_Independent = 0x100U,
-    MRF_FollowLowerBody = 0x200U,
+    MRF_FollowRoot = 0x200U,
     MRF_ReturnToLowerBody = 0x400U,
     MRF_BlendToLowerBody = 0x800U,
     MRF_Unknown1000 = 0x1000U,
@@ -2627,7 +2627,7 @@ std::int32_t mtwkProcessLayers(MotionWork *work) {
     std::int32_t processed = 0;
     for (std::uint32_t region = 0; region < 5; ++region) {
         if (!state.queuedMotionId[region]) {
-            state.regionFlags[region] &= ~(MRF_LeadFoot | MRF_Reinitialize | MRF_FollowLowerBody | MRF_ReturnToLowerBody);
+            state.regionFlags[region] &= ~(MRF_LeadFoot | MRF_Reinitialize | MRF_FollowRoot | MRF_ReturnToLowerBody);
             continue;
         }
         processed = 1;
@@ -2794,7 +2794,7 @@ std::int32_t mtwkProcessLayers(MotionWork *work) {
                 flags |= motionInitTranslation;
             }
         }
-        if (state.overrideBlendTime > 0.0f && (region == 0 || (state.regionFlags[region] & (MRF_Independent | MRF_FollowLowerBody)) == 0x200U))
+        if (state.overrideBlendTime > 0.0f && (region == 0 || (state.regionFlags[region] & (MRF_Independent | MRF_FollowRoot)) == 0x200U))
             SetOverrideBlendTime(state.overrideBlendTime);
         if (rootMode == 2) {
             Rig_SetupMotionGraph(work->rig, &context, localTime, flags, region, work->targets, work->rotations);
@@ -2850,13 +2850,13 @@ std::int32_t mtwkProcessLayers(MotionWork *work) {
             state.motnFlags &= ~0x2000U;
             if (state.gaitSplitFraction >= 0.0f)
                 SetGaitSplitFraction(state.gaitSplitFraction);
-        } else if ((state.regionFlags[region] & (MRF_Independent | MRF_FollowLowerBody)) != 0x200U) {
+        } else if ((state.regionFlags[region] & (MRF_Independent | MRF_FollowRoot)) != 0x200U) {
             state.regionFlags[region] |= MRF_Independent;
         }
         state.regionFlags[region] |= MRF_Unknown01;
         if (state.currentRootMode == 2 || !(state.regionFlags[region] & MRF_Transition))
             g_motionLayerEvaluated[region] = 1;
-        state.regionFlags[region] &= ~(MRF_LeadFoot | MRF_Reinitialize | MRF_FollowLowerBody | MRF_ReturnToLowerBody);
+        state.regionFlags[region] &= ~(MRF_LeadFoot | MRF_Reinitialize | MRF_FollowRoot | MRF_ReturnToLowerBody);
     }
     if (processed)
         state.overrideBlendTime = -1.0f;

@@ -740,7 +740,7 @@ void QpamMain(unsigned int request) {
     FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 2, 0);
     FTBL.EV_SetCharaControllerFlags(QPAM_RYO, 3, 0);
     SHENMUE_EVENT_BOUNDARY();
-    FTBL.EV_ControlPackageResources(2, 4, "QPAM", 0, 0);
+    FTBL.EV_pakUtils(PAK_TASK, PAK_SET_CURRENT_NAMED, "QPAM", 0, 0);
     FTBL.EV_FreeAuthorPak(1, "0099");
     FTBL.EV_LoadCutsceneFromCurrentScene("0099E000.smp");
     EventDebugRegister(3, QpamExitCallback, work, 2000000000);
@@ -874,7 +874,7 @@ void QpamExitCallback(void *data) {
     FTBL.SetPlayerControlEnabled(1);
     FTBL.HLib_ResolveDeferredCallback(FTBL.HLib_GetCurrentParentTask());
     FTBL.EV_HLKillOtherHierarchyTask(work->task);
-    FTBL.EV_ControlPackageResources(0, 6, "QPAM", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "QPAM", 0, 0);
 }
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 void QpamShowDebugMessage(const char *text) {

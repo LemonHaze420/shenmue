@@ -567,7 +567,7 @@ void CleanupE0033(E0033TaskParameter *parent)
     FTBL.EV_FreeAuthorPak(0, "0033");
     FTBL.EV_FreeAuthorPak(0, "0192");
 #if defined(SHENMUE_EVENT_OVERLAY)
-    FTBL.EV_ControlPackageResources(0, 6, "0033A", 0, 0);
+    FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "0033A", 0, 0);
     FTBL.HLib_DestroyTask(parent->self);
     if (g_currentMap == WTA0) {
         FTBL.SetSceneInfos(2, WTA0, 99);
