@@ -33,6 +33,38 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - &mask-paths
+        name: Mask build paths
+        shell: powershell
+        run: |
+          function Hide-Path([string]$value) {
+            if ($value) {
+              $value = $value.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+              Write-Output "::add-mask::$value"
+            }
+          }
+          Hide-Path $env:PATH
+          if ($env:RUNNER_ENVIRONMENT -eq 'self-hosted') {
+            $linux = & {
+              $ErrorActionPreference = 'Continue'
+              wsl.exe --exec printenv HOME PATH 2>$null
+            }
+            if ($LASTEXITCODE -ne 0 -or $linux.Count -lt 2) { throw 'Cannot read WSL paths' }
+            foreach ($value in $linux) { Hide-Path $value }
+            $names = 'USERPROFILE', 'RUNNER_WORKSPACE', 'RUNNER_TEMP', 'SHEN_ROOT', 'SHEN_WS_ROOT', 'SHEN_STEAM_ROOT',
+                     'SHENMUE_DC_SDK_INCLUDE', 'SHENMUE_DC_SDK_LIBRARY_DIR', 'SHENMUE_DC_TOOLCHAIN_ROOT', 'SHENMUE_DC_EVENT_REFERENCE_DIR'
+            foreach ($name in $names) {
+              $paths = [Environment]::GetEnvironmentVariable($name)
+              if (!$paths) { $paths = [Environment]::GetEnvironmentVariable($name, 'User') }
+              foreach ($path in ($paths -split ';')) {
+                if (!$path) { continue }
+                Hide-Path $path
+                $unix = $path.Replace('\', '/')
+                Hide-Path $unix
+                if ($unix -match '^([A-Za-z]):/') { Hide-Path ("/mnt/" + $Matches[1].ToLowerInvariant() + $unix.Substring(2)) }
+              }
+            }
+          }
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -92,6 +124,7 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - *mask-paths
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -165,6 +198,7 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - *mask-paths
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -193,6 +227,7 @@ jobs:
       matrix:
         family: [linux-d3t, linux-dc, windows-dc]
     steps:
+      - *mask-paths
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -230,6 +265,7 @@ jobs:
       actions: read
       contents: write
     steps:
+      - *mask-paths
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -258,6 +294,7 @@ jobs:
       run:
         shell: powershell
     steps:
+      - *mask-paths
       - name: Checkout Shenmue
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
