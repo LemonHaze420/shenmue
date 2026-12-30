@@ -1,8 +1,7 @@
 #include "s2/easy_option_data_dc.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-#define EASY_OPTION_SKIP_TEXT "\245\271\245\255\245\303\245\327\273\376\241\242\273\372\313\353\244\254\311\275\274\250\244\265" \
-    "\244\354\244\336\244\271\241\243"
+#define EASY_OPTION_SKIP_TEXT "スキップ時、字幕が表示されます。"
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 #include "s2/easy_option_data_dc_gamejam.inl"

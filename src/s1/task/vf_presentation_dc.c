@@ -724,23 +724,23 @@ void MFBT_ReleaseTextSurfaces() {
 }
 void MFBT_Init() {
 #if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    char defeated[] = "\xbf\xcd\xc8\xb4\xa4\xad";
-    char colon[] = "\xa1\xa7";
-    char rank[] = "\xb0\xcc\xa4\xcb\xa5\xe9\xa5\xf3\xa5\xaf\xa5\xa4\xa5\xf3";
+    char defeated[] = "人抜き";
+    char colon[] = "：";
+    char rank[] = "位にランクイン";
 #else
     char defeated[] = "Defeated";
-    char colon[] = "\xa1\xa7";
-    char rank[] = "\xa3\xd2\xa3\xe1\xa3\xee\xa3\xeb";
-    char first[] = "\xa3\xf3\xa3\xf4";
-    char second[] = "\xa3\xee\xa3\xe4";
-    char third[] = "\xa3\xf2\xa3\xe4";
-    char other[] = "\xa3\xf4\xa3\xe8";
-    char your[] = "\xa3\xd9\xa3\xef\xa3\xf5\xa3\xf2";
-    char is[] = "\xa3\xe9\xa3\xf3";
-    char you[] = "\xa3\xd9\xa3\xef\xa3\xf5";
-    char did[] = "\xa3\xe4\xa3\xe9\xa3\xe4";
-    char notText[] = "\xa3\xee\xa3\xef\xa3\xf4";
-    char in[] = "\xa3\xe9\xa3\xee";
+    char colon[] = "：";
+    char rank[] = "Ｒａｎｋ";
+    char first[] = "ｓｔ";
+    char second[] = "ｎｄ";
+    char third[] = "ｒｄ";
+    char other[] = "ｔｈ";
+    char your[] = "Ｙｏｕｒ";
+    char is[] = "ｉｓ";
+    char you[] = "Ｙｏｕ";
+    char did[] = "ｄｉｄ";
+    char notText[] = "ｎｏｔ";
+    char in[] = "ｉｎ";
 #endif
     uint32_t defaults[5] = {18000, 36000, 54000, 72000, 90000};
     int32_t index;
@@ -905,12 +905,12 @@ void MFBT_ReleaseResources() {
 void MFBT_DrawFightResultTransition(void *unused0) {
     extern uint32_t g_70mbBestTimesTicks[5];
 #if defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT)
-    char place[] = "\xb0\xcc";
+    char place[] = "位";
 #else
-    char first[] = "\xa3\xf3\xa3\xf4";
-    char second[] = "\xa3\xee\xa3\xe4";
-    char third[] = "\xa3\xf2\xa3\xe4";
-    char other[] = "\xa3\xf4\xa3\xe8";
+    char first[] = "ｓｔ";
+    char second[] = "ｎｄ";
+    char third[] = "ｒｄ";
+    char other[] = "ｔｈ";
 #endif
     OriginalStrip strip;
     int32_t index;

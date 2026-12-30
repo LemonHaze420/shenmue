@@ -1685,7 +1685,7 @@ void PublishNaviWindowLabel(NaviWindowState &work, const char *label, const char
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 const char unknownWindowLabel[] = "? ? ? ";
 #else
-const char unknownWindowLabel[] = "\241\251\241\251\241\251";
+const char unknownWindowLabel[] = "？？？";
 #endif
 
 // @verified - d
@@ -1771,7 +1771,7 @@ static void BuildNaviWindowFolderLabels(NativeNaviWindowState &work, std::int32_
     if (!entries)
         return;
     for (std::int32_t row = 0; row < 5 && row + work.firstVisibleEntry < count; ++row) {
-        const char *label = unknownWindowLabel, *secondary = "\241\241";
+        const char *label = unknownWindowLabel, *secondary = "　";
         const std::int32_t entry = row + work.firstVisibleEntry;
         if (available & (1U << entry)) {
             label = entries[entry].label;

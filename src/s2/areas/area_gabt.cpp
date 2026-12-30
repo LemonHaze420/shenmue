@@ -501,7 +501,7 @@ void GabtRootSequenceCallback(void *data) {
             break;
         case 111:
             GabtPrepareReflectors(0);
-            FTBL.QueueExtraTelop("\304\260\322\246", 99);
+            FTBL.QueueExtraTelop("聴勁", 99);
             {
                 int task = QueueGabtSuccessChoreography(work);
                 FTBL.HLib_SetupTaskDelay(task);

@@ -1730,7 +1730,7 @@ void vfDrawFightLoadSprite(std::int32_t index, std::int32_t x, std::int32_t y, f
 
 // @verified - d
 void SetupLoadSprite() {
-    char glyph[] = "\241\247";
+    char glyph[] = "：";
     for (std::int32_t index = 0; index < 6; ++index)
         g_fightLoadSprites[index].textureIndex = -1;
     SetFightLoadSprite(0, glyph, 32, 32);
@@ -1902,8 +1902,8 @@ void adjustStreetFighterHUD() {
 // @verified - d
 void CreateFightStrikeLabels() {
     g_pFightStage->battleFlags |= 0x20000U;
-    char strikes[] = "\xbb\xc4\xa4\xea";
-    char left[] = "\xc8\xaf";
+    char strikes[] = "残り";
+    char left[] = "発";
     MapControlData *control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     g_vfStrikeLabelSprite = SetupUIElement(control->retainedTaskD, strikes, 64, 65535, 0xf000, 1);
     control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
@@ -1912,7 +1912,7 @@ void CreateFightStrikeLabels() {
 
 // @verified - d
 void CreateFightLoadMessage() {
-    char message[] = "\xc8\xaf";
+    char message[] = "発";
     MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
     g_vfStrikesLeftLabelSprite = SetupUIElement(control->retainedTaskD, message, 64, 65535, 0xf000, 1);
 }

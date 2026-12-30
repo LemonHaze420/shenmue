@@ -194,7 +194,7 @@ void Loop5(void *data) {
         InitializeSmoke(child);
         InitializeLeaves(&child->leaf, 600, 0.004999999888241291f);
         InitializeLeaves(&child->secondaryLeaf, 6000, 0.004999999888241291f);
-        QueueExtraTelop("\xe5\x8a\x9f", 99);
+        QueueExtraTelop("功", 99);
         break;
     case 90:
         ResumeParticleEffect(0, child->smoke);

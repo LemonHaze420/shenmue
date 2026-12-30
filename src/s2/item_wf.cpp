@@ -1187,7 +1187,7 @@ std::uint32_t GetSpecialWfScroll() {
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
 static const char hiddenScrollLabel[] = "?  ?  ? ";
 #else
-static const char hiddenScrollLabel[] = "\241\251\241\251\241\251\241\251";
+static const char hiddenScrollLabel[] = "？？？？";
 #endif
 
 const char *GetSpecialWfScrollLabel() {

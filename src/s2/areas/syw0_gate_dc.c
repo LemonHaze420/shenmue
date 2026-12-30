@@ -160,7 +160,7 @@ void Syw0GateSequence(void *data) {
             ThrWaitFrames(sequence, 105, 1, 2);
             break;
         case 105:
-            FTBL.QueueExtraTelop("\263\260\314\347\304\272\311\252", 99);
+            FTBL.QueueExtraTelop("外門頂肘", 99);
             Syw0PrepareAuthorCharacters(work);
             FTBL.EV_authSceneCtrl(-11);
             Syw0QueueAuthor(SHEN_NAME4('A', 'U', '_', '5'));

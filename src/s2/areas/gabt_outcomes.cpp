@@ -158,7 +158,7 @@ void GabtSuccessChoreographyCallback(void *data) {
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_GAI), 0.0f, 0);
         break;
     case 45:
-        FTBL.QueueExtraTelop("\304\260\322\246", 0xc0000000);
+        FTBL.QueueExtraTelop("聴勁", 0xc0000000);
         break;
     case 150:
         FTBL.mtwkSetSpeed(FTBL.scenFindMotionwork(GABT_RYO), 1.0f, 0);

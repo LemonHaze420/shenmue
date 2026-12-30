@@ -275,25 +275,25 @@ static void CompactCassetteTapes() {
 #if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
 
 const char *const kInventoryMenuLabels[8] = {
-    "\xa5\xec\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xe0", "\xc0\xdf\xc4\xea", "\xc1\xb4\xb5\xbb\xb4\xac\xca\xaa", "\xa5\xe1\xa5\xe2\xc4\xa2",
-    "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3", "\xa5\xab\xa5\xbb\xa5\xc3\xa5\xc8", "\xa5\xb3\xa5\xa4\xa5\xf3", "\xa1\xa9\xa1\xa9\xa1\xa9\xa1\xa9"
+    "レジューム", "設定", "全技巻物", "メモ帳",
+    "コレクション", "カセット", "コイン", "？？？？"
 };
 const char *const kInventoryMenuReadings[7] = {
-    nullptr, "\xa5\xbb\xa5\xc3\xa5\xc6\xa5\xa4", "\xa5\xbc\xa5\xf3\xa5\xef\xa5\xb6\xa5\xde\xa5\xad\xa5\xe2\xa5\xce", "\xa5\xe1\xa5\xe2\xa5\xc1\xa5\xe7\xa5\xa6",
+    nullptr, "セッテイ", "ゼンワザマキモノ", "メモチョウ",
     nullptr, nullptr, nullptr
 };
 const char *const kInventoryMenuWeekdays[7] = {
-    "\xc6\xfc", "\xb7\xee", "\xb2\xd0", "\xbf\xe5",
-    "\xcc\xda", "\xb6\xe2", "\xc5\xda"
+    "日", "月", "火", "水",
+    "木", "金", "土"
 };
 const char *const kInventoryMenuDayReadings[7] = {
-    "\xa5\xcb\xa5\xc1", "\xa5\xb2\xa5\xc4", "\xa5\xab", "\xa5\xb9\xa5\xa4",
-    "\xa5\xe2\xa5\xaf", "\xa5\xad\xa5\xf3", "\xa5\xc9"
+    "ニチ", "ゲツ", "カ", "スイ",
+    "モク", "キン", "ド"
 };
 const char *const kInventoryMenuDigits[10] = {
-    "\xa3\xb0", "\xa3\xb1", "\xa3\xb2", "\xa3\xb3",
-    "\xa3\xb4", "\xa3\xb5", "\xa3\xb6", "\xa3\xb7",
-    "\xa3\xb8", "\xa3\xb9"
+    "０", "１", "２", "３",
+    "４", "５", "６", "７",
+    "８", "９"
 };
 #endif
 

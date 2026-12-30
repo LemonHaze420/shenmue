@@ -23,7 +23,7 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/prepare.py"
   --sdk "${SHENMUE_DC_SDK_INCLUDE}" ${_host_font_args} --output "${_host_sdk}" --platform linux
   COMMAND_ERROR_IS_FATAL ANY)
 set(_host_event_options --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}"
-  --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --platform linux
+  --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --platform linux --iconv "${SHENMUE_DC_ICONV}"
   --linker "${SHENMUE_HOST_LLD}" --objcopy "${SHENMUE_HOST_OBJCOPY}")
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py" ${_host_event_options} --generate-only COMMAND_ERROR_IS_FATAL ANY)
 

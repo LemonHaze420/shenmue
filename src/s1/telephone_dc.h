@@ -16,7 +16,7 @@ extern const int32_t kTelephoneHandCueTable[10];
 extern const char kTelephoneDialStrings[12][2];
 extern const char kTelephoneDialGlyphs[12][3];
 #if SHENMUE_IS_S1 && (!defined(SHENMUE_S1_SHC) || (!defined(SHENMUE_TARGET_S1_DC_JP) && !defined(SHENMUE_TARGET_S1_DC_PASSPORT)))
-#define TELEPHONE_DIAL_BLANK "\xa1\xa1"
+#define TELEPHONE_DIAL_BLANK "　"
 #else
 #define TELEPHONE_DIAL_BLANK "  "
 #endif

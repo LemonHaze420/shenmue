@@ -2989,7 +2989,7 @@ static std::int32_t drPlayAnswerDialogue(std::int32_t nextState) {
         return 1;
     }
 #else
-    static const char message[] = "\244\242\244\253\244\312\244\244\244\312\241\252";
+    static const char message[] = "あかないな！";
     switch (g_doorEntryState) {
     case 0x40:
         g_doorMessageFrames = 0;

@@ -23,7 +23,7 @@ namespace s2 {
 inline constexpr shen_name TASK_IEET = SHEN_NAME(IEET);
 #endif
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-ITEM_DATA char ITEM_EFFECT_MISSING_NAME[] = "\xa5\xa8\xa5\xe9\xa1\xbc";
+ITEM_DATA char ITEM_EFFECT_MISSING_NAME[] = "エラー";
 #else
 inline constexpr char ITEM_EFFECT_MISSING_NAME[] = "\xe3\x82\xa8\xe3\x83\xa9\xe3\x83\xbc";
 #endif

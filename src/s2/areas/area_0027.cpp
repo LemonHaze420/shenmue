@@ -671,7 +671,7 @@ void Loop5(void *data)
     Plural(chy, static_cast<std::uint32_t>(child->frame - 847) <= 243);
     Plural(AREA_AUTHOR_RYO, child->frame >= 847);
     if (!child->frame)
-        QueueExtraTelop("\xe8\x83\x86", 99);
+        QueueExtraTelop("胆", 99);
     else if (child->frame == 1235) {
 #endif
         FTBL.SetScreenFilmFade(30, 0, 0, 0, 0, 255, 0, 0, 0);

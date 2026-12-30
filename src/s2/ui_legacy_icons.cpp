@@ -3256,10 +3256,10 @@ static void PrepareSpeakTextSlot(std::int8_t slot) {
     static const char speakYes[] = "YES";
     static const CtrlSpeakLabel alternate[2] = {{speakYes, 0}, {speakNo, 0}};
 #else
-    static const char speakNoKatakana[] = "\xa5\xa4\xa5\xa4\xa5\xa8";
-    static const char speakNo[] = "\xa4\xa4\xa4\xa4\xa4\xa8";
-    static const char speakYesKatakana[] = "\xa5\xcf\xa5\xa4";
-    static const char speakYes[] = "\xa4\xcf\xa4\xa4";
+    static const char speakNoKatakana[] = "イイエ";
+    static const char speakNo[] = "いいえ";
+    static const char speakYesKatakana[] = "ハイ";
+    static const char speakYes[] = "はい";
     static const CtrlSpeakLabel alternate[2] = {{speakYes, speakYesKatakana}, {speakNo, speakNoKatakana}};
 #endif
     const CtrlSpeakLabel *label;
@@ -3875,8 +3875,8 @@ static void ChooseMoneyOptions(std::uint32_t flags) {
     static const char moneyMaxBet[] = "MAX";
     static const char moneyCancel[] = "Cancel";
 #else
-    static const char moneyMaxBet[] = "\xa3\xcd\xa3\xc1\xa3\xd8\xa3\xc2\xa3\xc5\xa3\xd4";
-    static const char moneyCancel[] = "\xa5\xad\xa5\xe3\xa5\xf3\xa5\xbb\xa5\xeb";
+    static const char moneyMaxBet[] = "ＭＡＸＢＥＴ";
+    static const char moneyCancel[] = "キャンセル";
 #endif
     static const char *const moneyOptionLabels[2] = {moneyCancel, moneyMaxBet};
     for (std::int32_t index = 0; index < 2; ++index) {
@@ -9169,10 +9169,10 @@ static const char *const *const sleepActionTextLabels[4] = {sleepRestLabels, sle
 #elif SHENMUE_TARGET_S2_DC_US
 static const char *const sleepActionTextLabels[4] = {sleepRestEn, sleepSaveEn, sleepCancelEn, sleepSettingsEn};
 #else
-static const char sleepSettingsJp[] = "\xec\xa7\xed\xe1";
-static const char sleepCancelJp[] = "\xd6\xdb\xef\xd5\xea\xc7";
-static const char sleepSaveJp[] = "\xda\xce\xea\xc3";
-static const char sleepRestJp[] = "\xec\xa8\xea\xc7";
+static const char sleepSettingsJp[] = "讌轣";
+static const char sleepCancelJp[] = "巍鑼蠻";
+static const char sleepSaveJp[] = "變蠱";
+static const char sleepRestJp[] = "讎蠻";
 static const char *const sleepActionTextLabels[4] = {sleepRestJp, sleepSaveJp, sleepCancelJp, sleepSettingsJp};
 #endif
 static const std::int32_t sleepActionTextBits[4] = {0, 1, 4, 3};

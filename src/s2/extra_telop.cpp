@@ -744,22 +744,22 @@ std::int32_t ShowBigKanjiText(const char *text) {
     if (g_extraTelopDisplayedText)
         return 0;
     std::int16_t size = 256;
-    if (!std::strcmp(text, "³°ÌçÄºÉª")) {
+    if (!std::strcmp(text, "å¤–é–€é ‚è‚˜")) {
         spriteName = "GAIMON.SPR";
         size = 128;
-    } else if (!std::strcmp(text, "Ä°Ò¦")) {
+    } else if (!std::strcmp(text, "è´å‹")) {
         spriteName = "CHOUKEI.SPR";
         size = 128;
-    } else if (!std::strcmp(text, "Ï¢¼êË¤")) {
+    } else if (!std::strcmp(text, "é€£æ‰‹ç ²")) {
         spriteName = "RENSYUHO.SPR";
         size = 128;
-    } else if (!std::strcmp(text, "µÁ")) {
+    } else if (!std::strcmp(text, "ç¾©")) {
         spriteName = "BTK_GI.SPR";
-    } else if (!std::strcmp(text, "²ü")) {
+    } else if (!std::strcmp(text, "æˆ’")) {
         spriteName = "BTK_KAI.SPR";
-    } else if (!std::strcmp(text, "¸ù")) {
+    } else if (!std::strcmp(text, "åŠŸ")) {
         spriteName = "BTK_KOU.SPR";
-    } else if (!std::strcmp(text, "ÃÀ")) {
+    } else if (!std::strcmp(text, "èƒ†")) {
         spriteName = "BTK_TAN.SPR";
     }
     if (spriteName) {

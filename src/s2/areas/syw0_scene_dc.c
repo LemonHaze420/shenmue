@@ -150,7 +150,7 @@ void Syw0RootCallback(void *data) {
         FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SYW0_KSY));
         FTBL.SetLowQualityHands(FTBL.ctrlGetCharaByName(SYW0_KSM));
 
-        FTBL.QueueExtraTelop("\xb3\xb0\xcc\xe7\xc4\xba\xc9\xaa", 99);
+        FTBL.QueueExtraTelop("外門頂肘", 99);
         SetEventAbortFlags(3, 4);
         Syw0SetupCharacters(work);
         work->sequence = ThrCreate(Syw0TrainingSequence, SYW0_SEQUENCE, work);
@@ -1016,7 +1016,7 @@ void Syw0AwardSequence(void *data) {
             break;
         case 101:
             FTBL.EV_authSceneCtrl(-2);
-            FTBL.QueueExtraTelop("\xb3\xb0\xcc\xe7\xc4\xba\xc9\xaa", 0);
+            FTBL.QueueExtraTelop("外門頂肘", 0);
             ThrWaitFrames(thr, 102, 1, 1);
             break;
         case 102: {

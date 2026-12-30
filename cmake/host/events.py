@@ -60,50 +60,6 @@ def ast_path(value):
     return Path(value)
 
 
-def literal_bytes(source):
-    """Keep comments/escapes intact; spell non-ASCII narrow literals as EUC-JP octets."""
-    output = []
-    index = 0
-    while index < len(source):
-        if source.startswith("//", index):
-            end = source.find("\n", index + 2)
-            end = len(source) if end < 0 else end
-            output.append(source[index:end])
-            index = end
-            continue
-        if source.startswith("/*", index):
-            end = source.find("*/", index + 2)
-            end = len(source) if end < 0 else end + 2
-            output.append(source[index:end])
-            index = end
-            continue
-        character = source[index]
-        output.append(character)
-        index += 1
-        if character not in ('"', "'"):
-            continue
-        quote = character
-        while index < len(source):
-            character = source[index]
-            index += 1
-            if character == "\\":
-                output.append(character)
-                if index < len(source):
-                    output.append(source[index])
-                    index += 1
-            elif character == quote:
-                output.append(character)
-                break
-            elif ord(character) > 127:
-                # GNU iconv maps FULLWIDTH TILDE to JIS X0212 row 2, column 23.
-                # Python's codec decodes that cell as ASCII tilde but cannot encode U+FF5E.
-                encoded = b"\x8f\xa2\xb7" if character == "\uff5e" else character.encode("euc_jp")
-                output.extend(f"\\{byte:03o}" for byte in encoded)
-            else:
-                output.append(character)
-    return "".join(output)
-
-
 def host_assembly(source):
     source = re.sub(r'__asm__\s*\(\s*"(?:fr|r)(?:[0-9]|1[0-5])"\s*\)', "", source)
     source = re.sub(r'__asm__\s*\(\s*"fsqrt %0"\s*:\s*"=f"\s*\((\w+)\)\s*:\s*"0"\s*\((\w+)\)\s*\)', r"\1 = __builtin_sqrtf(\2)", source)
@@ -111,7 +67,6 @@ def host_assembly(source):
 
 
 def event_header(source, table_entries=850):
-    source = literal_bytes(source)
     replacements = {
         '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : reg)':
             '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : "memory")',
@@ -390,9 +345,9 @@ def module_inputs(module, repository):
 
 
 @functools.lru_cache(maxsize=None)
-def encoded_header(path):
+def assembly_header(path):
     original = Path(path).read_text(encoding="utf-8")
-    encoded = host_assembly(literal_bytes(original))
+    encoded = host_assembly(original)
     return encoded if encoded != original else None
 
 
@@ -447,7 +402,7 @@ def build_module(module, manifest, options, imports):
         header = options.source_dir / dependency
         if header.suffix not in (".h", ".hpp", ".inc", ".inl", ".c", ".cpp") or header == source_root / "s2/events/event_dc.h":
             continue
-        encoded = encoded_header(header)
+        encoded = assembly_header(header)
         if encoded is not None:
             target = directory / "include" / header.relative_to(source_root)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -456,7 +411,7 @@ def build_module(module, manifest, options, imports):
     definitions = ["-D" + value for value in manifest["definitions"]]
     triple = "i686-pc-linux-gnu" if linux else "i686-pc-windows-msvc"
     runtime = ["-fno-pic", "-fno-pie", "-fno-trigraphs", "-msse2", "-mfpmath=sse"] if linux else ["-fms-runtime-lib=static"]
-    flags = ["-x", "c", "-std=gnu11", "-target", triple, "-fpack-struct=4", "-mno-ms-bitfields",
+    flags = ["-std=gnu11", "-target", triple, "-fpack-struct=4", "-mno-ms-bitfields",
              "-fms-extensions", "-fno-builtin", "-Wno-incompatible-library-redeclaration", "-Wno-microsoft-cast",
              "-Wno-int-conversion", "-Wno-pointer-to-int-cast", "-Wno-builtin-macro-redefined",
              "-Wno-implicit-function-declaration", "-Wno-error=return-type" if linux else "-Wno-return-mismatch",
@@ -471,7 +426,7 @@ def build_module(module, manifest, options, imports):
         if not original.is_relative_to(source_root) or not original.is_file():
             raise BuildError(f"Missing/invalid recovered event source: {unit['source']}")
         file = directory / (unit["name"] + ".c")
-        source = host_assembly(literal_bytes(original.read_text(encoding="utf-8")))
+        source = host_assembly(original.read_text(encoding="utf-8"))
         if unit["source"] == "src/s2/areas/common/et_abort.c":
             # event_resident.ld aliases these fields to three distinct resident arrays.
             # Their host objects need not be contiguous, so import each real provider.
@@ -504,8 +459,14 @@ def build_module(module, manifest, options, imports):
     for unit, file, arguments, owned, ast in prepared:
         name = module["name"] + "_" + unit["name"]
         raw = directory / (unit["name"] + ".raw.ll")
-        run([options.clang] + arguments + ["-O2"] + runtime + ["-S", "-emit-llvm", "-Xclang", "-disable-llvm-passes",
-            compiler_path(file), "-o", compiler_path(raw)], directory / (unit["name"] + ".frontend.log"))
+        utf8 = file.with_suffix(".utf8")
+        preprocessed = file.with_suffix(".i")
+        run([options.clang] + arguments + ["-O2"] + runtime + ["-E", file, "-o", utf8], file.with_suffix(".cpp.log"))
+        run([options.iconv, "-f", "UTF-8", "-t", "EUC-JP", utf8], file.with_suffix(".iconv.log"), preprocessed)
+        run([options.clang] + flags + ["-O2"] + runtime + ["-Wno-invalid-source-encoding", "-S", "-emit-llvm",
+            "-Xclang", "-disable-llvm-passes", preprocessed, "-o", raw], file.with_suffix(".frontend.log"))
+        utf8.unlink()
+        preprocessed.unlink()
         source = bind_globals(raw.read_text(encoding="utf-8"), owned, {**bindings, **owned}, name)
         lowered = directory / (unit["name"] + ".ll")
         lowered.write_text(source, encoding="utf-8")
@@ -559,6 +520,7 @@ def main():
     parser.add_argument("--source-dir", type=Path, required=True)
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--clang", default="clang")
+    parser.add_argument("--iconv", default="iconv")
     parser.add_argument("--dlltool", default="llvm-dlltool")
     parser.add_argument("--resident-name", default="gamejam-native.exe")
     parser.add_argument("--manifest", type=Path)

@@ -18,11 +18,11 @@ struct ExtraTelopDefinition {
 };
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 static const ExtraTelopDefinition extraTelopDefinitions[7] = {
-    {"\263\260\314\347\304\272\311\252", "GAIMON.SPR", 128},
-    {"\304\260\322\246", "CHOUKEI.SPR", 128},
-    {"\317\242\274\352\313\244", "RENSYUHO.SPR", 128},
-    {"\265\301", "BTK_GI.SPR", 256}, {"\262\374", "BTK_KAI.SPR", 256},
-    {"\270\371", "BTK_KOU.SPR", 256}, {"\303\300", "BTK_TAN.SPR", 256}
+    {"外門頂肘", "GAIMON.SPR", 128},
+    {"聴勁", "CHOUKEI.SPR", 128},
+    {"連手砲", "RENSYUHO.SPR", 128},
+    {"義", "BTK_GI.SPR", 256}, {"戒", "BTK_KAI.SPR", 256},
+    {"功", "BTK_KOU.SPR", 256}, {"胆", "BTK_TAN.SPR", 256}
 };
 #else
 extern "C" ExtraTelopDefinition extraTelopDefinitions[14];

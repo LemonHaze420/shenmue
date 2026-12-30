@@ -40,8 +40,8 @@ extern int16_t g_FrameCounter30;
 #if SHENMUE_IS_DC && SHENMUE_IS_DEMO
 extern int16_t g_curr_time_left;
 SHEN_INLINE constexpr SHEN_ARRAY(int16_t, 11, kTimeLimitBeepIntervals) = {2, 2, 5, 7, 9, 13, 17, 21, 24, 27, 30};
-SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "\xbb\xc4\xa4\xea";
-SHEN_INLINE constexpr char kTimeLimitSeparatorCaption[] = "\xa1\xa7";
+SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "残り";
+SHEN_INLINE constexpr char kTimeLimitSeparatorCaption[] = "：";
 void InitTMLT();
 void TMLT_SetTimeLeft(int16_t seconds);
 void TMLT_Disable();
@@ -55,11 +55,11 @@ void InitTMLT(int16_t texturesInitialised);
 #if !defined(SHENMUE_TMLT_SCRIPT_ONLY)
 SHEN_INLINE constexpr SHEN_ARRAY(int16_t, 11, kTimeLimitBeepIntervals) = {2, 2, 5, 7, 9, 13, 17, 21, 24, 27, 30};
 #if defined(SHENMUE_S1_SHC) && (defined(SHENMUE_TARGET_S1_DC_JP) || defined(SHENMUE_TARGET_S1_DC_PASSPORT))
-SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "\xbb\xc4\xa4\xea";
+SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "残り";
 #else
 SHEN_INLINE constexpr char kTimeLimitRemainingCaption[] = "TIME";
 #endif
-SHEN_INLINE constexpr char kTimeLimitSeparatorCaption[] = "\xa1\xa7";
+SHEN_INLINE constexpr char kTimeLimitSeparatorCaption[] = "：";
 #endif
 void TMLT_SetTimeLeft(int32_t seconds);
 void TMLT_Disable();

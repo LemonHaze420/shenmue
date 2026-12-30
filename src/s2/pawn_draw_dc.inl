@@ -3,10 +3,10 @@ namespace {
 const char pawnConfirmText[] = "Sell";
 const char pawnBackText[] = "Cancel";
 #else
-const char pawnConfirmText[] = "\xb7\xe8";
-const char pawnConfirmSuffix[] = "\xc4\xea";
-const char pawnBackText[] = "\xcc\xe1";
-const char pawnBackSuffix[] = "\xa4\xeb";
+const char pawnConfirmText[] = "決";
+const char pawnConfirmSuffix[] = "定";
+const char pawnBackText[] = "戻";
+const char pawnBackSuffix[] = "る";
 #endif
 
 #define PAWN_WINDOW_TEXT_TASK() (static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD)
@@ -256,10 +256,10 @@ const char pawnCollectionSingle[] = "SINGLE";
 const char pawnItemSet[] = "ITEM SET";
 const char pawnItemSingle[] = "SINGLE";
 #else
-const char pawnCollectionSet[] = "\xa5\xb3\xa5\xec\xa5\xaf\xa5\xb7\xa5\xe7\xa5\xf3\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8";
-const char pawnCollectionSingle[] = "\xc3\xb1\xc9\xca";
-const char pawnItemSet[] = "\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa1\xa1\xa5\xbb\xa5\xc3\xa5\xc8";
-const char pawnItemSingle[] = "\xc3\xb1\xc9\xca";
+const char pawnCollectionSet[] = "コレクション　セット";
+const char pawnCollectionSingle[] = "単品";
+const char pawnItemSet[] = "アイテム　セット";
+const char pawnItemSingle[] = "単品";
 #endif
 
 // @verified - d
@@ -521,7 +521,7 @@ void PawnActionButtons(PawnLegacyDrawState *draw, std::uint32_t arrows) {
 #if SHENMUE_TARGET_S2_DC_US || SHENMUE_TARGET_S2_DC_EU
 const char pawnTotalText[] = "Total :";
 #else
-const char pawnTotalText[] = "\xb9\xe7\xb7\xd7\xa1\xa7";
+const char pawnTotalText[] = "合計：";
 #endif
 void PawnSingleItemDetails(std::int32_t priceCount, const PawnItemPrice *prices, PawnLegacyDrawState *draw, const std::uint16_t *items,
     const std::int16_t *quantities, std::int32_t itemCount, std::int32_t cursor) {

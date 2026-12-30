@@ -1716,66 +1716,66 @@ extern "C" const char *memoTextDictionary[];
 #else
 // @verified - d
 static const char *const memoTextDictionary[] = {
-    "\245\323\245\320\245\352\241\274\245\322\245\353\245\272",
-    "\245\246\245\251\245\363",
-    "\275\250\261\315\244\265\244\363",
-    "\310\267\304\365\270\370\261\340",
-    "\312\270\311\360\311\300",
-    "\245\333\245\246\245\252\245\246\245\255\245\347\245\246",
-    "\245\267\245\247\245\363\245\325\245\241",
-    "\245\261\245\244\245\253",
-    "\271\310\306\356\263\271",
-    "\274\353\270\265\303\243",
-    "\244\306\244\337\244\353",
-    "\245\267\245\345\245\246\245\250\245\244",
-    "\244\351\244\267\244\244",
-    "\244\253\244\342\244\267\244\354\244\312\244\244",
-    "\245\317\245\303\245\253\245\275\245\363",
-    "\245\351\245\263\245\246\245\273\245\244",
-    "\245\337\245\343\245\252\245\263\245\246\245\267\241\311",
-    "\245\267\245\345\245\261\241\311\245\363\245\277\245\304",
-    "\303\316\244\303\244\306\244\244\244\353",
-    "\315\345\271\246\300\254",
-    "\244\300\244\303\244\277",
-    "\245\310\245\246\245\352\245\267\245\347\245\246",
-    "\245\333\245\246\245\351\245\244\245\352\245\347\245\267\245\343",
-    "\245\263\245\246\245\312\245\363\245\253\241\311\245\244",
-    "\245\317\245\257\245\267\245\363\245\253\241\311\245\244",
-    "\245\252\245\363\245\277\241\311\245\355\245\246",
-    "\245\337\245\343\245\252\245\275\245\363",
-    "\245\310\245\246\245\267\245\347\245\246\245\261\245\363",
-    "\245\355\245\246\245\357\245\363\245\325\245\310\245\246",
-    "\245\257\241\274\245\355\245\363\245\267\241\311\245\347\245\246",
-    "\245\273\245\244\245\246\245\363\245\355\245\246",
-    "\245\357\245\363\245\301\245\343\245\244",
-    "\311\360\275\321\262\310",
-    "\244\313\244\244\244\353",
-    "\244\306\244\244\244\353",
-    "\244\244\244\353\244\351\244\267\244\244",
-    "\267\313\271\341\244\265\244\363",
-    "\244\313\312\271\244\257",
-    "\311\360\306\301",
-    "\244\350\244\246\244\300",
-    "\245\301\245\347\245\246\245\275\245\363\245\341\245\244",
-    "\245\351\245\363\245\306\245\244",
-    "\245\273\245\244\245\344",
-    "\245\301\245\347\245\246\245\341\245\244\245\355\245\246",
-    "\244\255\244\345\244\246\244\253\244\363\244\301\244\347\244\246",
-    "\244\263\244\267\241\311\244\244\244\363",
-    "\245\257\241\274\245\353\243\312",
-    "\244\265\244\354\244\277",
-    "\245\263\245\246\245\306\245\363",
-    "\245\322\245\343\245\257\245\267\245\355\245\246",
-    "\350\265\262\326",
-    "\305\355\315\373\276\257",
-    "\244\342\244\351\244\303\244\277",
-    "\245\271\245\310\245\352\241\274\245\310\245\325\245\241\245\244\245\310",
-    "\243\260\243\264\243\266\243\270\241\335\241\241\241\241\241\241\241\241",
-    "\245\301\245\343\241\274\245\352\241\274",
-    "\305\267\316\266\303\317\315\247",
-    "\245\336\245\303\245\311\245\250\245\363\245\270\245\247\245\353\245\271",
-    "\241\371\271\254\261\277\244\316\270\260\241\241\241\241\241\241\241\241",
-    "\245\242\245\270\245\242\316\271\271\324\274\322",
+    "ビバリーヒルズ",
+    "ウォン",
+    "秀瑛さん",
+    "鳩汀公園",
+    "文武廟",
+    "ホウオウキョウ",
+    "シェンファ",
+    "ケイカ",
+    "紅南街",
+    "朱元達",
+    "てみる",
+    "シュウエイ",
+    "らしい",
+    "かもしれない",
+    "ハッカソン",
+    "ラコウセイ",
+    "ミャオコウシ”",
+    "シュケ”ンタツ",
+    "知っている",
+    "羅孔征",
+    "だった",
+    "トウリショウ",
+    "ホウライリョシャ",
+    "コウナンカ”イ",
+    "ハクシンカ”イ",
+    "オンタ”ロウ",
+    "ミャオソン",
+    "トウショウケン",
+    "ロウワンフトウ",
+    "クーロンシ”ョウ",
+    "セイウンロウ",
+    "ワンチャイ",
+    "武術家",
+    "にいる",
+    "ている",
+    "いるらしい",
+    "桂香さん",
+    "に聞く",
+    "武徳",
+    "ようだ",
+    "チョウソンメイ",
+    "ランテイ",
+    "セイヤ",
+    "チョウメイロウ",
+    "きゅうかんちょう",
+    "こし”いん",
+    "クールＪ",
+    "された",
+    "コウテン",
+    "ヒャクシロウ",
+    "莎花",
+    "桃李少",
+    "もらった",
+    "ストリートファイト",
+    "０４６８−　　　　",
+    "チャーリー",
+    "天龍地友",
+    "マッドエンジェルス",
+    "☆幸運の鍵　　　　",
+    "アジア旅行社",
     0,
     0,
     0,
@@ -2583,8 +2583,8 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
     for (std::int32_t line = 0; line < 10; ++line) {
         const char *sourceRuby = 0, *source = 0;
         if (flags[line] < 0) {
-            strcpy(text, "\241\241");
-            strcpy(ruby, "\241\241");
+            strcpy(text, "　");
+            strcpy(ruby, "　");
             SelectMemoFlagText(text, ruby, flags[line]);
         } else {
             if (!flags[line] || GetInternalFlag(flags[line])) {
@@ -2614,12 +2614,12 @@ void RenderMemoPageText(std::int32_t page, MemoTexture **textures) {
                 if (source)
                     ExpandMemoText(text, source);
                 else
-                    strcpy(text, "\241\241");
+                    strcpy(text, "　");
                 memset(ruby, 0, sizeof(ruby));
                 if (sourceRuby)
                     ExpandMemoText(ruby, sourceRuby);
                 else
-                    strcpy(ruby, "\241\241");
+                    strcpy(ruby, "　");
             }
         }
         PrepareMemoTextLine(output, text, colours, selection);
@@ -2640,8 +2640,8 @@ void RenderMemoPageText(std::int16_t page, MemoTexture **textures) {
     for (std::int32_t line = 0; line < 10; ++line) {
         const char *source = 0, *sourceRuby = 0;
         if (flags[line] < 0) {
-            strcpy(text, "\241\241");
-            strcpy(ruby, "\241\241");
+            strcpy(text, "　");
+            strcpy(ruby, "　");
             const ConditionalMemoLine &conditional = conditionalMemoLines[-flags[line] - 1];
             for (std::int32_t choice = 0; choice < 2; ++choice) {
                 if (GetInternalFlag(conditional.flags[choice])) {
@@ -2666,11 +2666,11 @@ void RenderMemoPageText(std::int16_t page, MemoTexture **textures) {
                 if (source)
                     ExpandMemoText(text, source);
                 else
-                    strcpy(text, "\241\241");
+                    strcpy(text, "　");
                 if (sourceRuby)
                     ExpandMemoText(ruby, sourceRuby);
                 else
-                    strcpy(ruby, "\241\241");
+                    strcpy(ruby, "　");
             }
         }
         char output[32];
@@ -2861,7 +2861,7 @@ void AppendCentringSpaces(char *text, std::int16_t width) {
     std::int32_t count = width - static_cast<std::int32_t>(::strlen(text) >> 1);
     if (count >= 0)
         for (; count; --count)
-            ::strcat(text, "\241\241");
+            ::strcat(text, "　");
 #else
     std::int32_t count = width - static_cast<std::int32_t>(::strlen(text));
     if (count >= 0)
@@ -3591,12 +3591,12 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
     char *cursor = destination;
     if (hongKong) {
         value = static_cast<std::int32_t>(static_cast<float>(g_transferredYen) * 0.033333335f);
-        *cursor++ = '�';
-        *cursor++ = '�';
-        *cursor++ = '�';
-        *cursor++ = '�';
-        *cursor++ = '�';
-        *cursor++ = '�';
+        *cursor++ = '\241';
+        *cursor++ = '\241';
+        *cursor++ = '\241';
+        *cursor++ = '\241';
+        *cursor++ = '\241';
+        *cursor++ = '\241';
         divisor = 100000;
         first = 2;
     } else {
@@ -3609,12 +3609,12 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
         const std::int32_t digit = value / divisor;
         if (digit) {
             if (hongKong && nonzero != 1) {
-                cursor[-1] = '�';
-                cursor[-2] = '�';
-                cursor[-3] = '�';
-                cursor[-4] = '�';
-                cursor[-5] = '�';
-                cursor[-6] = '�';
+                cursor[-1] = '\360';
+                cursor[-2] = '\241';
+                cursor[-3] = '\313';
+                cursor[-4] = '\243';
+                cursor[-5] = '\310';
+                cursor[-6] = '\243';
             }
             nonzero = 1;
         }
@@ -3626,22 +3626,22 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
             *cursor++ = static_cast<char>(glyph >> 8);
             *cursor++ = static_cast<char>(glyph);
         } else {
-            *cursor++ = '�';
-            *cursor++ = '�';
+            *cursor++ = '\241';
+            *cursor++ = '\241';
         }
         divisor /= 10;
     }
     if (!nonzero) {
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
-        static const char yenZero[] = "������������0 Yen";
-        static const char hongKongZero[] = "����������\tHK$0";
+        static const char yenZero[] = "　　　　　　0 Yen";
+        static const char hongKongZero[] = "　　　　　\tHK$0";
         if (!hongKong)
             memcpy(destination, yenZero, 18);
         else
             memcpy(destination, hongKongZero, 16);
 #else
-        static const char yenZero[] = "������������������";
-        static const char hongKongZero[] = "�����������ȣˡ�";
+        static const char yenZero[] = "　　　　　　　０円";
+        static const char hongKongZero[] = "　　　　　ＨＫ＄０";
         if (!hongKong)
             memcpy(destination, yenZero, 19);
         else
@@ -3652,7 +3652,7 @@ void FormatMemoTransferredMoney(char *destination, std::int32_t hongKong) {
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
         static const char yenSuffix[] = "Yen";
 #else
-        static const char yenSuffix[] = "��";
+        static const char yenSuffix[] = "円";
 #endif
         if (!hongKong)
             strcat(destination, yenSuffix);

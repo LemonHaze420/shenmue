@@ -3,7 +3,7 @@ void TELM_UpdateDialDisplay(TelephoneWork *work) {
     int32_t index;
     char display[28];
     memset(display, 0, 15);
-    strcat(display, "\xa1\xd6");
+    strcat(display, "「");
     cursor = 0;
     for (index = 0; index < 10; ++index) {
         if (work->dialedDigits[index]) {
@@ -15,7 +15,7 @@ void TELM_UpdateDialDisplay(TelephoneWork *work) {
             strcat(display, TELEPHONE_DIAL_BLANK);
         }
     }
-    strcat(display, "\xa1\xd7");
+    strcat(display, "」");
     SCNT_DisableSubtitles(work->scenarioTask);
 #if SHENMUE_IS_S1
     if (!work->pauseCountdown) {

@@ -821,7 +821,7 @@ KnmnFeedbackSelection *Mfw0SelectPunchFeedback(Thr *thr, KnmnFeedbackSelection *
         default:
             callback = Mfw0PunchFailureFeedback;
             FTBL.DebugLogToFileRemoved(
-                "cause err : %d : \xa3\xb3\xa4\xc4\xa4\xe1\xa4\xce\xc6\xb0\xba\xee\xa4\xcf\xa4\xca\xa4\xa4\xa4\xcf\xa4\xba/n", work->currentResult.error);
+                "cause err : %d : ３つめの動作はないはず/n", work->currentResult.error);
         }
         break;
     }

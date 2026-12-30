@@ -60,7 +60,7 @@ void UI_DrawEmptyItemCaption() {
         {
 const MapControlData *const control = ((const MapControlData *)(HLib_GetTaskDataForTask(g_mapControlTask)));
         g_itemPopupName.pvrSurfaceIndex = ((int16_t)(WIND_CreateCenteredTextSurface(
-            control->windTask, "\xa5\xa2\xa5\xa4\xa5\xc6\xa5\xe0\xa4\xca\xa4\xb7", 256, 0xcccc, ((int16_t)(0xf000U)), 1)));
+            control->windTask, "アイテムなし", 256, 0xcccc, ((int16_t)(0xf000U)), 1)));
         g_inventoryDirty = 0;
     
 }

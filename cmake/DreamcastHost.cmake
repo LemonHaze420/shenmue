@@ -2,7 +2,10 @@ find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
 option(SHENMUE_DC_HOST_SH4_MATH "Use SH-4 vector and approximation instructions on the native host" OFF)
 
+find_program(SHENMUE_DC_ICONV NAMES iconv HINTS "$ENV{ProgramFiles}/Git/usr/bin" REQUIRED)
+
 macro(shenmue_host_options)
+  list(APPEND _host_defines --iconv "${SHENMUE_DC_ICONV}")
   if(SHENMUE_DC_HOST_SH4_MATH)
     list(APPEND _host_defines --define SHENMUE_DC_HOST_SH4_MATH=1)
   endif()
@@ -122,7 +125,7 @@ execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/prepare.py"
 
 execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py"
   --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}"
-  --dlltool "${SHENMUE_HOST_DLLTOOL}" --resident-name "${_host_name}.exe" --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --generate-only
+  --iconv "${SHENMUE_DC_ICONV}" --dlltool "${SHENMUE_HOST_DLLTOOL}" --resident-name "${_host_name}.exe" --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --generate-only
   COMMAND_ERROR_IS_FATAL ANY)
 
 set(_host_present_header "${_host_build}/include/native_present.h")
@@ -204,7 +207,7 @@ endif()
 
 add_custom_target(gamejam_native_events ALL
   COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py" --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
-    --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}" --dlltool "${SHENMUE_HOST_DLLTOOL}"
+    --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}" --iconv "${SHENMUE_DC_ICONV}" --dlltool "${SHENMUE_HOST_DLLTOOL}"
     --resident-name "${_host_name}.exe" --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --jobs "${SHENMUE_DC_HOST_EVENT_JOBS}"
   COMMAND "${CMAKE_COMMAND}" -E copy_directory "${_host_build}/events" "$<TARGET_FILE_DIR:${_host_name}>/events"
   VERBATIM)

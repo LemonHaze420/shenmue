@@ -399,7 +399,7 @@ void Wb88CatchLoop(void *data) {
         if (wb88Work.reserved600 > 1 && ++wb88Work.caughtChain > 1 && FTBL.EV_GetShenmueFlag(1124)) {
             wb88Work.duckTokens += 2;
             EVT_AT_SetSound(1109, 60);
-            FTBL.DebugLogToFileRemoved("\244\254\244\241\244\254\244\241\245\342\241\274\245\311\243\317\243\316 %d\n", wb88Work.duckTokens);
+            FTBL.DebugLogToFileRemoved("がぁがぁモードＯＮ %d\n", wb88Work.duckTokens);
         }
     } else {
         FTBL.HLib_SetCurrentTaskTo(Wb88Replay0);

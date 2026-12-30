@@ -78,7 +78,15 @@ def prepare_text(contents, name, header=False):
                 else:
                     position += 1
             begin = len(output)
-            output.extend(source[start:position])
+            literal = source[start:position]
+            if literal.isascii():
+                output.extend(literal)
+            else:
+                for byte in literal.decode("utf-8").encode("euc_jp"):
+                    if byte < 128:
+                        output.append(byte)
+                    else:
+                        output.extend(b"\\%03o" % byte)
             protected.append((begin, len(output)))
         else:
             output.append(source[position])

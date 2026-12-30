@@ -793,13 +793,13 @@ std::int16_t wazamakiSpecialSurface;
 std::int16_t wazamakiStatisticSurfaces[3];
 
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
-const char wazamakiPowerText[] = "\245\321\245\357\241\274";
-const char wazamakiSpeedText[] = "\245\271\245\324\241\274\245\311";
-const char wazamakiRigidText[] = "\245\271\245\255";
+const char wazamakiPowerText[] = "パワー";
+const char wazamakiSpeedText[] = "スピード";
+const char wazamakiRigidText[] = "スキ";
 #elif defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
-const char wazamakiPowerText[] = "\260\322\316\317";
-const char wazamakiSpeedText[] = "\302\256\305\331";
-const char wazamakiRigidText[] = "\267\344";
+const char wazamakiPowerText[] = "威力";
+const char wazamakiSpeedText[] = "速度";
+const char wazamakiRigidText[] = "隙";
 #else
 const char wazamakiPowerText[] = "Power";
 const char wazamakiSpeedText[] = "Speed";
@@ -2626,7 +2626,7 @@ void InitializeWazamakiNameSprites() {
 #if defined(SHENMUE_TARGET_S2_DC_JP_1001)
     wazamakiSpecialSurface = -1;
 #else
-    static const char specialName[] = "\245\250\245\363\245\252\245\246";
+    static const char specialName[] = "エンオウ";
     const char *special = specialName;
     wazamakiSpecialSurface = static_cast<std::int16_t>(
         SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, special, 128, 0xffff, 0xf000, 0));
@@ -2826,7 +2826,7 @@ void UpdateWazamakiNameSurfaces(std::int32_t mode) {
                     *ruby = static_cast<std::int16_t>(SetupUIElement(static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
                         definitions[move].ruby, 512, colour, 0xf000, 0));
                 if (category == 3 && move == 20 && wazamakiSpecialSurface == -1) {
-                    static const char specialName[] = "\245\250\245\363\245\252\245\246";
+                    static const char specialName[] = "エンオウ";
                     wazamakiSpecialSurface = static_cast<std::int16_t>(SetupUIElement(
                         static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD,
                         specialName, 128, colour, 0xf000, 0));
@@ -3548,7 +3548,7 @@ void RefreshWazamakiDescriptionAndMotion(NativeWazamakiDescription *description)
 #if defined(SHENMUE_TARGET_S2_DC_US) || defined(SHENMUE_TARGET_S2_DC_EU)
     static const char fullStop[] = ".";
 #else
-    static const char fullStop[] = "\241\243";
+    static const char fullStop[] = "。";
 #endif
     NativeWazamakiGroupPosition position;
     const NativeWazamakiGroup *const group = FindWazamakiGroup(wazamakiSelectedRow, &position);

@@ -156,9 +156,9 @@ void UI_RefreshSystemMenuCaption() {
         else
             sprintf(month, "%s%s", kInventoryMenuDigits[date->month / 10], kInventoryMenuDigits[date->month % 10]);
         if (!kanji)
-            sprintf(caption, "%s\xa1\xbf%s\xa1\xa1%s\xa5\xe8\xa5\xa6", month, day, weekday);
+            sprintf(caption, "%s／%s　%sヨウ", month, day, weekday);
         else
-            sprintf(caption, "%s\xb7\xee%s\xc6\xfc%s\xcd\xcb", month, day, weekday);
+            sprintf(caption, "%s月%s日%s曜", month, day, weekday);
     } else if (grid->menuSelection != 8) {
         if (!kanji && kInventoryMenuReadings[grid->menuSelection])
             sprintf(caption, "%s", kInventoryMenuReadings[grid->menuSelection]);

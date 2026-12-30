@@ -457,7 +457,7 @@ void DrawLegacyHudText(LegacyHudText *text) {
             } else if (glyph == ':') {
                 if (text->glyphTextures[index] == -1) {
                     const MapControlData *const control = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-                    handle = SetupUIElement(control->retainedTaskD, "\241\247", 32, colour, 0, 1);
+                    handle = SetupUIElement(control->retainedTaskD, "：", 32, colour, 0, 1);
                 } else {
                     handle = text->glyphTextures[index];
                 }

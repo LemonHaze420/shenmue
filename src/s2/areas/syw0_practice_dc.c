@@ -230,7 +230,7 @@ Syw0Response *Syw0SelectWeightFeedback(Thr *thr, Syw0Response *out) {
         default:
             callback = Syw0WeightFallback;
             FTBL.DebugLogToFileRemoved(
-                "cause err : %d : \xa3\xb3\xa4\xc4\xa4\xe1\xa4\xce\xc6\xb0\xba\xee\xa4\xcf\xa4\xca\xa4\xa4\xa4\xcf\xa4\xba/n", work->currentResult.error);
+                "cause err : %d : ３つめの動作はないはず/n", work->currentResult.error);
             break;
         }
         break;
@@ -332,7 +332,7 @@ Syw0Response *Syw0SelectForceFeedback(Thr *thr, Syw0Response *out) {
         default:
             callback = Syw0WeightFallback;
             FTBL.DebugLogToFileRemoved(
-                "cause err : %d : \xa3\xb3\xa4\xc4\xa4\xe1\xa4\xce\xc6\xb0\xba\xee\xa4\xcf\xa4\xca\xa4\xa4\xa4\xcf\xa4\xba/n", work->currentResult.error);
+                "cause err : %d : ３つめの動作はないはず/n", work->currentResult.error);
             break;
         }
         break;
@@ -582,7 +582,7 @@ void Syw0GateSuccessSequence(void *data) {
             ThrChangeSeq(thr, 101, 1);
             break;
         case 101:
-            FTBL.QueueExtraTelop("\xb3\xb0\xcc\xe7\xc4\xba\xc9\xaa", 99);
+            FTBL.QueueExtraTelop("外門頂肘", 99);
             Syw0PrepareAuthorCharacters(work);
             FTBL.EV_authSceneCtrl(-11);
             Syw0QueueAuthor(SHEN_NAME4('A', 'U', '_', '5'));

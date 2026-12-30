@@ -50,7 +50,7 @@ void Syw0AuthorLoop(void *data) {
             FTBL.ProcessAicaCommand(0x1200a0, 0);
             break;
         case 549:
-            FTBL.QueueExtraTelop("\xb3\xb0\xcc\xe7\xc4\xba\xc9\xaa", 0);
+            FTBL.QueueExtraTelop("外門頂肘", 0);
             break;
         case 551:
             FTBL.EV_LoadAudio("0064A000", 0);

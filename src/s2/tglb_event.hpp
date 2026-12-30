@@ -130,7 +130,7 @@ inline constexpr std::int32_t TOGYU_HEALTH_NIBBLE = 142, TOGYU_BATTLE_LOSS = 2, 
 inline constexpr std::int32_t TOGYU_RYO_FIGHT_MOTION = 306, TOGYU_OPPONENT_FIGHT_MOTION = 2070, TOGYU_BATTLE_CAMERA = 5020;
 inline constexpr std::int32_t TOGYU_MAIN_SOUND = 3465;
 inline constexpr char togyuPackage[] = "TGLB", togyuAuthorBank[] = "0275", togyuAudioBank[] = "0275A000";
-inline constexpr char togyuSetupTelop[] = "\xe5\xa4\x96\xe9\x96\x80\xe9\xa0\x82\xe8\x82\x98";
+inline constexpr char togyuSetupTelop[] = "外門頂肘";
 inline constexpr std::array<const char*, 4> togyuFirstSuccessVoices{"0275A014", "0275E017", "0275E018", "0275E019"}; // @text 0275A014 EN: " " | JA: "…くっ！" ; 0275E017 EN: " " | JA: "ぬうっ！?" ; 0275E018 EN: "I just can't stand rats!" | JA: "ネズミがチョロチョロしやがって！" ; 0275E019 EN: " " | JA: "うおおおぉーっ！"
 inline constexpr std::array<const char*, 4> togyuLaterSuccessVoices{"0275A015", "0275E020", "0275E021", "0275E022"}; // @text 0275A015 EN: " " | JA: "…ふっ！" ; 0275E020 EN: " " | JA: "うおっ！" ; 0275E021 EN: "You scampering rat!" | JA: "ちょこまかとこのガキッ！" ; 0275E022 EN: "You're mine!" | JA: "くたばれぇーっ！"
 inline constexpr std::array<std::int32_t, 3> togyuFirstSuccessVoiceDelays{10, 35, 110}, togyuLaterSuccessVoiceDelays{15, 50, 140};

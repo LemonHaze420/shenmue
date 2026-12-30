@@ -33,20 +33,20 @@
 
 const char *kHelpSelectorTexts[70][2] = {{nullptr, "Dummy"}, {nullptr, "Don't Try"}, {nullptr, "Help"}, {nullptr, "Don't Help"},
     {nullptr, "Buy More"}, {nullptr, "Mother's Earth"}, {nullptr, "Nine Dragons"}, {nullptr, "Father's Heaven"}, {nullptr, "Comrades"},
-    {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf\xa5\xce\xa5\xaa\xa5\xc8\xa5\xb3"}, {nullptr, "\xa5\xa4\xa5\xec\xa5\xba\xa5\xdf"},
-    {nullptr, "\xa5\xb5\xa5\xae\xa5\xe7\xa5\xa6\xa5\xa4\xa5\xf3"}, {nullptr, "\xa5\xcb\xa5\xe2\xa5\xc4"},
-    {nullptr, "\xa5\xd5\xa5\xa9\xa1\xbc\xa5\xaf\xa5\xea\xa5\xd5\xa5\xc8"}, {nullptr, "\xa5\xb8\xa5\xcf\xa5\xf3\xa5\xad"},
-    {nullptr, "\xa5\xb8\xa5\xe5\xa1\xbc\xa5\xb9"}, {nullptr, "\xa5\xb3\xa1\xbc\xa5\xd2\xa1\xbc"}, {nullptr, "Don't Speak"}, {nullptr, "Hello"},
+    {nullptr, "イレズミノオトコ"}, {nullptr, "イレズミ"},
+    {nullptr, "サギョウイン"}, {nullptr, "ニモツ"},
+    {nullptr, "フォークリフト"}, {nullptr, "ジハンキ"},
+    {nullptr, "ジュース"}, {nullptr, "コーヒー"}, {nullptr, "Don't Speak"}, {nullptr, "Hello"},
     {nullptr, "Tel.Number"}, {nullptr, "About Letter"}, {nullptr, "Dried Fish"}, {nullptr, "Fried Tofu"}, {nullptr, "Mimi"}, {nullptr, "Tora"},
     {nullptr, "Chibi"}, {nullptr, "Tama"}, {nullptr, "Warehouse#8"}, {nullptr, "Area"}, {nullptr, "Address"}, {nullptr, "Chen"}, {nullptr, "Pet"},
     {nullptr, "Look"}, {nullptr, "Call"}, {nullptr, "Quit"}, {nullptr, "Sasuke"}, {nullptr, "Play"}, {nullptr, "Continue"}, {nullptr, "Yes"}, {nullptr, "No"},
-    {nullptr, "Buy"}, {nullptr, "Don't Buy"}, {nullptr, "Space"}, {nullptr, "HangOn"}, {nullptr, "\xa5\xb1\xa5\xa4\xa5\xb3\xa5\xb9\xa5\xeb"},
-    {nullptr, "\xa5\xaf\xa5\xdf\xa5\xc6\xa5\xb9\xa5\xeb"}, {nullptr, "Play"}, {nullptr, "Don't Play"}, {nullptr, "\xa5\xa2\xa5\xba\xa5\xb1\xa5\xeb"},
-    {nullptr, "Try"}, {nullptr, "\xa5\xca\xa5\xe4\xa5\xdf\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"},
-    {nullptr, "\xa5\xdf\xa5\xe9\xa5\xa4\xa5\xce\xa5\xc8\xa5\xd3\xa5\xe9"}, {nullptr, "Gamble"}, {nullptr, "Dobuita"}, {nullptr, "Sakuragaoka"},
-    {nullptr, "Yamanose"}, {nullptr, "Yard"}, {nullptr, "\xa5\xdf\xa5\xca\xa5\xc8"}, {nullptr, "Practice"}, {nullptr, "Join"}, {nullptr, "Decline"},
-    {nullptr, "\xa5\xb3\xa5\xc8\xa5\xef\xa5\xeb"}, {nullptr, "Accept"}, {nullptr, "Give Demo"}, {nullptr, "Clue"}, {nullptr, "Future"},
-    {nullptr, "\xa5\xce\xa5\xeb"}, {nullptr, "\xa5\xce\xa5\xe9\xa5\xca\xa5\xa4"}, {nullptr, "Right"}, {nullptr, "Left"}};
+    {nullptr, "Buy"}, {nullptr, "Don't Buy"}, {nullptr, "Space"}, {nullptr, "HangOn"}, {nullptr, "ケイコスル"},
+    {nullptr, "クミテスル"}, {nullptr, "Play"}, {nullptr, "Don't Play"}, {nullptr, "アズケル"},
+    {nullptr, "Try"}, {nullptr, "ナヤミノトビラ"},
+    {nullptr, "ミライノトビラ"}, {nullptr, "Gamble"}, {nullptr, "Dobuita"}, {nullptr, "Sakuragaoka"},
+    {nullptr, "Yamanose"}, {nullptr, "Yard"}, {nullptr, "ミナト"}, {nullptr, "Practice"}, {nullptr, "Join"}, {nullptr, "Decline"},
+    {nullptr, "コトワル"}, {nullptr, "Accept"}, {nullptr, "Give Demo"}, {nullptr, "Clue"}, {nullptr, "Future"},
+    {nullptr, "ノル"}, {nullptr, "ノラナイ"}, {nullptr, "Right"}, {nullptr, "Left"}};
 
 InventoryGridState g_inventoryGridState;
 uint8_t g_inventoryControlValue9;

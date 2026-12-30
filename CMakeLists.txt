@@ -612,10 +612,11 @@ if(SHENMUE_S1_GAME STREQUAL "WHATS")
   target_compile_definitions(shenmue1_game PUBLIC SHENMUE_TARGET_WHATS_PC=1)
   set(ws_text_sources src/s1/item_catalog_trial.cpp src/s1/task/mmtk_trial_lines.cpp src/s1/ui_help_trial.cpp)
   target_sources(shenmue1_game PRIVATE ${ws_text_sources})
+  list(APPEND ws_text_sources src/s1/ui_inventory.cpp src/s1/ui_action_selector.cpp src/s1/screen_space.cpp)
   if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    set_property(SOURCE ${ws_text_sources} src/s1/ui_inventory.cpp APPEND PROPERTY COMPILE_OPTIONS /source-charset:utf-8 /execution-charset:.20932)
+    set_property(SOURCE ${ws_text_sources} APPEND PROPERTY COMPILE_OPTIONS /source-charset:utf-8 /execution-charset:.20932)
   elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    set_property(SOURCE ${ws_text_sources} src/s1/ui_inventory.cpp APPEND PROPERTY COMPILE_OPTIONS -finput-charset=UTF-8 -fexec-charset=EUC-JP)
+    set_property(SOURCE ${ws_text_sources} APPEND PROPERTY COMPILE_OPTIONS -finput-charset=UTF-8 -fexec-charset=EUC-JP)
   else()
     message(FATAL_ERROR "What's Shenmue text tables require MSVC or GCC with EUC-JP execution encoding")
   endif()
@@ -1726,6 +1727,13 @@ foreach(feature ENDING_HANDOFF GLOBAL MODERN_CONTROLS FRAMERATE CROUCH DRAW_DIST
 endforeach()
 
 target_compile_definitions(shenmue2_events PUBLIC SHENMUE_TARGET_S2_PC=1)
+if(MSVC)
+  set_property(SOURCE
+    src/s2/areas/area_0026.cpp src/s2/areas/area_0027.cpp
+    src/s2/areas/area_frbt.cpp src/s2/areas/area_frbt_authored.cpp src/s2/areas/ksht_subtitles.cpp
+    src/s2/area_event.cpp src/s2/tglb_author.cpp src/s2/tglb_effects.cpp src/s2/tglb_event.cpp
+    APPEND PROPERTY COMPILE_OPTIONS /utf-8)
+endif()
 if(SHENMUE_ENHANCEMENT_MISC_MODS_CRATE_ARROWS)
   target_compile_definitions(shenmue2_events PRIVATE SHENMUE_ENHANCEMENT_MISC_MODS_CRATE_ARROWS=1)
 endif()

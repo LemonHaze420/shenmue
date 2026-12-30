@@ -18,7 +18,7 @@
 
 const char kTelephoneDialStrings[12][2] = {"0", "9", "8", "7", "6", "5", "4", "3", "2", "1", " ", " "};
 const char kTelephoneDialGlyphs[12][3] = {
-    "\xa3\xb0", "\xa3\xb1", "\xa3\xb2", "\xa3\xb3", "\xa3\xb4", "\xa3\xb5", "\xa3\xb6", "\xa3\xb7", "\xa3\xb8", "\xa3\xb9",
+    "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
     TELEPHONE_DIAL_BLANK, TELEPHONE_DIAL_BLANK
 };
 const int32_t kTelephoneHandCueTable[10] = {587, 15, -1, -1, -1, 584, 24, -1, -1, -1};

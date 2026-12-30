@@ -444,7 +444,7 @@ bool WZOG_CreateListRow(int16_t bankId, int16_t ordinal, int16_t index, int16_t 
             g_wzogMoveIndices[ordinal] = WIND_CreateCenteredTextSurface(((MapControlData *)HLib_GetTaskDataForTask(task))->windTask, "unknown", 256, 0xf000, 0x0fff, 0);
         else
             g_wzogMoveIndices[ordinal] = WIND_CreateVerticalTextSurface(((MapControlData *)HLib_GetTaskDataForTask(task))->windTask,
-                                                                        "∞∆∞…∞À°°°°°°", 256, 0xf000, 0x0fff);
+                                                                        "Ê°àÊùè‰ºä„ÄÄ„ÄÄ„ÄÄ", 256, 0xf000, 0x0fff);
         g_wzogMoveState[ordinal] = nullptr;
         if (g_wzogMoveIndices[ordinal] == -1)
             return false;

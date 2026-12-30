@@ -875,7 +875,7 @@ void Notebook_UpdateLastEntryPage(int32_t flag) {
 
 #if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
 const char kNotebookSpace[] = " ";
-const char kNotebookWideSpace[] = "\xa1\xa1";
+const char kNotebookWideSpace[] = "　";
 
 #pragma inline(CopyNotebookSpace)
 static void CopyNotebookSpace(char *out) {
@@ -884,7 +884,7 @@ static void CopyNotebookSpace(char *out) {
     *out = *space;
 }
 #else
-static const char *const kNotebookBlankLines[2] = {" ", "\xa1\xa1"};
+static const char *const kNotebookBlankLines[2] = {" ", "　"};
 #endif
 #if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
 static int32_t (*const kNotebookLineFormatters[2])(char *, const char *) = {Notebook_FormatEnglishLine, Notebook_FormatJapaneseLine};
@@ -982,7 +982,7 @@ void MEMO_RenderPageText(int16_t page) {
 #if SHENMUE_S1_DC_WESTERN
             CopyNotebookSpace(raw);
 #else
-            strcpy(raw, "\xa1\xa1");
+            strcpy(raw, "　");
 #endif
         else if (language)
             strcpy(raw, kNotebookJapaneseText[firstPage * 16 + row]);
@@ -1016,7 +1016,7 @@ void MEMO_RenderPageText(int16_t page) {
 #if SHENMUE_S1_DC_WESTERN
             CopyNotebookSpace(raw);
 #else
-            strcpy(raw, "\xa1\xa1");
+            strcpy(raw, "　");
 #endif
         else if (language)
             strcpy(raw, kNotebookJapaneseText[firstPage * 16 + 8 + row]);
@@ -1159,7 +1159,7 @@ void MEMO_RenderPageText(uint16_t requested) {
 
 #if SHENMUE_DC_HOST || !SHENMUE_S1_DC_WESTERN
 static const int16_t kNotebookLineWidths[2] = {17, 9};
-static const char *const kNotebookPadStrings[2] = {" ", "\xa1\xa1"};
+static const char *const kNotebookPadStrings[2] = {" ", "　"};
 #endif
 
 void WZOG_PadText(char *text, int16_t columns) {
@@ -1170,7 +1170,7 @@ void WZOG_PadText(char *text, int16_t columns) {
 #if defined(SHENMUE_S1_SHC) && SHENMUE_S1_DC_WESTERN
             strcat(text, kNotebookWideSpace);
 #else
-            strcat(text, "\xa1\xa1");
+            strcat(text, "　");
 #endif
         }
     }
@@ -1260,7 +1260,7 @@ int32_t Notebook_FormatJapaneseLine(char *destination, const char *source) {
         *cursor++ = 0;
     if (shifted) {
         for (index = 0; index < indent; ++index)
-            strcat(destination, "��");
+            strcat(destination, "　");
     }
     count = indent * 2;
     for (index = 0; index < 20; index += 2) {
@@ -1314,7 +1314,7 @@ int32_t Notebook_FormatEnglishLine(char *destination, const char *source) {
         *cursor++ = 0;
     if (shifted) {
         for (index = 0; index < indent; ++index)
-            strcat(destination, "��");
+            strcat(destination, "　");
     }
     count = indent * 2;
     for (index = 0; index < 20; ++index) {

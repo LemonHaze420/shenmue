@@ -80,9 +80,9 @@ void CreateTimeLimitTask(std::uint16_t hidden) {
         LoadTextureChunks(reinterpret_cast<const TextureChunk *>(data), g_timeLimitDigitTextures);
         HLib::FreeTaskData(data);
         g_timeLimitLabelTextures[0] = CreateCenteredWindowTextSurface(
-            static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, "\273\304\244\352", 64, 0xffff, 0xf000, 1);
+            static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, "残り", 64, 0xffff, 0xf000, 1);
         g_timeLimitLabelTextures[1] = CreateCenteredWindowTextSurface(
-            static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, "\241\247", 64, 0xffff, 0xf000, 1);
+            static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask))->retainedTaskD, "：", 64, 0xffff, 0xf000, 1);
     }
     g_timeLimitTask = HLib::EnqueueTaskWithoutParameter(TimeLimit_Callback, 8, 0, SHEN_NAME4('T', 'M', 'L', 'T'));
     g_timeLimitRunning = 0;

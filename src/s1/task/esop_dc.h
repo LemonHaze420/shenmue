@@ -71,12 +71,12 @@ struct EasyOptionFile {
 };
 
 extern const char kEasyOptionFileLabels[10][40];
-SHEN_INLINE constexpr char kEasyOptionNewFileLabel[] = "\xbf\xb7\xb5\xac\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb";
-SHEN_INLINE constexpr char kEasyOptionConfirmLabel[] = "\xa4\xe8\xa4\xed\xa4\xb7\xa4\xa4\xa4\xc7\xa4\xb9\xa4\xab\xa1\xa9";
-SHEN_INLINE constexpr char kEasyOptionCreateLabel[] = "\xbf\xb7\xb5\xac\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xa4\xf2\xba\xee\xc0\xae\xa4"
-                                                      "\xb7\xa4\xde\xa4\xb9";
-SHEN_INLINE constexpr char kEasyOptionOverwriteLabel[] = "\xa4\xb3\xa4\xce\xa5\xd5\xa5\xa1\xa5\xa4\xa5\xeb\xa4\xcb\xbe\xe5\xbd\xf1\xa4"
-                                                         "\xad\xa4\xb7\xa4\xde\xa4\xb9";
+SHEN_INLINE constexpr char kEasyOptionNewFileLabel[] = "新規ファイル";
+SHEN_INLINE constexpr char kEasyOptionConfirmLabel[] = "よろしいですか？";
+SHEN_INLINE constexpr char kEasyOptionCreateLabel[] = "新規ファイルを作成し"
+                                                      "ます";
+SHEN_INLINE constexpr char kEasyOptionOverwriteLabel[] = "このファイルに上書き"
+                                                         "します";
 extern EasyOptionState g_easyOptionState;
 extern Task *g_easyOptionTask;
 extern EasyOptionFile g_easyOptionFiles[200];
