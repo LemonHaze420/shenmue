@@ -1492,12 +1492,16 @@ bool DrawDebugTextQueue(std::uint32_t renderTarget) {
 
 
 
-bool g_screenFadeWindowBegun = false;
+nk_panel g_screenFadePanel{};
 
 std::uint32_t NotebookPages_ParseDefinition();
 
 std::int64_t ScreenFade() {
-    g_screenFadeWindowBegun = true;
+    nk_context &context = GNuklearWindow;
+    context.style.window.fixed_background = nk_style_item_color(nk_rgba_u32(g_currentFilmColour));
+    const float width = static_cast<float>(UI_GetAspectWidth()) + 20.0f;
+    nk_begin(&context, &g_screenFadePanel, "Screen Fade", nk_rect(-10.0f, -10.0f, width, 1100.0f), NK_WINDOW_NO_SCROLLBAR);
+    nk_end(&context);
     return 0;
 }
 
@@ -1771,12 +1775,6 @@ void DrawNuklear() {
         drewUI |= TrialTitle_DrawFrontend(uiRenderTarget);
 #endif
     NuklearUpdateForAspectRatio(g_bIs43AspectRatio);
-    if (std::exchange(g_screenFadeWindowBegun, false) && canRender && g_rendererWhiteTexture) {
-        const float scale = static_cast<float>(g_uiScreenHeight) / 1080.0f;
-        const NuklearQuad fade{
-            -10.0f * scale, -10.0f * scale, static_cast<float>(g_uiScreenWidth) + 20.0f * scale, 1100.0f * scale, 0.0f, 0.0f, 1.0f, 1.0f, g_currentFilmColour};
-        drewUI |= DrawNuklearQuads(g_RenderDeviceContext, uiRenderTarget, g_rendererWhiteTexture, std::span{&fade, 1});
-    }
     if (canRender) {
         drewUI |= DrawPresentationOwners(uiRenderTarget);
         drewUI |= DrawDebugTextQueue(uiRenderTarget);
