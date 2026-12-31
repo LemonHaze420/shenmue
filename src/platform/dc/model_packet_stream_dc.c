@@ -344,7 +344,11 @@ static void SelectPacketHeader(PacketStream *stream, uint32_t command) {
                 if (textured)
                     texture += state->textureAddressBias;
                 if (alpha) {
+#if defined(SHENMUE_DC_HOST_S1)
+                    control = (control & ~0x07000000U) | 0x02000000U;
+#else
                     control |= 0x02000000U;
+#endif
                     tsp = (tsp & 0x03ffffffU) | 0x001000c0U | ((~g_modelAlphaBlendMode & ~3U) << 24U);
                 }
                 {
