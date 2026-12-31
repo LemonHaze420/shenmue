@@ -417,38 +417,38 @@ void elevator_task_Enqueue() {
     g_elevatorRegistry[6] = 0;
     g_elevatorRegistry[7] = 0;
     switch (g_currentMap) {
-    case SHEN_NAME4('Q', 'A', '0', '0'):
-    case SHEN_NAME4('Q', 'A', '1', '1'):
-    case SHEN_NAME4('Q', 'A', 'E', '1'):
-    case SHEN_NAME4('Q', 'A', 'W', '1'):
-    case SHEN_NAME4('Q', 'A', 'E', '6'):
-    case SHEN_NAME4('Q', 'A', 'W', '6'):
+    case AREA_QA00:
+    case AREA_QA11:
+    case AREA_QAE1:
+    case AREA_QAW1:
+    case AREA_QAE6:
+    case AREA_QAW6:
         resource = g_elevatorResources;
         break;
-    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+    case AREA_QJBT:
         resource = g_elevatorResources + 5;
         break;
-    case SHEN_NAME4('Q', 'C', '0', '0'):
-    case SHEN_NAME4('Q', 'C', '0', '1'):
-    case SHEN_NAME4('Q', 'C', '0', '6'):
+    case AREA_QC00:
+    case AREA_QC01:
+    case AREA_QC06:
         resource = g_elevatorResources + 7;
         break;
-    case SHEN_NAME4('Q', 'D', '0', '0'):
-    case SHEN_NAME4('Q', 'D', '0', '1'):
+    case AREA_QD00:
+    case AREA_QD01:
         resource = g_elevatorResources + 9;
         break;
-    case SHEN_NAME4('Q', 'E', '0', '0'):
-    case SHEN_NAME4('Q', 'E', '0', '1'):
-    case SHEN_NAME4('Q', 'E', '0', '6'):
+    case AREA_QE00:
+    case AREA_QE01:
+    case AREA_QE06:
         resource = g_elevatorResources + 11;
         break;
-    case SHEN_NAME4('Q', 'F', '0', '0'):
-    case SHEN_NAME4('Q', 'F', '0', '1'):
-    case SHEN_NAME4('Q', 'F', '0', '2'):
-    case SHEN_NAME4('Q', 'F', '0', '6'):
-    case SHEN_NAME4('Q', 'F', '3', '9'):
-    case SHEN_NAME4('Q', 'K', 'B', 'T'):
-    case SHEN_NAME4('Q', 'U', 'G', '0'):
+    case AREA_QF00:
+    case AREA_QF01:
+    case AREA_QF02:
+    case AREA_QF06:
+    case AREA_QF39:
+    case AREA_QKBT:
+    case AREA_QUG0:
         resource = g_elevatorResources + 17;
         break;
 #if defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)

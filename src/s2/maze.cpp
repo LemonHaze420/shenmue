@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "s2/area_names.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 || !(SHENMUE_IS_DC && SHENMUE_IS_S2)
 #include "s2/maze.hpp"
@@ -1086,25 +1087,25 @@ char mazeModelFilename[32];
 
 namespace {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
-MazeRoadDecoration mazeMarkerDecorations[] = {{SHEN_NAME4('K', 'M', 'Z', '2'), 0, 0, 0, {-2.1f, 0.0f, 0.0f}, 0, 7},
-    {SHEN_NAME4('K', 'M', 'Z', '3'), 0, 0, 0, {-2.1f, 0.0f, 0.0f}, 0, 7}, {SHEN_NAME4('K', 'M', 'Z', '4'), 0, 0, 0, {2.1f, 0.0f, 0.0f}, 0x8000, 8},
+MazeRoadDecoration mazeMarkerDecorations[] = {{AREA_KMZ2, 0, 0, 0, {-2.1f, 0.0f, 0.0f}, 0, 7},
+    {AREA_KMZ3, 0, 0, 0, {-2.1f, 0.0f, 0.0f}, 0, 7}, {AREA_KMZ4, 0, 0, 0, {2.1f, 0.0f, 0.0f}, 0x8000, 8},
     {0, 0, 0, 0, {0.0f, 0.0f, 0.0f}, 0, 0}};
 
 static MazeSearchTargets mazeSearchTargets[] = {
-    {SHEN_NAME4('K', 'M', 'Z', '1'),
+    {AREA_KMZ1,
         {{SHEN_NAME4('L', 'M', 'Z', '0'), 0, 0, {-189.669998f, 19.6499996f, -177.529999f}, 0.600000024f, static_cast<std::int16_t>(0x876a), 0x3800},
             {SHEN_NAME4('L', 'M', 'Z', '1'), 0, 0, {-190.160004f, 19.6499996f, -176.770004f}, 0.600000024f, static_cast<std::int16_t>(0xa500), 0x3800},
             {SHEN_NAME4('L', 'M', 'Z', '2'), 0, 0, {-190.710007f, 19.5300007f, -177.199997f}, 0.600000024f, static_cast<std::int16_t>(0x876a), 0x3800},
             {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}}},
-    {SHEN_NAME4('K', 'M', 'Z', '2'),
+    {AREA_KMZ2,
         {{SHEN_NAME4('L', 'M', 'Z', '0'), 0, 0, {-502.089996f, 2.0999999f, -299.070007f}, 0.600000024f, static_cast<std::int16_t>(0xb8ac), 0x3800},
             {SHEN_NAME4('L', 'M', 'Z', '1'), 0, 0, {-502.230011f, 2.0999999f, -298.279999f}, 0.600000024f, static_cast<std::int16_t>(0xbbb3), 0x3800},
             {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}, {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}}},
-    {SHEN_NAME4('K', 'M', 'Z', '3'),
+    {AREA_KMZ3,
         {{SHEN_NAME4('L', 'M', 'Z', '0'), 0, 0, {-398.480011f, 4.0999999f, -400.779999f}, 0.600000024f, 0x7870, 0x3800},
             {SHEN_NAME4('L', 'M', 'Z', '1'), 0, 0, {-399.290009f, 4.0999999f, -400.929993f}, 0.600000024f, 0x7870, 0x3800},
             {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}, {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}}},
-    {SHEN_NAME4('K', 'M', 'Z', '4'),
+    {AREA_KMZ4,
         {{SHEN_NAME4('L', 'M', 'Z', '0'), 0, 0, {-400.339996f, 27.7800007f, -803.549988f}, 0.600000024f, static_cast<std::int16_t>(0x9321), 0x3800},
             {SHEN_NAME4('L', 'M', 'Z', '1'), 0, 0, {-401.170013f, 27.7800007f, -803.179993f}, 0.600000024f, static_cast<std::int16_t>(0x9321), 0x3800},
             {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}, {0, 0, 0, {0.0f, 0.0f, 0.0f}, 0.0f, 0, 0}}}};
@@ -1688,17 +1689,17 @@ void InitializeMazeNavigationTrail() {
     if (mazeGetCurrentRefCount() != 3)
         return;
 #endif
-    if (g_currentMap == SHEN_NAME4('K', 'M', 'Z', '2')) {
+    if (g_currentMap == AREA_KMZ2) {
         start.x = -500.0f;
         start.z = -190.0f;
         end.x = -500.0f;
         end.z = -310.0f;
-    } else if (g_currentMap == SHEN_NAME4('K', 'M', 'Z', '3')) {
+    } else if (g_currentMap == AREA_KMZ3) {
         start.x = -500.0f;
         start.z = -400.0f;
         end.x = -390.0f;
         end.z = -400.0f;
-    } else if (g_currentMap == SHEN_NAME4('K', 'M', 'Z', '4')) {
+    } else if (g_currentMap == AREA_KMZ4) {
         start.x = -500.0f;
         start.z = -700.0f;
         end.x = -400.0f;
@@ -1800,8 +1801,8 @@ void DrawMazeRoadDecoration(const MazeRoad *road) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2 && !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
 void DrawMazeRoadFixedDecoration(const MazeRoad *road) {
-    static MazeRoadDecoration mazeFixedDecorations[] = {{SHEN_NAME4('K', 'M', 'Z', '4'), 0, 1, 88, {-9.0f, 0.0f, 0.0f}, 0, 25},
-        {SHEN_NAME4('K', 'M', 'Z', '4'), 0, 1, 122, {9.0f, 0.0f, 0.0f}, 0x8000, 25}, {SHEN_NAME4('K', 'M', 'Z', '4'), 0, 4, 3, {-9.0f, 0.0f, 0.0f}, 0, 25},
+    static MazeRoadDecoration mazeFixedDecorations[] = {{AREA_KMZ4, 0, 1, 88, {-9.0f, 0.0f, 0.0f}, 0, 25},
+        {AREA_KMZ4, 0, 1, 122, {9.0f, 0.0f, 0.0f}, 0x8000, 25}, {AREA_KMZ4, 0, 4, 3, {-9.0f, 0.0f, 0.0f}, 0, 25},
         {0, 0, 0, 0, {0.0f, 0.0f, 0.0f}, 0, 0}};
     for (std::int32_t index = 0; mazeFixedDecorations[index].area; ++index) {
         if (g_currentMap == mazeFixedDecorations[index].area && mazeFixedDecorations[index].block == road->block &&
@@ -1824,7 +1825,7 @@ void LoadMazeAuxiliaryModels() {
     for (index = 0; index < 12; ++index)
         g_mazeAuxiliaryModels[index] = 0;
     for (index = 0; mazeAuxiliaryModelTable[index].area; ++index) {
-        if (mazeAuxiliaryModelTable[index].area == SHEN_NAME4('K', 'M', 'Z', 'A') || mazeAuxiliaryModelTable[index].area == g_currentMap) {
+        if (mazeAuxiliaryModelTable[index].area == AREA_KMZA || mazeAuxiliaryModelTable[index].area == g_currentMap) {
             ::sprintf(mazeModelFilename, mazeResourceNameFormat, mazeAuxiliaryModelTable[index].name);
             g_mazeAuxiliaryModels[index] = LoadGameModel(mazePackage, mazeModelFilename);
         }
@@ -1884,15 +1885,15 @@ void DrawMazeAuxiliaryVariation(const MazeRoad *road, shen_name name) {
     dc::sdk::SeedRandom(road->block * 0x100 + road->unit);
     std::int32_t variation = static_cast<std::int32_t>(dc::sdk::RandomFloat() * 3.0f);
     switch (g_currentMap) {
-    case SHEN_NAME4('K', 'M', 'Z', '1'):
+    case AREA_KMZ1:
         if (road->unit == 1)
             variation = 3;
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '3'):
+    case AREA_KMZ3:
         if (name == SHEN_NAME4('H', 'I', 'Y', '4'))
             variation = 4;
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '4'):
+    case AREA_KMZ4:
         if (name == SHEN_NAME4('H', 'I', 'Y', '4'))
             variation = 5;
         break;
@@ -5330,16 +5331,16 @@ void InitializeMazeRuntime(std::int32_t act, shen_name area) {
     case SHEN_NAME4('K', 'W', 'Q', 'A'):
         SetMazeAuxiliaryWord(0);
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '1'):
+    case AREA_KMZ1:
         SetMazeAuxiliaryWord(1);
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '2'):
+    case AREA_KMZ2:
         SetMazeAuxiliaryWord(2);
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '3'):
+    case AREA_KMZ3:
         SetMazeAuxiliaryWord(3);
         break;
-    case SHEN_NAME4('K', 'M', 'Z', '4'):
+    case AREA_KMZ4:
         SetMazeAuxiliaryWord(4);
         break;
     default:
@@ -5397,7 +5398,7 @@ void MarkMazePartitionRoads(shen_name area, std::int32_t partition) {
 }
 
 void MarkMazeMapRoads() {
-    MarkMazePartitionRoads(SHEN_NAME4('K', 'M', 'Z', '3'), 13);
+    MarkMazePartitionRoads(AREA_KMZ3, 13);
 }
 #endif
 

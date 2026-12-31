@@ -9,12 +9,6 @@
 #include "s2/pvr_chunk_names_dc.hpp"
 #include "platform/dc/screen.hpp"
 
-#define TX_INIT =
-#define TX_ZERO
-#define TX_NULL 0
-#define TX_ALIGN(bytes) __attribute__((aligned(bytes)))
-#define TX_I32(value) static_cast<std::int32_t>(value)
-#define TX_VALUE(type, value) static_cast<type>(value)
 #include "s2/generated_surface_dc.hpp"
 #include "auto_test.hpp"
 #include "s2/title_sprite_dc.hpp"
@@ -29,48 +23,22 @@
 #include "s2/pak_dc.hpp"
 #include <cstdio>
 #include <cmath>
+
 namespace shenmue {
 namespace s2 {
 
-std::int32_t FindNamedTexture(std::uint32_t nameLow, std::uint32_t nameHigh, NamedTextureCell **previous, NamedTextureCell **found);
-std::int32_t ReleaseNamedTexture(std::int32_t index);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
-std::int32_t LoadTextureChunks(const TextureChunk *chunk, std::uint32_t bytes, std::int32_t *textures, MemoTextureName *names);
-#else
-std::int32_t LoadTextureChunks(const TextureChunk *chunk, std::uint32_t bytes, std::int32_t *textures);
-#endif
-void InitializeTextureCache(void *storage, std::int32_t surfaceCount, std::int32_t indexCount);
-std::int32_t AllocateTextureCacheSurface();
-std::uint32_t CreateTextureCacheSurface(const TextureImage *image, std::int32_t index, const void *pixels);
-void ReloadTextureCacheSurface(std::int32_t surfaceIndex, const void *pixels);
-void UpdateTextureSurfacePacketState(std::int32_t index);
-std::int32_t ReleaseTextureIndex(std::int32_t index);
-
-std::int32_t AllocateTextureCacheSurface();
-std::uint32_t CreateTextureCacheSurface(const TextureImage *image, std::int32_t index, const void *pixels);
-void ReloadTextureCacheSurface(std::int32_t surfaceIndex, const void *pixels);
-void UpdateTextureSurfacePacketState(std::int32_t index);
-std::int32_t ReleaseTextureIndex(std::int32_t index);
-std::int32_t AllocateTextureCacheSurface();
-std::uint32_t CreateTextureCacheSurface(const TextureImage *image, std::int32_t index, const void *pixels);
-void ReloadTextureCacheSurface(std::int32_t surfaceIndex, const void *pixels);
-void UpdateTextureSurfacePacketState(std::int32_t index);
-std::int32_t ReleaseTextureIndex(std::int32_t index);
-
 namespace {
 
-TX_ALIGN(32) std::byte textureCacheStorage[kTextureCacheStorageBytes] TX_ZERO;
-PaletteSlot effectPaletteSlots[1] TX_ZERO;
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
+__attribute__((aligned(32))) std::byte textureCacheStorage[kTextureCacheStorageBytes];
+PaletteSlot effectPaletteSlots[1];
 std::uint32_t namedTextureNameText[3];
-#endif
 
 } // namespace
 
-NamedTextureCell *g_namedTextureCells = TX_NULL;
-NamedTextureCell *g_freeNamedTextureCells = TX_NULL;
-NamedTextureCell *g_namedTextureBank0 TX_ZERO;
-NamedTextureCell *g_namedTextureBank1 TX_ZERO;
+NamedTextureCell *g_namedTextureCells = 0;
+NamedTextureCell *g_freeNamedTextureCells = 0;
+NamedTextureCell *g_namedTextureBank0;
+NamedTextureCell *g_namedTextureBank1;
 std::int32_t g_namedTextureBank;
 
 // @verified - d
@@ -99,14 +67,14 @@ NamedTextureCell *FindNamedTexture(std::uint32_t nameLow, std::uint32_t nameHigh
             return cell;
         cell = cell->next;
     }
-    return TX_NULL;
+    return 0;
 }
 
 // @verified - d
 std::int32_t FindNamedTexture(std::uint32_t nameLow, std::uint32_t nameHigh, NamedTextureCell **previous, NamedTextureCell **found) {
     NamedTextureCell *cell = g_namedTextureBank ? g_namedTextureBank1 : g_namedTextureBank0;
-    *previous = TX_NULL;
-    *found = TX_NULL;
+    *previous = 0;
+    *found = 0;
     while (cell) {
         if (cell->nameLow == nameLow && cell->nameHigh == nameHigh) {
             *found = cell;
@@ -129,8 +97,8 @@ std::int32_t FindNamedTextureIndex(std::uint32_t nameLow, std::uint32_t nameHigh
 // @verified - d
 std::int32_t FindNamedTextureByIndex(std::int32_t index, NamedTextureCell **previous, NamedTextureCell **found) {
     NamedTextureCell *cell = g_namedTextureBank ? g_namedTextureBank1 : g_namedTextureBank0;
-    *previous = TX_NULL;
-    *found = TX_NULL;
+    *previous = 0;
+    *found = 0;
     while (cell) {
         if (cell->index == index) {
             *found = cell;
@@ -186,21 +154,19 @@ void ReleaseNamedTextureCell(NamedTextureCell *previous, NamedTextureCell *cell)
     cell->references = 0;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 std::int32_t GetNamedTextureSurface(std::int32_t index) {
     return g_textureIndexMap[index + dc::sdk::g_modelTextureIdBase].surface;
 }
-#endif
 
 std::int32_t LoadNamedTexture(const TextureImage *image, const std::uint32_t *name) {
     std::int32_t index = AllocateNamedTextureCell(name[0], name[1]);
     if (index < 0)
         return -1;
     const std::uint32_t globalIndex = static_cast<std::uint32_t>(index) + dc::sdk::g_modelTextureIdBase;
-    if (!g_textureIndexMap[TX_I32(globalIndex)].references)
-        g_textureIndexMap[TX_I32(globalIndex)].surface = AllocateTextureCacheSurface();
-    ++g_textureIndexMap[TX_I32(globalIndex)].references;
-    const std::int32_t slot = g_textureIndexMap[TX_I32(globalIndex)].surface;
+    if (!g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].references)
+        g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].surface = AllocateTextureCacheSurface();
+    ++g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].references;
+    const std::int32_t slot = g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].surface;
     TextureCacheSurface &surface = g_textureCacheSurfaces[slot];
     std::uint32_t result = 0;
     if (!surface.references) {
@@ -241,11 +207,10 @@ void DestroyEffectTextureReferences() {
         cell->references = 0;
         cell = next;
     }
-    g_namedTextureBank0 = TX_NULL;
+    g_namedTextureBank0 = 0;
     ReleasePaletteReference(0);
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 char *FormatNamedTextureName(const std::uint32_t *name) {
     char *text = reinterpret_cast<char *>(namedTextureNameText);
     namedTextureNameText[0] = name[0];
@@ -257,7 +222,6 @@ char *FormatNamedTextureName(const std::uint32_t *name) {
     }
     return text;
 }
-#endif
 
 // @verified - d
 std::int32_t LoadAndFindTEXN(const TextureChunk *chunk) {
@@ -303,7 +267,6 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index) {
     ReleaseNamedTexture(index);
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void FlushTextureImage(const std::uint32_t *image) {
     const std::uint32_t tag = *image;
     if (tag == SHEN_NAME(GBIX))
@@ -315,7 +278,6 @@ void FlushTextureImage(const std::uint32_t *image) {
     const std::int32_t bytes = height * rowBytes;
     dc::sdk::PurgeDataCache(reinterpret_cast<void *>(address), bytes / 32 + 1);
 }
-#endif
 
 // @verified - d
 void PurgeGeneratedSurfacePixels(GeneratedTextureSurface *surface) {
@@ -491,7 +453,6 @@ std::int32_t LoadTextureChunks(const TextureChunk *chunks, std::int32_t *texture
     return count;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t LoadTextureChunks(const TextureChunk *source, std::uint32_t bytes, std::int32_t *textures, MemoTextureName *names) {
     const TextureChunk *chunk = source;
@@ -513,7 +474,6 @@ std::int32_t LoadTextureChunks(const TextureChunk *source, std::uint32_t bytes, 
     }
     return count;
 }
-#endif
 
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 // @verified - d
@@ -542,7 +502,6 @@ std::int32_t ReadTempTextureEntries(const void *source, TempTextureEntry *entrie
     return count;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 const std::uint32_t *GetTextureChunkData(const TextureChunk *chunk, std::int16_t offset) {
     return reinterpret_cast<const std::uint32_t *>(chunk + 1) + offset;
 }
@@ -572,9 +531,7 @@ std::int32_t ReplacePtxTexture(std::int32_t index, const TextureChunk *texture) 
     ReloadTextureCacheSurface(g_textureIndexMap[index].surface, texture);
     return index;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void QueryFreeTextureMemory(KMUINT32 *total, KMUINT32 *largest) {
     if (kmGetFreeTextureMem(total, largest) != 0) {
@@ -582,7 +539,6 @@ void QueryFreeTextureMemory(KMUINT32 *total, KMUINT32 *largest) {
         *total = 0;
     }
 }
-#endif
 
 // @verified - d
 std::int32_t AllocateGeneratedTextureSlot(std::uint32_t width, std::uint32_t height, std::uint32_t format) {
@@ -597,8 +553,8 @@ std::int32_t AllocateGeneratedTextureSlot(std::uint32_t width, std::uint32_t hei
     if (index < 0)
         return -1;
     const std::uint32_t globalIndex = static_cast<std::uint32_t>(index) + dc::sdk::g_modelTextureIdBase;
-    g_textureIndexMap[TX_I32(globalIndex)].surface = surfaceIndex;
-    ++g_textureIndexMap[TX_I32(globalIndex)].references;
+    g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].surface = surfaceIndex;
+    ++g_textureIndexMap[static_cast<std::int32_t>(globalIndex)].references;
     TextureCacheSurface &surface = g_textureCacheSurfaces[surfaceIndex];
     surface.creationStatus =
         kmCreateTextureSurface(&surface.surface, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), static_cast<KMTEXTURETYPE>(format));
@@ -643,7 +599,6 @@ GeneratedTextureSurface *AllocateSHAD_SRUF(std::uint32_t width, std::uint32_t he
     return surface;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 std::int32_t GetTextureStorageSize(std::uint32_t format, std::int32_t height, std::int32_t width) {
     std::int32_t size = 0;
@@ -672,9 +627,7 @@ std::int32_t GetTextureStorageSize(std::uint32_t format, std::int32_t height, st
     }
     return size;
 }
-#endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 bool ParseGuiPtx(TextureChunk *chunk, std::int32_t height, std::int32_t width, std::uint32_t idLow, std::uint32_t idHigh, std::uint32_t format) {
     TextureChunk *texture = chunk;
@@ -702,7 +655,6 @@ bool ParseGuiPtx(TextureChunk *chunk, std::int32_t height, std::int32_t width, s
     }
     return false;
 }
-#endif
 
 // @verified - d
 void EnsureGeneratedSurfaceBackBuffer(GeneratedTextureSurface *surface) {
@@ -770,22 +722,14 @@ void SwapGeneratedSurfaceBuffer(GeneratedTextureSurface *surface) {
     surface->activeSlot ^= 1U;
 }
 
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void GetGeneratedSurfaceInfo(GeneratedTextureSurface *surface, std::int16_t *info) {
     info[0] = surface->width;
     info[1] = surface->height;
     info[2] = surface->slots[surface->activeSlot];
     info[3] = surface->slots[surface->activeSlot ^ 1U];
 }
-#endif
 
 } // namespace s2
 } // namespace shenmue
-#undef TX_INIT
-#undef TX_ZERO
-#undef TX_NULL
-#undef TX_ALIGN
-#undef TX_I32
-#undef TX_VALUE
 
 #endif

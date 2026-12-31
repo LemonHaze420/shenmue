@@ -1,6 +1,7 @@
 #include "shenmue.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/area_names.hpp"
 #include "s2/fight_stage.hpp"
 #include "s2/fight_blur_dc.hpp"
 #include "s2/camera_dc.hpp"
@@ -2786,7 +2787,7 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
         saved |= 0x4000U;
     }
     switch (g_currentMap) {
-    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+    case AREA_QJBT:
     case SHEN_NAME4('Q', 'K', 'B', 'T'):
     case SHEN_NAME4('Q', 'L', 'B', 'T'):
         game->cameraParameter = 13;
@@ -2802,28 +2803,28 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
         mode = 2;
     else if (!IsFightStageFlag2Set()) {
         switch (g_currentMap) {
-        case SHEN_NAME4('Q', '1', '0', '0'):
-        case SHEN_NAME4('Q', 'S', 'F', 'A'):
-        case SHEN_NAME4('Q', 'S', 'F', 'B'):
+        case AREA_Q100:
+        case AREA_QSFA:
+        case AREA_QSFB:
         case SHEN_NAME4('B', 'T', 'S', 'T'):
             perspective = 0x0e38;
             mode = 1;
             distance = 8.08f;
             height = 1.7f;
             break;
-        case SHEN_NAME4('Q', 'S', 'F', 'D'):
-        case SHEN_NAME4('Q', 'T', 'B', '1'):
-        case SHEN_NAME4('A', 'B', '0', '0'):
+        case AREA_QSFD:
+        case AREA_QTB1:
+        case AREA_AB00:
             perspective = 0x1c71;
             mode = 1;
             distance = 2.8f;
             height = 2.5f;
             break;
-        case SHEN_NAME4('Q', 'S', 'F', 'C'):
+        case AREA_QSFC:
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case SHEN_NAME4('W', 'E', 'G', '0'):
 #endif
-        case SHEN_NAME4('Q', 'J', 'B', 'T'):
+        case AREA_QJBT:
         case SHEN_NAME4('Q', 'K', 'B', 'T'):
         case SHEN_NAME4('Q', 'L', 'B', 'T'):
             perspective = 0x2aaa;
@@ -2831,11 +2832,11 @@ void vfSetupFightUiAndCameraState(FightRuntimePrefix *game) {
             distance = 2.8f;
             height = 2.5f;
             break;
-        case SHEN_NAME4('Q', 'G', 'B', 'T'):
+        case AREA_QGBT:
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
         case SHEN_NAME4('T', 'G', 'L', 'B'):
 #else
-        case SHEN_NAME4('Q', 'F', 'R', 'R'):
+        case AREA_QFRR:
 #endif
             perspective = 0x2aaa;
             mode = 2;

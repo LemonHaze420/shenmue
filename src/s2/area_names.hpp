@@ -1,5 +1,6 @@
 #pragma once
 
+#if defined(__cplusplus) && !defined(SHENMUE_EVENT_OVERLAY)
 #include "common/types.hpp"
 
 namespace shenmue {
@@ -332,6 +333,11 @@ inline constexpr shen_name AREA_KES1{SHEN_NAME(KES1)};
 inline constexpr shen_name AREA_KESA{SHEN_NAME(KESA)};
 inline constexpr shen_name AREA_KEST{SHEN_NAME(KEST)};
 inline constexpr shen_name AREA_KEW0{SHEN_NAME(KEW0)};
+inline constexpr shen_name AREA_KMZ1{SHEN_NAME(KMZ1)};
+inline constexpr shen_name AREA_KMZ2{SHEN_NAME(KMZ2)};
+inline constexpr shen_name AREA_KMZ3{SHEN_NAME(KMZ3)};
+inline constexpr shen_name AREA_KMZ4{SHEN_NAME(KMZ4)};
+inline constexpr shen_name AREA_KMZA{SHEN_NAME(KMZA)};
 inline constexpr shen_name AREA_KRCT{SHEN_NAME(KRCT)};
 inline constexpr shen_name AREA_KRK2{SHEN_NAME(KRK2)};
 inline constexpr shen_name AREA_KRK4{SHEN_NAME(KRK4)};
@@ -415,3 +421,12 @@ inline constexpr shen_name AREA_YUKU{SHEN_NAME(YUKU)};
 #endif
 } // namespace s2
 } // namespace shenmue
+#endif
+
+#if !defined(__cplusplus) || defined(SHENMUE_EVENT_OVERLAY) || SHENMUE_S2_GCC295
+#define AREA_KMZ1 SHEN_NAME4('K', 'M', 'Z', '1')
+#define AREA_KMZ2 SHEN_NAME4('K', 'M', 'Z', '2')
+#define AREA_KMZ3 SHEN_NAME4('K', 'M', 'Z', '3')
+#define AREA_KMZ4 SHEN_NAME4('K', 'M', 'Z', '4')
+#define AREA_KMZA SHEN_NAME4('K', 'M', 'Z', 'A')
+#endif

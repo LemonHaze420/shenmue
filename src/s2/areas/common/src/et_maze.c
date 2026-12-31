@@ -1,4 +1,5 @@
 #include "s2/areas/common/et_maze.h"
+#include "s2/area_names.hpp"
 #if SHENMUE_MAZE_EVENT_AREA == 1
 static int entryVariant;
 shen_name characters[] = {SIN, 0xffffffffU};
@@ -534,7 +535,7 @@ void TimeOverToForest4Callback(void *data) {
     FTBL.shenToggleAreaFlags(1);
     FTBL.EV_stepSetFlags(220, 0);
     FTBL.scenSetTaskFlags(8);
-    FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '4'), 99);
+    FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ4, 99);
 }
 #endif
 

@@ -16,7 +16,7 @@ namespace s2 {
 std::int32_t g_systemLanguage;
 
 void InitializeSystemLanguage() {
-    void *const configuration = HLib::AllocateTaskData(0x4000, SHEN_NAME4('B', 'R', 'O', 'M'));
+    void *const configuration = HLib::AllocateTaskData(0x4000, SHEN_NAME(BROM));
     syCfgInit(configuration);
     syCfgGetLanguage(&g_systemLanguage);
     syCfgExit();

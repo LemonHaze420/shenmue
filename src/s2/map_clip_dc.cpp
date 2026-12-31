@@ -126,7 +126,7 @@ void *shenLoadFile(const char *directory, const char *filename, shen_name alloca
 
 void LoadOwnedMapModel(const char *directory, const char *filename, std::int32_t index) {
     if (!GetMapModelRoot(index))
-        SetupOwnedMapModel(shenLoadFile(directory, filename, SHEN_NAME4('M', 'A', 'P', 'R')), index);
+        SetupOwnedMapModel(shenLoadFile(directory, filename, SHEN_NAME(MAPR)), index);
 }
 #endif
 

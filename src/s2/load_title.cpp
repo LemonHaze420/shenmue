@@ -218,14 +218,14 @@ const char floorTitleAR004[] = "L_AR004.GZ";
 const char floorTitleWS001[] = "L_WS001.GZ";
 
 const FloorTitleEntry floorTitles[6] = {
-    {SHEN_NAME4('W', 'S', '0', '0'), 1, floorTitleWS001},
-    {SHEN_NAME4('A', 'R', '0', '3'), 4, floorTitleAR004},
-    {SHEN_NAME4('A', 'R', '0', '1'), 0, floorTitleAR01},
+    {AREA_WS00, 1, floorTitleWS001},
+    {AREA_AR03, 4, floorTitleAR004},
+    {AREA_AR01, 0, floorTitleAR01},
     {SHEN_NAME4('A', '0', '0', '0'), 0, floorTitleAR01},
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     {SHEN_NAME4('0', '0', '0', '4'), 0, floorTitleAR01},
 #else
-    {SHEN_NAME4('Q', '1', '0', '0'), 1, floorTitleQA00},
+    {AREA_Q100, 1, floorTitleQA00},
 #endif
     {0, 0, 0},
 };

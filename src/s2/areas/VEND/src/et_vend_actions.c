@@ -11,7 +11,7 @@ int VendingInsertCoin(int cash) {
     return 170;
 }
 
-int VendingLiftCan(int sound) {
+int ET_VendAuto02(int sound) {
     Vector3 first, second;
     Vector3i rotation;
     int delay = 290;

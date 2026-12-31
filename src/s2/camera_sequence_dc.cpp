@@ -1,4 +1,5 @@
 #include "s2/camera_sequence_dc.hpp"
+#include "s2/area_names.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
@@ -412,18 +413,18 @@ static std::int32_t EvaluatePalKeyframes(CameraSplineTrack &track, float time, f
     if (g_renderCallbackState > 0)
         time += static_cast<float>(g_renderCallbackState) * 0.00625f;
     switch (static_cast<std::uint32_t>(g_currentMap)) {
-    case SHEN_NAME4('K', 'M', 'Z', '3'):
+    case AREA_KMZ3:
     case SHEN_NAME4('K', 'S', 'H', '1'):
     case SHEN_NAME4('0', '2', '5', '0'):
-    case SHEN_NAME4('W', 'E', 'T', '0'):
-    case SHEN_NAME4('K', 'R', 'K', '2'):
-    case SHEN_NAME4('K', 'M', 'Z', '1'):
-    case SHEN_NAME4('K', 'M', 'Z', '2'):
-    case SHEN_NAME4('K', 'M', 'Z', '4'):
+    case AREA_WET0:
+    case AREA_KRK2:
+    case AREA_KMZ1:
+    case AREA_KMZ2:
+    case AREA_KMZ4:
     case SHEN_NAME4('0', '0', '0', '4'):
-    case SHEN_NAME4('K', 'R', 'K', '4'):
+    case AREA_KRK4:
     case SHEN_NAME4('K', 'R', 'K', '6'):
-    case SHEN_NAME4('Q', 'F', 'R', 'R'):
+    case AREA_QFRR:
         palCutMode = PAL_HOLD_SHORT_SEGMENT;
         break;
     case SHEN_NAME4('0', '0', '0', '7'):

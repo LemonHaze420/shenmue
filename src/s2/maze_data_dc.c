@@ -1,4 +1,5 @@
 #include "s2/maze_data_dc.h"
+#include "s2/area_names.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #if SHENMUE_S2_GCC295
@@ -625,15 +626,15 @@ const char *mazeAuxiliaryModelNames[13] = {
     "MAZHOB1G", "MAZHOB2G", "MAZHOB3G", "MAZHOP3G", "MAZHOP1G", "MAZHOP2G", "KANSOT2G", "KANSRB1G", "KANIRB1G", "ZIZHIY4G", "KOMHIY4G", "USAG200T", mazeModelEndName};
 #else
 static const char mazeAuxiliaryEmptyName[] MAZE_STRING = "";
-MazeAuxiliaryModel mazeAuxiliaryModelTable[13] = {{SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB1G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB2G"},
-    {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOB3G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP3G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP1G"},
-    {SHEN_NAME4('K', 'M', 'Z', 'A'), "MAZHOP2G"}, {SHEN_NAME4('K', 'M', 'Z', '1'), "KANSOT2G"}, {SHEN_NAME4('K', 'M', 'Z', 'A'), "KANSRB1G"},
-    {SHEN_NAME4('K', 'M', 'Z', '4'), "KANIRB1G"}, {SHEN_NAME4('K', 'M', 'Z', '3'), "ZIZHIY4G"}, {SHEN_NAME4('K', 'M', 'Z', '4'), "KOMHIY4G"},
-    {SHEN_NAME4('K', 'M', 'Z', 'A'), "IWAR001G"}, {0, mazeAuxiliaryEmptyName}};
+MazeAuxiliaryModel mazeAuxiliaryModelTable[13] = {{AREA_KMZA, "MAZHOB1G"}, {AREA_KMZA, "MAZHOB2G"},
+    {AREA_KMZA, "MAZHOB3G"}, {AREA_KMZA, "MAZHOP3G"}, {AREA_KMZA, "MAZHOP1G"},
+    {AREA_KMZA, "MAZHOP2G"}, {AREA_KMZ1, "KANSOT2G"}, {AREA_KMZA, "KANSRB1G"},
+    {AREA_KMZ4, "KANIRB1G"}, {AREA_KMZ3, "ZIZHIY4G"}, {AREA_KMZ4, "KOMHIY4G"},
+    {AREA_KMZA, "IWAR001G"}, {0, mazeAuxiliaryEmptyName}};
 
 #if SHENMUE_S2_GCC295
 MazeAuxiliaryPosition mazeAuxiliaryPositions[] = {
-#define MAZE_POSITION(number, x, y, z) {SHEN_NAME4('K', 'M', 'Z', '0' + (number)), {x, y, z}}
+#define MAZE_POSITION(number, x, y, z) {AREA_KMZ##number, {x, y, z}}
 #include "s2/maze_positions.inl"
 #undef MAZE_POSITION
     {0, {0.0f, 0.0f, 0.0f}},

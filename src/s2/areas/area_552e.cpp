@@ -1,4 +1,5 @@
 #include "s2/areas/area_552e.hpp"
+#include "s2/area_names.hpp"
 #include "s2/events/event_api.h"
 
 #if !defined(SHENMUE_EVENT_OVERLAY)
@@ -203,7 +204,7 @@ void Exit552EC(void *taskData) {
         time.minute = 0;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '1'), 99);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ1, 99);
     } else if (FTBL.EV_GetShenmueFlag(0x454)) {
         FTBL.EV_stepSetFlags(0x454, 0);
         FTBL.GetCurrentDateTime((DateTime *)&time);
@@ -211,7 +212,7 @@ void Exit552EC(void *taskData) {
         time.minute = 30;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '2'), 0);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ2, 0);
     } else if (FTBL.EV_GetShenmueFlag(0x455)) {
         FTBL.EV_stepSetFlags(0x455, 0);
         FTBL.GetCurrentDateTime((DateTime *)&time);
@@ -219,7 +220,7 @@ void Exit552EC(void *taskData) {
         time.minute = 0;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '3'), 0);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ3, 0);
     } else if (FTBL.EV_GetShenmueFlag(0x456)) {
         FTBL.EV_stepSetFlags(0x456, 0);
         FTBL.GetCurrentDateTime((DateTime *)&time);
@@ -227,7 +228,7 @@ void Exit552EC(void *taskData) {
         time.minute = 30;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '3'), 99);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ3, 99);
     } else if (FTBL.EV_GetShenmueFlag(0x457)) {
         FTBL.EV_stepSetFlags(0x457, 0);
         FTBL.GetCurrentDateTime((DateTime *)&time);
@@ -235,7 +236,7 @@ void Exit552EC(void *taskData) {
         time.minute = 0;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '4'), 0);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ4, 0);
     } else {
         FTBL.EV_stepSetFlags(0x459, 0);
         FTBL.GetCurrentDateTime((DateTime *)&time);
@@ -243,7 +244,7 @@ void Exit552EC(void *taskData) {
         time.minute = 0;
         FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&time);
         FTBL.scenSetTaskFlags(8);
-        FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '1'), 99);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ1, 99);
     }
 #else
     std::int32_t flag = 0x459;

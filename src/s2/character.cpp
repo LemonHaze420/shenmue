@@ -1,6 +1,7 @@
 #include "shenmue.h"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/area_names.hpp"
 
 #include "platform/dc/am2_vector.hpp"
 #include "s2/character_draw_tasks_dc.hpp"
@@ -3738,29 +3739,29 @@ HLib::Task *CharDraw_Human_Object_Enqueue(std::uint8_t nextFunctionIndex) {
     mapAllowsAuthorSpawn = 0;
     switch (g_currentMap) {
     case SHEN_NAME4('W', 'B', '0', '1'):
-    case SHEN_NAME4('Q', 'R', 'R', '0'):
-    case SHEN_NAME4('A', 'R', 'C', '0'):
-    case SHEN_NAME4('W', 'K', 'A', '0'):
+    case AREA_QRR0:
+    case AREA_ARC0:
+    case AREA_WKA0:
     case SHEN_NAME4('A', 'R', 'A', '0'):
-    case SHEN_NAME4('W', 'T', 'A', '0'):
+    case AREA_WTA0:
     case SHEN_NAME4('W', 'E', 'G', '0'):
-    case SHEN_NAME4('A', 'R', 'M', '0'):
+    case AREA_ARM0:
     case SHEN_NAME4('A', 'K', 'S', '0'):
-    case SHEN_NAME4('W', 'E', 'T', '0'):
+    case AREA_WET0:
     case SHEN_NAME4('A', 'K', 'T', '0'):
-    case SHEN_NAME4('A', 'K', 'Y', '0'):
-    case SHEN_NAME4('W', 'S', 'Y', '0'):
+    case AREA_AKY0:
+    case AREA_WSY0:
     case SHEN_NAME4('A', 'K', 'T', '2'):
     case SHEN_NAME4('A', 'K', 'S', '1'):
-    case SHEN_NAME4('W', 'S', 'G', '1'):
+    case AREA_WSG1:
     case SHEN_NAME4('W', 'E', 'M', '1'):
-    case SHEN_NAME4('W', 'E', 'S', '1'):
+    case AREA_WES1:
     case SHEN_NAME4('A', 'K', 'T', '1'):
     case SHEN_NAME4('W', 'R', 'S', '2'):
-    case SHEN_NAME4('A', 'K', 'A', '3'):
+    case AREA_AKA3:
     case SHEN_NAME4('A', 'K', 'T', '3'):
     case SHEN_NAME4('A', 'K', 'A', '4'):
-    case SHEN_NAME4('Q', 'C', 'A', 'E'):
+    case AREA_QCAE:
     case SHEN_NAME4('W', 'E', 'S', 'M'):
         mapAllowsAuthorSpawn = 1;
         break;

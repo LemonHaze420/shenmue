@@ -127,12 +127,12 @@ std::int32_t BeginPalDisplay() {
             textures[i] = -1;
         textTexture = -1;
         LoadPalSprites();
-        HLib::Task *const task = HLib::EnqueueTaskWithParameter(PalInput, 8, 0, sizeof(PalInputWork), SHEN_NAME4('T', 'C', 'R', 'L'));
+        HLib::Task *const task = HLib::EnqueueTaskWithParameter(PalInput, 8, 0, sizeof(PalInputWork), SHEN_NAME(TCRL));
         PalInputWork *const input = static_cast<PalInputWork *>(HLib::GetTaskParameter(task));
         input->displayTask = 0;
         input->display = 0;
         HLib::SetCurrentTaskTo(PalIdle);
-        input->displayTask = HLib::EnqueueTaskWithParameter(PalDisplay, 9, 0, sizeof(PalDisplayWork), SHEN_NAME4('D', 'I', 'S', 'P'));
+        input->displayTask = HLib::EnqueueTaskWithParameter(PalDisplay, 9, 0, sizeof(PalDisplayWork), SHEN_NAME(DISP));
         PalDisplayWork *const display = static_cast<PalDisplayWork *>(HLib::GetTaskParameter(input->displayTask));
         input->display = display;
         display->state = 0;
@@ -199,12 +199,12 @@ void FinishPalDisplay(void *parameter) {
 }
 
 void LoadPalSprites() {
-    TextureChunk *image = static_cast<TextureChunk *>(shenLoadFile("sprite", spriteFiles[0], SHEN_NAME4('T', 'E', 'M', 'P')));
+    TextureChunk *image = static_cast<TextureChunk *>(shenLoadFile("sprite", spriteFiles[0], SHEN_NAME(TEMP)));
     if (image) {
         LoadTextureChunks(image, textures);
         HLib::FreeTaskData(image);
     }
-    image = static_cast<TextureChunk *>(shenLoadFile(GetLocalizedSpriteDirectory(), spriteFiles[1], SHEN_NAME4('T', 'E', 'M', 'P')));
+    image = static_cast<TextureChunk *>(shenLoadFile(GetLocalizedSpriteDirectory(), spriteFiles[1], SHEN_NAME(TEMP)));
     if (image) {
         textTexture = LoadAndFindTEXN_Wrapper(image);
         HLib::FreeTaskData(image);

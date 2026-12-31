@@ -114,7 +114,7 @@ SearchTarget staticTargets[257];
 
 // @verified - d
 void init_search_ctrl() {
-    HLib::Task *const task = HLib::EnqueueTaskWithParameter(SearchControlTask_Callback, 12, 2, sizeof(SearchTaskData), SHEN_NAME4('S', 'R', 'C', 'H'));
+    HLib::Task *const task = HLib::EnqueueTaskWithParameter(SearchControlTask_Callback, 12, 2, sizeof(SearchTaskData), SHEN_NAME(SRCH));
     searchControl = static_cast<SearchTaskData *>(HLib::GetTaskParameter(task));
     g_searchTemporaryModel = 0;
     searchTemporaryAlpha = 0.0f;
@@ -1207,25 +1207,25 @@ bool srchLockTarget(SearchTaskData &search, shen_name name, bool faceTarget) {
 // @verified - d
 const SearchSignModel *SignModelsForCurrentArea() {
     switch (g_currentMap) {
-    case SHEN_NAME4('A', 'K', '0', '0'):
+    case AREA_AK00:
         return searchSignModelsAK00;
-    case SHEN_NAME4('A', 'R', '0', '2'):
+    case AREA_AR02:
         return searchSignModelsAR02;
-    case SHEN_NAME4('A', 'R', '0', '3'):
+    case AREA_AR03:
         return searchSignModelsAR03;
-    case SHEN_NAME4('W', 'K', '0', '0'):
+    case AREA_WK00:
         return searchSignModelsWK00;
-    case SHEN_NAME4('W', 'N', '0', '0'):
+    case AREA_WN00:
         return searchSignModelsWN00;
-    case SHEN_NAME4('W', 'S', '0', '0'):
+    case AREA_WS00:
         return searchSignModelsWS00;
-    case SHEN_NAME4('W', 'T', '0', '0'):
+    case AREA_WT00:
         return searchSignModelsWT00;
     case SHEN_NAME4('W', 'R', '0', '0'):
         return searchSignModelsWR00;
-    case SHEN_NAME4('W', 'E', '0', '0'):
+    case AREA_WE00:
         return searchSignModelsWE00;
-    case SHEN_NAME4('W', 'B', '0', '0'):
+    case AREA_WB00:
         return searchSignModelsWB00;
     }
     return 0;
@@ -1243,7 +1243,7 @@ bool IsSpecialSignModeForCurrentArea() {
     if (!signs)
         return false;
     for (std::int32_t index = 0; name != signs[index].name; ++index)
-        if (signs[index].name == SHEN_NAME4('_', '_', '_', '_'))
+        if (signs[index].name == SHEN_NAME(____))
             return false;
     return true;
 }
@@ -1300,7 +1300,7 @@ void srchLoadSignBoardModelForArea(SearchTaskData &search) {
         return;
     std::int32_t index = 0;
     for (; name != signs[index].name; ++index)
-        if (signs[index].name == SHEN_NAME4('_', '_', '_', '_'))
+        if (signs[index].name == SHEN_NAME(____))
             return;
     std::sprintf(directory, "SCENE/%02d/MODEL/SIGNBD", g_actNumber);
     std::strcpy(filename, signs[index].file);
@@ -1308,7 +1308,7 @@ void srchLoadSignBoardModelForArea(SearchTaskData &search) {
     EV_ResetFreeTalkFlags();
     g_searchLastSignboard = name;
     srchGetEulerAngles(search.currentTarget, &searchTemporaryPosition, &searchTemporaryYaw);
-    g_searchTemporaryModel = InitializeMT7Model(shenLoadFile(directory, filename, shen_name(SHEN_NAME4('S', 'G', 'B', 'D'))));
+    g_searchTemporaryModel = InitializeMT7Model(shenLoadFile(directory, filename, shen_name(SHEN_NAME(SGBD))));
     if (!g_searchTemporaryModel)
         return;
     searchTemporaryAlpha = 0.0f;

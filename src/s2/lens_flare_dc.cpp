@@ -73,7 +73,7 @@ void LoadLensflare() {
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM
     MapInfoChunk *chunk = static_cast<MapInfoChunk *>(shenLoadFile("misc", "LENSFLAR.BIN", LENS_FLARE_STORAGE));
 #else
-    MapInfoChunk *const source = static_cast<MapInfoChunk *>(ReadFile(lensFlareDirectory, lensFlareFilename, SHEN_NAME4('L', 'N', 'S', 'W')));
+    MapInfoChunk *const source = static_cast<MapInfoChunk *>(ReadFile(lensFlareDirectory, lensFlareFilename, SHEN_NAME(LNSW)));
     MapInfoChunk *chunk = source;
 #endif
     for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(g_lensFlareModels) / sizeof(g_lensFlareModels[0]));

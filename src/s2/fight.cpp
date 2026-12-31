@@ -2409,7 +2409,7 @@ void EnsureLoadedFightStyle(std::uint8_t style, std::uint8_t slot) {
         std::sprintf(filename, "EN_%s.BIN", name);
         std::sprintf(directory, "scene/%02d/%c%c%c%c", g_actNumber, static_cast<char>(map), static_cast<char>(static_cast<std::uint32_t>(map) >> 8),
             static_cast<char>((map << 8) >> 24), static_cast<char>(map >> 24));
-        file = shenLoadFile(directory, filename, shen_name(SHEN_NAME4('F', 'I', 'G', 'H')));
+        file = shenLoadFile(directory, filename, shen_name(SHEN_NAME(FIGH)));
     }
     g_pFightStage->styles[slot].file = file;
     g_pFightStage->styles[slot].style = style;

@@ -1,4 +1,5 @@
 #include "shenmue.h"
+#include "s2/area_names.hpp"
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 #include "s2/party_companion.hpp"
 #include "s2/character_alpha_dc.hpp"
@@ -177,7 +178,6 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-#include "s2/area_names.hpp"
 #include "s2/model_component_internal.hpp"
 #endif
 
@@ -5349,7 +5349,7 @@ std::int32_t AttachPartyCompanion(Character *character) {
         party->flags |= 0x800U;
     }
     party->routeMarker = 9;
-    if (g_currentMap != SHEN_NAME4('K', 'M', 'Z', '1'))
+    if (g_currentMap != AREA_KMZ1)
         party->routeMarker = 0;
     if (MatchAreaNamePattern(g_currentMap, SHEN_NAME4('K', 'M', 'Z', '?')))
         party->flags |= 0x40000000U;

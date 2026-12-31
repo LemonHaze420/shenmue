@@ -9,8 +9,6 @@
 #include "platform/dc/sdk.hpp"
 #include "s2/palette_dc.hpp"
 
-#define TX_DATA const
-#define TX_INIT =
 #define TX_LAYOUT_NAME_(line) TXLayoutCheck##line
 #define TX_LAYOUT_NAME(line) TX_LAYOUT_NAME_(line)
 #define TX_LAYOUT(condition) typedef char TX_LAYOUT_NAME(__LINE__)[(condition) ? 1 : -1]
@@ -53,12 +51,12 @@ TX_LAYOUT(offsetof(NamedTextureCell, next) == 0x0c);
 
 #if SHENMUE_S2_GCC295
 // The SH-4 palette upload also reads the following 32 bytes of navigation data.
-TX_DATA std::uint16_t kDefaultTexturePalette[16] TX_INIT{0xffff, 0xf000, 0xf0f0, 0xfff0, 0xff00};
+const std::uint16_t kDefaultTexturePalette[16] = {0xffff, 0xf000, 0xf0f0, 0xfff0, 0xff00};
 #else
-TX_DATA std::uint16_t kDefaultTexturePalette[32] TX_INIT{
+const std::uint16_t kDefaultTexturePalette[32] = {
     0xffff, 0xf000, 0xf0f0, 0xfff0, 0xff00, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xffff, 0xffff, 0, 0, 0, 0, 0, 0xbf80, 0, 0xbf80, 0, 0x3f80, 0, 0xbf80, 0, 0xbf80};
 #endif
-TX_DATA PaletteData kDefaultEffectPalette TX_INIT{
+const PaletteData kDefaultEffectPalette = {
     SHEN_FIELD(index) 0, SHEN_FIELD(mode) 16, SHEN_FIELD(colours) kDefaultTexturePalette, SHEN_FIELD(colourCount) 32};
 
 extern NamedTextureCell *g_namedTextureCells;
@@ -72,21 +70,17 @@ std::int32_t FindNamedTextureIndex(std::uint32_t nameLow, std::uint32_t nameHigh
 std::int32_t LoadAndFindTEXN(const TextureChunk *chunk);
 std::int32_t LoadAndFindTEXN_Wrapper(const TextureChunk *chunk);
 std::int32_t LoadTextureChunks(const TextureChunk *chunk, std::int32_t *textures);
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 struct MemoTextureName;
 std::int32_t LoadTextureChunks(const TextureChunk *chunk, std::uint32_t bytes, std::int32_t *textures, MemoTextureName *names);
-#endif
 #if !defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM)
 std::int32_t LoadTextureChunks(const TextureChunk *chunk, std::uint32_t bytes, std::int32_t *textures);
 #endif
-#if SHENMUE_IS_DC && SHENMUE_IS_S2
 void QueryFreeTextureMemory(KMUINT32 *total, KMUINT32 *largest);
 std::int32_t GetTextureStorageSize(std::uint32_t format, std::int32_t height, std::int32_t width);
 bool ParseGuiPtx(TextureChunk *texture, std::int32_t height, std::int32_t width, std::uint32_t idLow, std::uint32_t idHigh, std::uint32_t format);
 void FlushTextureImage(const std::uint32_t *image);
 std::int32_t ReplacePtxTexture(std::int32_t index, const TextureChunk *texture);
 
-#endif
 std::int32_t ReleaseNamedTexture(std::int32_t index);
 void TXMO_Reader(const void *chunk, std::int32_t entryPoint);
 extern std::int32_t textureMotionFlag;
@@ -109,8 +103,6 @@ void DestroyGeneratedSurface(GeneratedTextureSurface *surface);
 } // namespace shenmue
 #undef TX_LAYOUT_NAME
 #undef TX_LAYOUT_NAME_
-#undef TX_DATA
-#undef TX_INIT
 #undef TX_LAYOUT
 
 #endif

@@ -98,7 +98,7 @@ void eVEND_ET_SetHandUpYubiWait(void *data);
 int QueueVendingHandWait(shen_name character, int side, const int *commands, int duration, int threshold);
 
 int VendingInsertCoin(int cash);
-int VendingLiftCan(int sound);
+int ET_VendAuto02(int sound);
 int VendingLiftWinningCan(void);
 int VendingDrink(int delay);
 int InterpolateVendingHand(const Vector3 *target, const Vector3 *start, int step, int delay);

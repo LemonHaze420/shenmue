@@ -470,7 +470,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     }
     FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 1, vendDrinkRightCommand, 190);
     FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 1, vendReturnRightCommand, 410);
-    frames = VendingLiftCan(work->sound);
+    frames = ET_VendAuto02(work->sound);
     frames = VendingDrink(frames);
     PlayVendingVoice(work, frames - 240);
     FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_VendEnd);

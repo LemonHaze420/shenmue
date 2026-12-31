@@ -3188,7 +3188,7 @@ void SoundProgramControl_Callback(void *) {
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 // @verified - d
 void QueueSoundProgramControl() {
-    HLib::EnqueueTaskWithoutParameter(SoundProgramControl_Callback, 14, 3, SHEN_NAME4('S', 'O', 'N', 'D'));
+    HLib::EnqueueTaskWithoutParameter(SoundProgramControl_Callback, 14, 3, SHEN_NAME(SOND));
     InitializeMaterialSoundEffects();
     InitializeAmbientSoundProgram();
     ResetBankVolumeFades();

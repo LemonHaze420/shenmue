@@ -1,4 +1,5 @@
 #include "s2/areas/area_kbrg.hpp"
+#include "s2/area_names.hpp"
 #if !defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/numeric_event.hpp"
 #include "s2/author.hpp"
@@ -313,7 +314,7 @@ void KBRGQteCallback(void *data) {
                 seconds += 1800;
                 FTBL.IncrementDateTimeBySeconds(seconds, (DateTime *)&date);
                 FTBL.Shenmue_SetCurrentDateTimeTo((DateTime *)&date);
-                FTBL.EV_scenQueueLoad(g_actNumber, SHEN_NAME4('K', 'M', 'Z', '4'), 0);
+                FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ4, 0);
                 FTBL.EV_stepSetFlags(577, 0);
                 FTBL.EV_authSceneCtrl(-10);
             } else

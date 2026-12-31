@@ -84,9 +84,9 @@ int VendingInsertCoin(int cash);
 int VendingInsertCoin(void);
 #endif
 #if SHENMUE_EVENT_VEND_SCENE
-int VendingLiftCan(int sound);
+int ET_VendAuto02(int sound);
 #else
-int VendingLiftCan(void);
+int ET_VendAuto02(void);
 #endif
 int VendingDrink(int delay);
 int InterpolateVendingHand(const Vector3 *target, const Vector3 *start, int step, int delay);

@@ -7,8 +7,6 @@
 #define ISTB_SIN SHEN_NAME4('S', 'I', 'N', '_')
 #define ISTB_AREA_KRK2 SHEN_NAME4('K', 'R', 'K', '2')
 #define ISTB_AREA_KRK4 SHEN_NAME4('K', 'R', 'K', '4')
-#define ISTB_EXIT_KRK2 SHEN_NAME4('K', 'M', 'Z', '2')
-#define ISTB_EXIT_KRK4 SHEN_NAME4('K', 'M', 'Z', '3')
 #define ISTB_RETRY_TITLE SHEN_NAME4('R', 'T', 'R', '2')
 #define ISTB_AUTHOR_START SHEN_NAME4('I', 'S', 'I', '0')
 #define ISTB_AUTHOR_RETRY SHEN_NAME4('I', 'S', 'I', '1')

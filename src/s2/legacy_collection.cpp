@@ -588,7 +588,7 @@ std::int32_t CloseLegacyCollectionMenu(std::int32_t force) {
         EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
     collectionWork->flags &= ~4U;
     ResetLegacyCollectionLabel();
-    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+    ReleaseLegacyCollectionSprites(SHEN_NAME(ICCL));
     InitializeLegacyCollectionMenu();
     icsToggleIconState(2, 0);
 #endif
@@ -635,7 +635,7 @@ std::int32_t OpenLegacyCollectionMenu(std::int32_t mode) {
     if (index <= 2) {
         if ((collectionWork->count = static_cast<std::int32_t>(RefreshItemSelectorInventory(collectionItemBanks[index]))) != 0) {
             EV_ResetFreeTalkFlags();
-            if (LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'))) {
+            if (LoadLegacyCollectionSprites(SHEN_NAME(ICCL))) {
                 collectionWork->mode = index;
                 collectionWork->phase = 1;
                 collectionWork->flags = 0;
@@ -749,7 +749,7 @@ std::uint8_t UpdateLegacyCollectionMenu() {
 #endif
     case 1:
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-        LoadLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+        LoadLegacyCollectionSprites(SHEN_NAME(ICCL));
         EV_NPC_NewLoadSw(collectionWork->previousNpcLoad);
         collectionWork->flags &= ~4U;
 #endif
@@ -982,7 +982,7 @@ static void CompleteLegacyCollection() {
     EV_EventSetUpHelpIcon_0(work->previousHelpTopic, work->previousHelpMode);
     CheckHelpIcon(33, 0, CheckHelpIconOp_Set);
     icsToggleIconState(2, 0);
-    ReleaseLegacyCollectionSprites(SHEN_NAME4('I', 'C', 'C', 'L'));
+    ReleaseLegacyCollectionSprites(SHEN_NAME(ICCL));
 }
 
 #endif

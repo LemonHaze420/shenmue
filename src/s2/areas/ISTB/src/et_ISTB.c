@@ -1,5 +1,6 @@
 #if defined(SHENMUE_EVENT_OVERLAY)
 #include "s2/areas/area_istb.hpp"
+#include "s2/area_names.hpp"
 #include "s2/event_queued_dc.h"
 #include "s2/sk_event_dc.h"
 
@@ -285,8 +286,8 @@ void Exit_Callback(void *data)
     FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FREE, "ISTB", 0, 0);
     FTBL.EV_HLKillOtherHierarchyTask(work->self);
     if (!work->selection)
-        FTBL.EV_scenQueueLoad(g_actNumber, ISTB_EXIT_KRK2, 0);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ2, 0);
     else
-        FTBL.EV_scenQueueLoad(g_actNumber, ISTB_EXIT_KRK4, 0);
+        FTBL.EV_scenQueueLoad(g_actNumber, AREA_KMZ3, 0);
 }
 #endif

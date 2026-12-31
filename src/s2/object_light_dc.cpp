@@ -146,7 +146,7 @@ void UpdateCharacterAlpha(Character *character, void *payload) {
     const float alpha = character->alpha;
     float nextAlpha;
     Vector3 world, position;
-    MotionWork *const motion = static_cast<MotionWork *>(charFindComp(character, SHEN_NAME4('M', 'T', 'W', 'K')));
+    MotionWork *const motion = static_cast<MotionWork *>(charFindComp(character, SHEN_NAME(MTWK)));
     if (motion) {
         const MapControlData *const control = reinterpret_cast<const MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
         const shen_name name = scenGetCharaName(control->scenarioTask, character);

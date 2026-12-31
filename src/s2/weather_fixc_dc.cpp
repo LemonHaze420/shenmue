@@ -218,7 +218,7 @@ WeatherFixcOwner *AllocateWeatherFixc(std::int32_t fov) {
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 WeatherFixcOwner *AllocateWeatherFixcGroup(const Vector3 *center, float spanX, float spanY, float spanZ) {
-    WeatherFixcOwner *const owner = static_cast<WeatherFixcOwner *>(HLib::AllocateTaskData(sizeof(WeatherFixcOwner), SHEN_NAME4('F', 'I', 'X', 'G')));
+    WeatherFixcOwner *const owner = static_cast<WeatherFixcOwner *>(HLib::AllocateTaskData(sizeof(WeatherFixcOwner), SHEN_NAME(FIXG)));
     owner->mode = 6;
     owner->cara = AllocateWeatherFixcDirectGroup(center, spanX, spanY, spanZ);
     owner->windList = 0;

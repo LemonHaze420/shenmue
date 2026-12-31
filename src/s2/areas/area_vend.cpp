@@ -487,7 +487,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     }
     FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 1, vendDrinkRightCommand, 190);
     FTBL.ApplyCharacterHandPoseCommand(FTBL.ctrlGetCharaByName(ID_RYO), 1, vendReturnRightCommand, 410);
-    frames = VendingLiftCan(work->sound);
+    frames = ET_VendAuto02(work->sound);
     frames = VendingDrink(frames);
     FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_VendEnd);
     FTBL.HLib_SetupTaskDelay(frames);
@@ -501,7 +501,7 @@ void eVEND_EVT_DrinkJuice(void *data) {
     FTBL.EV_pakUtils(PAK_PACKAGE, PAK_FINISH_LOADING, 0, 0, 0);
     work->state = 4;
     FTBL.DebugLogToFileRemoved("Loading can done in EVT_SelectJuice no:%d\n", vendCanRecords[buttons->selected][0], vendCanRecords[buttons->selected][1]);
-    frames = VendingLiftCan();
+    frames = ET_VendAuto02();
     frames = VendingDrink(frames);
     EVT_AT_MenCtrl(16, 0, 0, 0, 0, 255, 0, 0, 0, frames - 16);
     FTBL.HLib_SetCurrentTaskTo(eVEND_EVT_VendEnd);
@@ -783,7 +783,7 @@ int VendingInsertCoin(void) {
 }
 #endif
 #if SHENMUE_EVENT_VEND_SCENE
-int VendingLiftCan(int sound) {
+int ET_VendAuto02(int sound) {
     Queue_EVT_AT_Cling(ID_CAN, ID_RYO, 14, &vendCanAttachment, &vendCanRotation, 82, 0);
     EVT_AT_CharaDisp(ID_HAND, 0, 1);
     EVT_AT_CharaDisp(ID_RYO, 0, 0);
@@ -799,7 +799,7 @@ int VendingLiftCan(int sound) {
     return 170;
 }
 #else
-int VendingLiftCan(void) {
+int ET_VendAuto02(void) {
     Queue_EVT_AT_Cling(ID_CAN, ID_RYO, 14, &vendCanAttachment, &vendCanRotation, 82, 0);
     EVT_AT_CharaDisp(ID_HAND, 0, 1);
     EVT_AT_CharaDisp(ID_RYO, 0, 0);

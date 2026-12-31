@@ -1671,7 +1671,7 @@ void DiscChangeModule(void *) {
     dc::sdk::njSetBackColor(0xff000000U, 0xff000000U, 0xff000000U);
     InitSceneEffects();
     const shen_name map = g_currentMap;
-    g_currentMap = SHEN_NAME4('D', 'S', 'C', 'C');
+    g_currentMap = SHEN_NAME(DSCC);
     ResetMapRenderState();
     g_currentMap = map;
     HLib::SetCurrentTaskTo(DiscChangeInitTask);
@@ -1687,7 +1687,7 @@ void SetDiscChangeActive(std::int32_t active) {
 
 void DiscChangeInitTask(void *taskData) {
     HLib::Task **const work = static_cast<HLib::Task **>(static_cast<SystemModuleTaskData *>(taskData)->work);
-    work[1] = HLib::EnqueueTaskWithParameter(DiscChangeDrawTask, 8, 0, sizeof(DiscChangeDraw), SHEN_NAME4('D', 'C', 'H', 'G'));
+    work[1] = HLib::EnqueueTaskWithParameter(DiscChangeDrawTask, 8, 0, sizeof(DiscChangeDraw), SHEN_NAME(DCHG));
     DiscChangeDraw *const draw = static_cast<DiscChangeDraw *>(HLib::GetTaskParameter(work[1]));
     draw->screen = 0;
     draw->fade = 1.0f;
@@ -1792,9 +1792,9 @@ void LoadDiscChangeTextures(DiscChangeDraw *draw, std::uint32_t disc) {
     if (disc > 3)
         disc = 0;
 #if defined(SHENMUE_TARGET_S2_DC_EU)
-    void *const file = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), kDiscChangeFiles[disc], SHEN_NAME4('D', 'I', 'C', 'G'));
+    void *const file = shenLoadCompressedFile(GetLocalizedSpriteDirectory(), kDiscChangeFiles[disc], SHEN_NAME(DICG));
 #else
-    void *const file = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), kDiscChangeFiles[disc], SHEN_NAME4('D', 'I', 'C', 'G'));
+    void *const file = shenLoadCompressedFile(Filepath_Gen(FilepathGenMode::SpriteDirectory), kDiscChangeFiles[disc], SHEN_NAME(DICG));
 #endif
     if (file) {
         ReadTitleSpriteTextures(file, HLib::GetTaskDataSize(file), draw->textures);

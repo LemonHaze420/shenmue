@@ -77,10 +77,10 @@ static void BootMovieMonitor(const char *directory, const char *filename, std::u
 #endif
     std::uintptr_t monitor;
     std::uint32_t size = shenOpenFile(directory, filename);
-    HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME4('M', 'O', 'V', 'I'));
+    HLib::AllocateHeapSpace(reinterpret_cast<void *>(address), size, SHEN_NAME(MOVI));
     shenLoadFile(&directory[0], &filename[0], reinterpret_cast<void *>(address | 0x80000000U), size);
     size = shenOpenFile(&movieDirectory[0], &movieMonitor[0]);
-    monitor = reinterpret_cast<std::uintptr_t>(HLib::AllocateTaskData(size, SHEN_NAME4('M', 'O', 'V', 'I')));
+    monitor = reinterpret_cast<std::uintptr_t>(HLib::AllocateTaskData(size, SHEN_NAME(MOVI)));
     shenLoadFile(&movieDirectory[0], &movieMonitor[0], reinterpret_cast<void *>(monitor | 0x80000000U), size);
     dc::sdk::njSetBackColor(0, 0, 0);
 #if SHENMUE_S2_GCC295

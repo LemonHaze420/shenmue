@@ -251,7 +251,7 @@ void ApplyFogDefinition(void *definition) {
     MapInfoChunk *const first = static_cast<MapInfoChunk *>(definition);
     MapInfoChunk *chunk = FogFindChunk(SHEN_NAME4('F', 'O', 'G', ' '), first);
     const float *const parameters = reinterpret_cast<const float *>(chunk) + 2;
-    chunk = FogFindChunk(SHEN_NAME4('B', 'A', 'C', 'K'), first);
+    chunk = FogFindChunk(SHEN_NAME(BACK), first);
     SetFogRed(parameters[0]);
     SetFogGreen(parameters[1]);
     SetFogBlue(parameters[2]);

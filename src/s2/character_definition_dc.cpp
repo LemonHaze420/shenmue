@@ -311,7 +311,7 @@ void ApplyCharacterDefinition(Character *character, const std::uint32_t *source,
                 AttachPartyCompanion(character);
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
             const MapControlData *const mapControl = static_cast<MapControlData *>(HLib::GetTaskParameter(g_mapControlTask));
-            if (scenGetCharaName(mapControl->scenarioTask, character) == SHEN_NAME4('R', 'Y', 'O', '_')) {
+            if (scenGetCharaName(mapControl->scenarioTask, character) == SHEN_NAME(RYO_)) {
                 SetBlurModel(character, characterBlurModel, 1.0f);
             } else
 #endif

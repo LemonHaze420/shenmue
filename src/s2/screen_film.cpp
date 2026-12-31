@@ -340,11 +340,11 @@ HLib::Task *Queue_SCF_Callback_ScreenFilmTaskEntry(std::uint8_t nextFunctionInde
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
     const std::int8_t index = nextFunctionIndex;
-    HLib::Task *const task = HLib::EnqueueTaskWithParameter(ScreenFilmTask_Callback, index, 2, sizeof(ScreenFilmWork), SHEN_NAME4('F', 'I', 'L', 'M'));
+    HLib::Task *const task = HLib::EnqueueTaskWithParameter(ScreenFilmTask_Callback, index, 2, sizeof(ScreenFilmWork), SHEN_NAME(FILM));
     ScreenFilmWork *const work = static_cast<ScreenFilmWork *>(HLib::GetTaskParameter(task));
     std::size_t size = sizeof(*work);
     std::memset(work, 0, size);
-    work->name = SHEN_NAME4('S', 'C', 'F', 'T');
+    work->name = SHEN_NAME(SCFT);
 #endif
 
 #if !(SHENMUE_IS_DC && SHENMUE_IS_S2)

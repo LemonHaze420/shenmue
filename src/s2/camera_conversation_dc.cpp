@@ -3625,21 +3625,21 @@ void camCtrlSetInterpModeTo(std::uint8_t mode) {
     cameraMotionSecondaryDoubleDistance = cameraMotionSecondaryDistance + cameraMotionSecondaryDistance;
     cameraMotionPatternSet = 0;
     switch (g_currentMap) {
-    case SHEN_NAME4('Q', '1', '0', '0'):
-    case SHEN_NAME4('Q', '3', '0', '0'):
-    case SHEN_NAME4('A', 'B', '0', '0'):
-    case SHEN_NAME4('Q', 'T', 'B', '1'):
-    case SHEN_NAME4('Q', 'S', 'F', 'A'):
-    case SHEN_NAME4('Q', 'S', 'F', 'B'):
-    case SHEN_NAME4('Q', 'S', 'F', 'D'):
-    case SHEN_NAME4('Q', 'G', 'B', 'T'):
-    case SHEN_NAME4('Q', 'J', 'B', 'T'):
+    case AREA_Q100:
+    case AREA_Q300:
+    case AREA_AB00:
+    case AREA_QTB1:
+    case AREA_QSFA:
+    case AREA_QSFB:
+    case AREA_QSFD:
+    case AREA_QGBT:
+    case AREA_QJBT:
         cameraMotionPatternSet = 1;
         break;
-    case SHEN_NAME4('Q', 'L', 'B', 'T'):
+    case AREA_QLBT:
         cameraMotionPatternSet = 3;
         break;
-    case SHEN_NAME4('Q', 'S', 'F', 'C'):
+    case AREA_QSFC:
         cameraMotionPatternSet = 4;
         break;
     }
@@ -3900,19 +3900,19 @@ void camCtrlEvaluateGoal() {
 #endif
     float maximumY = 100000.0f;
     switch (g_currentMap) {
-    case SHEN_NAME4('T', 'O', 'F', 'B'):
-    case SHEN_NAME4('W', 'K', '0', '0'):
+    case AREA_TOFB:
+    case AREA_WK00:
     case SHEN_NAME4('C', 'W', 'O', 'N'):
         maximumY = flddGetIntersectionFor(character, self->contactPosition) + 2.5f;
         break;
 #if !SHENMUE_TARGET_S2_DC_JP_GAMEJAM
-    case SHEN_NAME4('Q', 'F', '4', '0'):
+    case AREA_QF40:
         maximumY = flddGetIntersectionFor(character, self->contactPosition) + 3.0f;
         break;
-    case SHEN_NAME4('S', 'Y', 'W', '0'):
+    case AREA_SYW0:
         maximumY = flddGetIntersectionFor(character, self->contactPosition) + 2.0f;
         break;
-    case SHEN_NAME4('Q', 'D', 'T', 'G'):
+    case AREA_QDTG:
 #endif
     case SHEN_NAME4('G', 'A', 'B', 'T'):
 #if SHENMUE_TARGET_S2_DC_JP_GAMEJAM

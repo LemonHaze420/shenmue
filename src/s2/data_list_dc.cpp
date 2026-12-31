@@ -1,6 +1,7 @@
 #include "s2/weather_particles_dc.hpp"
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
+#include "s2/area_names.hpp"
 
 #include "s2/door_control_dc.hpp"
 #include "s2/hlib.hpp"
@@ -149,28 +150,28 @@ DoorAreaMetadata *GetDoorAreaMetadataList() {
     case SHEN_NAME4('O', 'R', '0', '0'):
         metadata = doorMetadataOR00;
         break;
-    case SHEN_NAME4('Q', '1', '0', '0'):
+    case AREA_Q100:
         metadata = doorMetadataQ100;
         break;
-    case SHEN_NAME4('Q', '3', '0', '0'):
+    case AREA_Q300:
         metadata = doorMetadataQ300;
         break;
-    case SHEN_NAME4('Q', 'A', 'X', 'X'):
+    case AREA_QAXX:
         metadata = doorMetadataQAXX;
         break;
     case SHEN_NAME4('Q', 'A', '0', '0'):
         metadata = doorMetadataQA00;
         break;
-    case SHEN_NAME4('Q', 'A', 'W', '1'):
+    case AREA_QAW1:
         metadata = doorMetadataQAW1;
         break;
-    case SHEN_NAME4('Q', 'A', 'W', '6'):
+    case AREA_QAW6:
         metadata = doorMetadataQAW6;
         break;
-    case SHEN_NAME4('Q', 'A', 'E', '1'):
+    case AREA_QAE1:
         metadata = doorMetadataQAE1;
         break;
-    case SHEN_NAME4('Q', 'B', '0', '0'):
+    case AREA_QB00:
         metadata = doorMetadataQB00;
         break;
     case SHEN_NAME4('Q', 'C', '0', '0'):
@@ -179,10 +180,10 @@ DoorAreaMetadata *GetDoorAreaMetadataList() {
     case SHEN_NAME4('Q', 'C', '0', '1'):
         metadata = doorMetadataQC01;
         break;
-    case SHEN_NAME4('Q', 'C', '0', '6'):
+    case AREA_QC06:
         metadata = doorMetadataQC06;
         break;
-    case SHEN_NAME4('Q', 'C', 'A', 'E'):
+    case AREA_QCAE:
         metadata = doorMetadataQCAE;
         break;
     case SHEN_NAME4('Q', 'D', '0', '0'):
@@ -194,31 +195,31 @@ DoorAreaMetadata *GetDoorAreaMetadataList() {
     case SHEN_NAME4('Q', 'D', '0', '6'):
         metadata = doorMetadataQD06;
         break;
-    case SHEN_NAME4('Q', 'E', '0', '0'):
+    case AREA_QE00:
         metadata = doorMetadataQE00;
         break;
-    case SHEN_NAME4('Q', 'E', '0', '1'):
+    case AREA_QE01:
         metadata = doorMetadataQE01;
         break;
-    case SHEN_NAME4('Q', 'E', '0', '6'):
+    case AREA_QE06:
         metadata = doorMetadataQE06;
         break;
-    case SHEN_NAME4('Q', 'F', '3', '9'):
+    case AREA_QF39:
         metadata = doorMetadataQF39;
         break;
     case SHEN_NAME4('Q', 'F', '0', '0'):
         metadata = doorMetadataQF00;
         break;
-    case SHEN_NAME4('Q', 'F', '0', '1'):
+    case AREA_QF01:
         metadata = doorMetadataQF01;
         break;
     case SHEN_NAME4('Q', 'F', '0', '2'):
         metadata = doorMetadataQF02;
         break;
-    case SHEN_NAME4('A', 'K', '0', '0'):
+    case AREA_AK00:
         metadata = doorMetadataAK00;
         break;
-    case SHEN_NAME4('A', 'K', 'Y', '0'):
+    case AREA_AKY0:
         metadata = doorMetadataAKY0;
         break;
     case SHEN_NAME4('A', 'K', 'T', '0'):
@@ -233,31 +234,31 @@ DoorAreaMetadata *GetDoorAreaMetadataList() {
     case SHEN_NAME4('A', 'K', 'T', '3'):
         metadata = doorMetadataAKT3;
         break;
-    case SHEN_NAME4('A', 'R', '0', '2'):
+    case AREA_AR02:
         metadata = doorMetadataAR02;
         break;
-    case SHEN_NAME4('A', 'R', '0', '3'):
+    case AREA_AR03:
         metadata = doorMetadataAR03;
         break;
-    case SHEN_NAME4('A', 'B', '0', '0'):
+    case AREA_AB00:
         metadata = doorMetadataAB00;
         break;
-    case SHEN_NAME4('W', 'S', '0', '0'):
+    case AREA_WS00:
         metadata = doorMetadataWS00;
         break;
-    case SHEN_NAME4('W', 'S', 'Y', '0'):
+    case AREA_WSY0:
         metadata = doorMetadataWSY0;
         break;
-    case SHEN_NAME4('W', 'K', '0', '0'):
+    case AREA_WK00:
         metadata = doorMetadataWK00;
         break;
     case SHEN_NAME4('W', 'K', '0', '1'):
         metadata = doorMetadataWK01;
         break;
-    case SHEN_NAME4('W', 'K', 'A', '0'):
+    case AREA_WKA0:
         metadata = doorMetadataWKA0;
         break;
-    case SHEN_NAME4('W', 'E', '0', '0'):
+    case AREA_WE00:
         metadata = doorMetadataWE00;
         break;
     case SHEN_NAME4('W', 'E', 'G', '0'):
@@ -266,16 +267,16 @@ DoorAreaMetadata *GetDoorAreaMetadataList() {
     case SHEN_NAME4('W', 'E', 'G', '1'):
         metadata = doorMetadataWEG1;
         break;
-    case SHEN_NAME4('W', 'N', '0', '0'):
+    case AREA_WN00:
         metadata = doorMetadataWN00;
         break;
-    case SHEN_NAME4('W', 'T', '0', '0'):
+    case AREA_WT00:
         metadata = doorMetadataWT00;
         break;
-    case SHEN_NAME4('W', 'T', 'A', '0'):
+    case AREA_WTA0:
         metadata = doorMetadataWTA0;
         break;
-    case SHEN_NAME4('W', 'B', '0', '0'):
+    case AREA_WB00:
         metadata = doorMetadataWB00;
         break;
     case SHEN_NAME4('W', 'R', '0', '0'):

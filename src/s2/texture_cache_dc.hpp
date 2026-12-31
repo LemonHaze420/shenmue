@@ -4,8 +4,6 @@
 
 #if SHENMUE_IS_DC && SHENMUE_IS_S2
 
-#define TC_DATA const
-#define TC_INIT =
 #define TC_LAYOUT_NAME_(line) TCLayoutCheck##line
 #define TC_LAYOUT_NAME(line) TC_LAYOUT_NAME_(line)
 #define TC_LAYOUT(condition) typedef char TC_LAYOUT_NAME(__LINE__)[(condition) ? 1 : -1]
@@ -55,14 +53,14 @@ TC_LAYOUT(offsetof(TextureCacheSurface, index) == 0x38);
 TC_LAYOUT(sizeof(PvrTextureHeader) == 0x10);
 TC_LAYOUT(sizeof(TextureIndexMap) == 8);
 TC_LAYOUT(offsetof(TextureIndexMap, surface) == 4);
-TC_DATA std::int32_t kTextureCacheCapacity = static_cast<std::int32_t>(dc::sdk::kTextureSlots);
-TC_DATA std::size_t kTextureCacheBitmapWords = (kTextureCacheCapacity + 32) / 32;
-TC_DATA std::size_t kNamedTextureCellsOffset = (kTextureCacheBitmapWords + (kTextureCacheCapacity + 1) * 15 + (kTextureCacheCapacity + 32) * 2) * 4;
-TC_DATA std::size_t kTextureCacheStorageBytes = kNamedTextureCellsOffset + kTextureCacheCapacity * sizeof(NamedTextureCell);
-TC_DATA std::uint32_t kDefaultTexturePixels[32] TC_INIT{UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
+const std::int32_t kTextureCacheCapacity = static_cast<std::int32_t>(dc::sdk::kTextureSlots);
+const std::size_t kTextureCacheBitmapWords = (kTextureCacheCapacity + 32) / 32;
+const std::size_t kNamedTextureCellsOffset = (kTextureCacheBitmapWords + (kTextureCacheCapacity + 1) * 15 + (kTextureCacheCapacity + 32) * 2) * 4;
+const std::size_t kTextureCacheStorageBytes = kNamedTextureCellsOffset + kTextureCacheCapacity * sizeof(NamedTextureCell);
+const std::uint32_t kDefaultTexturePixels[32] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
     UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX,
     UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
-TC_DATA TextureImage kDefaultTextureImage TC_INIT {SHEN_FIELD(width) 8, SHEN_FIELD(height) 8, SHEN_FIELD(type) 0x101, SHEN_FIELD(pixels) kDefaultTexturePixels};
+const TextureImage kDefaultTextureImage = {SHEN_FIELD(width) 8, SHEN_FIELD(height) 8, SHEN_FIELD(type) 0x101, SHEN_FIELD(pixels) kDefaultTexturePixels};
 extern TextureCacheSurface g_defaultTextureSurface;
 extern std::int32_t g_defaultTextureSurfaceInitialized;
 extern TextureCacheSurface *g_textureCacheSurfaces;
@@ -98,6 +96,7 @@ void CreateSequentialTextureSurface(std::int32_t width, std::int32_t height, std
 void CreateTextureSurfacesFromOffsets(const NamedTextureRequest *requests, const std::byte *base, std::int32_t count);
 std::int32_t LoadPvrTexture(const std::byte *data);
 std::int32_t LoadPvrTextureAt(const std::byte *data, std::int32_t index);
+std::int32_t ReleaseTextureIndex(std::int32_t index);
 void ReleaseTextureCacheSurface(std::int32_t index);
 std::uint32_t GetTextureCreationCount();
 void BindTextureCacheSurface(std::int32_t index);
@@ -128,8 +127,6 @@ void SetModifierVolumeNormalTexture(KMVERTEXCONTEXT *context, std::int32_t index
 }
 #undef TC_LAYOUT_NAME
 #undef TC_LAYOUT_NAME_
-#undef TC_DATA
-#undef TC_INIT
 #undef TC_LAYOUT
 
 #endif

@@ -139,27 +139,27 @@ void InitializeWeatherParameters() {
 
 
 WeatherData *SetupWeatherData(std::int32_t baseYear) {
-    WeatherData *const data = static_cast<WeatherData *>(HLib::AllocateTaskData(sizeof(WeatherData), shen_name(SHEN_NAME4('W', 'D', 'T', 'A'))));
+    WeatherData *const data = static_cast<WeatherData *>(HLib::AllocateTaskData(sizeof(WeatherData), shen_name(SHEN_NAME(WDTA))));
     data->baseYear = baseYear;
     data->year = 0;
     data->day = 1;
     data->month = 1;
-    WeatherTimeline *timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME4('W', 'I', 'T', '1'))));
+    WeatherTimeline *timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME(WIT1))));
     timeline->nodes = timeline->current = g_weatherDefinitionFile.cloudNodes;
     timeline->nodeCount = g_weatherDefinitionFile.cloudCount;
     timeline->blend = timeline->intensity = 0.0f;
     data->timelines[0] = timeline;
-    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME4('W', 'I', 'T', '2'))));
+    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME(WIT2))));
     timeline->nodes = timeline->current = g_weatherDefinitionFile.rainNodes;
     timeline->nodeCount = g_weatherDefinitionFile.rainCount;
     timeline->blend = timeline->intensity = 0.0f;
     data->timelines[1] = timeline;
-    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME4('W', 'I', 'T', '3'))));
+    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME(WIT3))));
     timeline->nodes = timeline->current = g_weatherDefinitionFile.snowNodes;
     timeline->nodeCount = g_weatherDefinitionFile.snowCount;
     timeline->blend = timeline->intensity = 0.0f;
     data->timelines[2] = timeline;
-    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME4('W', 'I', 'T', '4'))));
+    timeline = static_cast<WeatherTimeline *>(HLib::AllocateTaskData(sizeof(WeatherTimeline), shen_name(SHEN_NAME(WIT4))));
     timeline->nodes = timeline->current = auxiliaryTimeline;
     timeline->nodeCount = 2;
     timeline->blend = timeline->intensity = 0.0f;
