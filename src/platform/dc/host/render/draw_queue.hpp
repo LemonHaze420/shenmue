@@ -1,4 +1,5 @@
 #pragma once
+#include "flat_vertices.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -64,15 +65,20 @@ class Queue {
                 return a.cursor < b.cursor;
             return a.decoded && !b.decoded;
         });
+        triangles_.clear();
+        // Shadow and transparency replays keep vertex pointers until the end of the pass.
+        triangles_.reserve(vertices_.size() * 3);
         bool result = true, opaqueDone = false;
-        for (const auto &draw : draws_) {
+        for (std::size_t i = 0; i < draws_.size();) {
+            Draw &draw = draws_[i];
             if (draw.list == 2 && !opaqueDone) {
                 result = opaqueComplete();
                 opaqueDone = true;
                 if (!result)
                     break;
             }
-            if (!submit(draw, vertices_.data() + draw.firstVertex)) {
+            const auto *vertices = BatchVertices(i);
+            if (!submit(draw, vertices)) {
                 result = false;
                 break;
             }
@@ -97,7 +103,33 @@ class Queue {
     }
 
   private:
+    static bool CanBatch(const Draw &a, const Draw &b) {
+        if ((a.material[0] & 64U) || !native_flat::CanExpand(a.count, a.primitive) || !native_flat::CanExpand(b.count, b.primitive))
+            return false;
+        return std::equal(a.material.begin(), a.material.begin() + 4, b.material.begin()) && a.autoSort == b.autoSort && a.alpha == b.alpha &&
+            a.width == b.width && a.height == b.height && a.pixelClip == b.pixelClip;
+    }
+
+    const S2HostMT7Vertex *BatchVertices(std::size_t &next) {
+        const auto begin = next++;
+        Draw &draw = draws_[begin];
+        while (next < draws_.size() && CanBatch(draw, draws_[next]))
+            ++next;
+        if (next == begin + 1)
+            return vertices_.data() + draw.firstVertex;
+
+        const auto first = triangles_.size();
+        for (auto i = begin; i < next; ++i) {
+            const auto &part = draws_[i];
+            native_flat::Expand(vertices_.data() + part.firstVertex, part.count, part.primitive, triangles_, false);
+        }
+        draw.count = static_cast<unsigned>(triangles_.size() - first);
+        draw.primitive |= 8U;
+        return triangles_.data() + first;
+    }
+
     std::vector<Draw> draws_;
     std::vector<S2HostMT7Vertex> vertices_;
+    std::vector<S2HostMT7Vertex> triangles_;
 };
 } // namespace host_draw_queue
