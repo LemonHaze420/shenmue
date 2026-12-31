@@ -13,6 +13,7 @@ macro(shenmue_enhancement name description initial)
   endif()
 endmacro()
 
+shenmue_enhancement(SHENMUE_DC_MODS "Add the mods menu to the Dreamcast builds" "${SHENMUE_BUILD_DC_HOST}")
 option(SHENMUE_DC_SHC "Build S1 or What's Shenmue with Hitachi SHC" OFF)
 if(SHENMUE_DC_SHC)
   project(shenmue_s1_dc LANGUAGES NONE)

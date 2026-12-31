@@ -66,6 +66,7 @@ $binaries = foreach ($version in $versions) {
   $name = $version.ToLowerInvariant()
   $build = "build/$Family/$version"
   $options = @('--preset', $preset, '-B', $build, "-DVERSION=$version")
+  if ($game -eq 'dc') { $options += '-DSHENMUE_DC_MODS=ON' }
   if ($version -match '^S2_DC_(JP_1001|US|EU)$') {
     $region = $Matches[1]
     $path = if ($region -eq 'JP_1001') { $events } else { "$events/$($region.ToLowerInvariant())" }

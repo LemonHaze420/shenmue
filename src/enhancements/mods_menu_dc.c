@@ -3,7 +3,7 @@
 #if SHENMUE_DC_MODS
 #include <string.h>
 
-#define MODS_COLUMNS 36
+#define MODS_COLUMNS 34
 #define MODS_NONE (-1)
 
 enum { ModKind_Toggle, ModKind_List, ModKind_Slider };
@@ -45,7 +45,8 @@ static const ModSpec modSpecs[] = {
 };
 
 int g_modValues[Mod_Count] = {
-#define SHEN_MOD(id, kind, category, key, label, description, initial, minimum, maximum) initial,
+#define SHEN_MOD(id, kind, category, key, label, description, initial, minimum, maximum) \
+    SHENMUE_DC_HOST && ModKind_##kind == ModKind_Toggle ? 0 : initial,
 #include "enhancements/misc_mods.def"
 #undef SHEN_MOD
 };

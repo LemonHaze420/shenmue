@@ -4,7 +4,6 @@ set_property(CACHE VERSION PROPERTY STRINGS "" S1_D3T S2_D3T WS_D3T S1_DC_US_SHE
 set(PLATFORM "" CACHE STRING "Execution platform; empty follows the existing toolchain")
 set_property(CACHE PLATFORM PROPERTY STRINGS "" DC WINDOWS LINUX)
 option(SHENMUE_DC_MATCHING "Build Dreamcast objects for byte matching; OFF compiles every target with MATCHING=0" ON)
-option(SHENMUE_DC_MODS "Add the mods menu to the Dreamcast builds" OFF)
 
 function(shenmue_check_platform)
   if(_shenmue_platform STREQUAL "WINDOWS" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
