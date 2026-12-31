@@ -241,17 +241,6 @@ void hmdlSetRigNodeVisibility(std::uint64_t handle, const HmdlRigState &rig, std
     }
 }
 
-struct MaterialRenderDefaults {
-    std::int32_t renderFlag4 = 1;
-    std::int32_t fogMode = 770;
-    std::int32_t fogCurve = 771;
-    std::int32_t alphaTest = 0;
-    std::int32_t alphaFunction = 516;
-    std::int32_t alphaReference = 0;
-};
-
-MaterialRenderDefaults g_materialRenderDefaults{};
-
 template <typename T> T ReadState(const std::byte *state, std::size_t offset) {
     T value{};
     std::memcpy(&value, state + offset, sizeof(value));
@@ -464,7 +453,6 @@ struct CharacterShadowCallbackState {
     ShaderParams renderParameters;
     std::array<std::int32_t, 172> currentRenderFlags;
     std::array<std::uint32_t, 2> legacyAlphaFlags;
-    MaterialRenderDefaults materialDefaults;
     RenderInputLayoutIndex shaderSelection;
     Matrix4x4 mt5RootTransform;
     std::byte *activeMt5Base;
@@ -491,7 +479,7 @@ struct CharacterShadowCallbackState {
         : context(renderContext), workMatrix(workTransformMatrix), matrixStacks(g_matrixStack), matrixStackIndex(g_CurrentMatrixStackIdx),
           renderState(renderContext->renderState), alphaRenderFlags(g_currentAlphaRenderFlags), engineAlphaState(g_engineAlphaState),
           alphaShaderParameters(g_alphaShaderParameters), legacyShaderParameters(g_legacyShaderParameters), renderParameters(g_renderParams),
-          currentRenderFlags(g_currentRenderFlags), legacyAlphaFlags(g_legacyAlphaFlags), materialDefaults(g_materialRenderDefaults),
+          currentRenderFlags(g_currentRenderFlags), legacyAlphaFlags(g_legacyAlphaFlags),
           shaderSelection(g_tmpInputLayoutIndex), mt5RootTransform(g_mt5RootTransform), activeMt5Base(g_activeMt5Base),
           activeRiggedCharacter(g_activeRiggedCharacter), syncedFaceRoot(g_syncedFaceRoot), syncedFaceSecondary(g_syncedFaceSecondary),
           currentInputLayout(g_currentInputLayout), drawCount(g_drawCount), visitedNodeCount(g_visitedNodeCount), bindingCount(g_bindingCount),
@@ -509,7 +497,6 @@ struct CharacterShadowCallbackState {
         g_renderParams = renderParameters;
         g_currentRenderFlags = currentRenderFlags;
         g_legacyAlphaFlags = legacyAlphaFlags;
-        g_materialRenderDefaults = materialDefaults;
         g_tmpInputLayoutIndex = shaderSelection;
         g_mt5RootTransform = mt5RootTransform;
         g_activeMt5Base = activeMt5Base;
@@ -554,37 +541,12 @@ struct CharacterShadowCallbackState {
 
 void SetMaterialRenderFlag(std::uint32_t setting, std::int32_t value) {
     SetRenderFlags(setting, value);
-    switch (setting) {
-    case 64:
-        g_materialRenderDefaults.renderFlag4 = value;
-        break;
-    case 62:
-        g_materialRenderDefaults.fogMode = value;
-        break;
-    case 63:
-        g_materialRenderDefaults.fogCurve = value;
-        break;
-    case 60:
-        g_materialRenderDefaults.alphaTest = value;
-        break;
-    case 58:
-        g_materialRenderDefaults.alphaFunction = value;
-        break;
-    case 61:
-        g_materialRenderDefaults.alphaReference = value;
-        break;
-    default:
-        break;
-    }
+    g_currentRenderFlags[setting] = value;
 }
 
 void SetRenderFlags_NoIgnoreLighting() {
-    SetRenderFlags(64, g_materialRenderDefaults.renderFlag4);
-    SetRenderFlags(62, g_materialRenderDefaults.fogMode);
-    SetRenderFlags(63, g_materialRenderDefaults.fogCurve);
-    SetRenderFlags(60, g_materialRenderDefaults.alphaTest);
-    SetRenderFlags(58, g_materialRenderDefaults.alphaFunction);
-    SetRenderFlags(61, g_materialRenderDefaults.alphaReference);
+    for (const std::uint32_t setting : {64U, 62U, 63U, 60U, 58U, 61U})
+        SetMaterialRenderFlag(setting, g_defaultRenderFlags[setting]);
     g_renderParams.ignoreLighting = 0;
     g_renderParams.ignoreAlpha = 0;
 }
