@@ -1067,30 +1067,10 @@ const McirPreset *FindMcirPreset(McirPresetName name);
 uint32_t CanOccupyMcirPosition(uint32_t variant, uint32_t chairWord);
 McirPosition *FindFreeMcirPosition(MobjCycle *cycle, McirChairGroup *group);
 
-#if defined(SHENMUE_S1_SHC)
 static uint32_t BeginEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time);
 static uint32_t ReplayEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing);
-#else
-uint32_t UpdateEntryStateAnimPoolTrigger(MobjCycle *cycle, const uint32_t *command, int32_t time) {
-    uint32_t result;
-    if (cycle->reversePath == 0) {
-        if ((uint16_t)(cycle->pathPointIndex + 1U) < cycle->pathPointCount) {
-            cycle->pathPointIndex = cycle->pathPointIndex + 1;
-            result = 0;
-        } else {
-            cycle->pathPointIndex = cycle->pathPointCount - 1;
-            result = 1;
-        }
-    } else if (0 < cycle->pathPointIndex) {
-        cycle->pathPointIndex = cycle->pathPointIndex + -1;
-        result = 0;
-    } else {
-        cycle->pathPointIndex = 0;
-        result = 1;
-    }
-    return result;
-}
 
+#if !defined(SHENMUE_S1_SHC)
 uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, uint32_t *keepParsing) {
     size_t bytes;
     uint32_t *const command = *cursor;
@@ -1103,8 +1083,7 @@ uint32_t ReplayMnrBCommand(MobjCycle *cycle, int32_t time, uint32_t **cursor, ui
         bytes = ReplayScheduleMnrBEntry(cycle, command, time, keepParsing);
         break;
     case 0x22:
-        bytes = UpdateEntryStateAnimPoolTrigger(cycle, command, time);
-        *keepParsing = cycle->morsCommandStatus == 0;
+        bytes = ReplayEntryStateAnimPool(cycle, command, time, keepParsing);
         break;
     default:
         return 0;
@@ -1178,7 +1157,7 @@ uint32_t ParseMnrBCommand(MobjCycle *cycle, char **cursor, int32_t active, int32
         break;
     case 0x22:
         cycle->activeCommandRecord = command;
-        bytes = UpdateEntryStateAnimPoolTrigger(cycle, command, time);
+        bytes = BeginEntryStateAnimPool(cycle, command, active, time);
         break;
     default:
         return 0;
@@ -3075,7 +3054,6 @@ uint32_t TickMnrbCounterOwner(MobjCycle *cycle, int32_t active, int32_t time) {
     return done;
 }
 
-#if defined(SHENMUE_S1_SHC)
 static uint32_t BeginEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time) {
     const int32_t *words = (const int32_t *)command;
     int32_t deadline = words[1];
@@ -3096,7 +3074,6 @@ static uint32_t BeginEntryStateAnimPool(MobjCycle *cycle, const uint32_t *comman
     cycle->u4.morsAuxOffsetOrState = -1;
     return 12;
 }
-#endif
 
 uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) {
     uint32_t result;
@@ -3154,13 +3131,11 @@ uint32_t TickEntryStateAnimPool(MobjCycle *cycle, int32_t active, int32_t time) 
     return result;
 }
 
-#if defined(SHENMUE_S1_SHC)
 static uint32_t ReplayEntryStateAnimPool(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
     BeginEntryStateAnimPool(cycle, command, 0, time);
     *keepParsing = cycle->morsCommandStatus == 0;
     return 12;
 }
-#endif
 
 void ReplayMnrBWait(MobjCycle *cycle, const uint32_t *command, int32_t time, uint32_t *keepParsing) {
     int32_t trigger;

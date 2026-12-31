@@ -819,7 +819,6 @@ void ReplayExpiredCommands(MobjCycle *cycle, uint32_t *commands, int32_t time, i
 uint32_t SetupMnrBSchedule(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time);
 uint32_t InitializeMnrBReturnPath(MobjCycle *cycle, const uint32_t *command, int32_t active, int32_t time);
 void SetMorsSoundGates(MobjCycle *cycle, uint32_t primary, uint32_t secondary);
-uint32_t UpdateEntryStateAnimPoolTrigger(MobjCycle *cycle, const uint32_t *command, int32_t time);
 struct CyclePositionAndYaw {
     uint32_t retained00;
     Vector3 position;
