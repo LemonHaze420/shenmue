@@ -17,6 +17,12 @@ SHEN_MOD(ModernControls, Toggle, QualityOfLife, "ModernControls", "Modern player
 SHEN_MOD(FrameRate, List, General, "FrameRate", "Frame rate",
     "Choose the gameplay frame-rate limit. Authored sequences retain their original timing.", 30, 30, 200)
 #endif
+#if SHENMUE_IS_PC && !SHENMUE_IS_DEMO
+SHEN_MOD(DreamcastNotebook, Toggle, Graphics, "DreamcastNotebook", "Dreamcast notebook font",
+    "Use Ryo's original handwriting on notebook pages supported by the Dreamcast font.", 0, 0, 1)
+SHEN_MOD(DreamcastLoading, Toggle, Graphics, "DreamcastLoading", "Dreamcast loading screens",
+    "Use the original location, date and time sprites on loading screens.", 0, 0, 1)
+#endif
 #if SHENMUE_IS_S1 && SHENMUE_ENHANCEMENT_S1_WIDESCREEN_SKY_FIX
 SHEN_MOD(WidescreenSky, Toggle, Graphics, "WidescreenSky", "Fix widescreen sky",
     "Fix the sky stretching and scrolling too fast on wide screens, a PC port issue. Matches the Dreamcast sky at 4:3.", 1, 0, 1)

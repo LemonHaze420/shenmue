@@ -48,6 +48,7 @@
 #include "d3t/ui_runtime.hpp"
 #include "d3t/dx11_renderer.hpp"
 #include "s2/ui_scroll_list.hpp"
+#include "enhancements/dreamcast_ui.hpp"
 #include "s2/game_runtime.hpp"
 #include "s2/d3t_renderer.hpp"
 #include "s2/archive_data.hpp"
@@ -1515,6 +1516,14 @@ void MEMO_Callback(void *) {
 
 namespace {
 
+std::int32_t MemoPageCategory(std::uint32_t index) {
+    if ((index & 0xfdU) == 0)
+        for (std::size_t entry = 0; entry < memoCategories.size(); ++entry)
+            if (memoPages.activePage == memoCategories[entry][1])
+                return static_cast<std::int32_t>(entry);
+    return -1;
+}
+
 // @verified - p
 void DrawMemoPageText(std::uint32_t bank, std::uint32_t index) {
     const std::int32_t textIndex = bank == 1 ? static_cast<std::int32_t>(index) : memoPages.borrowedText[index];
@@ -1527,13 +1536,7 @@ void DrawMemoPageText(std::uint32_t bank, std::uint32_t index) {
     const std::uint32_t language = static_cast<std::uint32_t>(GetLoadingScreenTextType(ResetSceneTextLanguage()));
     if (language - 4U <= 2U)
         scale *= 1.0f;
-    std::int32_t category = -1;
-    for (std::size_t entry = 0; entry < memoCategories.size(); ++entry) {
-        if (memoPages.activePage == memoCategories[entry][1] && (index & 0xfdU) == 0) {
-            category = static_cast<std::int32_t>(entry);
-            break;
-        }
-    }
+    const auto category = MemoPageCategory(index);
     nk_context &context = *GetNativeUiContext();
     context.style.window.fixed_background = nk_style_item_color(nk_rgba(0, 0, 0, 0));
     UI_SetFontFamily(3);
@@ -1934,7 +1937,14 @@ void RenderMemoNotebookPages() {
         memoPendingOpen = 0;
     }
     // RenderMemoNotebookPages visits the borrowed bank first, then the four live text targets.
-    if (memoForcePageRedraw) {
+    bool redraw = memoForcePageRedraw;
+#if SHENMUE_MODS_ENABLED
+    const bool handwriting = mods::Enabled(mods::Id::DreamcastNotebook);
+    static bool previousHandwriting = false;
+    redraw |= handwriting != previousHandwriting;
+    previousHandwriting = handwriting;
+#endif
+    if (redraw) {
         memoPages.dirty[0].fill(true);
         memoPages.dirty[1].fill(true);
     }
@@ -1965,6 +1975,17 @@ void RenderMemoNotebookPages() {
         for (std::uint32_t index = 0; index < 4; ++index) {
             if (!memoPages.dirty[bank][index])
                 continue;
+#if SHENMUE_MODS_ENABLED
+            if (handwriting) {
+                const auto page = bank == 1 ? static_cast<std::int32_t>(index) : memoPages.borrowedText[index];
+                if (page >= 0 && MemoPageCategory(index) < 0 &&
+                    mods::DrawNotebookPage(memoPages.targets[bank][index], memoPages.text[page].data(), MEMO_PAGE_WIDTH * 0.1f,
+                        MEMO_TEXT_FIRST_Y[bank], MEMO_TEXT_LINE_SPACING[bank] * MEMO_PAGE_HEIGHT / 10000.0f)) {
+                    memoPages.dirty[bank][index] = false;
+                    continue;
+                }
+            }
+#endif
             SetNuklearViewMatrix(orthographic);
             std::array<std::byte, 0x84> targets{};
             std::memcpy(targets.data(), &memoPages.targets[bank][index], sizeof(std::uint32_t));

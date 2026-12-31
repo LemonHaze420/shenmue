@@ -3,6 +3,7 @@
 #include "d3t/steam.hpp"
 #endif
 
+#include "enhancements/dreamcast_ui.hpp"
 #include "s1/ui_internal.hpp"
 
 namespace shenmue::s1 {
@@ -849,6 +850,9 @@ std ::int64_t LoadScreen_IsSelected() {
 }
 
 std::int64_t LoadScreen_Reset() {
+#if SHENMUE_MODS_ENABLED
+    mods::ReleaseLoadingScreen();
+#endif
     g_loadScreenPresentation.windows.fill(nullptr);
     return 0;
 }
@@ -863,6 +867,16 @@ std::int64_t LoadScreen_UpdateNowLoading() {
     const std::int32_t dots = static_cast<std::int32_t>(d3t ::GetSecondsByPerformanceQuery() * 2.0f) % 4;
     std::snprintf(g_loadScreenPresentation.nowLoading.data(), g_loadScreenPresentation.nowLoading.size(), "%s%s", InitAndRetrieveStringFromID("UILOADNOWL"),
         kLoadingDots[static_cast<std::size_t>(dots)]); // @text EN: "Now Loading" | JA: "ＮＯＷ　ＬＯＡＤＩＮＧ"
+#if SHENMUE_MODS_ENABLED
+    if (g_debugLoadingWidgetEnabled && mods::Enabled(mods::Id::DreamcastLoading) && g_loadScreenPresentation.imageSet) {
+        const auto alpha = [](std::size_t window) {
+            const auto *widget = g_loadScreenPresentation.windows[window];
+            return widget ? widget->alpha : 0.0f;
+        };
+        if (mods::DrawLoadingScreen(GNuklearWindow, alpha(kLoadScreenBlackBackground), alpha(0), alpha(kLoadScreenLoadingText)))
+            return 1;
+    }
+#endif
     if (g_debugLoadingWidgetEnabled != 0)
         UI_InputHandler(
             GNuklearWindow, static_cast<std::int32_t>(slot), 0, g_uiViewSlots[slot].widgetCount); // @text EN: "Now Loading" | JA: "ＮＯＷ　ＬＯＡＤＩＮＧ"

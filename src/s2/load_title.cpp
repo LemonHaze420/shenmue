@@ -35,6 +35,7 @@ void ReleaseNamedTexture_Wrapper(std::int32_t index);
 #include "s2/texture_dc.hpp"
 #include "s2/title_sprite_dc.hpp"
 #else
+#include "enhancements/dreamcast_ui.hpp"
 #include "s2/area_jump.hpp"
 
 #include "s2/date_time.hpp"
@@ -1409,6 +1410,10 @@ void DoLoadStuff(std::uint32_t author, bool nextStream) {
     }
     DisableFilmBarAndUpdateFramePacing();
     SetupLoadingScreen(shen_name(area), shen_name(titleSubarea), now, label, loadTitle.flags, loadTitle.stream, loadTitle.fadeMode, g_entryPoint);
+#if SHENMUE_MODS_ENABLED
+    mods::PrepareLoadingScreen(std::span{loadTitle.digitTextures}.first(loadTitle.digitCount), loadTitle.titleTexture, g_loadScreenSpriteTexture,
+        now.year, now.month, now.day, now.week, now.hour, now.minute, loadTitle.floorTexture, loadTitle.stream, loadTitle.flags);
+#endif
 }
 
 // @verified - p

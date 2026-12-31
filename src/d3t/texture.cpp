@@ -976,7 +976,7 @@ void UnmapGpu(std::uint32_t textureHandle) {
 } // namespace Texture2D
 #endif
 
-#if defined(SHENMUE_D3T_LINUX)
+#if defined(_WIN32) || defined(SHENMUE_D3T_LINUX)
 bool UploadTexture2DSubresource(std::uint32_t textureHandle, std::uint32_t mip, std::uint32_t layer, const void *data, std::uint32_t size, std::uint32_t rowPitch) {
     const TextureLock lock;
     TextureResource *const resource = GetTextureResource(textureHandle);

@@ -47,6 +47,8 @@ enum class Id : std::uint8_t {
 #if SHENMUE_IS_S2 && SHENMUE_ENHANCEMENT_S2_SITTING
     Sitting,
 #endif
+    DreamcastNotebook,
+    DreamcastLoading,
     Count
 };
 enum class Kind : std::uint8_t { Toggle, List, Slider };

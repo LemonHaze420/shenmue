@@ -1,5 +1,6 @@
 #include "s1/task/cdtt.hpp"
 
+#include "enhancements/dreamcast_ui.hpp"
 #include "s1/boot.hpp"
 #include "s1/frame_pipeline.hpp"
 #include "s1/simple_shader.hpp"
@@ -289,6 +290,11 @@ void RenderLoadingScreen(std::int32_t name) {
     g_cdttViewFilename = filename;
     LoadLoadingScreenImage(
         name, loadIndex, specialDateIndex, now.year, now.month, now.day, now.dayOfWeek, now.hours, now.minutes, now.hours >= 12, filename, g_cdttMode);
+#if SHENMUE_MODS_ENABLED
+    const auto header = g_cdttSpecialDateSurface >= 0 ? g_cdttSpecialDateSurface : g_cdttHeaderSurface;
+    mods::PrepareLoadingScreen(std::span{g_cdttLoadNumSurfaces}.first(g_cdttLoadNumCount), header, g_loadingSprite,
+        now.year, now.month, now.day, now.dayOfWeek, now.hours, now.minutes);
+#endif
 }
 
 

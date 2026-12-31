@@ -1,6 +1,6 @@
 #include "enhancements/ending.hpp"
 #include "enhancements/panels.hpp"
-#include "enhancements/misc_mods.hpp"
+#include "enhancements/dreamcast_ui.hpp"
 #include "s2/enhancements/tai_chi.hpp"
 #include "s2/enhancements/sitting.hpp"
 #include "auto_test.hpp"
@@ -1691,6 +1691,17 @@ std::int64_t RenderLoadingScreenDefinition() {
     text.assign(GetLocalizedSceneText("UILOADNOWL")); // @text EN: "Now Loading" | JA: "ＮＯＷ　ＬＯＡＤＩＮＧ"
     text.append(LOADING_DOTS[phase]);
     UpdateLoadingScreenLabels();
+#if SHENMUE_MODS_ENABLED
+    if (mods::Enabled(mods::Id::DreamcastLoading) && !loadingScreen.collectionPoster &&
+        loadingScreen.fadeMode != 1 && loadingScreen.fadeMode != 6 && loadingScreen.fadeMode != 8) {
+        const auto alpha = [](LoadingWindow index) {
+            const auto *window = UI_GetWindow(loadingScreen.windows[index]);
+            return window ? window->alpha : 0.0f;
+        };
+        if (mods::DrawLoadingScreen(*GetNativeUiContext(), alpha(LoadingBlackBackground), alpha(LoadingBackground), alpha(LoadingText)))
+            return 1;
+    }
+#endif
     uiUpdateWithColour(*GetNativeUiContext(), g_uiElements[static_cast<std::size_t>(UIElement::LoadingScreen)].config.uiHandleIndex);
     return 1;
 }
@@ -1726,6 +1737,9 @@ std::int64_t DestroyLoadingScreenDefinition() {
 }
 
 std::int64_t ResetLoadingScreenDefinition() {
+#if SHENMUE_MODS_ENABLED
+    mods::ReleaseLoadingScreen();
+#endif
     loadingScreen.windows.fill(-1);
     loadingScreen.animations.fill(-1);
     return 1;

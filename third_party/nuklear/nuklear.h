@@ -437,6 +437,7 @@ struct nk_recti {short x,y,w,h;};
 typedef char nk_glyph[NK_UTF_SIZE];
 typedef union {void *ptr; int id;} nk_handle;
 /* Shenmue: rotate (1 turns the image's quad about its centre) and angle (radians) are the games' additions. */
+enum nk_image_transform {NK_IMAGE_ROTATE = 1, NK_IMAGE_FLIP_Y = 2};
 struct nk_image {nk_handle handle;unsigned short w,h;unsigned short region[4];int rotate;float angle;};
 struct nk_cursor {struct nk_image img; struct nk_vec2 size, offset;};
 struct nk_scroll {unsigned short x, y;};
@@ -7361,12 +7362,17 @@ nk_draw_list_push_rect_uv(struct nk_draw_list *list, struct nk_vec2 a,
     if (!list) return;
 
     nk_color_fv(&col.r, color);
+    if (rotate == NK_IMAGE_FLIP_Y) {
+        const float y = uva.y;
+        uva.y = uvc.y;
+        uvc.y = y;
+    }
     uvb = nk_vec2(uvc.x, uva.y);
     uvd = nk_vec2(uva.x, uvc.y);
     b = nk_vec2(c.x, a.y);
     d = nk_vec2(a.x, c.y);
     /* Shenmue: a rotated image turns its corners about the quad's centre */
-    if (rotate == 1) {
+    if (rotate == NK_IMAGE_ROTATE) {
         const float cs = cosf(angle);
         const float sn = sinf(angle);
         const float mx = (c.x - a.x) * 0.5f + a.x;

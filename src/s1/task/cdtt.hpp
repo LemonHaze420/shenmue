@@ -9,6 +9,8 @@
 
 namespace shenmue::s1 {
 
+extern std::int32_t g_loadingSprite;
+
 using CDTTMode = UICdttMode;
 
 enum class CDTTWidgetId : std::uint8_t {

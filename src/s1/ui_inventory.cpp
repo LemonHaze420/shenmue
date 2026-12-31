@@ -1,5 +1,5 @@
 #include "s1/ui_internal.hpp"
-#include "enhancements/misc_mods.hpp"
+#include "enhancements/dreamcast_ui.hpp"
 
 #include "common/keyboard.hpp"
 #include "s1/ui_collection.hpp"
@@ -528,7 +528,14 @@ std::int64_t PrepareNotebookBuffers() {
         g_hudPromptJinguruIconOverrideActive = 0;
         g_debugNotebookOpenRequested = 0;
     }
-    if (g_debugNotebookRedraw) {
+    bool redraw = g_debugNotebookRedraw;
+#if SHENMUE_MODS_ENABLED
+    const bool handwriting = mods::Enabled(mods::Id::DreamcastNotebook);
+    static bool previousHandwriting = false;
+    redraw |= handwriting != previousHandwriting;
+    previousHandwriting = handwriting;
+#endif
+    if (redraw) {
         g_notebookRightPageFlags.fill(1);
         g_notebookLeftPageFlags.fill(1);
     }
@@ -538,6 +545,15 @@ std::int64_t PrepareNotebookBuffers() {
         for (std::uint8_t page = 0; page < 4; ++page) {
             if (flags[page] != 1)
                 continue;
+#if SHENMUE_MODS_ENABLED
+            if (handwriting) {
+                const char *text = side == 1 ? g_memoText[page].data() : g_memoTextPages[page];
+                if (mods::DrawNotebookPage(textures[page], text, 30.0f, side == 1 ? 58.0f : 0.0f, side == 1 ? 28.928f : 61.44f)) {
+                    flags[page] = 0;
+                    continue;
+                }
+            }
+#endif
             if (BeginNuklearFrame(g_RenderDeviceContext, textures[page]))
                 Notebook_DrawPageText(side, page, textures[page]);
             flags[page] = 0;
