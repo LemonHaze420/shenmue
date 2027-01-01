@@ -171,12 +171,12 @@ float lookupFog(float inverseDepth) {
     uint index = min(127u, uint(exponent) * 16u + uint(mantissa));
     return mix(fogValue(index), fogValue(min(index + 1u, 127u)), fract(mantissa));
 }
-vec4 nativeTextureSample() {
+vec4 nativeTextureSample(float depth) {
     if ((flags & 8192u) != 0u && ((nativeTsp >> 13u) & 3u) >= 2u)
         return texture(image, pixel.uv);
     float level = 0.0;
     if ((flags & 8192u) != 0u) {
-        vec4 derivatives = pixel.mipNumerators / (pixel.nativeDepth * pixel.nativeDepth);
+        vec4 derivatives = pixel.mipNumerators / (depth * depth);
         float squared = max(dot(derivatives.xy, derivatives.xy), dot(derivatives.zw, derivatives.zw));
         float d = sqrt(max(squared, 0.0)) * float((nativeTsp >> 8u) & 15u) * 0.25;
         level = min(float(textureQueryLevels(image) - 1), max(0.0, floor(log2(max(d, 1.0)))));
@@ -184,7 +184,10 @@ vec4 nativeTextureSample() {
     return textureLod(image, pixel.uv, level);
 }
 void main() {
-    vec4 texel = (flags & 1u) != 0u ? nativeTextureSample() : vec4(1);
+    float depth = pixel.nativeDepth;
+    if (isnan(depth) || isinf(depth))
+        depth = gl_FragCoord.z / depthScale;
+    vec4 texel = (flags & 1u) != 0u ? nativeTextureSample(depth) : vec4(1);
     uint fogMode = (flags >> 9u) & 3u;
     vec4 baseColour = pixel.diffuse, offsetColour = pixel.specular;
     if ((flags & 256u) != 0u) {
@@ -193,7 +196,7 @@ void main() {
     }
     uint combineFlags = flags;
     if (fogMode == 3u) {
-        baseColour = vec4(fogTableColour.rgb, lookupFog(pixel.nativeDepth));
+        baseColour = vec4(fogTableColour.rgb, lookupFog(depth));
         combineFlags |= 16u;
     }
     vec4 result = (flags & 2u) != 0u ? bumpColour(texel, offsetColour, baseColour, (flags >> 2u) & 3u, (combineFlags & 16u) != 0u) :
@@ -202,7 +205,7 @@ void main() {
     if ((flags & 2048u) != 0u)
         result = clamp(result, colourMinimum, colourMaximum);
     if (fogMode == 0u)
-        result.rgb = mix(result.rgb, fogTableColour.rgb, lookupFog(pixel.nativeDepth));
+        result.rgb = mix(result.rgb, fogTableColour.rgb, lookupFog(depth));
     else if (fogMode == 1u && (flags & 64u) != 0u && (flags & 2u) == 0u)
         result.rgb = mix(result.rgb, fogVertexColour.rgb, pixel.specular.a);
     uint filterMode = (nativeTsp >> 13u) & 3u;
@@ -216,13 +219,13 @@ void main() {
         result.a = 1.0;
     }
 #ifdef GATHER
-    if (pixel.nativeDepth <= 0.0 || isnan(pixel.nativeDepth) || isinf(pixel.nativeDepth))
+    if (depth <= 0.0 || isnan(depth) || isinf(depth))
         discard;
     uint index = atomicAdd(used, 1u) + 1u;
     if (index >= fragments.length())
         return;
     uint previous = atomicExchange(heads[pixelIndex()], index);
-    fragments[index] = Fragment(result, pixel.nativeDepth, gl_FragCoord.z, submission, uint(gl_PrimitiveID), nativeTsp, nativeIsp, previous, 0u);
+    fragments[index] = Fragment(result, depth, gl_FragCoord.z, submission, uint(gl_PrimitiveID), nativeTsp, nativeIsp, previous, 0u);
 #else
     outputColour = result;
 #endif
