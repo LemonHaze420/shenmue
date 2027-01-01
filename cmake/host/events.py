@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Build native Dreamcast event DLLs from the shared recovered C sources."""
-
 import argparse
 import concurrent.futures
 import functools
@@ -36,10 +34,10 @@ def run(arguments, log, output=None, discovery=False):
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb") as errors:
         if output is None:
-            result = subprocess.run([str(x) for x in arguments], stdout=errors, stderr=subprocess.STDOUT)
+            result = subprocess.run(arguments, stdout=errors, stderr=subprocess.STDOUT)
         else:
             with output.open("wb") as result_file:
-                result = subprocess.run([str(x) for x in arguments], stdout=result_file, stderr=errors)
+                result = subprocess.run(arguments, stdout=result_file, stderr=errors)
     if result.returncode:
         if discovery and output is not None and output.is_file():
             diagnostics = re.findall(r"^.*: (?:fatal )?error: (.*)$", log.read_text(encoding="utf-8"), re.M)
@@ -49,17 +47,6 @@ def run(arguments, log, output=None, discovery=False):
         raise BuildError(f"Command failed ({result.returncode}); see {log}")
 
 
-def compiler_path(path):
-    return str(path)
-
-
-def ast_path(value):
-    if not value:
-        return None
-    value = value.replace("\\", "/")
-    return Path(value)
-
-
 def host_assembly(source):
     source = re.sub(r'__asm__\s*\(\s*"(?:fr|r)(?:[0-9]|1[0-5])"\s*\)', "", source)
     source = re.sub(r'__asm__\s*\(\s*"fsqrt %0"\s*:\s*"=f"\s*\((\w+)\)\s*:\s*"0"\s*\((\w+)\)\s*\)', r"\1 = __builtin_sqrtf(\2)", source)
@@ -67,14 +54,10 @@ def host_assembly(source):
 
 
 def event_header(source, table_entries=850):
-    replacements = {
-        '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : reg)':
-            '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : "memory")',
-    }
-    for old, new in replacements.items():
-        if source.count(old) != 1:
-            raise BuildError(f"Unexpected event ABI macro: {old}")
-        source = source.replace(old, new)
+    clobber = '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : reg)'
+    if source.count(clobber) != 1:
+        raise BuildError("Unexpected SHENMUE_EVENT_CLOBBER definition")
+    source = source.replace(clobber, '#define SHENMUE_EVENT_CLOBBER(reg) __asm__ ("" : : : "memory")')
     for name, native_type in RESIDENT_DATA.items():
         pattern = re.compile(r"^extern ([^;\n]*\b" + name + r"(?:\[[^]]*\])?)\s*;", re.M)
         source, count = pattern.subn(r"__declspec(dllimport) extern \1;", source)
@@ -97,22 +80,25 @@ def qualify(trees, repository, directory):
     bodies, imports, inputs, register_labels = {}, {}, {}, {}
     last_file = None
 
-    def destination(path):
-        if path is None:
-            return None
-        if path.is_relative_to(directory):
-            return path
-        if path.is_relative_to(repository / "src"):
-            return directory / "include" / path.relative_to(repository / "src")
-        return None
-
-    def input_bytes(path):
-        if path not in inputs:
-            try:
-                inputs[path] = path.read_bytes()
-            except FileNotFoundError:
-                inputs[path] = None
-        return inputs[path]
+    def declarations(files, name, offset):
+        for filename in files:
+            if not filename:
+                continue
+            path = Path(filename.replace("\\", "/"))
+            if path.is_relative_to(directory):
+                target = path
+            elif path.is_relative_to(repository / "src"):
+                target = directory / "include" / path.relative_to(repository / "src")
+            else:
+                continue
+            if path not in inputs:
+                try:
+                    inputs[path] = path.read_bytes()
+                except FileNotFoundError:
+                    inputs[path] = None
+            data = inputs[path]
+            if data is not None and data[offset:offset + len(name)] == name.encode():
+                yield target, data
 
     def walk(node, current=None):
         nonlocal last_file
@@ -120,53 +106,34 @@ def qualify(trees, repository, directory):
         if explicit:
             last_file = explicit
         current = explicit or current or last_file
-        kind = node.get("kind")
+        storage = node.get("storageClass")
         name = node.get("name", "")
-        location = node.get("loc", {})
-        beginning = node.get("range", {}).get("begin", {})
-        if kind == "VarDecl" and node.get("storageClass") == "extern" and name in RESIDENT_DATA:
-            if "offset" in location and "offset" in beginning:
-                for value in (current, last_file):
-                    path = ast_path(value)
-                    target = destination(path)
-                    if path is None or target is None:
+        offset = node.get("loc", {}).get("offset")
+        if node.get("kind") == "VarDecl" and offset is not None:
+            if storage == "extern" and name in RESIDENT_DATA:
+                start = node.get("range", {}).get("begin", {}).get("offset")
+                if start is not None:
+                    for target, data in declarations((current, last_file), name, offset):
+                        line_start = data.rfind(b"\n", 0, start) + 1
+                        if b"dllimport" not in data[line_start:offset] and data[start:start + 6] == b"extern":
+                            bodies.setdefault(target, data)
+                            imports.setdefault(target, set()).add(start)
+                        break
+            elif storage == "register":
+                for attribute in node.get("inner", []):
+                    begin = attribute.get("range", {}).get("begin", {})
+                    if attribute.get("kind") != "AsmLabelAttr" or "offset" not in begin:
                         continue
-                    data = input_bytes(path)
-                    if data is None:
-                        continue
-                    offset, start = location["offset"], beginning["offset"]
-                    if data[offset:offset + len(name)] != name.encode():
-                        continue
-                    line_start = data.rfind(b"\n", 0, start) + 1
-                    if b"dllimport" not in data[line_start:offset] and data[start:start + 6] == b"extern":
+                    for target, data in declarations((current, last_file), name, offset):
+                        start = data.rfind(b"__asm__", offset, begin["offset"])
+                        if start < 0:
+                            continue
+                        label = re.match(rb'__asm__\s*\(\s*"(?:fr|r)(?:[0-9]|1[0-5])"\s*\)', data[start:])
+                        if label is None:
+                            raise BuildError(f"Unsupported native register annotation: {name}")
                         bodies.setdefault(target, data)
-                        imports.setdefault(target, set()).add(start)
-                    break
-        if kind == "VarDecl" and node.get("storageClass") == "register" and "offset" in location:
-            for attribute in node.get("inner", []):
-                begin = attribute.get("range", {}).get("begin", {})
-                if attribute.get("kind") != "AsmLabelAttr" or "offset" not in begin:
-                    continue
-                for value in (current, last_file):
-                    path = ast_path(value)
-                    target = destination(path)
-                    if path is None or target is None:
-                        continue
-                    data = input_bytes(path)
-                    if data is None:
-                        continue
-                    offset = location["offset"]
-                    if data[offset:offset + len(name)] != name.encode():
-                        continue
-                    start = data.rfind(b"__asm__", offset, begin["offset"])
-                    if start < 0:
-                        continue
-                    label = re.match(rb'__asm__\s*\(\s*"(?:fr|r)(?:[0-9]|1[0-5])"\s*\)', data[start:])
-                    if label is None:
-                        raise BuildError(f"Unsupported native register annotation: {name}")
-                    bodies.setdefault(target, data)
-                    register_labels.setdefault(target, set()).add((start, start + label.end()))
-                    break
+                        register_labels.setdefault(target, set()).add((start, start + label.end()))
+                        break
         for child in node.get("inner", []):
             walk(child, current)
 
@@ -177,7 +144,6 @@ def qualify(trees, repository, directory):
         file.unlink()
     for path in imports.keys() | register_labels.keys():
         data = bodies[path]
-        # Physical SH4 allocation hints have no host-register equivalent.
         for start, end in register_labels.get(path, ()):
             data = data[:start] + b" " * (end - start) + data[end:]
         for offset in sorted(imports.get(path, ()), reverse=True):
@@ -298,9 +264,10 @@ def generate(manifest, output, platform="windows"):
                         f'{prefix}_table_bytes, {prefix}_resident_table}},\n')
         else:
             rows.append(f'    {{{json.dumps(module["event"])}, L"{module["name"]}.dll", {module["bytes"]}, {{{fields}}}, nullptr, nullptr, nullptr}},\n')
-    rows = declarations + rows
-    rows.append("};\n")
-    (include / "event_modules.inc").write_text("".join(rows), encoding="utf-8")
+    path = include / "event_modules.inc"
+    content = "".join(declarations + rows) + "};\n"
+    if not path.exists() or path.read_text(encoding="utf-8") != content:
+        path.write_text(content, encoding="utf-8")
 
 
 @functools.lru_cache(maxsize=None)
@@ -351,11 +318,12 @@ def assembly_header(path):
     return encoded if encoded != original else None
 
 
-def module_fingerprint(module, manifest, options, imports):
+def module_fingerprint(module, manifest, options, imports, dependencies):
     inputs = {
         "module": module,
         "definitions": manifest["definitions"],
-        "dependencies": module_inputs(module, options.source_dir),
+        "dependencies": dependencies,
+        "table_entries": manifest["table_entries"],
         "script": file_digest(Path(__file__)),
         "resident_data": file_digest(options.source_dir / "src/s2/events/event_resident.ld"),
         "compiler": file_digest(Path(options.clang)),
@@ -386,27 +354,27 @@ def build_module(module, manifest, options, imports):
     directory.mkdir(parents=True, exist_ok=True)
     linux = options.platform == "linux"
     destination = options.build_dir / "events" / (module["name"] + (".o" if linux else ".dll"))
-    fingerprint = module_fingerprint(module, manifest, options, imports)
+    dependencies = module_inputs(module, options.source_dir)
+    fingerprint = module_fingerprint(module, manifest, options, imports, dependencies)
     cache_file = directory / "state.json"
     if cache_file.is_file() and destination.is_file():
         cached = json.loads(cache_file.read_text(encoding="utf-8"))
         if cached.get("fingerprint") == fingerprint and cached.get("dll_sha256") == hashlib.sha256(destination.read_bytes()).hexdigest():
             return module["name"] + " (unchanged)"
-    # Generated qualification overlays must never outlive their source headers.
     shutil.rmtree(directory / "include", ignore_errors=True)
     event = directory / "include/s2/events/event_dc.h"
     event.parent.mkdir(parents=True, exist_ok=True)
     event.write_text(event_header((options.source_dir / "src/s2/events/event_dc.h").read_text(encoding="utf-8"), manifest["table_entries"]), encoding="utf-8")
     source_root = options.source_dir / "src"
-    for dependency in module_inputs(module, options.source_dir):
+    for dependency in dependencies:
         header = options.source_dir / dependency
         if header.suffix not in (".h", ".hpp", ".inc", ".inl", ".c", ".cpp") or header == source_root / "s2/events/event_dc.h":
             continue
-        encoded = assembly_header(header)
-        if encoded is not None:
+        adjusted = assembly_header(header)
+        if adjusted is not None:
             target = directory / "include" / header.relative_to(source_root)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(encoded, encoding="utf-8")
+            target.write_text(adjusted, encoding="utf-8")
     includes = [directory / "include", source_root]
     definitions = ["-D" + value for value in manifest["definitions"]]
     triple = "i686-pc-linux-gnu" if linux else "i686-pc-windows-msvc"
@@ -446,11 +414,11 @@ def build_module(module, manifest, options, imports):
             source += f"\nconst unsigned __host_size_{symbol} = sizeof({symbol});\n"
         file.write_text(source, encoding="utf-8")
         qualified_parent = directory / "include" / original.parent.relative_to(source_root)
-        arguments = flags + ["-I" + compiler_path(path) for path in includes + [qualified_parent, original.parent]] + definitions
+        arguments = flags + [f"-I{path}" for path in includes + [qualified_parent, original.parent]] + definitions
         arguments += ["-D" + value for value in unit["definitions"]]
         arguments += ['-D__FILE__=' + json.dumps(unit["file"])]
         ast = directory / (unit["name"] + ".ast.json")
-        run([options.clang] + arguments + ["-Xclang", "-ast-dump=json", "-fsyntax-only", compiler_path(file)],
+        run([options.clang] + arguments + ["-Xclang", "-ast-dump=json", "-fsyntax-only", file],
             directory / (unit["name"] + ".ast.log"), ast, discovery=True)
         prepared.append((unit, file, arguments, owned, ast))
     qualify([item[4] for item in prepared], options.source_dir, directory)
@@ -471,7 +439,7 @@ def build_module(module, manifest, options, imports):
         lowered = directory / (unit["name"] + ".ll")
         lowered.write_text(source, encoding="utf-8")
         obj = directory / (unit["name"] + ".obj")
-        run([options.clang] + backend + [compiler_path(lowered), "-o", compiler_path(obj)], directory / (unit["name"] + ".backend.log"))
+        run([options.clang] + backend + [lowered, "-o", obj], directory / (unit["name"] + ".backend.log"))
         objects.append(obj)
     entry = module["entry"]
     parameter = entry["parameter"]
@@ -480,8 +448,8 @@ def build_module(module, manifest, options, imports):
     if entry.get("header"):
         wrapper += '#include "' + entry["header"] + '"\n'
     wrapper += "".join(f"void __host_init_{name}(void);\n" for name in calls)
-    export, prefix = ("", "s2ev_" + module["name"]) if linux else ("__declspec(dllexport) ", "s2")
-    exported = prefix + ("_" if linux else "_event_")
+    export = "" if linux else "__declspec(dllexport) "
+    exported = f"s2ev_{module['name']}_" if linux else "s2_event_"
     wrapper += f"{export}void {exported}init_data(void) {{\n" + "".join(f"    __host_init_{name}();\n" for name in calls) + "}\n"
     wrapper += f"{export}unsigned {exported}table_bytes(void) {{ return sizeof(FTBL); }}\n"
     wrapper += f"{export}const void *{exported}resident_table(void) {{ return &FTBL; }}\n"
@@ -494,24 +462,21 @@ def build_module(module, manifest, options, imports):
     driver = directory / "entry.c"
     driver.write_text(wrapper, encoding="utf-8")
     driver_object = directory / "entry.obj"
-    run([options.clang] + flags + ["-I" + compiler_path(path) for path in includes] + definitions +
-        ["-O2"] + runtime + ["-c", compiler_path(driver), "-o", compiler_path(driver_object)], directory / "entry.log")
+    run([options.clang] + flags + [f"-I{path}" for path in includes] + definitions +
+        ["-O2"] + runtime + ["-c", driver, "-o", driver_object], directory / "entry.log")
     destination.parent.mkdir(exist_ok=True)
     if linux:
         combined = directory / "combined.o"
         run([options.linker, "-r", "-o", combined] + objects + [driver_object], directory / "link.log")
         kept = [f"--keep-global-symbol={exported}{name}" for name in ("init_data", "table_bytes", "resident_table", "entry")]
         run([options.objcopy] + kept + [combined, destination], directory / "localize.log")
-        cache_file.write_text(json.dumps({"fingerprint": fingerprint,
-                                        "dll_sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}, indent=2) + "\n", encoding="utf-8")
-        return module["name"]
-    arguments = [options.clang, "-target", "i686-pc-windows-msvc", "-shared", "-fuse-ld=lld", "-fms-runtime-lib=static"]
-    arguments += [compiler_path(path) for path in objects + [driver_object, imports]]
-    arguments += ["-Xlinker", "/Brepro", "-Xlinker", "/BASE:" + module["base"], "-Xlinker", "/DYNAMICBASE:NO",
-                  "-Xlinker", "legacy_stdio_definitions.lib", "-o", compiler_path(destination)]
-    run(arguments, directory / "link.log")
-    cache_file.write_text(json.dumps({"fingerprint": fingerprint,
-                                    "dll_sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}, indent=2) + "\n", encoding="utf-8")
+    else:
+        arguments = [options.clang, "-target", triple, "-shared", "-fuse-ld=lld", *runtime, *objects, driver_object, imports]
+        arguments += ["-Xlinker", "/Brepro", "-Xlinker", "/BASE:" + module["base"], "-Xlinker", "/DYNAMICBASE:NO",
+                      "-Xlinker", "legacy_stdio_definitions.lib", "-o", destination]
+        run(arguments, directory / "link.log")
+    state = {"fingerprint": fingerprint, "dll_sha256": hashlib.sha256(destination.read_bytes()).hexdigest()}
+    cache_file.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     return module["name"]
 
 
@@ -548,7 +513,7 @@ def main():
         imports = options.build_dir / "gamejam-native.lib"
         if not imports.is_file() or not definition.is_file() or definition.read_text(encoding="utf-8") != content:
             definition.write_text(content, encoding="utf-8")
-            run([options.dlltool, "-m", "i386", "-d", compiler_path(definition), "-l", compiler_path(imports)],
+            run([options.dlltool, "-m", "i386", "-d", definition, "-l", imports],
                 options.build_dir / "imports.log")
     modules = [item for item in manifest["modules"] if not options.module or item["name"] in options.module]
     if options.module and len(modules) != len(set(options.module)):
@@ -558,13 +523,8 @@ def main():
     try:
         for future in concurrent.futures.as_completed(pending):
             print("Built event", future.result(), flush=True)
-    except BaseException:
-        for future in pending:
-            future.cancel()
-        executor.shutdown(wait=True, cancel_futures=True)
-        raise
     finally:
-        executor.shutdown(wait=True)
+        executor.shutdown(wait=True, cancel_futures=True)
 
 
 if __name__ == "__main__":

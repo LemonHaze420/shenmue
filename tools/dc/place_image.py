@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 from check_image import generated, inspect, read_symbols, write_rows
-from match_image import Elf, compare, reference_bytes, write
+from match_image import Elf, compare, linked_name as norm, reference_bytes, write
 
 
 def run(command, build, env, log):
@@ -34,8 +34,6 @@ def measure(elf_path, binary, reference, config, config_dir, output):
         raise ValueError("Placed image does not have the original file size")
     elf = Elf(elf_path.read_bytes())
     names = {}
-    norm = lambda n: re.sub(r"(_GLOBAL_\.N\.src_[A-Za-z0-9_]*?\.cpp)[A-Za-z0-9]{6}", r"\1XXXXXX",
-                            re.sub(r"\d+_GLOBAL_\.N\.(?:[A-Za-z0-9_.]*?_)?src_", "_GLOBAL_.N.src_", n))
     for _, name, symbol in elf.symbols():
         if symbol[3] & 15 == 2:
             names.setdefault(norm(name), symbol[1])

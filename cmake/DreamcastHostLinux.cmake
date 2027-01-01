@@ -1,141 +1,55 @@
-find_program(SHENMUE_HOST_CLANG NAMES clang-17 clang REQUIRED)
-get_filename_component(_host_llvm_directory "${SHENMUE_HOST_CLANG}" REALPATH)
-get_filename_component(_host_llvm_directory "${_host_llvm_directory}" DIRECTORY)
-find_program(SHENMUE_HOST_LLD NAMES ld.lld HINTS "${_host_llvm_directory}" REQUIRED)
-find_program(SHENMUE_HOST_OBJCOPY NAMES llvm-objcopy HINTS "${_host_llvm_directory}" REQUIRED)
-find_program(SHENMUE_HOST_NM NAMES llvm-nm HINTS "${_host_llvm_directory}" REQUIRED)
-find_program(SHENMUE_HOST_CXXFILT NAMES llvm-cxxfilt HINTS "${_host_llvm_directory}" REQUIRED)
-find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-foreach(_host_library shenmue_common shenmue_d3t shenmue_gfx_standalone)
-  if(TARGET ${_host_library})
-    target_compile_options(${_host_library} PRIVATE -msse2 -mfpmath=sse)
-  endif()
-endforeach()
-set(_host_tools "${CMAKE_CURRENT_SOURCE_DIR}/cmake/host")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-  "${_host_tools}/prepare.py" "${_host_tools}/sources.json" "${SHENMUE_DC_HOST_EVENT_MANIFEST}")
-set(_host_source "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/dc/host")
-set(SHENMUE_DC_HOST_BUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/${_host_cache}" CACHE PATH "Native compilation cache")
-set(SHENMUE_DC_HOST_EVENT_JOBS 4 CACHE STRING "Concurrent native event compilations")
-set(_host_build "${SHENMUE_DC_HOST_BUILD_DIR}")
-set(_host_sdk "${_host_build}/sdk")
-execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/prepare.py"
-  --sdk "${SHENMUE_DC_SDK_INCLUDE}" ${_host_font_args} --output "${_host_sdk}" --platform linux
-  COMMAND_ERROR_IS_FATAL ANY)
-set(_host_event_options --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --build-dir "${_host_build}" --clang "${SHENMUE_HOST_CLANG}"
-  --manifest "${SHENMUE_DC_HOST_EVENT_MANIFEST}" --platform linux --iconv "${SHENMUE_DC_ICONV}"
-  --linker "${SHENMUE_HOST_LLD}" --objcopy "${SHENMUE_HOST_OBJCOPY}")
-execute_process(COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py" ${_host_event_options} --generate-only COMMAND_ERROR_IS_FATAL ANY)
+shenmue_host_object(src/api/audio_faudio.cpp platform)
 
-if(NOT SHENMUE_GFX_OPENGL)
-set(_host_present_header "${_host_build}/include/native_present.h")
-add_custom_command(OUTPUT "${_host_present_header}"
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${_host_build}/include"
-  COMMAND shenmue_shader_compiler "${_host_source}/render/present_ps.hlsl" "${_host_present_header}" native_present_ps ps_5_0 "${_host_source}/render"
-  DEPENDS "${_host_source}/render/present_ps.hlsl" shenmue_shader_compiler VERBATIM)
-add_custom_target(gamejam_native_shaders DEPENDS "${_host_present_header}")
-
-endif()
-
-set(_host_defines ${_host_asset_defines})
-if(SHENMUE_GFX_OPENGL)
-  list(APPEND _host_defines --define SHENMUE_GFX_OPENGL=1)
-else()
-  list(APPEND _host_defines --define SHENMUE_D3T_LINUX=1)
-endif()
-if(SHEN_AUTO_TEST_ENABLED)
-  list(APPEND _host_defines --define SHEN_AUTO_TEST_ENABLED=1)
-endif()
-set(_host_platform_includes "${OPENSSL_INCLUDE_DIR}")
-if(NOT SHENMUE_GFX_OPENGL)
-  list(APPEND _host_platform_includes "${SHENMUE_DXVK_INCLUDE_DIR}" "${SHENMUE_VKD3D_SHADER_INCLUDE_DIR}")
-endif()
-foreach(_host_library SDL2::SDL2 FAudio::FAudio)
-  get_target_property(_host_library_includes ${_host_library} INTERFACE_INCLUDE_DIRECTORIES)
-  list(APPEND _host_platform_includes ${_host_library_includes})
-endforeach()
-set(_host_objects)
-function(shenmue_host_object relative mode)
-  string(MAKE_C_IDENTIFIER "${relative}" name)
-  set(object "${_host_build}/objects/${name}.o")
-  set(includes)
-  foreach(directory IN LISTS ZLIB_INCLUDE_DIRS)
-    list(APPEND includes --include "${directory}")
+if(_host_s2)
+  find_program(SHENMUE_HOST_NM NAMES llvm-nm HINTS "${_host_llvm_directory}" REQUIRED)
+  find_program(SHENMUE_HOST_CXXFILT NAMES llvm-cxxfilt HINTS "${_host_llvm_directory}" REQUIRED)
+  set(_host_alias_options --cxxfilt "${SHENMUE_HOST_CXXFILT}")
+  set(_host_alias_target gamejam_native_aliases)
+  string(JSON _host_module_count LENGTH "${_host_manifest}" modules)
+  math(EXPR _host_last_module "${_host_module_count} - 1")
+  set(_host_event_objects)
+  foreach(index RANGE ${_host_last_module})
+    string(JSON _host_module_name GET "${_host_manifest}" modules ${index} name)
+    list(APPEND _host_event_objects "${_host_build}/events/${_host_module_name}.o")
   endforeach()
-  if(mode STREQUAL "windows")
-    foreach(directory IN LISTS _host_platform_includes)
-      list(APPEND includes --include "${directory}")
-    endforeach()
-  endif()
-  set(build_info "")
-  if(relative STREQUAL "src/platform/dc/host/system.cpp")
-    list(APPEND includes --include "${CMAKE_CURRENT_BINARY_DIR}/generated")
-    set(build_info "${CMAKE_CURRENT_BINARY_DIR}/generated/shenmue_internal.h")
-  endif()
-  add_custom_command(OUTPUT "${object}"
-    COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/compile.py" --clang "${SHENMUE_HOST_CLANG}" --platform linux
-      --source "${CMAKE_CURRENT_SOURCE_DIR}/${relative}" --output "${object}"
-      --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --sdk-dir "${_host_sdk}" --sdk-source "${SHENMUE_DC_SDK_INCLUDE}"
-      --mode "${mode}" --target "${SHENMUE_DC_TARGET}" --include "${_host_build}/include" ${includes} ${_host_defines}
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${relative}" "${_host_tools}/compile.py" "${_host_source}/prelude.hpp" "${_host_present_header}"
-      "${_host_tools}/prepare.py" ${build_info}
-    DEPFILE "${_host_build}/objects/${name}.d"
+  add_custom_target(gamejam_native_events
+    COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py" ${_host_event_options} --jobs "${SHENMUE_DC_HOST_EVENT_JOBS}"
+    BYPRODUCTS ${_host_event_objects}
     VERBATIM)
-  set_source_files_properties("${object}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
-  set(_host_objects ${_host_objects} "${object}" PARENT_SCOPE)
-endfunction()
-shenmue_host_options()
-
-shenmue_s2_resident_objects()
-set(_host_resident_objects ${_host_objects})
-foreach(source IN ITEMS main.cpp linux.cpp door_header.c events/event_loader.cpp render/gpu.cpp render/pvr.cpp
-    render/shadow.cpp render/bump.cpp audio/backend.cpp audio/adxt.cpp audio/ahx.cpp
-    services/files.cpp services/backup.cpp services/dma.cpp)
-  shenmue_host_object("src/platform/dc/host/${source}" windows)
-endforeach()
-if(SHENMUE_GFX_OPENGL)
-  shenmue_host_object(src/platform/dc/host/render/gl/client.cpp windows)
+  set_source_files_properties(${_host_event_objects} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 else()
-  shenmue_host_object(src/platform/dc/host/render/autosort.cpp windows)
+  find_program(SHENMUE_HOST_NM NAMES llvm-nm-17 llvm-nm REQUIRED)
+  set(_host_alias_target ${_host_name}_aliases)
+  set(_host_resident_objects ${_host_objects})
 endif()
-shenmue_host_object(src/common/gdi_disc.cpp windows)
-shenmue_host_object(src/s2/aica_middleware.cpp windows)
-shenmue_host_object(src/api/audio_faudio.cpp windows)
-
-string(JSON _host_module_count LENGTH "${_host_manifest}" modules)
-math(EXPR _host_last_module "${_host_module_count} - 1")
-set(_host_event_objects)
-foreach(index RANGE ${_host_last_module})
-  string(JSON _host_module_name GET "${_host_manifest}" modules ${index} name)
-  list(APPEND _host_event_objects "${_host_build}/events/${_host_module_name}.o")
-endforeach()
-add_custom_target(gamejam_native_events
-  COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/events.py" ${_host_event_options} --jobs "${SHENMUE_DC_HOST_EVENT_JOBS}"
-  BYPRODUCTS ${_host_event_objects}
-  VERBATIM)
-set_source_files_properties(${_host_event_objects} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 
 set(_host_aliases "${_host_build}/aliases.ld")
 add_custom_command(OUTPUT "${_host_aliases}"
-  COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/linux_aliases.py" --nm "${SHENMUE_HOST_NM}" --cxxfilt "${SHENMUE_HOST_CXXFILT}"
+  COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/linux_aliases.py" --nm "${SHENMUE_HOST_NM}" ${_host_alias_options}
     --output "${_host_aliases}" ${_host_resident_objects}
   DEPENDS ${_host_resident_objects} "${_host_tools}/linux_aliases.py" "${_host_tools}/names.rsp"
   VERBATIM)
-add_custom_target(gamejam_native_aliases DEPENDS "${_host_aliases}")
+add_custom_target(${_host_alias_target} DEPENDS "${_host_aliases}")
 
 add_executable(${_host_name} ${_host_objects} ${_host_event_objects})
-if(NOT SHENMUE_DC_HOST_DISC_ASSETS)
-  target_sources(${_host_name} PRIVATE "${_host_sdk}/font.cpp")
-endif()
 set_target_properties(${_host_name} PROPERTIES LINKER_LANGUAGE CXX POSITION_INDEPENDENT_CODE OFF)
-target_link_libraries(${_host_name} PRIVATE shenmue_common shenmue_d3t ZLIB::ZLIB Threads::Threads FAudio::FAudio OpenSSL::Crypto)
+target_link_libraries(${_host_name} PRIVATE shenmue_common shenmue_d3t ZLIB::ZLIB Threads::Threads FAudio::FAudio)
+if(_host_s2)
+  if(NOT SHENMUE_DC_HOST_DISC_ASSETS)
+    target_sources(${_host_name} PRIVATE "${_host_sdk}/font.cpp")
+  endif()
+  target_link_libraries(${_host_name} PRIVATE OpenSSL::Crypto)
+  add_dependencies(${_host_name} gamejam_native_events)
+else()
+  target_link_libraries(${_host_name} PRIVATE ${CMAKE_DL_LIBS})
+endif()
 if(SHENMUE_GFX_OPENGL)
   shenmue_gl_target(${_host_name})
 else()
   target_link_libraries(${_host_name} PRIVATE shenmue_gfx_standalone shenmue_dxvk_native SDL2::SDL2 "${SHENMUE_VKD3D_SHADER_LIBRARY}")
-  add_dependencies(${_host_name} gamejam_native_shaders)
+  add_dependencies(${_host_name} ${_host_shaders})
 endif()
 
 target_link_options(${_host_name} PRIVATE -no-pie "${_host_aliases}")
 set_property(TARGET ${_host_name} APPEND PROPERTY LINK_DEPENDS "${_host_aliases}")
-add_dependencies(${_host_name} gamejam_native_events gamejam_native_aliases)
+add_dependencies(${_host_name} ${_host_alias_target})

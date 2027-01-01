@@ -1,9 +1,15 @@
 # Shenmue I & II 
 
 [![S1 PC (Events)](docs/s1-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S1 JP v1.007 (Main)](docs/s1-jp-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![S1 JP v1.007 (Events)](docs/s1-jp-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S1 USA v1.003 (Main)](docs/s1-us-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![S1 USA v1.003 (Events)](docs/s1-us-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S1 EU v1.001 (Main)](docs/s1-eu-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![S1 EU v1.001 (Events)](docs/s1-eu-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![US Shenmue (JP) (Main)](docs/s1-us-shenmue-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![S1 Passport (Main)](docs/s1-passport-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
+[![WS JP (Main)](docs/ws-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![WS JP (Events)](docs/ws-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![S2 JP GameJam (Main)](docs/s2-gamejam-dc-match.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)
 [![S2 JP GameJam (Events)](docs/s2-gamejam-ev-roundtrip.svg)](https://github.com/LemonHaze420/shenmue/actions/workflows/windows.yml)

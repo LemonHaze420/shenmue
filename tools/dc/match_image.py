@@ -17,6 +17,10 @@ from check_image import CLASSES, inspect, read_symbols, write_rows
 ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
 SECTION = struct.Struct("<10I")
 SYMBOL = struct.Struct("<IIIBBH")
+ANONYMOUS_NAMESPACE = (
+    r"_GLOBAL_\.N\.(?:[A-Za-z0-9_.]*?_)?(?:src|euc_jp)_"
+    r"((?:s1|s2|common|platform)_[A-Za-z0-9_]+\.cpp)[A-Za-z0-9_]{6}"
+)
 
 
 def write(path, data):
@@ -222,7 +226,6 @@ def literal_mask(blob, address):
 
 def function_key(name):
     replacements = {}
-    pattern = r"_GLOBAL_\.N\.[A-Za-z0-9_.]*?(src_(?:s1|s2|common|platform)_[A-Za-z0-9_]+\.cpp)[A-Za-z0-9_]{6}"
     for qualifier in re.finditer(r"Q([1-9])", name):
         position, components = qualifier.end(), []
         for _ in range(int(qualifier[1])):
@@ -237,9 +240,9 @@ def function_key(name):
             position = end
         else:
             for position, start, end in components:
-                owner = re.fullmatch(pattern, name[start:end])
+                owner = re.fullmatch(ANONYMOUS_NAMESPACE, name[start:end])
                 if owner:
-                    namespace = "_GLOBAL_.N." + owner[1] + "stable"
+                    namespace = "_GLOBAL_.N.src_" + owner[1] + "stable"
                     replacements[position] = (end, str(len(namespace)) + namespace)
     result, end = [], 0
     for position, (stop, replacement) in sorted(replacements.items()):
@@ -305,8 +308,7 @@ def compare_functions(reference, candidate, base, symbol_path, ours, lo=0, hi=1 
 
 
 def linked_name(name):
-    name = re.sub(r"\d+_GLOBAL_\.N\.(?:[A-Za-z0-9_.]*?_)?src_", "_GLOBAL_.N.src_", name)
-    return re.sub(r"(_GLOBAL_\.N\.src_[A-Za-z0-9_]*?\.cpp)[A-Za-z0-9]{6}", r"\1XXXXXX", name)
+    return re.sub(r"\d+" + ANONYMOUS_NAMESPACE, r"_GLOBAL_.N.src_\1XXXXXX", name)
 
 
 def compare_linked_functions(reference, candidate, native, symbols, elf):
