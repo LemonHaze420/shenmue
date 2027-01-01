@@ -18,6 +18,8 @@
 #include "s1/task/mmtk_dc.h"
 #include "s1/player_control_dc.h"
 #include "s1/ui_dc.h"
+#elif SHENMUE_DC_HOST
+#include "s1/task/scen/scen_dc.h"
 #endif
 
 int32_t SCNF_BeginScriptFunction(ScenarioContext *context, int32_t index, void *params) {

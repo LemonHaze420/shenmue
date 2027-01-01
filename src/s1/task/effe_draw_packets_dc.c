@@ -8,10 +8,9 @@ void EFFE_SkipWeatherGroup(void) {
 }
 #endif
 
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-#elif defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !SHENMUE_DC_MODS
+#if defined(SHENMUE_S1_SHC) && SHENMUE_IS_S1 && !SHENMUE_DC_MODS
 
-#elif SHENMUE_IS_DC && (SHENMUE_IS_S1 || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
+#elif SHENMUE_IS_DC && (SHENMUE_IS_S1 || (SHENMUE_IS_DEMO && SHENMUE_DC_HOST) || defined(SHENMUE_TARGET_S2_DC_JP_GAMEJAM))
 #include "platform/dc/matrix_dc.h"
 #include "platform/dc/sdk_dc.h"
 #include "platform/dc/ninja_dc.h"

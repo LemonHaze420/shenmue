@@ -82,7 +82,7 @@ void PrepareSingleModelLight() {
 
 #if !defined(SHENMUE_S1_SHC) || !SHENMUE_IS_S1
 void PrepareModelProjection() {
-#if SHENMUE_IS_S1
+#if SHENMUE_IS_S1 || SHENMUE_DC_HOST
     Matrix4x4 matrix;
     njGetMatrix(&matrix);
     njSetMatrix(0, g_matrixStack.entries[2].stack);

@@ -448,6 +448,9 @@ void CalculateMatrixRotationFromParamsHelper(Character *target, Character *sourc
 void SetCharacterRenderOpacity(Character *character, float opacity);
 void CHAR_SetDisplacementHandled(Character *character, int32_t handled);
 void ApplyEulerAnglesToNode(CharacterNodePrefix *node, const Vector3i *rotation);
+#if SHENMUE_DC_HOST
+void CalculateAttachmentRelativeTransform(const Matrix4x4 *source, Vector3 *position, Vector3i *rotation);
+#endif
 void CHAR_SetWorldRotation(Character *character, const Vector3i *rotation);
 void CHAR_UpdateAttachedModelPose(Character *character);
 Character *FIXO_GetOwner(Character *character);

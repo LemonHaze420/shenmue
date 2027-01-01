@@ -461,8 +461,13 @@ int32_t PACK_FindNamedEntry(PakDirectory *directory, const char *name) {
             delta[0] = (int32_t)((((words[0] << 8) & 0xff0000U) | ((words[0] >> 8) & 0xff00U) | ((words[0] >> 24) & 0xffU) | (words[0] << 24)) - key[0]);
             words = ((const uint32_t *)(((const PakDirectoryEntry *)(((const SHEN_BYTE *)(directory)) + directory->entriesOffset))[middle].name));
             delta[1] = (int32_t)((((words[1] << 8) & 0xff0000U) | ((words[1] >> 8) & 0xff00U) | ((words[1] >> 24) & 0xffU) | (words[1] << 24)) - key[1]);
+#if SHENMUE_DC_HOST
+            delta[0] = ((delta[0] > 0) - (delta[0] < 0)) * 2;
+            delta[1] = (delta[1] > 0) - (delta[1] < 0);
+#else
             delta[0] = delta[0] / abs(delta[0]) * 2;
             delta[1] = delta[1] / abs(delta[1]);
+#endif
             switch (delta[0] + delta[1]) {
             case -3:
             case -2:

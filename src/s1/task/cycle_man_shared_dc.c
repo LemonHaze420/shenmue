@@ -20,8 +20,8 @@
 #define ID_VALUE(name) name
 #include "common/float_bits_dc.h"
 
-#if defined(SHENMUE_S1_SHC)
 #include "s1/task/time_dc.h"
+#if defined(SHENMUE_S1_SHC)
 #include "s1/task/mobj_dc.h"
 #endif
 

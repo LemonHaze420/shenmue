@@ -242,7 +242,11 @@ float ShcReadFr0(void);
 float CHAR_GetLocalY(Character *character) {
     if (character)
         return character->localPosition.y;
+#if SHENMUE_DC_HOST
+    return 0.0f;
+#else
     return ShcReadFr0();
+#endif
 }
 
 float CHAR_QueryFloorHeightAtPoint(Character *character, Vector3 *position) {

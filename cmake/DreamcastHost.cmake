@@ -18,6 +18,28 @@ macro(shenmue_host_options)
       shenmue_host_object(src/s1/mods_menu_dc.c resident)
     endif()
   endif()
+  if(SHENMUE_DC_TARGET STREQUAL "WHATS")
+  find_program(SHENMUE_DC_ASMSH NAMES asmsh.exe HINTS "${SHENMUE_DC_SHC_ROOT}" PATH_SUFFIXES bin pc REQUIRED)
+  file(STRINGS "${_host_list}" _host_assembly REGEX "(cycle_man_.*_code|vf_collision_.*_code|vf_vm|wave_kernel_code)_dc[.]src$")
+  list(TRANSFORM _host_assembly PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+    if(WIN32)
+      set(_host_triple i686-pc-windows-msvc)
+    else()
+      set(_host_triple i686-pc-linux-gnu)
+    endif()
+    set(_host_demo "${_host_build}/include/whats.inc")
+    add_custom_command(OUTPUT "${_host_demo}"
+      COMMAND "${Python3_EXECUTABLE}" -B "${_host_tools}/whats.py" "${SHENMUE_DC_ASMSH}" "${_host_demo}" ${_host_assembly}
+        -- "${SHENMUE_HOST_CLANG}" -target ${_host_triple} -std=gnu11 -fms-extensions -fpack-struct=4 -w
+        -DSHENMUE_TARGET_WHATS_DC=1 -DSHENMUE_DC_HOST=1 -DSHENMUE_DC_HOST_S1=1 -DSHENMUE_DC_HOST_WHATS=1 -DMATCHING=0
+        -D_STRICT_UNION_ -include "${_host_source}/shc/dc_host_c.h" "-I${_host_source}/shc"
+        "-I${CMAKE_CURRENT_SOURCE_DIR}/src" "-I${_host_source}" "-I${_host_sdk}" "-I${SHENMUE_DC_SDK_INCLUDE}"
+        "-I${CMAKE_CURRENT_BINARY_DIR}/generated" -x c "${_host_source}/whats.h"
+      DEPENDS ${_host_assembly} "${SHENMUE_DC_ASMSH}" "${_host_source}/whats.h" shenmue_build_info
+        "${_host_tools}/whats.py" "${CMAKE_CURRENT_SOURCE_DIR}/tools/dc/sysrof_to_elf.py"
+      DEPFILE "${_host_demo}.d"
+      VERBATIM)
+  endif()
 endmacro()
 
 option(SHENMUE_DC_HOST_DISC_ASSETS "Read the VMU icon, debug font and sound data from disc at startup" OFF)
@@ -27,7 +49,12 @@ if(NOT EXISTS "${SHENMUE_DC_SDK_INCLUDE}/ninjastr.h")
 endif()
 set(_host_asset_defines)
 set(_host_font_args)
-if(SHENMUE_DC_HOST_DISC_ASSETS)
+if(SHENMUE_DC_TARGET STREQUAL "WHATS")
+  set(_host_asset_defines --define SHENMUE_DC_HOST_WHATS=1)
+  if(SHENMUE_DC_HOST_DISC_ASSETS)
+    list(APPEND _host_asset_defines --define SHENMUE_DC_HOST_ASSET_OFFSET=0x8144)
+  endif()
+elseif(SHENMUE_DC_HOST_DISC_ASSETS)
   if(SHENMUE_DC_TARGET MATCHES "^S2_")
     file(STRINGS "config/${SHENMUE_DC_TARGET}/config.yml" font REGEX "^  debug_font:")
     if(NOT font MATCHES "address: (0x[0-9a-f]+)")

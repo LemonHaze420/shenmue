@@ -612,7 +612,13 @@ extern "C" void njInitVertexBuffer(int opaque, int opaqueModifier, int transpare
             __builtin_trap();
         used += bytes[index];
     }
-#if !SHENMUE_DC_HOST_S1
+#if SHENMUE_DC_HOST_WHATS
+    if (opaque == -1 && used) {
+        const unsigned scale = VertexBytes / used;
+        for (unsigned &capacity : bytes)
+            capacity *= scale;
+    }
+#elif !SHENMUE_DC_HOST_S1
     if (opaque == -1)
         bytes[0] = VertexBytes - used;
 #endif
@@ -890,6 +896,88 @@ extern "C" void njInitTexture(NJS_TEXMEMLIST *memory, Uint32 count) {
     hostTextureList = memory;
     hostTextureListCount = count;
 }
+
+#if SHENMUE_DC_HOST_WHATS
+static KMSURFACEDESC *TextureSurface(NJS_TEXMEMLIST &entry) {
+    static_assert(offsetof(NJS_TEXSURFACE, pVirtual) == sizeof(KMSURFACEDESC));
+    static_assert(offsetof(NJS_TEXSURFACE, pSurface) == offsetof(KMSURFACEDESC, pSurface));
+    return reinterpret_cast<KMSURFACEDESC *>(&entry.texinfo.texsurface);
+}
+
+extern "C" void njSetTextureInfo(NJS_TEXINFO *info, Uint16 *pixels, Sint32 type, Sint32 width, Sint32 height) {
+    *info = {};
+    info->texaddr = pixels;
+    info->texsurface.Type = type;
+    info->texsurface.nWidth = width;
+    info->texsurface.nHeight = height;
+}
+
+extern "C" void njSetTextureName(NJS_TEXNAME *name, void *data, Uint32 index, Uint32 attributes) {
+    *name = {data, attributes, index};
+}
+
+extern "C" Sint32 njLoadTexture(NJS_TEXLIST *textures) {
+    for (Uint32 i = 0; i < textures->nbTexture; ++i) {
+        const auto &name = textures->textures[i];
+        const auto *info = static_cast<const NJS_TEXINFO *>(name.filename);
+        if (name.texaddr >= hostTextureListCount || !info)
+            return InvalidParameter;
+        auto &entry = hostTextureList[name.texaddr];
+        if (entry.count)
+            return InvalidSurface;
+        auto *surface = TextureSurface(entry);
+        const auto &source = info->texsurface;
+        int status = kmCreateTextureSurface(surface, source.nWidth, source.nHeight, static_cast<KMTEXTURETYPE>(source.Type));
+        if (status != Success)
+            return status;
+        status = kmLoadTexture(surface, static_cast<Uint32 *>(info->texaddr));
+        if (status != Success) {
+            kmFreeTexture(surface);
+            return status;
+        }
+        entry.globalIndex = name.texaddr;
+        entry.tspparambuffer = (SizeBits(surface->Width) << 3) | SizeBits(surface->Height);
+        entry.texparambuffer = SurfaceTextureWord(surface) | ((surface->fSurfaceFlags & 2U) << 23);
+        entry.count = 1;
+    }
+    return Success;
+}
+
+extern "C" Sint32 njReLoadTextureNumG(Uint32 index, void *pixels, Uint32, Uint32 lod) {
+    if (index >= hostTextureListCount || !hostTextureList[index].count || lod)
+        return InvalidParameter;
+    return kmLoadTexture(TextureSurface(hostTextureList[index]), static_cast<Uint32 *>(pixels));
+}
+
+extern "C" Sint32 njSetTexture(NJS_TEXLIST *textures) {
+    if (!textures->nbTexture || textures->textures->texaddr >= hostTextureListCount)
+        return InvalidParameter;
+    const auto &entry = hostTextureList[textures->textures->texaddr];
+    SetBits(g_ninjaCurrentContext->TSPPARAMBUFFER, 63, entry.tspparambuffer);
+    g_ninjaCurrentContext->TexturePARAMBUFFER = entry.texparambuffer;
+    return Success;
+}
+
+extern "C" Sint32 njReleaseTextureNumG(Uint32 index) {
+    if (index >= hostTextureListCount || !hostTextureList[index].count)
+        return InvalidSurface;
+    auto &entry = hostTextureList[index];
+    const int status = kmFreeTexture(TextureSurface(entry));
+    if (status == Success)
+        entry = {};
+    return status;
+}
+
+extern "C" void njReleaseTextureAll() {
+    for (Uint32 i = 0; i < hostTextureListCount; ++i)
+        if (hostTextureList[i].count)
+            njReleaseTextureNumG(i);
+}
+
+extern "C" void njReleaseCacheTextureAll() {
+    kmGarbageCollectTexture();
+}
+#endif
 
 extern "C" void njDrawTextureH(NJS_TEXTUREH_VTX *vertices, int count, int texture, int flags) {
     const unsigned parameter = flags ? 0x0210000eU : 0x0008000eU;

@@ -9,7 +9,7 @@
 #include "s1/motion_registry_dc.h"
 #if SHENMUE_IS_S1
 #include "s1/task/scen/retail_dc.h"
-#elif defined(SHENMUE_S1_SHC)
+#else
 #include "s1/task/scen/scen_dc.h"
 #endif
 #include <mathf.h>

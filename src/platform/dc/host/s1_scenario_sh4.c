@@ -84,9 +84,37 @@ static void sh4Unsupported(const ScenarioSh4Cpu *cpu, uint32_t pc, uint16_t opco
     abort();
 }
 
+static void sh4Execute(ScenarioSh4Cpu *cpu, uint32_t pc, int delaySlot);
+
+#if SHENMUE_DC_HOST_WHATS
+#include "whats.h"
+static void wsRun(ScenarioSh4Cpu *cpu, uint32_t offset);
+#include "whats.inc"
+
+static void wsRun(ScenarioSh4Cpu *cpu, uint32_t offset) {
+    cpu->pr = (uint32_t)&g_scenarioSh4Return;
+    cpu->pc = (uint32_t)wsCode + offset;
+    while (cpu->pc != (uint32_t)&g_scenarioSh4Return)
+        sh4Execute(cpu, cpu->pc, 0);
+}
+#endif
+
 static int sh4CallHost(ScenarioSh4Cpu *cpu, uint32_t target) {
     ScenarioWindow *const window = cpu->window;
     ScenarioContext *const context = (ScenarioContext *)(uintptr_t)(cpu->r[4]);
+#if SHENMUE_DC_HOST_WHATS
+    if (!window) {
+        if (target == (uint32_t)SignedDivide)
+            cpu->r[0] = SignedDivide(cpu->r[1], cpu->r[0]);
+        else if (target == (uint32_t)SignedModulo)
+            cpu->r[0] = SignedModulo(cpu->r[1], cpu->r[0]);
+        else if (target == (uint32_t)shenmue_vf_signed_divmod)
+            shenmue_vf_signed_divmod(cpu->r[1], cpu->r[0], &cpu->r[0], &cpu->r[1]);
+        else
+            return wsCallHost(cpu, target);
+        return 1;
+    }
+#endif
     if (target == (uint32_t)(uintptr_t)(window->signedDivide))
         cpu->r[0] = (uint32_t)SignedDivide((int32_t)(cpu->r[1]), (int32_t)(cpu->r[0]));
     else if (target == (uint32_t)(uintptr_t)(window->signedModulo))
@@ -109,8 +137,14 @@ static int sh4CallHost(ScenarioSh4Cpu *cpu, uint32_t target) {
 }
 
 static void sh4Transfer(ScenarioSh4Cpu *cpu, uint32_t target, uint32_t from, uint16_t opcode) {
+#if SHENMUE_DC_HOST_WHATS
+    const uint32_t base = cpu->window ? (uint32_t)cpu->window->functionInfo : (uint32_t)wsCode;
+    const uint32_t size = cpu->window ? cpu->window->functionInfo->wholeSize : sizeof(wsCode);
+#else
     const uint32_t base = (uint32_t)(uintptr_t)(cpu->window->functionInfo);
-    if (target == (uint32_t)(uintptr_t)(&g_scenarioSh4Return) || (target >= base && target - base < (uint32_t)(cpu->window->functionInfo->wholeSize))) {
+    const uint32_t size = (uint32_t)cpu->window->functionInfo->wholeSize;
+#endif
+    if (target == (uint32_t)(uintptr_t)(&g_scenarioSh4Return) || (target >= base && target - base < size)) {
         cpu->pc = target;
         return;
     }
@@ -120,8 +154,6 @@ static void sh4Transfer(ScenarioSh4Cpu *cpu, uint32_t target, uint32_t from, uin
     }
     cpu->pc = cpu->pr;
 }
-
-static void sh4Execute(ScenarioSh4Cpu *cpu, uint32_t pc, int delaySlot);
 
 static void sh4Delayed(ScenarioSh4Cpu *cpu, uint32_t pc, uint16_t opcode, uint32_t target, int link) {
     if (link)
@@ -257,6 +289,14 @@ static void sh4Execute(ScenarioSh4Cpu *cpu, uint32_t pc, int delaySlot) {
         case 0xb:
             r[n] |= r[m];
             break;
+#if SHENMUE_DC_HOST_WHATS
+        case 0xe:
+            cpu->macl = (uint32_t)(uint16_t)r[n] * (uint16_t)r[m];
+            break;
+        case 0xf:
+            cpu->macl = (int16_t)r[n] * (int16_t)r[m];
+            break;
+#endif
         default:
             sh4Unsupported(cpu, pc, opcode);
         }
@@ -539,6 +579,31 @@ static void sh4Execute(ScenarioSh4Cpu *cpu, uint32_t pc, int delaySlot) {
         case 0x5:
             cpu->t = sh4Float(fr[n]) > sh4Float(fr[m]);
             break;
+#if SHENMUE_DC_HOST_WHATS
+        case 0x6:
+            fr[n] = sh4Read32(r[0] + r[m]);
+            break;
+        case 0x7:
+            sh4Write32(r[0] + r[n], fr[m]);
+            break;
+        case 0x8:
+            fr[n] = sh4Read32(r[m]);
+            break;
+        case 0x9:
+            fr[n] = sh4Read32(r[m]);
+            r[m] += 4;
+            break;
+        case 0xa:
+            sh4Write32(r[n], fr[m]);
+            break;
+        case 0xb:
+            r[n] -= 4;
+            sh4Write32(r[n], fr[m]);
+            break;
+        case 0xe:
+            fr[n] = sh4Bits(fmaf(sh4Float(fr[0]), sh4Float(fr[m]), sh4Float(fr[n])));
+            break;
+#endif
         case 0xc:
             fr[n] = fr[m];
             break;
@@ -563,6 +628,11 @@ static void sh4Execute(ScenarioSh4Cpu *cpu, uint32_t pc, int delaySlot) {
             case 0x5:
                 fr[n] &= 0x7fffffffU;
                 break;
+#if SHENMUE_DC_HOST_WHATS
+            case 0x6:
+                fr[n] = sh4Bits(sqrtf(sh4Float(fr[n])));
+                break;
+#endif
             case 0x8:
                 fr[n] = 0;
                 break;

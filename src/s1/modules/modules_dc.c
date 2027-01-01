@@ -27,7 +27,9 @@ int32_t RegisterDirectory(const char *path, int32_t mode);
 
 // @verified - d
 void InitMain() {
+#if !SHENMUE_DC_HOST
     int32_t size;
+#endif
     shenInitDefaultSettings();
     shenInitDefaultStats();
     shenInitDefaultCassetteInventory();
@@ -35,9 +37,13 @@ void InitMain() {
     InitializeCachedTextureSurfaces();
     TIME_InitializeTrialClock();
     PrepareBuiltInModels();
+#if SHENMUE_DC_HOST
+    SIMM_LoadStartupData();
+#else
     memset(g_simmStartupData, 0, kSimmStartupBytes);
     size = shenOpenFile("scene/80", "SIMMDATA.BIN");
     shenLoadFile("scene/80", "SIMMDATA.BIN", g_simmStartupData, size);
+#endif
 }
 
 void Shenmue_Init(TaskData * unused) {

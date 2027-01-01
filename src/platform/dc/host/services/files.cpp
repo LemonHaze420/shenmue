@@ -4,12 +4,12 @@
 #include <zlib.h>
 #include "s2/aica_middleware.hpp"
 #include <random>
-#if SHENMUE_DC_HOST_S1
+#if SHENMUE_DC_HOST_S1 && !SHENMUE_DC_HOST_WHATS
 extern "C" {
 std::uint16_t g_vmuSavePalette[16];
 unsigned char g_vmuSaveIconFrames[0x600];
 }
-#else
+#elif !SHENMUE_DC_HOST_S1
 namespace shenmue::s2 {
 void SetDebugScreenFontPixels(const std::uint16_t *pixels);
 }
@@ -272,6 +272,12 @@ static bool ReadDiscAsset(const char *name, unsigned offset, void *destination, 
 extern "C" bool dc_host_load_disc_assets() {
     if (root.empty() || (imageMode && !disc.open(root)))
         return false;
+    using namespace shenmue::s2::aica;
+#if SHENMUE_DC_HOST_WHATS
+    if (!ReadDiscAsset("SOUND/AICADRV.BIN", SHENMUE_DC_HOST_ASSET_OFFSET, kAicaResidentPcm.data(), kAicaResidentPcm.size()) ||
+        crc32(0, kAicaResidentPcm.data(), kAicaResidentPcm.size()) != 0x9b16d6d6)
+        return false;
+#else
 #if SHENMUE_DC_HOST_S1
     const unsigned sampleOffset = 0x87c8;
     unsigned char icon[sizeof(g_vmuSavePalette) + sizeof(g_vmuSaveIconFrames)];
@@ -288,9 +294,9 @@ extern "C" bool dc_host_load_disc_assets() {
         return false;
     shenmue::s2::SetDebugScreenFontPixels(pixels);
 #endif
-    using namespace shenmue::s2::aica;
     if (!ReadDiscAsset("MISC/AICADRV.BIN", sampleOffset, kAicaResidentPcm.data(), kAicaResidentPcm.size()))
         return false;
+#endif
     std::minstd_rand noise;
     for (unsigned i = 0; i < kAicaResidentNoisePcm.size(); i += sizeof(std::int16_t)) {
         const std::int16_t sample = (static_cast<int>(noise() >> 15) - 32768) * 4 / 5;

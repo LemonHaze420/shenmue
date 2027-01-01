@@ -59,11 +59,14 @@ function(shenmue_host_object source mode)
       list(APPEND includes --include "${directory}")
     endforeach()
   endif()
+  if(relative STREQUAL "src/platform/dc/host/s1_scenario_sh4.c")
+    set(demo "${_host_demo}")
+  endif()
   add_custom_command(OUTPUT "${object}"
     COMMAND "${Python3_EXECUTABLE}" "${_host_tools}/compile.py" --clang "${SHENMUE_HOST_CLANG}" --platform linux --source "${path}" --output "${object}"
       --source-dir "${CMAKE_CURRENT_SOURCE_DIR}" --sdk-dir "${_host_sdk}" --sdk-source "${SHENMUE_DC_SDK_INCLUDE}"
       --mode "${mode}" --target "${SHENMUE_DC_TARGET}" --heap-begin "${_host_heap_begin}" ${includes} ${_host_defines}
-    DEPENDS "${path}" "${_host_tools}/compile.py" "${_host_source}/prelude.hpp" "${_host_present_header}" shenmue_build_info
+    DEPENDS ${demo} "${path}" "${_host_tools}/compile.py" "${_host_source}/prelude.hpp" "${_host_present_header}" shenmue_build_info
     DEPFILE "${_host_build}/objects/${name}.d"
     VERBATIM)
   set_source_files_properties("${object}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
@@ -80,7 +83,7 @@ endforeach()
 foreach(source IN ITEMS s1_runtime.c s1_ninja.c s1_scenario_sh4.c)
   shenmue_host_object("src/platform/dc/host/${source}" resident)
 endforeach()
-if(NOT SHENMUE_DC_HOST_DISC_ASSETS)
+if(NOT SHENMUE_DC_HOST_DISC_ASSETS AND NOT SHENMUE_DC_TARGET STREQUAL "WHATS")
   shenmue_host_object("${SHENMUE_DC_SAVE_ICON_SOURCE}" resident)
 endif()
 foreach(source IN ITEMS system.cpp render/sdk.cpp)

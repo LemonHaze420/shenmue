@@ -1,10 +1,6 @@
 #include "platform/dc/weather_packets_dc.h"
 
-#if SHENMUE_IS_DC && SHENMUE_IS_DEMO
-
-
-
-#elif SHENMUE_IS_DC && SHENMUE_IS_S1
+#if SHENMUE_IS_DC && (SHENMUE_IS_S1 || (SHENMUE_IS_DEMO && SHENMUE_DC_HOST))
 #include "platform/dc/matrix_dc.h"
 #include "common/types_dc.h"
 #include <math.h>

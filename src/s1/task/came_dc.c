@@ -274,7 +274,7 @@ void CAME_ApplyTerrainAdjustment() {
     CAME_SetTargetPosition(&position);
 }
 
-#if !defined(SHENMUE_S1_SHC)
+#if !defined(SHENMUE_S1_SHC) && !SHENMUE_DC_HOST
 int32_t CAME_IsPointInTerrainTriangle(const Vector3 *first, const Vector3 *second, const Vector3 *third, const Vector3 *position) {
     float firstSide;
     int32_t winding;
