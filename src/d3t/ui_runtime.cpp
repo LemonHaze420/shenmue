@@ -86,7 +86,11 @@ void SetupNuklear() {
         return;
 #endif
     if (!g_NuklearInitialized) {
+#if SHENMUE_IS_DEMO
+        nk_init_default(&GNuklearWindow, PrepareDiscUIFont());
+#else
         nk_init_default(&GNuklearWindow, nullptr);
+#endif
         g_nuklearNullTexture.texture.id = static_cast<int>(d3t::g_defaultWhiteTexture);
         nk_buffer_init_default(&g_nuklearCommands);
 #if SHENMUE_IS_S2

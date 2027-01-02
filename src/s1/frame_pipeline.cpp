@@ -42,6 +42,9 @@
 #include "s1/input.hpp"
 #include "s1/legacy_renderer.hpp"
 #include "s1/matrix_stack.hpp"
+#if SHENMUE_IS_DEMO
+#include "s1/nuklear_integration.hpp"
+#endif
 #include "s1/task/effe.hpp"
 #include "s1/task/sond.hpp"
 #include "s1/task/wzog.hpp"
@@ -248,6 +251,9 @@ void ProcessMessages() {
     SOND_Shutdown();
     ShutdownThreads();
     ReleaseAicaRam();
+#if SHENMUE_IS_DEMO
+    ReleaseDiscUIFont();
+#endif
     ReleaseRGBA8TextureResources();
 #if !defined(_WIN32) && !defined(SHENMUE_D3T_LINUX)
     d3t_DestroyAllShaders();
